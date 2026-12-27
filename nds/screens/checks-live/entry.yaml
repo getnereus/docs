@@ -4,6 +4,24 @@
 name: checks-live
 title: Checks, the test live view
 kind: screen
+line: Nereus's own check and test runs, as they go.
+since:
+  failed: 0.1.0
+  running: 0.1.0
+  lost: 0.1.0
+  short: 0.1.0
+  mine: 0.1.0
+  count: 0.3.0
+  history: 0.2.0
+  quiet: 0.1.0
+  no-access: 0.1.0
+  no-data: 0.1.0
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-lane"><i></i><i class="nds-long"></i><i></i></span>
+  <span class="nds-lane"><i class="nds-long"></i><i data-tone="error"></i><i></i></span>
+  <span class="nds-lane"><i></i><i></i><i class="nds-long"></i></span>
+  </span>
 maturity: Stable
 version: 0.3.0
 approved:

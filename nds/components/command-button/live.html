@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command button · Nereus Design System</title>
+  <!-- The NDS's command button (#3514): the portal's own stylesheets and module (actions.js's commandButton), never a
+       copy. Opened with ?theme=<id> it is the live page: the compact glyph of an item's header and the labelled button of
+       a form, alone or beside Show YAML, each opening the kit's modal; with no theme it shows it once per theme of the portal's list,
+       at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 420px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo .nds-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { codeButtons, commandButton } from "../../../controllers/nereus-portal/static/actions.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Command button"), h("p", "", "Component · Stable · 0.2.0 · approved by the owner on 2026-12-21"));
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // Compact, in an item's header: after the secondary actions, before the menu.
+      const compact = h("section");
+      compact.id = "nds-compact";
+      compact.append(h("h2", "", "Compact, in an item's header"));
+      const row = h("div", "nds-row");
+      const open = h("button", "nk-button", "Open");
+      open.type = "button";
+      open.dataset.variant = "filled";
+      const glyph = commandButton(doc, "nereus project get payments", { compact: true });
+      glyph.dataset.ndsState = "compact";
+      row.append(open, glyph);
+      compact.append(row);
+      // Labelled, in a form: its command read from the field when pressed.
+      const labelled = h("section");
+      labelled.id = "nds-labelled";
+      labelled.append(h("h2", "", "Labelled, in a form"));
+      const input = h("input");
+      input.value = "payments-developers";
+      input.setAttribute("aria-label", "Name");
+      const button = commandButton(doc, () => `nereus teams create ${input.value.trim()} --owner project/payments`);
+      button.dataset.ndsState = "labelled";
+      const form = h("div", "nds-row");
+      form.append(input, button);
+      labelled.append(form);
+      // A long command, one flag per line (#3410): the same text is what Copy copies.
+      const long = h("section");
+      long.id = "nds-long";
+      long.append(h("h2", "", "A long command, one flag per line"));
+      const longButton = commandButton(doc, "nereus invitation create --team delta --email ana@example.com --position developer --invitation-expires 1d");
+      longButton.dataset.ndsState = "long";
+      long.append(longButton);
+      // With a YAML (#3409): both buttons, one modal with two views; the YAML follows the field.
+      const both = h("section");
+      both.id = "nds-with-yaml";
+      both.append(h("h2", "", "With a YAML, in a form"));
+      const expires = h("input");
+      expires.value = "14h";
+      expires.setAttribute("aria-label", "Expires in");
+      const buttons = codeButtons(doc, {
+        command: "nereus environment apply --from-file staging.yaml",
+        yaml: () => ({
+          name: "staging", file: "staging.yaml",
+          text: `# staging.yaml: what Save applies\napiVersion: environment.getnereus.dev/v1alpha1\nkind: Environment\nmetadata:\n  name: staging\nspec:\n  serves:\n  - kind: Project\n    id: payments\n  - kind: Project\n    id: checkout\n  expires: ${expires.value.trim()}\n  mandate: vcluster\n`,
+        }),
+      });
+      buttons.dataset.ndsState = "with-yaml";
+      const applied = h("div", "nds-row");
+      applied.append(expires, buttons);
+      both.append(applied);
+      demo.append(compact, labelled, long, both);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

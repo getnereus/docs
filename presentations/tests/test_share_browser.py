@@ -89,9 +89,12 @@ def test_the_share_sheet_switches_copies_keeps_the_focus_closes_and_fits_every_p
           assert page.locator("[data-role=handover-row]").count() == 2
           fits(page, DRIVE)
           assert page.evaluate(BOX) == [top, bottom, height]
-          # The arrow keys go round the tabs.
+          # The arrow keys go round the tabs (#4495), and Enter opens the one they reach.
           page.locator("[data-role=share-tab-drive]").focus()
           page.keyboard.press("ArrowRight")
+          sync_api.expect(tabs[0]).to_be_focused()
+          sync_api.expect(tabs[2]).to_have_attribute("aria-selected", "true")
+          page.keyboard.press("Enter")
           assert tabs[0].get_attribute("aria-selected") == "true" and image.is_visible()
           # Projector switches the address, the QR code and the help line.
           page.locator("[data-role=segment-projector]").click()

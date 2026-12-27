@@ -2,6 +2,8 @@
  "name": "segmented",
  "title": "Segmented choice",
  "kind": "component",
+ "line": "Two to five short options; a pick applies at once.",
+ "drawing": "<span class=\"nk-segmented\"><span>Light</span><span data-on>Dark</span><span>Auto</span></span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "proposed": {

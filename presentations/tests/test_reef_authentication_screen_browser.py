@@ -105,7 +105,8 @@ def test_the_menu_has_the_tokens_in_the_area_security(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP)
   page.evaluate("() => { location.hash = '#/status'; }")
-  page.locator('#tabs button[data-area="security"]').click()
+  # The Reef's own area is expanded already (#4374).
+  expect(page.locator('#tabs button[data-area="security"]')).to_have_attribute("aria-expanded", "true")
   kinds = page.locator("#menu-panel-security .menu-kinds", has=page.get_by_role("heading", name="Authentication", exact=True))
   # The Reef's Invitations are in Teams.
   expect(kinds.locator(".menu-row .label")).to_have_text(["Tokens"])

@@ -8935,7 +8935,7 @@
 <tbody>
 <tr>
 <td>Tabs</td>
-<td><code>.nk-tabs</code> with <code>.nk-tab</code> buttons (<code>role="tab"</code>, <code>aria-selected</code>), and an optional <code>.nk-badge</code> for a count</td>
+<td><code>.nk-tabs</code> with <code>.nk-tab</code> buttons (<code>role="tab"</code>, <code>aria-selected</code>), and an optional <code>.nk-badge</code> for a count; the portal walks the row by the arrow keys, Home and End (<code>static/tabs.js</code>, #4495)</td>
 </tr>
 <tr>
 <td>Section</td>
@@ -9092,8 +9092,8 @@
 <tbody>
 <tr>
 <td>Menu</td>
-<td>on a phone a drawer behind its button, or a bar at the bottom with five entries or fewer; from 600 px 244 px pinned beside the content, or away behind its button (#3787)</td>
-<td>the areas, each opening a panel with its Reefs and their kinds (<code>menu.js</code>), Settings and the account at its foot</td>
+<td>on a phone a drawer behind its button, or a bar at the bottom with five entries or fewer; from 600 px 244 px pinned beside the content (from 1000 px on a first visit), or away behind its button (#3787)</td>
+<td>the areas, each opening its Reefs and their kinds downwards in place, one at a time (<code>menu.js</code>, #4374), and at its foot the account, whose small menu holds Your profile, the theme, the language, Settings and Sign out</td>
 </tr>
 <tr>
 <td>Top bar</td>
@@ -9108,7 +9108,7 @@
 <tr>
 <td>Status bar</td>
 <td>30 px, 26 px on a phone</td>
-<td>whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme</td>
+<td>whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance and the language</td>
 </tr>
 <tr>
 <td>FAB</td>
@@ -9348,6 +9348,22 @@
 <td><code>.nk-item-state[data-tone]</code> (<code>ok</code>, <code>warn</code>, <code>error</code>, <code>neutral</code>): a dot and a word, for a value of a setting or a Nereid's state</td>
 </tr>
 <tr>
+<td>Agent's mark</td>
+<td>Who spoke (#4480, <code>nds/components/agent-mark</code>): <code>agentMark(document, ref, { kind, size })</code> of <code>static/agent-mark.js</code> draws <code>.nk-agent-mark</code>, 24 (<code>small</code>), 32 or 56 px (<code>large</code>): an agent <code>&lt;owner&gt;/&lt;agent&gt;</code> in one of 12 hues taken from its name, <code>kind: "person"</code> in a circle, <code>kind: "triton"</code> with the hexagon, a missing name as a neutral mark. <code>agentName(document, ref, { kind })</code> is the name beside it, always there</td>
+</tr>
+<tr>
+<td>Rows of facts</td>
+<td>What is known of one thing (#4480, <code>nds/components/fact-rows</code>), from <code>static/fact-rows.js</code>: <code>factCard(document, title, ...rows)</code> of <code>factRow</code> (an icon, a small label over its value; with <code>open</code>, a button with a chevron) and <code>factPair</code>, two facts side by side while both fit; <code>identity(document, ref, { kind, line, state, tone })</code> over the cards. Call <code>watchFacts(root)</code> once drawn, which also follows words that change, and what it answers when the root leaves</td>
+</tr>
+<tr>
+<td>Message</td>
+<td>One message of a room, or an ask with its answers, on one surface (#4480, <code>nds/components/message</code>), from <code>static/message.js</code>: <code>message(document, data, { lang, replies, open, details, onWhole })</code> is an <code>&lt;li&gt;</code> for <code>messageList(document, label)</code>; <code>answer(surface, data)</code>, <code>setAsk(surface, state)</code> and <code>setClaim(surface, state, when)</code> change it in place; <code>arrive(node, { burst })</code> plays its coming in and <code>settle(node)</code> ends its being new; <code>findIn(root, word)</code> marks a word; <code>presence(document, { from, state, when }, { lang })</code> is the line of an agent that <code>came</code> or <code>left</code>. A text over seven lines is cut, with Show more: call <code>watchMessages(root)</code> once, and what it answers when the root leaves. Its texts are only ever text</td>
+</tr>
+<tr>
+<td>Bars of a live list</td>
+<td>Around a list that grows by itself (#4480, <code>nds/components/live-list</code>), from <code>static/live-list.js</code>, each <code>{ node, draw(state) }</code> and hidden while it has nothing to say: <code>waitBar</code> (what waits for an answer), <code>newPill</code> ("3 new messages", in a box with a position), <code>filterBar</code> (the agents that show) and <code>searchBar</code> (which result of how many). <code>newDivider(document, why)</code> is the line in the list where what is new starts (<code>new</code>, <code>away</code> or <code>paused</code>). <code>news(document, room)</code> is the one sentence a screen reader hears: <code>add({ ask })</code> per message, <code>say(text)</code> for what is no message, <code>stop()</code> when the list leaves</td>
+</tr>
+<tr>
 <td>Item's pane</td>
 <td><code>.nk-pane-item</code>, with its own scroll</td>
 </tr>
@@ -9531,7 +9547,7 @@
 </tr>
 <tr>
 <td><code>live</code></td>
-<td><code>{on, every, updated, reading, failed}</code> (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (<code>true</code>, or <code>"ended"</code> when the sign-in ended)</td>
+<td><code>{on, every, updated, reading, failed, event}</code> (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (<code>true</code>, or <code>"ended"</code> when the sign-in ended). A screen that follows a stream adds <code>event</code>, when its last event came, and the chip reads "Live · event 4 s ago" (#4436)</td>
 <td>the refresh line, for an element that also gives its frame as <code>liveFrame</code>; else the status bar's chip, which stops saying Live after two missed beats of <code>every</code></td>
 <td><code>element.refresh()</code></td>
 </tr>
@@ -9579,6 +9595,12 @@
 <li><code>folded</code>: the cards folded in the screen's own layout, which <code>Reset layout</code> brings back.</li>
 <li><code>item</code>: the opened item; the layout is the same on every one, the news is each one's.</li>
 <li><code>news(item, ids)</code>: marks the item's folded cards with a dot, from the next <code>draw</code> until the card is drawn open on that item. News from before the first <code>draw</code> waits for it.</li>
+</ul>
+<p>The same drag moves the rows of any list (#4432): <code>dragOrder(box, { pick, onDrop })</code>, also from <code>element.cardKit</code>.</p>
+<ul>
+<li><code>pick(event)</code>: answers <code>{ handle, piece, pieces }</code> for a press on a handle, or null.</li>
+<li><code>onDrop(piece, to)</code>: says the new place.</li>
+<li>The piece dragged has <code>data-dragging</code>, and the one it lands beside <code>data-drop</code>, <code>before</code> or <code>after</code>. The list draws both, and keeps its own buttons and keys.</li>
 </ul>
 <h3 id="the-items-actions-the-kits-menu">The item's actions: the kit's menu<a class="headerlink" href="#the-items-actions-the-kits-menu" title="Permanent link">&para;</a></h3>
 <p>Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.</p>
@@ -9695,6 +9717,12 @@
 <p>The page keeps the last 2,000 lines, or fewer when they pass 500,000 characters in all, each cut at 4,000. <code>lang</code> is the page's when not given, and <code>signin()</code>, when given, is the step offered once the sign-in ended.</p>
 <p>The dialog, the sheet, the snackbar and the terminal joined the kit ahead of their second use, for #3154 and #3155 (ADR 0038's amendment).</p>
 <p><code>make action-ratchet</code> refuses a screen's own FAB, a menu outside the kit's, a screen's button in the top bar and a write sent outside <code>actions.js</code> (<code>raw-write</code>, NDS AF1, #3508), against <code>scripts/checks/action-allowlist</code>, which only shrinks.</p>
+<p>Every row of tabs answers the keyboard the same way (#4495, <code>static/tabs.js</code>): Left and Right move the focus round the row, Home and End go to its ends. Moving opens nothing; Enter or Space opens the tab.</p>
+<p>The portal listens once for every <code>role="tablist"</code> with <code>role="tab"</code> buttons, in a Reef's open shadow root too, so a Reef writes no key handler.</p>
+<p>The first key pressed on a tab gives the row its <code>tabindex</code>: <code>0</code> on the focused tab and <code>-1</code> on the others, so Tab leaves the row in one step.</p>
+<p>Once the focus is out, the chosen tab has the <code>0</code>, and Tab enters the row there.</p>
+<p>A Reef draws <code>role</code>, <code>aria-selected</code> and no <code>tabindex</code>. The first Tab into a row just drawn then lands on its first tab, or on its last with Shift+Tab.</p>
+<p>An older portal has no such keys: there every tab stays reachable with Tab.</p>
 <p>A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.</p>
 <h3 id="what-a-screen-offers-to-the-search">What a screen offers to the search<a class="headerlink" href="#what-a-screen-offers-to-the-search" title="Permanent link">&para;</a></h3>
 <p>The top bar's field (Ctrl K) searches what the page holds: the destinations, the tabs a loaded screen declared, the Nereids and the Environments read, and the settings. It calls no API.</p>
@@ -9729,9 +9757,9 @@
 <p>It answers a list or a promise of one. The shell keeps five items at most and drops an item with no title or with another Reef's route.</p>
 <p>A name that starts with the text comes before one that only holds it.</p>
 <h2 id="your-profile-a-hub-of-sections">Your profile: a hub of sections<a class="headerlink" href="#your-profile-a-hub-of-sections" title="Permanent link">&para;</a></h2>
-<p>Your profile (#4373), at <code>#/profile/&lt;section&gt;</code>, opens from the account at the menu's foot or the avatar on a phone.</p>
+<p>Your profile (#4373), at <code>#/profile/&lt;section&gt;</code>, opens from the account's menu at the menu's foot, or the avatar on a phone with its bar.</p>
 <p>Its hub is a list of rows on the Split, each with one line of where things stand, and the section opens beside it from 840 px.</p>
-<p>The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. The menu's Settings opens Preferences: the look, the language and time, the lists and the menu, and About.</p>
+<p>The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. Settings in the account's menu opens Preferences: the look, the language and time, the lists and the menu, and About.</p>
 <p>No screen named Settings is left, and <code>#/settings/&lt;tab&gt;/&lt;setting&gt;</code> still opens what it named.</p>
 <p>A Reef adds to the profile with <code>place</code> in its contract's screen; <code>GET /v1/screens</code> passes it on. With no <code>place</code>, the screen is a destination of the menu:</p>
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"tab"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"element"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nereus-devices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"devices.js"</span><span class="p">,</span><span class="w"> </span><span class="nt">"icon"</span><span class="p">:</span><span class="w"> </span><span class="s2">"notifications"</span><span class="p">,</span><span class="w"> </span><span class="nt">"place"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings"</span><span class="p">}</span>

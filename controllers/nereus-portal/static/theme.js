@@ -9,7 +9,7 @@
 // screens; this file knows nothing of them.
 (function (win) {
   const KEY = "nereus.theme";
-  // The themes, in the order Settings and the header's button offer them. id: the choice kept and the name of the
+  // The themes, in the order Settings offers them. id: the choice kept and the name of the
   // stylesheet's scope; name: its label (names: the label in another language, when it has one); base: the device's scheme
   // it stands for, which Automatic follows (the FIRST theme of a base is the one Automatic shows) and the browser's
   // color-scheme; bar: the colour of the status bar (the page colour of the theme); sheet: its stylesheet, a path
@@ -141,7 +141,6 @@
     base,
     choose,
     preview,
-    next: () => CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length],
   };
   load();
   show();

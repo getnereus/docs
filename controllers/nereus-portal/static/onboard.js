@@ -213,6 +213,8 @@ export async function outcome(response) {
     ...(Array.isArray(error.holds) ? { holds: error.holds } : {}),
     // What the platform keeps whatever it holds: an Organization's administrators (#3697).
     ...(typeof error.keeps === "string" ? { keeps: error.keeps } : {}),
+    // Why the last administrator stays (409 Refused, api/last_administrator.py): only, endsSooner or neverSignedIn.
+    ...(typeof error.lastAdministrator === "string" ? { lastAdministrator: error.lastAdministrator } : {}),
     // What still uses it, of what the person may see, and how many others (409 InUse, #3773).
     ...(Array.isArray(error.usedBy) ? { usedBy: error.usedBy, usedByHidden: error.usedByHidden } : {}),
   };
@@ -240,13 +242,37 @@ const WHY = {
   },
 };
 
+const LAST = {
+  en: {
+    only: "This is the last administrator who has signed in: give the role to somebody else first.",
+    endsSooner: "The access of the other administrators ends sooner: give one of them lasting access first.",
+    neverSignedIn: "The other administrators never signed in: one of them has to sign in first.",
+  },
+  pt: {
+    only: "É a última pessoa que administra e já entrou: dê o papel a outra antes.",
+    endsSooner: "O acesso das outras pessoas que administram acaba antes: dê a uma delas um acesso sem prazo.",
+    neverSignedIn: "As outras pessoas que administram nunca entraram: uma delas precisa entrar antes.",
+  },
+};
+
+// Why the last administrator stays, in the portal's language; null for any other answer.
+export function lastAdministratorOf(done, lang) {
+  const words = LAST[String(lang || "").slice(0, 2)] || LAST.en;
+  const why = done && done.lastAdministrator;
+  return why && Object.hasOwn(words, why) ? words[why] : null;
+}
+
 // done: outcome's or asked's answer; lang: the portal's language. The API's own words when it gave some, but for a 401,
-// whose "invalid token" says nothing to a person.
+// whose "invalid token" says nothing to a person, and for the last administrator, said in the portal's language.
 export function whyOf(done, lang) {
   const words = WHY[String(lang || "").slice(0, 2)] || WHY.en;
   const status = (done && done.status) || 0;
   if (status === 401) {
     return words.ended;
+  }
+  const last = lastAdministratorOf(done, lang);
+  if (last) {
+    return last;
   }
   const silent = status === 403 ? words.forbidden : status >= 400 && status < 500 ? words.refused : words.failed;
   return messageOf(status && !done.message ? { message: silent } : done, words);

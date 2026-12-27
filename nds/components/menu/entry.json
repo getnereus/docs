@@ -1,0 +1,53 @@
+{
+ "name": "menu",
+ "title": "Menu",
+ "kind": "component",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-26"
+ },
+ "mockup": "docs/specs/portal-pattern/your-profile.html",
+ "modules": [
+  "controllers/nereus-portal/static/menu.js",
+  "controllers/nereus-portal/static/screens.js",
+  "controllers/nereus-portal/static/app.css"
+ ],
+ "summary": "The portal's one menu: a few areas, each opening its entries downwards in place, one at a time. The area of the open screen is expanded when the menu shows, and the open entry carries the mark. On a phone it is a drawer behind a button; from 600 px it is at the side, away behind its button until pinned; from 1000 px it is pinned beside the screen, 244 px wide, in lower rows. Its foot is the account, with a small menu for the theme and the language.",
+ "usage": {
+  "when": [
+   "Every destination of the portal; a Reef's kinds join the area its contract names."
+  ],
+  "not-when": [
+   "A phone with five entries or fewer; the entries are a bar at the bottom.",
+   "What is about the person; it is a section of Your profile, reached from the foot."
+  ],
+  "states": [
+   "closed: an area with its arrow to the right, and the sum of what waits in it.",
+   "open: the arrow turned down, the entries in lower rows on a ground one tone apart.",
+   "marked: the open screen's entry; with its area closed by hand, the area's own row.",
+   "pressed: a layer over the row while a finger or the mouse is on it.",
+   "account: the small menu over the foot, with Your profile, Theme, Language, Settings and Sign out."
+  ],
+  "content": [
+   "An area's own entries first, then each Reef's kinds under its name, a small caption with a rule.",
+   "The count of what waits, on the entry while its area is open, else on the area; a Reef that shows its kinds keeps it on the area.",
+   "The theme as Auto, Light and Dark; the other themes are in Preferences.",
+   "As a bar (the person's setting Your account in the menu), the account, the theme and Settings side by side, no language."
+  ],
+  "do": [
+   "Slide the mark from the entry left to the entry touched, and close the drawer once it landed.",
+   "Turn the slide, the layer and every transition off with reduced motion.",
+   "Keep the button at the top and the account at the foot in sight while the areas scroll.",
+   "Give the focus back to what opened the menu, never to a hidden row."
+  ],
+  "dont": [
+   "Open an area in a panel beside the menu or in the menu's place.",
+   "Add a second place for the theme in the shell."
+  ]
+ },
+ "follows": [
+  "navigation"
+ ]
+}

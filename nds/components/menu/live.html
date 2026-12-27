@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu · Nereus Design System</title>
+  <!-- The NDS's menu (#4374): the portal's own markup (index.html's #tabs), stylesheets and module, never a copy. Opened with
+       ?theme=<id> it is the live menu; with no theme it shows every theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { height: 100vh; }
+    .nds-demo .tabs { position: fixed; top: 0; bottom: 0; left: 0; box-sizing: border-box; width: 244px; }
+    @media (max-width: 599px) { .nds-demo .tabs { width: min(320px, 85vw); } }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { areaMenu } from "../../../controllers/nereus-portal/static/menu.js";
+    import { AREA_ICONS, areasOf } from "../../../controllers/nereus-portal/static/screens.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { panelGlyph } from "../../../controllers/nereus-portal/static/listrow.js";
+
+    const doc = document;
+    const root = doc.documentElement;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    // The portal's words this page needs, by the key the markup names.
+    const WORDS = {
+      main: "Main", account: "Account", profile: "Your profile", theme: "Theme", language: "Language", settings: "Settings", signout: "Sign out", status: "Status",
+      themeAutoShort: "Auto", themeLightShort: "Light", themeDarkShort: "Dark", menuFold: "Hide the menu", otherReefs: "Other Reefs",
+      "area-platform": "Platform", "area-work": "Work", "area-ship": "Ship", "area-source": "Source", "area-data": "Data", "area-network": "Network", "area-security": "Security",
+    };
+    const say = (key) => WORDS[key] || key;
+    const ENTRIES = [["users", "Users", "groups"], ["usage", "Usage", "show-chart"], ["authorization", "Approvals", "verified-user"], ["teams", "Teams", "groups"]];
+    const REEFS = [
+      ["delivery", { area: "ship", title: "Delivery", icon: "rocket-launch", kinds: [{ plural: "deliveries", title: "Deliveries" }] }],
+      ["registry", { area: "ship", title: "Registry", icon: "storage", kinds: [{ plural: "registries", title: "Registries" }, { plural: "repositories", title: "Repositories" }] }],
+      ["secrets", { area: "security", title: "Secrets", icon: "lock", kinds: [{ plural: "vaults", title: "Vaults" }] }],
+    ];
+
+    async function live() {
+      const page = new DOMParser().parseFromString(await (await fetch("../../../controllers/nereus-portal/static/index.html")).text(), "text/html");
+      const tabs = doc.importNode(page.getElementById("tabs"), true);
+      const demo = h("div", "nds-demo");
+      demo.append(tabs);
+      main.append(demo);
+      const place = () => (window.innerWidth < 600 ? "drawer" : "pinned");
+      root.dataset.nav = "drawer";
+      root.dataset.menu = "pinned";
+      root.dataset.account = "menu";
+      for (const node of tabs.querySelectorAll("[data-text]")) node.textContent = say(node.dataset.text);
+      for (const node of [tabs, ...tabs.querySelectorAll("[data-label]")]) node.setAttribute("aria-label", say(node.dataset.label));
+      for (const node of tabs.querySelectorAll("[data-icon]")) node.replaceChildren(icon(doc, node.dataset.icon));
+      tabs.querySelector("img").src = "../../../controllers/nereus-portal/static/icons/honeycomb.svg";
+      doc.getElementById("menu-pin").append(panelGlyph(doc));
+      doc.getElementById("drawer-instance").textContent = "nereus";
+      doc.getElementById("menu-avatar-face").textContent = "AE";
+      doc.getElementById("menu-name").textContent = "Ana Example";
+      doc.getElementById("menu-email").textContent = "ana@example.com";
+      tabs.querySelector('[data-tab="status"] .indicator').append(icon(doc, "status"));
+      const foot = doc.getElementById("menu-foot");
+      const entry = (id, name, glyph) => {
+        const button = h("button", "menu-row");
+        button.type = "button";
+        button.dataset.tab = id;
+        const indicator = h("span", "indicator");
+        indicator.append(icon(doc, glyph));
+        button.append(indicator, h("span", "label", name));
+        foot.before(button);
+      };
+      ENTRIES.forEach((each) => entry(...each));
+
+      let menu = null;
+      const states = () => {
+        for (const old of tabs.querySelectorAll("[data-nds-state]")) delete old.dataset.ndsState;
+        const closed = tabs.querySelector('[data-area][aria-expanded="false"]:not([aria-current])');
+        const open = tabs.querySelector('[data-area][aria-expanded="true"]');
+        const marked = tabs.querySelector('.menu-panel [aria-current="page"]:not([hidden])');
+        if (closed) closed.dataset.ndsState = "closed";
+        if (open) open.dataset.ndsState = "open";
+        if (marked) marked.dataset.ndsState = "marked";
+        doc.getElementById("menu-account").dataset.ndsState = "pressed";
+        doc.getElementById("account-menu").dataset.ndsState = "account";
+      };
+      // Where the person is: a stand-in for the portal's routes.
+      const show = (id, kind = "") => {
+        for (const button of tabs.querySelectorAll("[data-tab]")) {
+          if (button.dataset.tab === id) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
+        }
+        menu.mark(id, kind);
+        states();
+      };
+      menu = areaMenu({
+        doc, nav: { place, menu: () => "pinned" }, areasOf, icons: AREA_ICONS, icon: (name) => icon(doc, name), say, said: (words) => words,
+        go: (hash) => show(...hash.slice(2).split("/")), close: () => {}, peeked: () => {},
+      });
+      for (const [id, reef] of REEFS) {
+        entry(id, reef.title, reef.icon);
+        menu.reef(id, reef);
+      }
+      for (const button of tabs.querySelectorAll("[data-tab]")) button.addEventListener("click", () => show(button.dataset.tab));
+      menu.arrange();
+      menu.counted(new Map([["authorization", 2]]), (indicator, sum) => {
+        const count = indicator.querySelector(".count") || indicator.appendChild(h("span", "count"));
+        count.textContent = String(sum);
+        count.hidden = !sum;
+      });
+      tabs.hidden = false;
+      tabs.setAttribute("data-ready", "");
+      tabs.setAttribute("data-open", "");
+      show("status");
+      // The theme shown on this page only, as the frame's own.
+      const pressed = () => {
+        for (const button of tabs.querySelectorAll("[data-theme-choice]")) button.setAttribute("aria-pressed", String(button.getAttribute("data-theme-choice") === window.nereusTheme.shown()));
+        for (const button of tabs.querySelectorAll("[data-language]")) button.setAttribute("aria-pressed", String(button.dataset.language === "en"));
+      };
+      for (const button of tabs.querySelectorAll("[data-theme-choice]")) {
+        button.addEventListener("click", () => { window.nereusTheme.preview(button.getAttribute("data-theme-choice") === "auto" ? null : button.getAttribute("data-theme-choice")); pressed(); });
+      }
+      pressed();
+      tabs.addEventListener("click", () => queueMicrotask(states));
+      doc.getElementById("menu-account").setAttribute("data-pressed", "");
+      doc.addEventListener("keydown", (event) => { if (event.key === "Escape") menu.back(); });
+    }
+
+    if (theme) {
+      await live();
+    } else {
+      const head = h("header", "nds-head");
+      head.append(h("h1", "", "Menu"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-26"));
+      main.append(head, await about(doc), gallery(doc));
+    }
+  </script>
+</body>
+</html>

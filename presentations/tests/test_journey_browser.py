@@ -75,7 +75,7 @@ def test_only_now_starts_open_and_each_card_says_in_one_line_what_it_holds(journ
   screen = opened_on(opened(), expect)
   expect(screen.locator("#column [aria-expanded=true]")).to_have_count(1)
   in_order(screen, expect, NAMES)
-  expect(card(screen, "now")).to_contain_text("The first copy is back, the rows are being compared")
+  expect(card(screen, "now")).to_contain_text("doto step-9137 asks: Should a call over the limit wait or fail at once?")
   expect(card(screen, "now").locator("a.what")).to_have_attribute("href", "https://git.example.com/example/api/issues/9137")
   said = {"steps": "5 of 7 closed · next: #9138", "forecast": "50% by Wed · 85% by Fri next week", "pace": "0 agents · 1 open PR · 0 red · 2 a day", "events": "last event 14 min ago"}
   for name, words in said.items():
@@ -209,11 +209,11 @@ def test_the_steps_that_cannot_be_read_are_said_and_the_journey_stays(journeys):
   page.stand.steps = None
   screen.get_by_role("button", name="Try again").click()
   expect(screen.locator(".nk-notice")).to_have_count(0)
-  expect(card(screen, "now")).to_contain_text("The first copy is back")
+  expect(card(screen, "now")).to_contain_text("Should a call over the limit")
   page.stand.answer = AWAY
   listed.refresh(page)
   expect(screen.locator(".nk-notice")).to_contain_text("Could not update · last read 14:20")
-  expect(card(screen, "now")).to_contain_text("The first copy is back")
+  expect(card(screen, "now")).to_contain_text("Should a call over the limit")
   page.stand.answer, page.stand.steps = NINE, DENIED
   listed.refresh(page)
   expect(card(screen, "now").locator(".empty")).to_have_text("You may not read the steps")

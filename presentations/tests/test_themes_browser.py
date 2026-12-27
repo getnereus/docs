@@ -1,6 +1,6 @@
 """The themes are one list (#3467, controllers/nereus-portal/static/theme.js): a third theme added to the list as a fixture (the
-page's own theme.js answered with one more line in THEMES, and its stylesheet from a route) is a choice in Settings, a step of
-the header's cycle with the glyph of its base, and, in the NDS, a frame on a phone and on a desktop in every entry's gallery
+page's own theme.js answered with one more line in THEMES, and its stylesheet from a route) is a choice in Settings
+and, in the NDS, a frame on a phone and on a desktop in every entry's gallery
 and a button of its picker that shows it alone. Skips when there is no browser."""
 import functools
 import http.server
@@ -44,7 +44,7 @@ def with_sepia(page):
   page.route("**/themes/sepia.css*", lambda route: route.fulfill(status=200, content_type="text/css", body=SEPIA_CSS))
 
 
-def test_a_third_theme_is_a_choice_in_settings_and_a_step_of_the_header_cycle(portal_page):
+def test_a_third_theme_is_a_choice_in_settings_and_is_kept(portal_page):
   opened, expect = portal_page
   page = settings_tests.settings(lambda items, **kwargs: opened(items, before=with_sepia, scheme="dark", **kwargs))
   options = settings_tests.row(page, "theme").locator("[data-value]")
@@ -60,14 +60,6 @@ def test_a_third_theme_is_a_choice_in_settings_and_a_step_of_the_header_cycle(po
   page.reload()
   settings_tests.row(page, "theme").wait_for()
   expect(page.locator("html")).to_have_attribute("data-theme-shown", "sepia")
-  # The header's button cycles the list, and a theme with no glyph of its own wears its base's (light's).
-  cycle = page.locator("[data-theme-cycle]")
-  glyph = cycle.locator('[data-theme-glyph="light"]')
-  expect(glyph).to_have_js_property("hidden", False)
-  expect(cycle.locator('[data-theme-glyph="auto"]')).to_have_js_property("hidden", True)
-  page.evaluate("document.querySelector('[data-theme-cycle]').click()")
-  expect(page.locator("html")).not_to_have_attribute("data-theme", "sepia")
-  expect(cycle.locator('[data-theme-glyph="auto"]')).to_have_js_property("hidden", False)
 
 
 def test_a_kept_theme_that_left_the_list_is_automatic(portal_page):
@@ -87,7 +79,7 @@ def nds_site():
   server.shutdown()
 
 
-ENTRIES = ["list-row", "expiry-chips", "serves-deployers", "fab", "state-chip"]
+ENTRIES = ["list-row", "expiry-chips", "serves-deployers", "fab", "state-chip", "menu"]
 
 
 @pytest.mark.parametrize("entry", ENTRIES)

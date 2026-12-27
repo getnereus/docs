@@ -76,7 +76,7 @@ def frames(page):
 
 @pytest.mark.parametrize("items,count", [(FEW_REEFS, 4), (SIX_REEFS, 7)], ids=["four", "seven"])
 @pytest.mark.parametrize("remembered", ["bar", "drawer"])
-@pytest.mark.parametrize("width,height,menu,place", [(1440, 900, None, "pinned"), (1440, 900, "pinned", "pinned"), (1440, 900, "away", "away"), (900, 800, None, "away"), (900, 800, "pinned", "pinned")])
+@pytest.mark.parametrize("width,height,menu,place", [(1440, 900, None, "pinned"), (1440, 900, "pinned", "pinned"), (1440, 900, "away", "away"), (1000, 800, None, "pinned"), (999, 800, None, "away"), (900, 800, "pinned", "pinned")])
 def test_from_600_px_the_menu_is_at_the_side_from_the_first_frame_and_never_changes_place(portal_page, items, count, remembered, width, height, menu, place):
   """#2944: the window's width alone gives the menu's place. Whatever the count of destinations and the mode the last visit
   kept for a phone, the menu is at the side from the first frame (pinned or away, as the person left it at that width),

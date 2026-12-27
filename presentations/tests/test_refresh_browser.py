@@ -159,12 +159,22 @@ REFUSED = (403, {"error": {"code": "Forbidden", "message": "you may not list the
 OTHER = {"teams": "/v1/tenancy/projects", "projects": "/v1/teams/teams", "org": "/v1/teams/teams"}
 
 
+# Each sentence the line says from now on, in data-was; one recorder at a time.
+RECORD = """(node) => {
+  node.recorder?.disconnect();
+  node.dataset.was = '';
+  node.recorder = new MutationObserver(() => { node.dataset.was += node.textContent + '|'; });
+  node.recorder.observe(node, { childList: true });
+}"""
+
+
 def read_again(expect, line, act, state):
   """Presses a button of the line and waits for its read to end."""
   text = line.locator(".nk-refresh-text")
-  text.evaluate("(node) => { node.dataset.was = ''; new MutationObserver(() => node.dataset.was += node.textContent + '|').observe(node, { childList: true }); }")
+  text.evaluate(RECORD)
   line.locator(f'[data-act="{act}"]').click()
-  expect(text).to_have_attribute("data-was", re.compile(r"^Updating…\|.+\|$"))
+  # The portal draws the line again every 10 s: a clock the test moved on may say "Updated 12:00 PM" before the press.
+  expect(text).to_have_attribute("data-was", re.compile(r"(^|\|)Updating…\|.+\|$"))
   expect(line).to_have_attribute("data-state", state)
 
 

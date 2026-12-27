@@ -479,6 +479,16 @@ def test_the_last_administrator_who_leaves_is_refused_in_the_api_s_words(still_p
   assert stand.sent("DELETE", f"/v1/teams/teams/{ADMINS}/membership") == [None]
 
 
+def test_the_last_administrator_who_has_signed_in_is_told_so_in_the_person_s_language(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.answers[("DELETE", f"/v1/teams/teams/{ADMINS}/membership")] = (409, {"error": {**org.LAST[1]["error"], "lastAdministrator": "neverSignedIn"}})
+  page = opened_on(opened, stand, DESK, route="#/teams/members/dora-lima")
+  menu(page, page.locator(f'[data-member="{ADMINS}.dora-lima"]'), "Leave team")
+  page.locator('.nk-dialog [data-act="ok"]').click()
+  expect(page.locator("#teams-main .teams-notice[role=alert]")).to_have_text("The other administrators never signed in: one of them has to sign in first.")
+
+
 def test_leave_reads_me_again_so_the_context_follows(still_page):
   opened, expect = still_page
   stand = Stand(me=org.BOTH)

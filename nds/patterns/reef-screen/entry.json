@@ -2,6 +2,21 @@
  "name": "reef-screen",
  "title": "Reef screen",
  "kind": "pattern",
+ "line": "One screen per Reef: a tab per kind, the list beside its item.",
+ "since": {
+  "ready": "0.1.0",
+  "loading": "0.1.0",
+  "empty": "0.1.0",
+  "failed": "0.1.0",
+  "refused": "0.1.0",
+  "reader": "0.1.0",
+  "nereids": "0.1.0",
+  "unserved": "0.2.0",
+  "no-access": "0.2.0",
+  "stateless": "0.8.0",
+  "no-screen": "0.1.0"
+ },
+ "drawing": "<span class=\"nds-box nds-split\"> <span class=\"nds-pad\"><span class=\"nds-bar\"></span><span class=\"nds-chosen\"><span class=\"nds-bar\"></span></span><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar nds-short\"></span></span> <span class=\"nds-pad\"><span class=\"nds-bar\"></span><span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
  "version": "0.10.0",
  "approved": {
@@ -58,7 +73,7 @@
    "Used by and Points at name only what the person's own lists hold as a link; a name the person may not see opens nothing.",
    "What uses it and could not be read is said in Used by, with no count, as is a wait of more than a moment; a list the person may not read is not said.",
    "A screen never shows a namespace (owner, 2026-12-24); Show YAML is the object as it is.",
-   "The menu's place: an area (Ship, Data, Network...) opens a panel with its Reefs and their kinds, a kind under its Reef's icon; on a phone the panel takes the menu's place, with a back arrow. Drawn in docs/specs/portal-pattern/reef-menu.html, built by controllers/nereus-portal/static/menu.js.",
+   "The menu's place: an area (Ship, Data, Network...) opens its Reefs and their kinds, a kind under its Reef's icon, downwards in place and one area at a time (#4374). Drawn in docs/specs/portal-pattern/your-profile.html, built by controllers/nereus-portal/static/menu.js.",
    "A Reef that names no area sits in Platform, under Other Reefs.",
    "Every text of the screen is one short sentence (owner, 2026-12-24).",
    "A Reef that is not installed has no state here: its old links get the portal's page for an address that does not exist, 'This page does not exist.'"

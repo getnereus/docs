@@ -1,0 +1,61 @@
+{
+ "name": "message",
+ "title": "Message",
+ "kind": "component",
+ "maturity": "Beta",
+ "version": "0.1.0",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-26"
+ },
+ "mockup": "docs/specs/portal-pattern/rooms-live.html",
+ "modules": [
+  "controllers/nereus-portal/static/message.js",
+  "controllers/nereus-portal/static/agent-mark.js",
+  "controllers/nereus-portal/static/state.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "One message of a room, or an ask with its answers, on a surface of its own (message.js): the sender's mark on the line of the name, the kind, the time, what a claim holds, the text and the state of an ask. It is open as it arrives; a text of more than seven lines is cut, with Show more. A touch says which message was touched, and the screen opens it whole.",
+ "usage": {
+  "when": [
+   "The conversation of a room, live or not, and the answers of one message in its sheet."
+  ],
+  "not-when": [
+   "Items a person manages: the list row.",
+   "What a screen reader hears as messages come: live-list's news."
+  ],
+  "states": [
+   "message: one message on its surface.",
+   "ask: an ask that waits for an answer, with the warning's edge.",
+   "thread: an ask with its answers, a hairline between two.",
+   "claim: what it holds, for how long, and whether it still does.",
+   "release: what it gives back.",
+   "direct: only its two sides see it, on a stronger surface.",
+   "long: over seven lines, cut, with Show more.",
+   "new: it has just come, with the primary's edge and a tint; with reduced motion, the word New.",
+   "answer: a message whose ask is not on the same surface says whom it answers.",
+   "came: an agent that arrived, a line in the list with no surface and nothing to touch (presence).",
+   "left: an agent that went away, the same line.",
+   "found: the result the search stands on, its word marked."
+  ],
+  "content": [
+   "The mark, the name and its owner, the kind, the time; then what it holds, the text, the state.",
+   "The kinds in English in both languages: Claim, Ask, OK, Wait, Note, Release, Decided."
+  ],
+  "do": [
+   "Say who the sender is by its kind (who: agent, person or triton), never by its name.",
+   "Put the messages in messageList, call watchMessages on it once, and fitMessages before reading its height.",
+   "Change an ask's or a claim's state in place (setAsk, setClaim), so the focus stays.",
+   "Call arrive once a message is in the list, with burst when many come at once, and settle once it was seen."
+  ],
+  "dont": [
+   "Turn a link in a text into one that opens, or read a text as markup.",
+   "Give the list a live region, which would read the whole history aloud.",
+   "Close a message as others arrive."
+  ]
+ },
+ "components": [
+  "agent-mark",
+  "state-chip"
+ ]
+}

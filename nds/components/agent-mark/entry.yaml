@@ -1,0 +1,41 @@
+# The NDS's agent's mark (#4480): who spoke in a room, the same on every screen; approved by the owner (2026-12-26) as the
+# fifth version of the Live mockup draws it.
+name: agent-mark
+title: Agent's mark
+kind: component
+maturity: Beta
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-26
+mockup: docs/specs/portal-pattern/rooms-live.html
+modules:
+  - controllers/nereus-portal/static/agent-mark.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  One function (agent-mark.js's agentMark) from a name to its mark: an agent is a rounded square with the first two letters
+  of its name, in one of 12 hues taken from <owner>/<agent>; a person is a circle; Triton wears the hexagon. The hues are
+  tokens of each theme, their letters at 4.5:1 or more, and the name always stands beside the mark.
+usage:
+  when:
+    - Saying which agent, person or Triton a message, a row or a header is about.
+  not-when:
+    - "A signed-in person's own account: the avatar."
+    - "A Reef or a Nereid: its own icon."
+  states:
+    - "agent: a rounded square, two letters, the hue of its name."
+    - "person: a circle, in the portal's own colors."
+    - "triton: the hexagon, with no letters and no hue."
+    - "unknown: a neutral ?, when a message names nobody."
+    - "small: 24 px, in a line of text."
+    - "medium: 32 px, beside a message or in a row."
+    - "large: 56 px, over what is known of one agent."
+  content:
+    - The first two letters of the agent's name, never the owner's.
+  do:
+    - Put the name beside it (agentName), the agent's in bold and its owner's quieter.
+    - "Say the kind (agent, person or triton) from what the API answers, never from the name: anyone may be called triton."
+    - Give the whole <owner>/<agent>, so the hue is the same on every screen.
+  dont:
+    - Tell two agents apart by the color alone; two names may share a hue.
+    - Pick a hue by hand, or write one as a literal color.

@@ -2,6 +2,18 @@
  "name": "serves-deployers",
  "title": "Serves card with deployers",
  "kind": "component",
+ "line": "Which Projects may deploy to an Environment, and the fix for the rest.",
+ "since": {
+  "deploys": "0.2.1",
+  "cant-deploy": "0.2.1",
+  "removed": "0.2.1",
+  "stuck": "0.2.1",
+  "busy": "0.3.0",
+  "waits": "0.3.0",
+  "failed": "0.3.0",
+  "unread": "0.3.0"
+ },
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nk-state-chip\" data-tone=\"error\">Can\u2019t deploy</span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nk-state-chip\" data-tone=\"ok\">Deploys</span></span> </span>",
  "maturity": "Beta",
  "version": "0.3.0",
  "approved": {

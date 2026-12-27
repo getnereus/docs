@@ -17,6 +17,8 @@ const BY_STATE = {
   // A day against its limit and the week's pace (Usage, #3622): under is info, within ok, over its own tone; a steady
   // pace is ok, a slow one an error, push quiet.
   under: "info", within: "ok", over: "over", steady: "ok", slow: "error",
+  // A room's ask and a claim in a live conversation (#4480): one that waits asks for a look; decided and given back are quiet.
+  "ask-open": "warning", "ask-answered": "info", "ask-decided-open": "info", "claim-held": "info",
 };
 export function toneOf(state) {
   return BY_STATE[String(state || "").toLowerCase()] || "quiet";

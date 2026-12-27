@@ -5,6 +5,13 @@
 name: navigation
 title: Navigation
 kind: guideline
+line: The menu is one tap away; Back returns where you came from.
+since:
+  NV1: 0.1.0
+  NV2: 0.2.0
+  NV3: 0.2.0
+  NV4: 0.2.0
+  NV5: 0.2.0
 maturity: Alpha
 version: 0.2.0
 proposed:

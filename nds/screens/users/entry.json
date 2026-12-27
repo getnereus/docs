@@ -2,6 +2,8 @@
  "name": "users",
  "title": "Users, the people of the platform",
  "kind": "screen",
+ "line": "Every User, with their teams and the access those give.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span></span> </span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "proposed": {

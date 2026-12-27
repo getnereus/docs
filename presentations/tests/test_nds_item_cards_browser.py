@@ -41,7 +41,7 @@ def opened(site, tmp_path):
 
 
 def test_an_opened_item_s_card_folds_to_its_name_and_a_line_and_a_dot_marks_its_news(opened):
-  page, expect = opened("components/card/index.html?theme=dark", 390, 844)
+  page, expect = opened("components/card/live.html?theme=dark", 390, 844)
   now = page.locator('[data-nds-state="summary"]')
   line = now.locator(".nk-card-summary")
   expect(line).to_have_text("Went red 25 min ago")
@@ -67,7 +67,7 @@ def test_an_opened_item_s_card_folds_to_its_name_and_a_line_and_a_dot_marks_its_
 
 
 def test_reset_brings_back_the_cards_folded_in_the_screen_s_own_layout(opened):
-  page, expect = opened("components/card/index.html?theme=light", 390, 844)
+  page, expect = opened("components/card/live.html?theme=light", 390, 844)
   figure = page.locator("figure").filter(has=page.locator('[data-nds-state="reset"]'))
   toggles = figure.locator("[data-card-control=toggle]")
 
@@ -126,13 +126,13 @@ BOARD = """async () => {
   ('board.news("a", ["now", "events"]); show("a"); see(); press("now"); see();', ["events", "events"]),
 ], ids=["opened-on-another-item", "never-open-on-this-one", "reset", "arranging", "before-the-first-draw"])
 def test_news_is_marked_until_its_card_was_open_on_that_item(opened, does, seen):
-  page, _ = opened("components/card/index.html?theme=light", 390, 844)
+  page, _ = opened("components/card/live.html?theme=light", 390, 844)
   steps = page.evaluate(BOARD % does)
   assert steps == seen
 
 
 def test_a_title_that_marks_no_name_keeps_its_summary_and_its_dot(opened):
-  page, _ = opened("components/card/index.html?theme=light", 390, 844)
+  page, _ = opened("components/card/live.html?theme=light", 390, 844)
   steps = page.evaluate(BOARD % """title.events = "What <b>happened</b>";
   const head = () => steps.push([...box.querySelectorAll("[data-card=events] .nk-card-words > *")].map((node) => node.textContent).join(" / "));
   show("a"); head(); board.news("a", ["events"]); show("a"); see();
@@ -151,7 +151,7 @@ SHOWS = {
 
 @pytest.mark.parametrize("size", [(390, 844), (1280, 860)])
 def test_the_journeys_page_shows_each_state_the_entry_names_on_the_mockup(opened, size):
-  page, expect = opened("screens/journeys/index.html?theme=light", *size)
+  page, expect = opened("screens/journeys/live.html?theme=light", *size)
   expect(page.locator(".nds-head")).to_contain_text("approved by the owner on 2026-12-26")
   entry = yaml.safe_load((REPO / "nds" / "screens" / "journeys" / "entry.yaml").read_text())
   assert [state.split(":")[0] for state in entry["usage"]["states"]] == list(SHOWS)

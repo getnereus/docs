@@ -2,6 +2,7 @@
  "name": "phone-sheets",
  "title": "Phone sheets",
  "kind": "guideline",
+ "line": "A sheet holds together on a phone, keyboard open or not.",
  "maturity": "Alpha",
  "version": "0.1.0",
  "proposed": {

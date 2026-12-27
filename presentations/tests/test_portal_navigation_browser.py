@@ -291,11 +291,6 @@ def settled(page, wanted, timeout_ms=3000):
   raise AssertionError(f"#tabs never settled: {box}")
 
 
-def account_opener(page):
-  """The control that opens the account (#2944): the avatar in the top bar on a phone, the account at the menu's foot from 600 px."""
-  return page.locator("#avatar" if page.viewport_size["width"] < 600 else "#menu-account")
-
-
 def open_menu(page):
   """The menu of areas (#3787) in sight at any width: a phone's drawer behind its button, or from 600 px the pointer on the
   button when the menu is away. A phone's bar is always in sight."""
@@ -304,6 +299,14 @@ def open_menu(page):
       page.locator("#menu").click()
   elif page.locator('html[data-menu="away"]').count() and page.viewport_size["width"] >= 600:
     page.locator("#menu-pin").hover()
+
+
+def open_account(page):
+  """The menu of the account (#4374), over the menu's foot, open at any width with a menu behind a button or at the side."""
+  open_menu(page)
+  if page.locator("#menu-account").get_attribute("aria-expanded") == "false":
+    page.locator("#menu-account").click()
+  page.locator("#account-menu").wait_for()
 
 
 def through_the_menu(page, tab, kind=None):
@@ -318,10 +321,13 @@ def through_the_menu(page, tab, kind=None):
   # phone's bar, which has no panel, looks like one in a closed panel (#4296).
   page.locator("#tabs[data-ready]").wait_for(state="attached")
   open_menu(page)
-  if not row.is_visible():
-    panel = row.evaluate("(node) => node.closest('.menu-panel').dataset.panelOf")
-    page.locator(f'#tabs button[data-area="{panel}"]').click()
+  # A phone's bar has no areas. An area that closes shows its rows for a moment more: its own state says it, not its rows.
+  area = row.evaluate("(node) => (node.closest('.menu-panel') || { dataset: {} }).dataset.panelOf || null")
+  if area and page.locator(f'#tabs button[data-area="{area}"]').get_attribute("aria-expanded") == "false":
+    page.locator(f'#tabs button[data-area="{area}"]').click()
   row.click()
+  # A row chosen puts away the drawer, or the menu the pointer showed (#4374).
+  page.locator("html:not([data-peek]) #tabs:not([data-open])").wait_for(state="attached")
   if page.viewport_size["width"] >= 600:
     if page.locator('html[data-menu="away"]').count():
       page.mouse.move(page.viewport_size["width"] / 2, 2)
@@ -331,10 +337,13 @@ def through_the_menu(page, tab, kind=None):
 
 
 def open_profile(page):
-  """Opens the profile page (#2952) from the account control of this width and waits for its hub (#4373)."""
-  if page.viewport_size["width"] >= 600:
-    open_menu(page)
-  account_opener(page).click()
+  """Opens the profile page (#2952) and waits for its hub (#4373): from the avatar in the top bar of a phone with its bar, else
+  from the account's menu (#4374)."""
+  if page.viewport_size["width"] < 600:
+    page.locator("#avatar").click()
+  else:
+    open_account(page)
+    page.locator("#menu-profile").click()
   page.locator("#profile-rows .nk-pane-row").first.wait_for()
 
 
@@ -484,9 +493,9 @@ def test_the_closed_drawer_is_off_the_keyboard_s_path(portal_page):
   expect(page.locator("#tabs")).not_to_have_attribute("inert", "")
   settled(page, lambda box: box["x"] == 0)
   reached = in_the_drawer_by_tab(page)
-  assert "menu-settings" in reached and "menu-account" in reached, reached
+  assert "menu-account" in reached, reached
   # Closed from inside, the focus goes back to the menu button, never to the page's start.
-  page.locator("#menu-settings").focus()
+  page.locator("#menu-account").focus()
   page.keyboard.press("Escape")
   expect(page.locator("#scrim")).to_be_hidden()
   expect(page.locator("#tabs")).to_have_attribute("inert", "")
@@ -495,9 +504,9 @@ def test_the_closed_drawer_is_off_the_keyboard_s_path(portal_page):
 
 @pytest.mark.parametrize("width", [390, 412])
 @pytest.mark.parametrize("locale,scheme", [("en-US", "light"), ("pt-BR", "dark")])
-def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page, width, locale, scheme):
-  """#3040: as the menu's foot from 600 px (the mockup's .nav-foot), the drawer ends with Settings and the account, under
-  the last area; each opens its page and closes the drawer."""
+def test_the_phone_s_drawer_has_the_account_at_its_foot_and_its_rows_close_it(portal_page, width, locale, scheme):
+  """#3040, #4374: as the menu's foot from 600 px, the drawer ends with the account, under the last area; its menu's Settings
+  and Your profile each open their page and close the drawer."""
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE], width=width, locale=locale, scheme=scheme)
   assert page.evaluate("document.documentElement.dataset.nav") == "drawer"
@@ -507,17 +516,17 @@ def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page
   drawer = page.locator("#tabs").bounding_box()
   last = page.locator("#tabs [data-area]:visible").last.bounding_box()
   settings, account = page.locator("#menu-settings"), page.locator("#menu-account")
-  expect(settings).to_be_visible()
-  expect(settings.locator(".label")).to_have_text("Configurações" if locale == "pt-BR" else "Settings")
+  expect(settings).to_be_hidden()
   expect(account).to_be_visible()
   expect(page.locator("#menu-name")).to_be_visible()
   expect(page.locator("#menu-name")).not_to_be_empty()
-  foot = settings.bounding_box(), account.bounding_box()
-  assert last["y"] + last["height"] <= foot[0]["y"] <= foot[1]["y"]
-  for box in foot:
-    assert drawer["x"] <= box["x"] and box["x"] + box["width"] <= drawer["x"] + drawer["width"] + 0.5
-    assert box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5
+  box = account.bounding_box()
+  assert last["y"] + last["height"] <= box["y"]
+  assert drawer["x"] <= box["x"] and box["x"] + box["width"] <= drawer["x"] + drawer["width"] + 0.5
+  assert box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5
   shot(page, f"nav-phone-drawer-foot-{width}-{locale}-{scheme}")
+  account.click()
+  expect(settings.locator(".label")).to_have_text("Configurações" if locale == "pt-BR" else "Settings")
   settings.click()
   expect(page.locator("#scrim")).to_be_hidden()
   expect(page.locator("#profile-title")).to_have_text("Preferências" if locale == "pt-BR" else "Preferences")
@@ -526,6 +535,7 @@ def test_the_phone_s_drawer_has_settings_and_the_account_at_its_foot(portal_page
   settled(page, lambda box: box["x"] == 0)
   expect(settings).to_have_attribute("aria-current", "page")
   account.click()
+  page.locator("#menu-profile").click()
   expect(page.locator("#scrim")).to_be_hidden()
   page.locator("#profile-rows .nk-pane-row").first.wait_for()
   assert at_hash(page).startswith("#/profile")
@@ -864,7 +874,7 @@ def test_from_600_px_the_account_at_the_menu_s_foot_opens_the_profile(portal_pag
   opened, expect = portal_page
   page = home(opened([*PRESENTATIONS], width=width, height=800, scheme=scheme))
   open_profile(page)
-  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "true")
   expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
   if width >= 840:
     # The section beside the hub.
@@ -876,7 +886,7 @@ def test_from_600_px_the_account_at_the_menu_s_foot_opens_the_profile(portal_pag
   shot(page, f"profile-wide-{width}-{scheme}")
   through_the_menu(page, "status")
   expect(page.locator("#profile")).to_be_hidden()
-  expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "true")
   assert not at_hash(page).startswith("#/profile")
 
 
@@ -3112,14 +3122,14 @@ def menu_width(page, width, timeout_ms=3000):
   return rect(page, "#tabs")
 
 
-@pytest.mark.parametrize("width", [600, 900, 1199, 1440])
+@pytest.mark.parametrize("width", [600, 900, 999, 1000, 1440])
 @pytest.mark.parametrize("items", [[*PRESENTATIONS, TIDE, USAGE], SIX], ids=["four", "seven"])
 def test_from_600_px_the_menu_is_pinned_or_away_whatever_the_count_of_destinations(portal_page, width, items):
   """#3787: no rail of icons. Pinned, 244 px beside the content; away, the content has the whole width. What the button does and
   what is kept is test_portal_menu_panels_browser.py's."""
   opened, expect = portal_page
   page = opened(items, width=width, height=900)
-  first, other = ("pinned", "away") if width >= 1200 else ("away", "pinned")
+  first, other = ("pinned", "away") if width >= 1000 else ("away", "pinned")
   for place in (first, other):
     expect(page.locator("html")).to_have_attribute("data-menu", place)
     menu = menu_width(page, 244)
@@ -3187,20 +3197,20 @@ def test_the_top_bar_s_title_row_is_56_px_and_says_the_path_and_the_account_is_a
   expect(page.locator("#app-bar .app-sep")).to_be_hidden()
   # The search (#2953): an icon at the end of the title's row (#3323).
   assert page.locator("#app-search").count() == 1
-  # From 600 px the account is at the menu's foot, under Settings; the avatar leaves the top bar.
+  # From 600 px the account is the menu's foot (#4374); the avatar leaves the top bar.
   expect(page.locator("#avatar")).to_be_hidden()
-  settings, account, menu = rect(page, "#menu-settings"), rect(page, "#menu-account"), rect(page, "#tabs")
-  assert settings["y"] + settings["height"] <= account["y"] + 1
+  account, menu = rect(page, "#menu-account"), rect(page, "#tabs")
   assert account["y"] + account["height"] == pytest.approx(menu["y"] + menu["height"], abs=1)
   expect(page.locator("#menu-settings .label")).to_have_text("Settings")
   expect(page.locator("#menu-avatar-face")).to_have_text("AE")
-  # Settings opens the profile's Preferences (#4373); the account opens the profile (#2952).
+  # Its menu's Settings opens the profile's Preferences (#4373), Your profile the hub (#2952).
+  open_account(page)
   page.locator("#menu-settings").click()
   expect(page.locator("#profile-title")).to_have_text("Preferences")
   expect(page.locator("#menu-settings")).to_have_attribute("aria-current", "page")
-  page.locator("#menu-account").click()
+  open_profile(page)
   expect(page.locator("#profile")).to_be_visible()
-  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-profile")).to_have_attribute("aria-current", "page")
   expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
   # The hub opens with You beside it (#4373).
   expect(page.locator("#app-title")).to_have_text("You")
@@ -3224,8 +3234,8 @@ def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal
   assert rect(page, "main.card")["y"] == pytest.approx(56 + 1, abs=1)
 
 
-@pytest.mark.parametrize("locale,language,theme", [("en-US", "English", "Dark theme"), ("pt-BR", "Português", "Tema escuro")])
-def test_one_status_bar_across_the_window_says_live_the_instance_the_language_and_the_theme(portal_page, locale, language, theme):
+@pytest.mark.parametrize("locale,language", [("en-US", "English"), ("pt-BR", "Português")])
+def test_one_status_bar_across_the_window_says_live_the_instance_and_the_language(portal_page, locale, language):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], width=1440, height=900, locale=locale)
   bar = rect(page, "#status-bar")
@@ -3235,20 +3245,18 @@ def test_one_status_bar_across_the_window_says_live_the_instance_the_language_an
   expect(page.locator("#shell-live")).to_have_text("Live" if locale == "en-US" else "Ao vivo")
   expect(page.locator("#shell-updated")).to_have_text(re.compile(r"^(updated|atualizado às) \d\d:\d\d( [AP]M)?$"))
   assert rect(page, "#shell-live")["x"] < 40
-  # The instance, the language and the theme at the right: the instance opens the profile (#2952), the language and the
-  # theme their setting in Preferences (#4373).
+  # The instance and the language at the right: the instance opens the profile (#2952), the language its setting in Preferences
+  # (#4373). The theme is in the account's menu alone (#4374).
   expect(page.locator("#shell-instance")).to_have_text("nereus-local")
   expect(page.locator("#shell-language")).to_have_text(language)
-  expect(page.locator("#shell-theme")).to_have_text(theme)
-  end = rect(page, "#shell-theme")
+  end = rect(page, "#shell-language")
   assert end["x"] + end["width"] <= 1440 and end["x"] + end["width"] >= 1440 - 24
   page.locator("#shell-instance").click()
   expect(page.locator("#profile")).to_be_visible()
   assert at_hash(page) == "#/profile"
-  for opener, setting in (("#shell-language", "language"), ("#shell-theme", "theme")):
-    page.locator(opener).click()
-    expect(page.locator("#profile-title")).to_have_text("Preferences" if locale == "en-US" else "Preferências")
-    assert at_hash(page) == f"#/profile/preferences/{setting}"
+  page.locator("#shell-language").click()
+  expect(page.locator("#profile-title")).to_have_text("Preferences" if locale == "en-US" else "Preferências")
+  assert at_hash(page) == "#/profile/preferences/language"
   # A reef's screen that declares no live state (#2948) leaves the bar's left empty.
   through_the_menu(page, "ideas")
   expect(page.locator("#shell-live")).to_be_hidden()
@@ -3362,7 +3370,6 @@ def test_a_destinations_count_has_the_mockups_colour_and_shape(portal_page, widt
     # In its area's panel (#3787): it pops once, when first seen, and is still when the panel opens again.
     open_menu(page)
     area = page.locator('#tabs button[data-area="platform"]')
-    area.click()
     expect(count).to_be_visible()
     expect(count).not_to_have_class(re.compile("pop"))
     area.click()
@@ -3381,24 +3388,6 @@ def test_a_destinations_count_has_the_mockups_colour_and_shape(portal_page, widt
     # On the icon's top corner: it starts 8 px right of the icon's middle and reaches above its top.
     assert mark["x"] == pytest.approx(icon["x"] + icon["width"] / 2 + 8, abs=1)
     assert mark["y"] < icon["y"] < mark["y"] + mark["height"]
-
-
-@pytest.mark.parametrize("locale,scheme,theme", [("en-US", "dark", "Dark theme"), ("en-US", "light", "Light theme"), ("pt-BR", "dark", "Tema escuro"), ("pt-BR", "light", "Tema claro")])
-def test_the_status_bar_names_the_theme_shown_as_the_mockup_does(portal_page, locale, scheme, theme):
-  """The owner, 2026-12-08: the status bar reads "Dark theme" or "Light theme", the theme shown and not the choice (#2944)."""
-  opened, expect = portal_page
-  page = opened([*PRESENTATIONS, TIDE], width=1440, height=900, scheme=scheme, locale=locale)
-  expect(page.locator("#shell-theme")).to_have_text(theme)
-  # A choice of the other theme in Preferences (#4373) changes it; automatic follows the device again.
-  other = "light" if scheme == "dark" else "dark"
-  page.locator("#shell-theme").click()
-  page.locator(f'#profile-cards [data-value="{other}"]').click()
-  expect(page.locator("#shell-theme")).not_to_have_text(theme)
-  expect(page.locator("#shell-theme")).to_have_text(re.compile("theme|Tema"))
-  page.locator('#profile-cards [data-value="auto"]').click()
-  expect(page.locator("#shell-theme")).to_have_text(theme)
-  page.emulate_media(color_scheme=other)
-  expect(page.locator("#shell-theme")).not_to_have_text(theme)
 
 
 def test_the_open_drawer_and_its_scrim_cover_the_fab(portal_page):

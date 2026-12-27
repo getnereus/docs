@@ -1,6 +1,6 @@
 // Preferences (#4373), the section of Your profile that Settings (#2951) became: General's settings in three cards and About in a
 // fourth, one line each, the control at its end. General holds the theme (theme.js), the language (app.js), the menu (nav.js)
-// and the four the owner kept (prefs.js): each is kept in this browser, since no store holds them for the account yet.
+// and the ones prefs.js keeps: each is kept in this browser, since no store holds them for the account yet.
 // About reads what GET /v1/status and GET /v1/screens already answer. A former address, #/settings/<tab>/<setting>, is read by
 // addressOf(). The pure part (the rows, the address) has a node test (test_settings.mjs); preferences() draws it, with every
 // text through textContent.
@@ -9,26 +9,26 @@ export const TEXT = {
   en: {
     about: "About", portal: "Portal", details: "Details", thisDevice: "This device",
     groups: { look: "Look", time: "Language and time", lists: "Lists and menu" },
-    names: { theme: "Theme", language: "Language", menu: "Menu", density: "Density", first: "Open the first item", clock: "Clock", live: "Live updates", instance: "Instance", version: "Portal version" },
+    names: { theme: "Theme", language: "Language", menu: "Menu", density: "Density", first: "Open the first item", clock: "Clock", live: "Live updates", account: "Your account in the menu", instance: "Instance", version: "Portal version" },
     lines: {
       theme: "Auto follows this device", language: "The language of the portal's words", menu: "Pinned open, or hidden behind its button",
       density: "How tall each row is", first: "On a computer, a list opens with its first item chosen", clock: "How times are written",
-      live: "Lists refresh while the screen is visible", instance: "The name and address of this Nereus", version: "The shell and the kit travel together",
+      live: "Lists refresh while the screen is visible", account: "A small menu, or a bar with the theme and Settings", instance: "The name and address of this Nereus", version: "The shell and the kit travel together",
     },
-    options: { auto: "Auto", light: "Light", dark: "Dark", pinned: "Pinned", away: "Hidden", comfortable: "Comfortable", compact: "Compact", "12": "12 h", "24": "24 h" },
+    options: { auto: "Auto", light: "Light", dark: "Dark", pinned: "Pinned", away: "Hidden", comfortable: "Comfortable", compact: "Compact", bar: "Bar", "12": "12 h", "24": "24 h" },
     on: "On", off: "Off",
     reef: (name) => `${name} Reef`,
   },
   "pt-BR": {
     about: "Sobre", portal: "Portal", details: "Detalhes", thisDevice: "Este dispositivo",
     groups: { look: "Aparência", time: "Idioma e horário", lists: "Listas e menu" },
-    names: { theme: "Tema", language: "Idioma", menu: "Menu", density: "Densidade", first: "Abrir o primeiro item", clock: "Relógio", live: "Atualização ao vivo", instance: "Instância", version: "Versão do portal" },
+    names: { theme: "Tema", language: "Idioma", menu: "Menu", density: "Densidade", first: "Abrir o primeiro item", clock: "Relógio", live: "Atualização ao vivo", account: "Sua conta no menu", instance: "Instância", version: "Versão do portal" },
     lines: {
       theme: "Automático segue este dispositivo", language: "O idioma das palavras do portal", menu: "Fixo aberto, ou oculto atrás do botão",
       density: "A altura de cada linha", first: "No computador, uma lista abre com o primeiro item escolhido", clock: "Como as horas são escritas",
-      live: "As listas se atualizam enquanto a tela está visível", instance: "O nome e o endereço deste Nereus", version: "O shell e o kit andam juntos",
+      live: "As listas se atualizam enquanto a tela está visível", account: "Um menu pequeno, ou uma barra com o tema e as Configurações", instance: "O nome e o endereço deste Nereus", version: "O shell e o kit andam juntos",
     },
-    options: { auto: "Automático", light: "Claro", dark: "Escuro", pinned: "Fixo", away: "Oculto", comfortable: "Confortável", compact: "Compacta", "12": "12 h", "24": "24 h" },
+    options: { auto: "Automático", light: "Claro", dark: "Escuro", pinned: "Fixo", away: "Oculto", comfortable: "Confortável", compact: "Compacta", bar: "Barra", "12": "12 h", "24": "24 h" },
     on: "Ligado", off: "Desligado",
     reef: (name) => `Reef ${name}`,
   },
@@ -41,7 +41,8 @@ const LANGUAGES = [["en", "English"], ["pt-BR", "Português"]];
 // A theme's label: the portal's own words for the ones it has (Light, Dark), else the theme's name in the language, else its name.
 const themeName = (theme, language, t) => t.options[theme.id] || (theme.names && theme.names[language]) || theme.name;
 
-// The rows of General from the values now: { theme, themes, language, menu, density, first, clock, live }.
+// The rows of General from the values now: { theme, themes, language, menu, density, first, clock, live, account, place }. A phone's bar of destinations (place, nav.js)
+// has no foot, so no setting for the account in it.
 export function generalItems(values, t) {
   const choice = (id, group, options, chosen) => ({
     id, group: t.groups[group], name: t.names[id], line: t.lines[id],
@@ -62,6 +63,7 @@ export function generalItems(values, t) {
     onOff("first", "lists", values.first !== "off"),
     onOff("live", "lists", values.live !== "off"),
     choice("menu", "lists", words(["pinned", "away"]), values.menu),
+    ...(values.place === "bar" ? [] : [choice("account", "lists", [["menu", t.names.menu], ["bar", t.options.bar]], values.account)]),
   ];
 }
 

@@ -99,8 +99,8 @@ def test_a_wide_screen_drives_a_session_from_the_detail_beside_the_list_and_a_re
           page.locator("[data-role=controls]").wait_for(timeout=5000)
           panes = page.evaluate(PANES)
           assert panes["rail"] and panes["list"] and panes["detail"], panes
-          # Under 1200 px the menu starts away (#3787), and the list has the window's left edge.
-          assert panes["list"]["left"] == (panes["rail"]["right"] if width >= 1200 else 0), panes
+          # Under 1000 px the menu starts away (#3787, #4374), and the list has the window's left edge.
+          assert panes["list"]["left"] == (panes["rail"]["right"] if width >= 1000 else 0), panes
           assert panes["list"]["left"] < panes["list"]["right"] <= panes["detail"]["left"], panes
           assert panes["selected"] == SESSION and panes["back"] is None, panes
           assert panes["detail"]["bottom"] <= height + 0.5, panes

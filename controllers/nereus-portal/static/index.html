@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nereus</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Nereus">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <script src="/theme.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/prefs.js"></script>
+  <script src="/install.js"></script>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/kit.css">
+  <script src="/vendor/oidc-client-ts-3.5.0.min.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <nav class="lang" aria-label="Language">
+    <button type="button" data-language="pt-BR">PT</button>
+    <button type="button" data-language="en">EN</button>
+  </nav>
+  <header class="app-bar" id="app-bar" hidden>
+    <div class="app-path" id="app-path">
+      <button type="button" class="menu" id="menu" aria-controls="tabs" aria-expanded="false" data-label="menu" hidden></button>
+      <nav class="context-crumb" id="context-crumb" aria-label="Context" hidden></nav>
+      <button type="button" class="avatar" id="avatar" data-label="profile"><span class="avatar-face" id="avatar-face"></span></button>
+    </div>
+    <div class="app-head" id="app-head">
+      <button type="button" class="icon-button app-back" id="app-back" data-label="back" hidden></button>
+      <div class="app-titles" id="app-titles">
+        <h1 class="app-title" id="app-title"></h1>
+        <span class="app-sep" aria-hidden="true">/</span>
+        <p class="app-subtitle" id="app-subtitle" hidden></p>
+      </div>
+      <div class="app-actions" id="env-actions">
+        <a class="icon-button" id="env-wall-open" href="#/wall/environments" data-label="wallOpen"></a>
+      </div>
+      <div class="app-search" id="app-search">
+        <button type="button" class="icon-button jump-open" id="jump-open" data-label="jump" data-icon="search" aria-controls="jump-text"></button>
+        <div class="jump" id="jump" role="search">
+          <span class="jump-icon" data-icon="search" aria-hidden="true"></span>
+          <input type="text" id="jump-text" role="combobox" aria-expanded="false" aria-controls="jump-list" aria-autocomplete="list" aria-haspopup="listbox" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" data-label="jump" data-placeholder="jumpHint">
+          <kbd class="jump-key" id="jump-key" aria-hidden="true"></kbd>
+          <button type="button" class="icon-button jump-close" id="jump-close" data-label="jumpClose" data-icon="close"></button>
+        </div>
+        <div class="jump-results" id="jump-results" hidden>
+          <div class="jump-list" id="jump-list" role="listbox" data-label="jumpResults"></div>
+          <p class="jump-none" id="jump-none" role="status" data-text="jumpNone"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="reef-tabs" id="reef-tabs" role="tablist" hidden></div>
+  <div class="reef-arrange" id="reef-arrange" hidden></div>
+  <main class="card">
+    <header class="mark">
+      <img src="/icons/honeycomb.svg" alt="" width="40" height="27" class="logo">
+      <span>Nereus</span>
+    </header>
+
+    <section id="loading" aria-live="polite">
+      <p class="muted" data-text="loading"></p>
+    </section>
+
+    <section id="start" hidden>
+      <p data-text="start"></p>
+      <button type="button" class="primary" data-action="signin" data-text="signin"></button>
+    </section>
+
+    <section id="signed-out" hidden>
+      <h1 data-text="signedOut"></h1>
+      <button type="button" class="primary" data-action="signin-again" data-text="signinAgain"></button>
+    </section>
+
+    <section id="status" hidden>
+      <div class="pull" id="pull" aria-hidden="true"><span class="pull-spinner"></span></div>
+      <div class="nk-split" id="status-split" data-pane="list" data-panes="one">
+        <section class="nk-pane-list" id="status-list" data-label="splitList">
+          <div class="nk-pane-head">
+            <div class="nk-pane-summary" id="summary" data-level="ready" role="status" aria-live="polite">
+              <span class="nk-dot" id="summary-dot" aria-hidden="true"></span>
+              <b id="summary-title"></b>
+              <span class="nk-pane-summary-line" id="summary-line"></span>
+              <button type="button" class="nk-icon-action" id="refresh" data-label="refresh"></button>
+            </div>
+            <label class="nk-find" role="search">
+              <span class="nk-find-icon" id="search-icon" aria-hidden="true"></span>
+              <input type="search" id="search-text" enterkeyhint="search" autocomplete="off" spellcheck="false" data-label="filterNereids" data-placeholder="filterNereids">
+            </label>
+            <div class="nk-chips" id="status-chips" role="group" data-label="filter">
+              <button type="button" class="nk-chip" data-filter="all"><span data-text="filterAll"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip" data-filter="attention"><span data-text="filterAttention"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip" data-filter="ready"><span data-text="filterReady"></span><span class="nk-chip-count"></span></button>
+            </div>
+          </div>
+          <div class="status-error" id="status-error" hidden>
+            <h2 data-text="statusFailed"></h2>
+            <p class="muted" id="status-reason"></p>
+            <button type="button" class="secondary" id="status-retry" data-text="retry"></button>
+          </div>
+          <div class="status-empty" id="status-empty" hidden>
+            <span class="empty-icon" aria-hidden="true"></span>
+            <h2 data-text="emptyTitle"></h2>
+            <p class="muted" data-text="emptyText"></p>
+            <div class="command">
+              <code>$ <span id="empty-command">nereus reef apply &lt;reef&gt;</span></code>
+              <button type="button" class="icon-button" id="copy" data-label="copy"></button>
+            </div>
+            <a class="secondary link-button" id="see-reefs" href="https://docs.getnereus.dev/reference/reefs-and-nereids/" target="_blank" rel="noopener" data-text="seeReefs"></a>
+            <p class="muted small" data-text="fromPortal"></p>
+          </div>
+          <div class="nk-pane-rows" id="status-rows" hidden>
+            <p class="nk-pane-none" id="no-metrics" data-text="noMetrics" hidden></p>
+            <p class="nk-pane-none" id="status-none" hidden></p>
+            <h3 class="nk-group-title" id="attention-title"></h3>
+            <div id="attention"></div>
+            <h3 class="nk-group-title" id="good-title"></h3>
+            <div id="good"></div>
+            <h3 class="nk-group-title" id="unserved-title" hidden></h3>
+            <div id="unserved"></div>
+          </div>
+        </section>
+        <section class="nk-pane-item" id="status-nothing" data-label="splitItem" hidden>
+          <div class="nk-nothing">
+            <span class="nk-nothing-icon" id="status-nothing-icon" aria-hidden="true"></span>
+            <h2 data-text="statusNothingTitle"></h2>
+            <p data-text="splitNothingLine"></p>
+            <div class="nk-tiles" id="status-nothing-tiles"></div>
+          </div>
+        </section>
+        <section class="nk-pane-item" id="nereid" data-label="splitItem" hidden>
+          <header class="nk-item-head" id="detail-head">
+            <div class="nk-item-top">
+              <span class="nk-item-tile" id="detail-icon" aria-hidden="true"></span>
+              <div class="nk-item-titles">
+                <h2 class="nk-item-title"><span id="detail-name"></span><span class="nk-item-state" id="detail-chip" hidden></span></h2>
+                <p class="nk-item-line" id="detail-nereid"></p>
+              </div>
+              <div class="nk-item-actions">
+                <button type="button" class="nk-icon-action nk-item-widen" id="detail-widen" data-split-widen aria-pressed="false"></button>
+                <button type="button" class="nk-icon-action" id="detail-close" data-split-close data-label="splitClose"></button>
+              </div>
+              <div class="nk-item-origin" id="detail-origin" hidden></div>
+            </div>
+            <dl class="nk-facts" id="detail-facts">
+              <div class="nk-facts-end">
+                <span class="nk-segmented detail-ranges" role="group" data-label="range">
+                  <button type="button" data-range="5m" aria-pressed="false">5m</button>
+                  <button type="button" data-range="1h" aria-pressed="true">1h</button>
+                  <button type="button" data-range="24h" aria-pressed="false">24h</button>
+                  <button type="button" data-range="7d" aria-pressed="false">7d</button>
+                </span>
+              </div>
+            </dl>
+            <p class="nk-notice" id="detail-reason" hidden></p>
+            <p class="nk-notice" id="detail-env-pressure" hidden></p>
+          </header>
+          <div class="status-error detail-error" id="detail-error" hidden>
+            <h2 id="detail-error-title"></h2>
+            <p class="muted" id="detail-error-reason"></p>
+            <button type="button" class="secondary" id="detail-retry" data-text="retry"></button>
+          </div>
+          <p class="nk-pane-none detail-none" id="detail-no-metrics" data-text="noMetrics" hidden></p>
+          <div class="nk-item-body" id="detail-body" hidden>
+            <div class="nk-item-main">
+              <div class="detail-plots" id="detail-plots"></div>
+              <section class="nk-card" id="detail-pods-card">
+                <h3 class="nk-card-title" data-text="pods"></h3>
+                <div class="detail-meters" id="detail-meters"></div>
+                <dl class="nk-pairs" id="detail-pod-facts"></dl>
+                <ul class="detail-pods" id="detail-pods"></ul>
+              </section>
+              <section class="nk-card" id="detail-kinds" hidden>
+                <h3 class="nk-card-title" data-text="reefsKinds"></h3>
+                <div class="kind-groups" id="detail-kind-groups"></div>
+              </section>
+            </div>
+            <aside class="nk-side" id="detail-side">
+              <section class="nk-card">
+                <h3 class="nk-card-title" data-text="details"></h3>
+                <dl class="nk-pairs" id="detail-details"></dl>
+              </section>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section id="workload" hidden>
+      <div class="nk-split" id="workload-split" data-pane="item" data-panes="one"></div>
+    </section>
+    <section id="environments" hidden>
+      <div class="env-wall" id="env-wall" hidden>
+        <div class="wall-canvas" id="wall-canvas">
+          <header class="wall-head">
+            <b data-text="wallTitle"></b>
+            <div class="wall-tabs" id="wall-tabs" role="tablist" data-label="wallTabs">
+              <button type="button" role="tab" data-wall-tab="live" data-text="wallLive"></button>
+              <button type="button" role="tab" data-wall-tab="overview" data-text="wallOverview"></button>
+              <button type="button" role="tab" data-wall-tab="history" data-text="wallHistory"></button>
+              <span class="wall-tab-progress" id="wall-tab-progress" hidden></span>
+            </div>
+            <span class="wall-filter-chip" id="wall-filter-chip" hidden></span>
+            <span class="wall-paused" id="wall-paused" hidden><span id="wall-paused-text"></span><button type="button" id="wall-apply" data-text="wallApply"></button></span>
+            <span class="wall-clock" id="wall-clock"></span>
+            <button type="button" class="icon-button wall-full" id="wall-full" aria-pressed="false"></button>
+            <button type="button" class="icon-button wall-full" id="wall-settings" aria-expanded="false" aria-controls="wall-sheet" data-label="wallSettings"></button>
+            <button type="button" class="icon-button wall-full" id="wall-close" data-label="wallClose"></button>
+          </header>
+          <div class="wall-overview" id="wall-overview">
+            <div class="wall-numbers" id="wall-numbers">
+              <div class="wall-number" data-number="now"><b></b><span data-text="wallNow"></span></div>
+              <div class="wall-number" data-number="up"><b></b><span data-text="countUp"></span></div>
+              <div class="wall-number" data-number="ready"><b></b><span data-text="wallReady"></span></div>
+              <div class="wall-number" data-number="deleting"><b></b><span data-text="countDeleting"></span></div>
+              <div class="wall-number" data-number="failing"><b></b><span data-text="wallFailing"></span></div>
+              <div class="wall-number" data-number="average"><b></b><span data-text="wallAverage"></span></div>
+            </div>
+            <ul class="wall-tiles" id="wall-tiles"></ul>
+            <p class="wall-more" id="wall-more" hidden></p>
+          </div>
+          <div class="wall-live" id="wall-live" hidden>
+            <p class="wall-live-none" id="wall-live-none" data-text="wallLiveNone" hidden></p>
+            <div class="wall-shot" id="wall-shot" data-state="ready" hidden>
+              <button class="wall-ctl wall-pin" id="wall-pin-main" type="button" data-pin-main aria-pressed="false" data-label="wallPinMain"></button>
+              <div class="wall-shot-line">
+                <span id="wall-shot-icon" aria-hidden="true"></span>
+                <span class="wall-shot-name" id="wall-shot-name"></span>
+                <span class="wall-chip" id="wall-shot-chip"></span>
+              </div>
+              <div class="wall-shot-who" id="wall-shot-who"></div>
+              <div class="wall-shot-hl"><span id="wall-shot-hl"></span><small id="wall-shot-small"></small></div>
+              <div class="wall-shot-stats">
+                <div class="wall-shot-stat" data-shot-stat="ready"><b></b><small data-text="wallReadyOf"></small></div>
+                <div class="wall-shot-stat" data-shot-stat="nodes"><b></b><small data-text="wallNodes"></small></div>
+                <div class="wall-shot-stat" data-shot-stat="cpu"><b></b><small data-text="wallCpu"></small></div>
+                <div class="wall-shot-stat" data-shot-stat="mem"><b></b><small data-text="wallMemory"></small></div>
+                <div class="wall-shot-stat" data-shot-stat="version"><b></b><small data-text="wallKubernetes"></small></div>
+              </div>
+              <div class="wall-shot-events" id="wall-shot-events"></div>
+            </div>
+            <div class="wall-edge" id="wall-edge" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="200" aria-valuemax="820" data-label="wallEdge" hidden></div>
+            <div class="wall-column" id="wall-column" hidden></div>
+            <div class="wall-count" id="wall-count" hidden>
+              <button class="wall-ctl" type="button" data-count="-1" data-label="wallFewer">−</button>
+              <button class="wall-ctl" type="button" data-count="1" data-label="wallMoreItems">+</button>
+            </div>
+            <p class="wall-live-note" id="wall-live-note" data-text="wallLiveError" hidden></p>
+          </div>
+          <p class="wall-soon" id="wall-soon" hidden></p>
+          <aside class="wall-sheet" id="wall-sheet" data-rail="false" aria-labelledby="wall-sheet-title" hidden>
+            <div class="wall-sheet-top">
+              <h2 id="wall-sheet-title" data-text="wallSettings"></h2>
+              <button type="button" class="icon-button" id="wall-sheet-collapse" aria-expanded="true" aria-controls="wall-sheet-body" data-label="wallSheetCollapse"></button>
+              <button type="button" class="icon-button" id="wall-sheet-close" data-label="wallSheetClose"></button>
+            </div>
+            <div class="wall-sheet-body" id="wall-sheet-body">
+              <section><h3 data-text="wallGroupColumn"></h3>
+              <div class="wall-set"><span id="wall-items-label" data-text="wallSetItems"></span><div class="nk-segmented" id="wall-items" role="group" aria-labelledby="wall-items-label"></div></div>
+              </section>
+              <section><h3 data-text="wallGroupShows"></h3>
+              <div class="wall-set"><label for="wall-filter-organization" data-text="wallSetOrganization"></label><select class="wall-select" id="wall-filter-organization"></select></div>
+              <div class="wall-set"><label for="wall-filter-project" data-text="wallSetProject"></label><select class="wall-select" id="wall-filter-project"></select></div>
+              <div class="wall-set"><span id="wall-updates-label" data-text="wallSetUpdates"></span><div class="nk-segmented" id="wall-updates" role="group" aria-labelledby="wall-updates-label"></div></div>
+              </section>
+              <section><h3 data-text="wallGroupTabs"></h3>
+              <div class="wall-set"><span id="wall-rotate-tabs-label" data-text="wallSetRotateTabs"></span><button type="button" class="wall-switch" role="switch" id="wall-rotate-tabs" aria-checked="false" aria-labelledby="wall-rotate-tabs-label"></button></div>
+              <div class="wall-set"><span id="wall-tab-for-label" data-text="wallSetTabFor"></span><div class="nk-segmented" id="wall-tab-for" role="group" aria-labelledby="wall-tab-for-label"></div></div>
+              <div class="wall-set"><span id="wall-full-switch-label" data-text="wallFull"></span><button type="button" class="wall-switch" role="switch" id="wall-full-switch" aria-checked="false" aria-labelledby="wall-full-switch-label"></button></div>
+              </section>
+              <section><h3 data-text="wallGroupShot"></h3>
+              <div class="wall-set"><span id="wall-hold-label" data-text="wallSetHold"></span><div class="nk-segmented" id="wall-hold" role="group" aria-labelledby="wall-hold-label"></div></div>
+              <div class="wall-set wall-set-ladder"><span id="wall-ladder-label" data-text="wallSetTakes"></span><ol class="wall-ladder" id="wall-ladder" aria-labelledby="wall-ladder-label"></ol><button type="button" class="wall-text-button" id="wall-ladder-reset" data-text="wallSetReset"></button></div>
+              <div class="wall-set"><span id="wall-follow-label" data-text="wallSetFollow"></span><button type="button" class="wall-switch" role="switch" id="wall-follow" aria-checked="false" aria-labelledby="wall-follow-label"></button></div>
+              <div class="wall-set"><span id="wall-quiet-label" data-text="wallSetQuiet"></span><div class="nk-segmented" id="wall-quiet" role="group" aria-labelledby="wall-quiet-label"></div></div>
+              <div class="wall-set"><span id="wall-quiet-rotate-label" data-text="wallSetQuietRotate"></span><div class="nk-segmented" id="wall-quiet-rotate" role="group" aria-labelledby="wall-quiet-rotate-label"></div></div>
+              </section>
+            </div>
+          </aside>
+        </div>
+      </div>
+      <div class="nk-split" id="env-split" data-pane="list" data-panes="one">
+        <section class="nk-pane-list" id="env-list" data-label="splitList">
+          <div class="nk-pane-head">
+            <div class="nk-pane-summary" id="env-summary" data-level="ready" role="status" aria-live="polite">
+              <span class="nk-dot" id="env-summary-dot" aria-hidden="true"></span>
+              <b id="env-summary-title"></b>
+              <span class="nk-pane-summary-line" id="env-summary-line"></span>
+            </div>
+            <label class="nk-find" role="search">
+              <span class="nk-find-icon" id="env-find-icon" aria-hidden="true"></span>
+              <input type="search" id="env-find" enterkeyhint="search" autocomplete="off" spellcheck="false" data-label="filterEnvironments" data-placeholder="filterEnvironments">
+            </label>
+            <div class="nk-chips" id="env-chips" role="group" data-label="filter">
+              <button type="button" class="nk-chip" data-filter="all"><span data-text="filterActive"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip" data-filter="attention"><span data-text="filterAttention"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip" data-filter="ready"><span data-text="filterReady"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip" data-filter="expired"><span data-text="filterExpired"></span><span class="nk-chip-count"></span></button>
+              <button type="button" class="nk-chip env-group" id="env-group" aria-haspopup="menu"></button>
+              <button type="button" class="nk-chip env-sort" id="env-sort" aria-haspopup="menu"></button>
+            </div>
+          </div>
+          <div class="status-error" id="env-error" hidden>
+            <h2 data-text="envFailed"></h2>
+            <p class="muted" id="env-error-reason"></p>
+            <button type="button" class="secondary" id="env-retry" data-text="retry"></button>
+          </div>
+          <div class="status-empty" id="env-empty" hidden>
+            <span class="empty-icon" aria-hidden="true"></span>
+            <h2 data-text="envEmptyTitle"></h2>
+            <p class="muted" data-text="envEmptyText"></p>
+          </div>
+          <div class="nk-pane-rows" id="env-rows" hidden>
+            <p class="nk-pane-none" id="env-none" data-text="envNoneMatch" hidden></p>
+            <div class="env-cols" id="env-cols" role="row" hidden></div>
+            <div id="env-groups"></div>
+            <h3 class="nk-group-title" id="env-expired-title" hidden></h3>
+            <div id="env-expired" hidden></div>
+          </div>
+          <footer class="nk-pane-foot" id="env-live" hidden>
+            <button type="button" class="env-pending" id="env-pending" data-label="pendingApply" hidden><span class="env-pending-text"></span></button>
+          </footer>
+        </section>
+        <section class="nk-pane-item" id="env-one" data-label="splitItem">
+          <div class="nk-nothing" id="env-nothing" hidden>
+            <span class="nk-nothing-icon" id="env-nothing-icon" aria-hidden="true"></span>
+            <h2 data-text="envNothingTitle"></h2>
+            <p data-text="envNothingLine"></p>
+            <div class="nk-tiles" id="env-nothing-tiles"></div>
+          </div>
+          <!-- The NDS's item header and its command bar take this one's place (app.js, environmentHeader, #3586). -->
+          <header class="nk-item-head" id="env-head" hidden></header>
+          <div class="nk-item-body" id="env-body" hidden>
+            <div class="nk-item-main">
+              <p class="nk-pane-none" id="env-missing" hidden></p>
+              <section class="nk-card" id="env-health" hidden>
+                <h3 class="nk-card-title"><span id="env-health-state"></span><span class="nk-card-title-note" id="env-health-reason" hidden></span></h3>
+                <div class="nk-tiles" id="env-health-tiles"></div>
+              </section>
+              <section class="nk-card" id="wl-rows">
+                <h3 class="nk-card-title"><button type="button" class="nk-facts-toggle" id="wl-fold" aria-controls="wl-card" hidden></button><span id="wl-title"></span></h3>
+                <p class="nk-pane-none" id="wl-empty" hidden></p>
+                <div class="nk-table-scroll" id="wl-card" tabindex="0" role="region" aria-labelledby="wl-title">
+                  <table class="nk-table" id="wl-table">
+                    <thead><tr><th data-text="wlWorkload"></th><th data-text="wlRelease"></th><th data-text="wlState"></th><th data-text="wlRequests"></th><th data-text="wlLastHour"></th></tr></thead>
+                    <tbody id="wl-body"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <aside class="nk-side">
+              <section class="nk-card env-serves" id="env-serves" hidden>
+                <div class="env-serves-head">
+                  <h3 class="nk-card-title"><button type="button" class="nk-facts-toggle" id="env-serves-card-fold" aria-controls="env-serves-card" hidden></button><span id="env-serves-title"></span></h3>
+                  <button type="button" class="nk-fold env-serves-edit" id="env-serves-edit" data-text="servesEdit"></button>
+                </div>
+                <div id="env-serves-card">
+                  <p class="nk-notice" id="env-serves-stuck" role="status" hidden></p>
+                  <ul class="nk-list env-serves-stuck-rows" id="env-serves-stuck-rows" hidden></ul>
+                  <div class="env-serves-rows" id="env-serves-rows"></div>
+                  <button type="button" class="nk-fold" id="env-serves-fold" aria-controls="env-serves-rows" hidden></button>
+                  <p class="env-serves-rule" id="env-serves-rule"></p>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section id="organizations" hidden></section>
+    <section id="projects" hidden></section>
+    <section id="teams" hidden></section>
+    <section id="users" hidden></section>
+    <section id="profile" hidden></section>
+    <section id="screen" hidden></section>
+
+    <section id="accept" class="accept" hidden aria-live="polite">
+      <h1 id="accept-title" tabindex="-1"></h1>
+      <p class="muted accept-say" id="accept-say" hidden></p>
+      <div class="accept-card" id="accept-card" hidden>
+        <div class="accept-head">
+          <span class="accept-tile" aria-hidden="true">
+            <svg class="accept-icon-team" viewBox="0 0 24 24"><path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z"/></svg>
+            <svg class="accept-icon-done" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          </span>
+          <span class="accept-names">
+            <b class="nk-skeleton" id="accept-team"></b>
+            <small class="nk-skeleton" id="accept-path"></small>
+          </span>
+        </div>
+        <dl class="nk-pairs accept-facts" id="accept-facts"></dl>
+      </div>
+      <p class="nk-notice accept-refused" id="accept-refused" data-tone="error" role="alert" hidden></p>
+      <div class="accept-who" id="accept-who" hidden>
+        <span class="accept-avatar" id="accept-avatar" aria-hidden="true"></span>
+        <span class="accept-names">
+          <b id="accept-who-name"></b>
+          <small id="accept-who-mail"></small>
+          <small id="accept-who-way"></small>
+        </span>
+      </div>
+      <form class="accept-form" id="accept-form" novalidate hidden>
+        <label class="nk-field accept-name" id="accept-name-field" hidden>
+          <span class="nk-field-label" id="accept-name-label"></span>
+          <input type="text" class="nk-field-input" id="accept-name" name="name" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="accept-name-hint">
+          <small class="nk-field-help" id="accept-name-hint"></small>
+        </label>
+        <button type="submit" class="nk-button" data-variant="filled" id="accept-go"></button>
+      </form>
+      <div class="accept-acts">
+        <p class="muted accept-only" id="accept-only" hidden></p>
+        <div class="accept-ways" id="accept-ways" hidden></div>
+        <button type="button" class="nk-button" data-variant="filled" id="accept-signin" hidden></button>
+        <button type="button" class="nk-button" data-variant="filled" id="accept-open" hidden></button>
+        <button type="button" class="nk-button" data-variant="outlined" id="accept-other" hidden></button>
+      </div>
+      <div class="accept-add" id="accept-add" role="group" aria-labelledby="accept-add-title" hidden>
+        <h2 id="accept-add-title"></h2>
+        <p class="muted" id="accept-add-say"></p>
+        <div class="accept-add-acts">
+          <button type="button" class="nk-button" id="accept-add-go"></button>
+          <button type="button" class="nk-button" data-variant="text" id="accept-add-skip"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="onboard" class="onboard" hidden>
+      <div class="nk-desk onboard-desk">
+        <div class="nk-empty onboard-empty" id="onboard-empty">
+          <div class="nk-empty-icon" id="onboard-empty-icon"></div>
+          <h1 class="nk-empty-title" id="onboard-empty-title"></h1>
+          <p class="nk-empty-text" id="onboard-empty-lead"></p>
+          <div class="onboard-ask" id="onboard-ask" hidden>
+            <span class="muted" id="onboard-user-label"></span>
+            <div class="onboard-user">
+              <code id="onboard-user"></code>
+              <button type="button" class="nk-button" id="onboard-user-copy"></button>
+            </div>
+            <p class="nk-notice" data-tone="neutral" role="status" id="onboard-unchecked" hidden></p>
+            <button type="button" class="nk-button" id="onboard-retry" hidden></button>
+          </div>
+          <button type="button" class="nk-button" data-variant="filled" id="onboard-start" hidden></button>
+        </div>
+        <aside class="nk-card onboard-account" id="onboard-account">
+          <h2 class="nk-card-title" id="onboard-account-title"></h2>
+          <dl class="nk-pairs">
+            <dt id="onboard-account-name-label"></dt>
+            <dd id="onboard-account-name"></dd>
+            <dt id="onboard-account-user-label"></dt>
+            <dd id="onboard-account-user"></dd>
+          </dl>
+          <button type="button" class="nk-button" data-tone="error" data-action="signout" id="onboard-signout"></button>
+        </aside>
+        <form class="onboard-form" id="onboard-form" novalidate hidden>
+          <fieldset class="nk-card onboard-part" data-part="organization">
+            <h2 class="nk-card-title"><span class="onboard-number">1</span><span id="onboard-step-organization"></span></h2>
+            <label class="onboard-field">
+              <span id="onboard-organization-label"></span>
+              <input type="text" id="onboard-organization" name="organization" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              <small class="muted" id="onboard-organization-hint"></small>
+            </label>
+          </fieldset>
+          <fieldset class="nk-card onboard-part" data-part="project">
+            <h2 class="nk-card-title"><span class="onboard-number">2</span><span id="onboard-step-project"></span></h2>
+            <label class="onboard-field">
+              <span id="onboard-project-label"></span>
+              <input type="text" id="onboard-project" name="new-project" maxlength="63" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
+              <small class="muted" id="onboard-project-hint"></small>
+            </label>
+          </fieldset>
+          <fieldset class="nk-card onboard-part" data-part="invite">
+            <h2 class="nk-card-title"><span class="onboard-number">3</span><span id="onboard-step-invite"></span></h2>
+            <p class="nk-notice" data-tone="neutral" id="onboard-ready" hidden></p>
+            <p class="muted" id="onboard-invite-lead"></p>
+            <ul class="onboard-links" id="onboard-links"></ul>
+            <p class="nk-notice" data-tone="error" role="alert" id="onboard-invite-refused" hidden></p>
+            <button type="button" class="nk-button" id="onboard-invite" hidden></button>
+          </fieldset>
+          <p class="nk-notice onboard-refused" data-tone="error" role="alert" id="onboard-refused" hidden></p>
+          <div class="onboard-actions">
+            <button type="button" class="nk-button" data-variant="text" data-step-action="cancel" hidden></button>
+            <button type="button" class="nk-button" data-variant="text" data-step-action="back" hidden></button>
+            <button type="submit" class="nk-button" data-variant="filled" data-step-action="next" hidden></button>
+            <button type="submit" class="nk-button" data-variant="filled" data-step-action="submit" hidden></button>
+            <button type="button" class="nk-button" data-variant="filled" data-step-action="skip" hidden></button>
+            <button type="button" class="nk-button" data-variant="filled" data-step-action="done" hidden></button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="failed" hidden>
+      <h1 data-text="failed"></h1>
+      <p class="muted" id="reason"></p>
+      <button type="button" class="secondary" data-action="home" data-text="retry"></button>
+      <button type="button" class="secondary" data-action="signout" data-text="signout"></button>
+    </section>
+  </main>
+  <div class="scrim" id="scrim" hidden></div>
+  <nav class="tabs" id="tabs" data-label="main" hidden>
+    <div class="drawer-head">
+      <img src="/icons/honeycomb.svg" alt="" width="28" height="19" class="logo menu-mark">
+      <div class="menu-product"><div class="drawer-product">Nereus</div><div class="drawer-instance" id="drawer-instance"></div></div>
+      <button type="button" class="menu-pin nk-panel-button" id="menu-pin" data-side="left" aria-controls="tabs" aria-expanded="true" data-label="menuFold"></button>
+    </div>
+    <button type="button" class="menu-row" data-tab="status" aria-current="page"><span class="indicator"></span><span class="label" data-text="status"></span></button>
+    <div class="menu-foot" id="menu-foot">
+      <button type="button" class="menu-account" id="menu-account" aria-expanded="false" aria-controls="account-menu">
+        <span class="avatar-face" id="menu-avatar-face" aria-hidden="true"></span>
+        <span class="menu-who"><b id="menu-name"></b><span id="menu-email"></span></span>
+        <span class="menu-arrow" data-icon="chevron-right"></span>
+      </button>
+      <span class="nk-segmented foot-themes" id="foot-themes" inert role="group" data-label="theme">
+        <button type="button" data-theme-choice="auto" data-icon="contrast" data-label="themeAutoShort"></button>
+        <button type="button" data-theme-choice="light" data-icon="light-mode" data-label="themeLightShort"></button>
+        <button type="button" data-theme-choice="dark" data-icon="dark-mode" data-label="themeDarkShort"></button>
+      </span>
+      <button type="button" class="foot-button" id="foot-theme" aria-expanded="false" aria-controls="foot-themes" data-icon="contrast" data-label="theme"></button>
+      <button type="button" class="foot-button" id="foot-settings" data-icon="settings" data-label="settings"></button>
+      <div class="account-menu" id="account-menu" inert role="group" data-label="account">
+        <button type="button" class="menu-row" id="menu-profile"><span class="indicator" data-icon="me"></span><span class="label" data-text="profile"></span></button>
+        <div class="account-line">
+          <span class="indicator" data-icon="contrast"></span><span class="label" data-text="theme"></span>
+          <span class="nk-segmented" role="group" data-label="theme">
+            <button type="button" data-theme-choice="auto" data-icon="contrast" data-label="themeAutoShort"></button>
+            <button type="button" data-theme-choice="light" data-icon="light-mode" data-label="themeLightShort"></button>
+            <button type="button" data-theme-choice="dark" data-icon="dark-mode" data-label="themeDarkShort"></button>
+          </span>
+        </div>
+        <div class="account-line">
+          <span class="indicator" data-icon="language"></span><span class="label" data-text="language"></span>
+          <span class="nk-segmented" role="group" data-label="language">
+            <button type="button" data-language="en" aria-label="English">EN</button>
+            <button type="button" data-language="pt-BR" aria-label="Português">PT</button>
+          </span>
+        </div>
+        <button type="button" class="menu-row" id="menu-settings"><span class="indicator" data-icon="settings"></span><span class="label" data-text="settings"></span></button>
+        <button type="button" class="menu-row" id="menu-signout" data-action="signout" data-tone="error"><span class="indicator" data-icon="logout"></span><span class="label" data-text="signout"></span></button>
+      </div>
+    </div>
+  </nav>
+  <div class="nk-fab-menu shell-fab" id="shell-fab-zone" hidden>
+    <div class="nk-fab-menu-items" id="shell-fab-items" role="menu" hidden></div>
+    <button type="button" class="nk-fab" id="shell-fab"></button>
+  </div>
+  <footer class="status-bar" id="status-bar" hidden>
+    <button type="button" class="nk-live status-live" id="shell-live" hidden disabled><span class="nk-live-dot" aria-hidden="true"></span><span id="shell-live-text"></span></button>
+    <span class="status-updated" id="shell-updated" hidden></span>
+    <span class="status-end">
+      <button type="button" id="shell-instance"></button>
+      <button type="button" id="shell-language" data-setting="language"></button>
+    </span>
+  </footer>
+</body>
+</html>

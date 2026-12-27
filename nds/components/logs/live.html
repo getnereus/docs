@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logs · Nereus Design System</title>
+  <!-- The NDS's logs (#3791): the portal's own stylesheets and modules (logs.js, term-tools.js), never a copy, over streams
+       made in this page. Opened with ?theme=<id> it is the live page: a button that opens the sheet on a log that runs, and
+       each state; with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; padding: 16px; }
+    .nds-demo > .nk-button { justify-self: start; grid-column: 1 / -1; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { display: flex; height: 260px; padding: 16px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; background: var(--md-sys-color-surface-container-low, #161d1c); }
+    .nds-box .nk-logs { min-width: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { logsSheet, logsView } from "../../../controllers/nereus-portal/static/logs.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Logs"), h("p", "", "Component · Alpha · 0.1.0 · proposed by aruru on 2026-12-25"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // A log as the API streams it: what it already printed, then act(controller, add), which goes on, ends or breaks it.
+    const PRINTED = ["listening on :8080", "ready", "GET / 200 4ms", "GET /static/app.css 200 1ms", "GET /health 200 0ms", "POST /orders 201 18ms", "GET /orders/42 200 6ms", "GET /health 200 0ms"];
+    const streamed = (printed, act = () => {}) => () => {
+      let beat = null;
+      return new Response(new ReadableStream({
+        start(controller) {
+          const add = (line) => controller.enqueue(new TextEncoder().encode(`${line}\n`));
+          printed.forEach(add);
+          beat = act(controller, add);
+        },
+        cancel: () => clearInterval(beat),
+      }));
+    };
+    const runs = streamed(PRINTED, (controller, add) => setInterval(() => add("GET /health 200 0ms"), 1500));
+    const refuses = () => new Response(JSON.stringify({ error: { code: "NotReached", message: "delivery/hello-dev has not reached its Environment yet: nothing to read." } }), { status: 409 });
+    const command = "nereus workload logs hello@dev";
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const open = h("button", "nk-button", "Logs");
+      open.type = "button";
+      open.id = "nds-open";
+      open.addEventListener("click", () => logsSheet(open, { name: "hello-dev", read: runs, command }));
+      demo.append(open);
+      // Each state as logs.js draws it, in a box in place of the sheet.
+      const shown = (title, read) => {
+        const section = h("section");
+        const box = h("div", "nds-box");
+        const view = logsView(doc, { read, command });
+        box.append(view.node);
+        section.append(h("h2", "", title), box);
+        demo.append(section);
+        view.start();
+        return section;
+      };
+      const few = PRINTED.slice(0, 3);
+      shown("Reading: the API did not answer yet", () => new Promise(() => {})).dataset.ndsState = "reading";
+      shown("Printing", runs).dataset.ndsState = "printing";
+      shown("Nothing printed yet", streamed([])).dataset.ndsState = "quiet";
+      shown("Refused, in the API's words", refuses).dataset.ndsState = "refused";
+      shown("Cut", streamed(few, (controller) => setTimeout(() => controller.error(new TypeError("cut")), 0))).dataset.ndsState = "cut";
+      shown("Ended", streamed(few, (controller) => controller.close())).dataset.ndsState = "ended";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

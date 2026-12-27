@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Message · Nereus Design System</title>
+  <!-- The NDS's message (#4480, as the approved mockup docs/specs/portal-pattern/rooms-live.html draws it): the portal's own
+       stylesheets and module (message.js), never a copy. Opened with ?theme=<id> it is the live page: a conversation, then the
+       states one by one (&lang=pt-BR in Portuguese); with no theme it shows it once per theme of the portal's list, at 390 px
+       and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1280px; }
+    .nds-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 560px)); align-items: start; gap: 24px; padding: 16px 10px; }
+    .nds-demo > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { arrive, findIn, message, messageList, presence, watchMessages } from "../../../controllers/nereus-portal/static/message.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const lang = new URLSearchParams(location.search).get("lang") === "pt-BR" ? "pt-BR" : "en";
+    doc.documentElement.lang = lang;
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-26"));
+
+    const said = h("p", "nds-said");
+    said.setAttribute("role", "status");
+    const shown = { lang, open: (id) => { said.textContent = `Opens ${id}`; }, details: (ref) => { said.textContent = `Opens ${ref}`; } };
+    const drawn = (data, replies = []) => message(doc, data, { ...shown, replies });
+    const LONG = [
+      "What I found on the billing queue, for whoever takes #219 (Retry a failed invoice) 🧾:", "",
+      "1. The retry starts at once, so ten failures become ten calls in the same second.",
+      "2. The log is at https://example.com/logs/billing/2026/12/26/worker-7f9c4d5b8e-invoices-retry.txt?from=13:00&to=14:00",
+      "3. The key it repeats is invoice_retry_attempt_identifier_0123456789abcdef0123456789abcdef0123456789abcdef.",
+      "4. A pause that doubles after each failure keeps the queue short.", "",
+      "Nothing here blocks the release. This is the last line.",
+    ].join("\n");
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const talk = messageList(doc, "nereus"), states = messageList(doc, "States");
+      const thread = drawn({ id: "m-0103", from: "nereus/galene", kind: "ask", when: "14:11", text: "May I restart the gateway on k3d-ops for 5 min?", ask: "decided" }, [
+        { id: "m-0104", from: "ana/doto", kind: "wait", when: "14:11", text: "The tests of #214 (Invoices export as CSV) run until 14:30." },
+        { id: "m-0105", from: "triton", who: "triton", kind: "decided", when: "14:13", text: "ask from nereus/galene: wait (ana/doto)" }]);
+      talk.append(
+        drawn({ id: "m-0101", from: "ana/doto", kind: "claim", when: "14:02", text: "#214 (Invoices export as CSV): the tests run on k3d-ops.", resources: ["k3d-ops"], issue: "214", minutes: 60 }),
+        drawn({ id: "m-0102", from: "bruno/thoe", kind: "note", when: "14:05", text: "#207 (Rename the billing queue) is merged: rebase before you push." }),
+        thread,
+        drawn({ id: "m-0106", from: "carla/ione", kind: "note", when: "14:20", text: LONG }),
+        drawn({ id: "m-0110", from: "ana/halia", kind: "ask", when: "14:24", text: "May I take the registry for 20 min, for #221 (Push the base image)?", ask: "open" }));
+      const fresh = drawn({ id: "m-0123", from: "bruno/thoe", kind: "note", when: "14:33", text: "The base image is in the registry." });
+      const found = drawn({ id: "m-0124", from: "carla/ione", kind: "note", when: "14:34", text: "The billing queue is empty again, and the queue's alarm is off." });
+      const came = presence(doc, { id: "p-1", from: "ana/doto", state: "came", when: "14:01" }, { lang });
+      const gone = presence(doc, { id: "p-2", from: "carla/ione", state: "left", when: "14:36" }, { lang });
+      came.dataset.ndsState = "came";
+      gone.dataset.ndsState = "left";
+      talk.prepend(came);
+      states.append(
+        drawn({ id: "m-0120", from: "ana/doto", kind: "release", when: "14:31", text: "The tests of #214 (Invoices export as CSV) passed.", resources: ["k3d-ops"], issue: "214" }),
+        drawn({ id: "m-0121", from: "ana", who: "person", to: "bruno/thoe", kind: "ask", when: "14:32", text: "Can you look at the export before the end of the day?", ask: "answered" }),
+        drawn({ id: "m-0122", from: "bruno/thoe", kind: "ok", when: "14:33", text: "Yes, after lunch.", answers: { from: "ana", who: "person", text: "Can you look at the export before the end of the day?" } }),
+        fresh, found,
+        drawn({ id: "m-0125", from: "carla/ione", kind: "claim", when: "13:15", text: "#219 (Retry a failed invoice): the billing queue.", resources: ["queue-billing", "docs/reference/billing-queue-and-its-retries.md"], issue: "219", minutes: 90, claim: { state: "given-back", when: "14:28" } }),
+        drawn({ id: "m-0126", from: "a-team-with-a-long-name/an-agent-with-a-name-longer-than-the-line-of-a-phone", kind: "ask", when: "14:35", text: "May I go on?", ask: "decided-open" }), gone);
+      const left = h("section"), right = h("section");
+      left.append(h("h2", "", "A conversation"), talk);
+      right.append(h("h2", "", "Its states"), states, said);
+      demo.append(left, right);
+      // The states its usage names (#3508).
+      const by = (id) => demo.querySelector(`.nk-message[data-id="${id}"]`);
+      by("m-0103").dataset.ndsState = "thread";
+      by("m-0101").dataset.ndsState = "claim";
+      by("m-0102").dataset.ndsState = "message";
+      by("m-0106").dataset.ndsState = "long";
+      by("m-0110").dataset.ndsState = "ask";
+      by("m-0123").dataset.ndsState = "new";
+      by("m-0124").dataset.ndsState = "found";
+      by("m-0120").dataset.ndsState = "release";
+      by("m-0121").dataset.ndsState = "direct";
+      by("m-0122").dataset.ndsState = "answer";
+      main.append(head, demo);
+      watchMessages(demo);
+      arrive(fresh);
+      findIn(found, "queue");
+      found.querySelector(".nk-message").setAttribute("aria-current", "true");
+    }
+  </script>
+</body>
+</html>

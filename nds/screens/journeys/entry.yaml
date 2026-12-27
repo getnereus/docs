@@ -1,17 +1,26 @@
 # The Journeys screen (#4429, step 3 of the journey #4426): the entry of the mockup the owner approved on 2026-12-26 (#4406).
 # The entry itself is approved by the owner too (2026-12-26). Its list on a phone is built (#4430):
-# its modules are below; so is one journey on a phone, its five cards (#4431). Its page still shows the mockup, whose place the screen
-# takes there with #4432, when it may
-# become Stable, which nds-check asks of a screen.
+# its modules are below; so is one journey on a phone, its five cards (#4431), what the events do to both (#4436), and the computer's
+# screen (#4432). Its page still shows the mockup: the screen takes its place there once the priority is changed on it too (#4439),
+# when it may become Stable, which nds-check asks of a screen.
 # Not drawn by the mockup, decided by the coordinator for #4430 and to be reviewed by the owner: no journey at all, the first
 # load, a read that fails, a person who may not read and the words in pt-BR; their states join below with the screen's own
-# page. Still open: a stream that is lost (#4436), and who may not change the priority (#4439).
+# page. A stream that is lost looks as in Checks (owner, 2026-12-26, #4436). Still open: who may not change the priority (#4439).
 # Differs from the mockup: there only a touch on that journey's own card takes its news dot away, so the dot comes back for news
 # already seen (the card opened on another journey, or by Reset layout, then folded). Here the news is seen once the card is
 # drawn open on that journey (the card entry's news state).
 name: journeys
 title: Journeys, what moves and what comes first
 kind: screen
+line: The journey that matters most now, over the others by priority.
+drawing: >-
+  <span class="nds-box nds-pad nds-chosen">
+  <span class="nds-bar"></span><span class="nds-bar nds-long"></span>
+  </span>
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><span class="nds-dot"></span><span class="nds-grow"><span class="nds-bar nds-long"></span></span></span>
+  <span class="nds-row"><span class="nds-dot" data-tone="quiet"></span><span class="nds-grow"><span class="nds-bar"></span></span></span>
+  </span>
 maturity: Alpha
 version: 0.1.0
 approved:
@@ -21,9 +30,12 @@ mockup: docs/specs/board-journeys/journeys.html
 modules:
   - controllers/reference/ui/journeys.js
   - controllers/reference/ui/journeys-model.js
+  - controllers/reference/ui/journeys-live.js
+  - controllers/reference/ui/checks-stream.js
   - controllers/reference/ui/journeys-view.js
   - controllers/reference/ui/journeys-one-model.js
   - controllers/reference/ui/journeys-one-view.js
+  - controllers/reference/ui/journeys-desk-view.js
   - controllers/nereus-portal/static/back.js
   - controllers/nereus-portal/static/card.js
   - controllers/nereus-portal/static/kit.css

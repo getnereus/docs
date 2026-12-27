@@ -52,7 +52,10 @@ def test_a_panel_open_already_its_own_or_another_area_s_is_no_obstacle(portal_pa
   page = at(opened, expect, items, size, form)
   for area, name in (("work", "presentations"), ("work", "status"), ("work", "presentations")):
     navigation.open_menu(page)
-    page.locator(f'#tabs button[data-area="{area}"]').click()
+    button = page.locator(f'#tabs button[data-area="{area}"]')
+    # A phone's drawer opens with the area of the open screen expanded already (#4374).
+    if button.get_attribute("aria-expanded") == "false":
+      button.click()
     expect(page.locator(f'#tabs [data-panel-of="{area}"]')).to_be_visible()
     portal_menu.open_destination(page, name)
     shown(page, expect, name)

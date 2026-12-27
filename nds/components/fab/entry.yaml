@@ -3,6 +3,9 @@
 name: fab
 title: FAB
 kind: component
+line: The one round plus that starts everything a screen creates.
+drawing: >-
+  <span class="nk-fab">{icon:add}</span>
 maturity: Alpha
 version: 0.1.0
 approved:

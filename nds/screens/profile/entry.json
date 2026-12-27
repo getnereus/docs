@@ -2,6 +2,8 @@
  "name": "profile",
  "title": "Your profile",
  "kind": "screen",
+ "line": "What is the person's own, a row per section.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span>{icon:chevron-right}</span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span>{icon:chevron-right}</span> </span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "proposed": {

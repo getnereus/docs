@@ -788,14 +788,14 @@ slides:
         - comment: "The only binding that gives the platform an administrator; on a kubeconfig, with no API to ask, it is deleted"
           run: "nereus authorization binding delete ana-administrator"
           output: |-
-            ✗ authorization/bindings/ana-administrator: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:
+            ✗ authorization/bindings/ana-administrator: no other User that has signed in and is not disabled administers the platform, and it always keeps one. Give the role administrator to another User, who signs in once, first:
               nereus authorization binding create <name> --role administrator --user <user>
               Nothing was changed.
     dependsOn: [binding-list]
     notes: |-
       **The platform and each Organization keep an administrator,** whatever is deleted or changed: a binding, a member or a User. Within one API process, two going at once never both pass.
 
-      **A User that is not disabled counts:** never one that waits for an approval, or one whose access ends sooner.
+      **A User that has signed in and is not disabled counts:** never one who has not signed in yet, one that waits for an approval, or one whose access ends sooner.
     pt:
       topic: "binding delete"
       message: "O último administrador fica"
@@ -803,7 +803,7 @@ slides:
       notes: |-
         **A plataforma e cada Organization mantêm um administrador,** seja o que for apagado ou mudado: um binding, um membro ou um User. Dentro de um processo da API, dois saindo ao mesmo tempo nunca passam juntos.
 
-        **Conta um User que não está desabilitado:** nunca um que espera aprovação, ou um cujo acesso acaba antes.
+        **Conta um User que já entrou e não está desabilitado:** nunca um que ainda não entrou, um que espera aprovação, ou um cujo acesso acaba antes.
 
   - name: can-i-yes
     act: asking

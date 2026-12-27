@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent's mark · Nereus Design System</title>
+  <!-- The NDS's agent's mark (#4480, as the approved mockup docs/specs/portal-pattern/rooms-live.html draws it): the
+       portal's own stylesheets and module (agent-mark.js), never a copy. Opened with ?theme=<id> it is the live page: who a mark
+       stands for, its three sizes and the 12 hues; with no theme it shows it once per theme of the portal's list, at 390 px and
+       on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 24px; max-width: 760px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .nds-marks li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; line-height: 20px; }
+    .nds-marks li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { HUES, agentMark, agentName, hueOf } from "../../../controllers/nereus-portal/static/agent-mark.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Agent's mark"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-26"));
+
+    // A mark with its name beside it, the way every screen draws it.
+    const named = (ref, options = {}) => {
+      const row = h("li"), text = h("span"), mark = agentMark(doc, ref, options);
+      text.append(agentName(doc, ref, options));
+      if (!text.firstChild) text.append(h("span", "nk-agent-owner", "No name"));
+      row.append(mark, text);
+      return row;
+    };
+    const block = (id, title, rows) => {
+      const section = h("section"), list = h("ul", "nds-marks");
+      section.id = id;
+      list.append(...rows);
+      section.append(h("h2", "", title), list);
+      return section;
+    };
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // One invented agent per hue, looked for by its name: the hue is the name's, never given.
+      const names = ["halia", "thoe", "ione", "doto", "clio", "eione", "cymo", "speio", "thalia", "nesaea", "galene", "pherusa", "ianira", "melite", "actaea", "amatheia"];
+      const crowd = ["ana", "bruno", "carla", "dora"].flatMap((owner) => names.map((name) => `${owner}/${name}`));
+      const hues = Array.from({ length: HUES }, (_, at) => crowd.find((ref) => hueOf(ref) === at + 1)).filter(Boolean);
+      demo.append(
+        block("nds-who", "An agent, a person, Triton and no name", [
+          named("ana/halia"), named("ana", { kind: "person" }), named("", { kind: "triton" }), named(null)]),
+        block("nds-sizes", "Three sizes: 24, 32 and 56 px", [
+          named("bruno/thoe", { size: "small" }), named("bruno/thoe"), named("bruno/thoe", { size: "large" })]),
+        block("nds-hues", "The 12 hues", hues.map((ref) => named(ref))),
+      );
+      // The states its usage names (#3508).
+      const [agent, person, triton, unknown] = demo.querySelectorAll("#nds-who .nk-agent-mark");
+      agent.dataset.ndsState = "agent";
+      person.dataset.ndsState = "person";
+      triton.dataset.ndsState = "triton";
+      unknown.dataset.ndsState = "unknown";
+      const [small, medium, large] = demo.querySelectorAll("#nds-sizes .nk-agent-mark");
+      small.dataset.ndsState = "small";
+      medium.dataset.ndsState = "medium";
+      large.dataset.ndsState = "large";
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

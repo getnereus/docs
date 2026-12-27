@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segmented choice · Nereus Design System</title>
+  <!-- The NDS's segmented choice (#4373): the kit's own class, never a copy. Opened with ?theme=<id> it is the live choice;
+       with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 420px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-narrow { max-width: 300px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Segmented choice"), h("p", "", "Component · Alpha · 0.1.0 · proposed by aruru on 2026-12-26"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // A settings row with its choice; a pick presses the option.
+    const row = (name, line, options, chosen) => {
+      const box = h("div", "nk-setting"), text = h("div", "nk-setting-text"), group = h("span", "nk-segmented");
+      text.append(h("div", "nk-setting-label", name), h("div", "nk-setting-line", line));
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", name);
+      for (const option of options) {
+        const button = h("button", "", option);
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(option === chosen));
+        button.addEventListener("click", () => {
+          for (const each of group.children) each.setAttribute("aria-pressed", String(each === button));
+        });
+        group.append(button);
+      }
+      box.append(text, group);
+      return box;
+    };
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      main.append(head, demo);
+      const shown = (title, cls, ...rows) => {
+        const part = h("section", cls), card = h("div", "nk-card");
+        card.append(...rows);
+        part.append(h("h2", "", title), card);
+        demo.append(part);
+        return part;
+      };
+      shown("Chosen: one option pressed", "", row("Clock", "How times are written", ["12 h", "24 h"], "12 h")).dataset.ndsState = "chosen";
+      shown("Narrow: under its label", "nds-narrow", row("Theme", "Auto follows this device", ["Auto", "Light", "Dark"], "Auto")).dataset.ndsState = "narrow";
+    }
+  </script>
+</body>
+</html>

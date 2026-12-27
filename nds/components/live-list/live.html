@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bars of a live list · Nereus Design System</title>
+  <!-- The NDS's bars of a live list (#4480, as the approved mockup docs/specs/portal-pattern/rooms-live.html draws them): the
+       portal's own stylesheets and module (live-list.js), never a copy. Opened with ?theme=<id> it is the live page: each bar in
+       each state, around a few messages (&lang=pt-BR in Portuguese); with no theme it shows it once per theme of the portal's
+       list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1240px; }
+    .nds-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 480px)); align-items: start; gap: 24px; padding: 16px 0; }
+    .nds-demo > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .nds-demo h2 { margin: 0; padding: 0 16px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-stage { position: relative; border-block: 1px solid var(--nk-mono-line); }
+    .nds-stage .nk-messages { padding: 10px 10px 72px; }
+    .nds-stage[data-short] { height: 72px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { filterBar, newDivider, newPill, searchBar, waitBar } from "../../../controllers/nereus-portal/static/live-list.js";
+    import { message, messageList, watchMessages } from "../../../controllers/nereus-portal/static/message.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const lang = new URLSearchParams(location.search).get("lang") === "pt-BR" ? "pt-BR" : "en";
+    doc.documentElement.lang = lang;
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Bars of a live list"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-26"));
+
+    const said = h("p", "nds-said");
+    said.setAttribute("role", "status");
+    const say = (words) => () => { said.textContent = words; };
+    const search = { find: (word) => { said.textContent = `Looks for ${word}`; }, step: (by) => { said.textContent = by < 0 ? "Earlier" : "Later"; },
+      close: say("Closes the search"), earlier: say("Reads an earlier page"), reveal: say("Shows all") };
+    const drawn = (bar, values) => {
+      bar.draw(values);
+      return bar;
+    };
+    const stage = (title, short, ...nodes) => {
+      const section = h("section"), box = h("div", "nds-stage");
+      if (short) box.dataset.short = "";
+      box.append(...nodes);
+      section.append(h("h2", "", title), box);
+      return section;
+    };
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const list = messageList(doc, "nereus");
+      const turn = newDivider(doc, "new", { lang }), whys = messageList(doc, "Dividers");
+      const away = newDivider(doc, "away", { lang }), paused = newDivider(doc, "paused", { lang });
+      turn.firstChild.dataset.ndsState = "divider";
+      away.firstChild.dataset.ndsState = "divider-away";
+      paused.firstChild.dataset.ndsState = "divider-paused";
+      whys.append(away, paused);
+      list.append(
+        message(doc, { id: "m-0110", from: "ana/halia", kind: "ask", when: "14:24", text: "May I take the registry for 20 min?", ask: "open" }, { lang }),
+        turn,
+        message(doc, { id: "m-0131", from: "bruno/thoe", kind: "note", when: "14:33", text: "The billing queue is empty again." }, { lang }));
+      const found = drawn(searchBar(doc, search, { lang }), { at: 2, total: 5, since: "13:15", more: true });
+      const none = drawn(searchBar(doc, search, { lang }), { total: 0, since: "09:00" });
+      const hidden = drawn(searchBar(doc, search, { lang }), { at: 1, total: 1, since: "13:15", more: true, hidden: 3 });
+      found.input.value = hidden.input.value = "registry";
+      none.input.value = "invoice";
+      const pill = () => newPill(doc, say("To the new messages"), { lang });
+      const filter = drawn(filterBar(doc, say("Shows all"), { lang }), { names: ["halia", "thoe"], others: 4 });
+      const wait = drawn(waitBar(doc, say("To the ask that waits"), { lang }), { count: 2, out: 1 });
+      const fresh = drawn(pill(), { count: 3 }), above = drawn(pill(), { count: 2, above: true }), back = drawn(pill(), { away: true });
+      // The states its usage names (#3508).
+      found.node.dataset.ndsState = "search";
+      none.node.dataset.ndsState = "none";
+      hidden.node.dataset.ndsState = "hidden-hits";
+      filter.node.dataset.ndsState = "filter";
+      wait.node.dataset.ndsState = "waiting";
+      fresh.node.dataset.ndsState = "new-messages";
+      above.node.dataset.ndsState = "above";
+      back.node.dataset.ndsState = "back";
+      demo.append(
+        stage("Around a conversation", false, found.node, filter.node, wait.node, list, fresh.node),
+        stage("No result", false, none.node),
+        stage("Results the filter hides", false, hidden.node),
+        stage("Came while away, or paused", true, whys),
+        stage("New answers above", true, above.node),
+        stage("Away from the end", true, back.node),
+        said);
+      main.append(head, demo);
+      watchMessages(list);
+    }
+  </script>
+</body>
+</html>

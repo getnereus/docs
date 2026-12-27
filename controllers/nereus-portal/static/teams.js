@@ -34,7 +34,7 @@
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
 import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expiry.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -1540,7 +1540,7 @@ export function teamsScreen(deps) {
           }
         }
         if (pick && pick.id === about.id) {
-          state.notice = messageOf(found, t());
+          state.notice = lastAdministratorOf(found, deps.lang()) || messageOf(found, t());
         } else {
           kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
         }
@@ -1986,7 +1986,7 @@ export function teamsScreen(deps) {
           return;
         }
         if (!answer.ok) {
-          f.refusal = messageOf(answer, t());
+          f.refusal = lastAdministratorOf(answer, deps.lang()) || messageOf(answer, t());
           if (answer.status === undefined) {
             load();
           }

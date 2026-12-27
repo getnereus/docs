@@ -2,6 +2,8 @@
  "name": "logs",
  "title": "Logs",
  "kind": "component",
+ "line": "What a workload prints, as it comes, in a side sheet.",
+ "drawing": "<span class=\"nds-print\">pull image<br>build step 3 of 5<br><i>done in 42 s</i></span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "proposed": {

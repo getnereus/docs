@@ -6,15 +6,18 @@
 //   updated  the time in ms of the last read that worked, null before the first
 //   reading  a read is in flight
 //   failed   true when the last read failed, "ended" when the sign-in ended
+//   event    the time in ms of the last event of a stream the screen follows, which the status bar's chip says (#4436); none, null
 import { icon } from "./icons.js";
 
 export const WORDS = {
   en: {
     refresh: "Refresh", retry: "Retry", again: "Sign in again", updating: "Updating…", offline: "Offline", failed: "Could not update", unread: "Could not read", ended: "Your sign-in ended",
+    event: (span) => `Live · event ${span} ago`,
     never: "Not read yet", manual: (when) => `Updated ${when}`, live: (every, when) => `Live, every ${every} · updated ${when}`, last: (what, when) => `${what} · last read ${when}`,
   },
   "pt-BR": {
     refresh: "Atualizar", retry: "Tentar de novo", again: "Entrar de novo", updating: "Atualizando…", offline: "Sem conexão", failed: "Não atualizou", unread: "Não foi lido", ended: "Seu login acabou",
+    event: (span) => `Ao vivo · evento há ${span}`,
     never: "Ainda não foi lido", manual: (when, day) => `Atualizado ${day ? "em" : "às"} ${when}`, live: (every, when, day) => `Ao vivo, a cada ${every} · atualizado ${day ? "em" : "às"} ${when}`,
     last: (what, when, day) => `${what} · lido ${day ? "em" : "às"} ${when}`,
   },
@@ -46,6 +49,15 @@ export function chipOf(live, context) {
     return state;
   }
   return live.on !== true ? "manual" : live.every > 0 && Number.isFinite(live.updated) ? "stale" : "live";
+}
+
+// What the chip says of a live stream, "" with no event to date: seconds under a minute, else the largest whole unit.
+export function eventOf(live, { now = Date.now(), lang = "en" } = {}) {
+  if (!Number.isFinite(live.event)) {
+    return "";
+  }
+  const seconds = Math.max(0, Math.floor((now - live.event) / 1000));
+  return wordsOf(lang).event(seconds < 60 ? `${seconds} s` : seconds < 3600 ? `${Math.floor(seconds / 60)} min` : seconds < 172800 ? `${Math.floor(seconds / 3600)} h` : `${Math.floor(seconds / 86400)} d`);
 }
 
 const sameDay = (one, other) => new Date(one).toDateString() === new Date(other).toDateString();

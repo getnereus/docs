@@ -94,6 +94,8 @@ A binding a person removed stays recorded, so it is not written again while its 
 
 **A Delivery's logs and its Delete ask as its deploy does** (owner, 2026-12-26): `logs` or `delete` at the owner of its Workload, and `deploy` on its Environment. A Workload or an Environment that is gone is asked on the instance.
 
+**Reading a Delivery asks at the owner of its Workload too** (owner, 2026-12-26): `list` or `get` there, or on the instance. Its Environment is not asked. A Delivery the person may not read is left out of the list, and its `GET` answers as a name that does not exist.
+
 A removal by hand is not a lasting revoke (owner, 2026-12-17): whoever may apply the Environment can take the Project out of serves and put it back, and its binding is written again. To keep a served Project's team from deploying, stop serving the Project.
 
 *Origin: the owner's decisions of 2026-12-14 in the design session of the Organization and Project screens (branch `docs/org-mockup`): an Environment serves the Projects selected, one or several, changeable later. Raw data in `#pontos/raw/2026-12-13/` and `#pontos/raw/2026-12-14/`. Rewritten the same day: no Environment serves a whole Organization, since a new Project would get it by default; then the open questions were settled (refused removal, two rights to deploy, the binding on the Environment, the nearest common node), after a second opinion that compared them with Azure DevOps, Octopus Deploy, GitLab and Argo CD.*

@@ -389,11 +389,12 @@ def test_sign_out_is_in_sign_in_and_security_and_signs_the_person_out(portal_pag
   opened, expect = portal_page
   page = profile(opened, monkeypatch, hash="#/profile/sign-in")
   # The stand's sign-in library has no sign-out: give it one that says it ran.
-  page.evaluate("window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }")
+  page.evaluate("() => { window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }; }")
   # The step Back keeps in the tab (#3513) leaves with the person.
   page.evaluate("window.sessionStorage.setItem('nereus.back', '{}')")
   # One row alone: signing out of every device waits for its route (#4376), and is not drawn.
   expect(page.locator("#profile-leave .nk-setting-label")).to_have_text(["This device"])
+  expect(page.locator("body")).not_to_have_attribute("data-signed-out", "yes")
   page.locator('#profile-signout [data-action="signout"]').click()
   expect(page.locator("body")).to_have_attribute("data-signed-out", "yes")
   page.wait_for_function("() => window.sessionStorage.getItem('nereus.back') === null")

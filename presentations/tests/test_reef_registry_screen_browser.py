@@ -138,7 +138,8 @@ def opened_at(opened, size, start, may=True, held=None, wait=True, scheme="light
 def test_the_menu_has_both_kinds_in_the_area_ship(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "#/registry/registries/main")
-  page.locator('#tabs button[data-area="ship"]').click()
+  # The Reef's own area is expanded already (#4374).
+  expect(page.locator('#tabs button[data-area="ship"]')).to_have_attribute("aria-expanded", "true")
   panel = page.locator("#menu-panel-ship")
   kinds = panel.locator(".menu-kinds", has=page.get_by_role("heading", name="Registry", exact=True))
   expect(kinds.locator(".menu-row .label")).to_have_text(["Registries", "Repositories"])

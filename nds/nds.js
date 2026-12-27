@@ -14,6 +14,10 @@
 // component, a pattern or a screen shows its usage (when, when not, states, content, do, don't, and the guidelines it
 // follows), a guideline its rules, one block per rule (data-nds-rule) with its check or its judgement.
 
+// On the site the docs build writes the entry's page (scripts/docs/nds_pages.py, #3672) and publishes the entry's own page
+// beside it as live.html, framed once per theme with ?theme=<id>&show=<state or rule>: framedTheme then shows only the part
+// that holds the element with that data-nds-state (or data-nds-rule), and gives the frame the height of what it shows.
+
 const SIZES = [["phone", "390 px"], ["desk", "desktop"]];
 
 const h = (doc, tag, cls = "", text = "") => {
@@ -29,12 +33,49 @@ export const themes = () => window.nereusTheme.themes;
 // The theme the page was opened with (?theme=<id>) when the list has it: it is shown on this page only (theme.js, preview),
 // and its id is answered. Without one (or with an id the list lacks) the page is the gallery: null.
 export function framedTheme(search = location.search) {
-  const id = new URLSearchParams(search).get("theme");
+  const asked = new URLSearchParams(search);
+  const id = asked.get("theme");
   if (!id || !themes().some((theme) => theme.id === id)) {
     return null;
   }
   window.nereusTheme.preview(id);
+  if (asked.get("show")) showAlone(document, asked.get("show"));
+  if (window.frameElement) fitFrame(document, window.frameElement);
   return id;
+}
+
+// How long a part may take to be drawn before the whole entry shows instead of nothing.
+const DRAWN_WITHIN = 4000;
+
+// Only the part of .nds-demo that holds the element named shows; where that part holds others too, the element is outlined.
+// Nothing by that name: the whole entry shows.
+function showAlone(doc, name) {
+  const root = doc.documentElement;
+  const named = (node) => node.dataset.ndsState === name || node.dataset.ndsRule === name;
+  const mark = () => {
+    for (const node of doc.querySelectorAll("[data-nds-state], [data-nds-rule]")) {
+      const part = named(node) && node.closest(".nds-demo > *");
+      if (!part) continue;
+      part.dataset.ndsShown = "";
+      const others = [...part.querySelectorAll("[data-nds-state], [data-nds-rule]")].some((each) => !named(each));
+      node.toggleAttribute("data-nds-pointed", others && node !== part);
+    }
+  };
+  root.dataset.ndsShow = name;
+  new MutationObserver(mark).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-nds-state", "data-nds-rule"] });
+  mark();
+  setTimeout(() => {
+    if (!doc.querySelector("[data-nds-shown]")) delete root.dataset.ndsShow;
+  }, DRAWN_WITHIN);
+}
+
+// The frame is as tall as what it shows, between two bounds: a part sized by its window would grow for ever.
+function fitFrame(doc, frame) {
+  const main = doc.querySelector("main");
+  if (!main || !frame.closest(".nds-pane")) return;
+  new ResizeObserver(() => {
+    frame.style.height = `${Math.min(1400, Math.max(200, Math.ceil(main.getBoundingClientRect().height)))}px`;
+  }).observe(main);
 }
 
 // The picker: All, then one button per theme; each press shows that theme's frames alone.

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rows of facts · Nereus Design System</title>
+  <!-- The NDS's rows of facts (#4480, as the approved mockup docs/specs/portal-pattern/rooms-live.html draws them): the
+       portal's own stylesheets and module (fact-rows.js), never a copy. Opened with ?theme=<id> it is the live page: what is known
+       of an agent and of a message, in groups; with no theme it shows it once per theme of the portal's list, at 390 px and on a
+       desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1080px; }
+    .nds-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 400px)); align-items: start; gap: 24px; padding: 16px; }
+    .nds-demo > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { factCard, factPair, factRow, identity, watchFacts } from "../../../controllers/nereus-portal/static/fact-rows.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Rows of facts"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-26"));
+
+    const said = h("p", "nds-said");
+    said.setAttribute("role", "status");
+    const opens = (what) => () => { said.textContent = `Opens ${what}`; };
+    const copy = h("button", "nk-button", "Copy");
+    copy.type = "button";
+    copy.addEventListener("click", () => { said.textContent = "Id copied"; });
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const agent = h("section"), message = h("section");
+      agent.id = "nds-agent";
+      message.id = "nds-message";
+      // The states the usage names (#3508).
+      const who = identity(doc, "ana/halia", { line: "Agent of ana", state: "Ready", tone: "ok" });
+      who.dataset.ndsState = "identity";
+      const pair = factPair(doc,
+        factRow(doc, { glyph: "timer", label: "Here since", value: "13:02" }),
+        factRow(doc, { glyph: "status", label: "Last heard", value: "14:21" }));
+      pair.dataset.ndsState = "pair";
+      const target = factRow(doc, { glyph: "lock", label: "Holds", value: "registry, docs/reference/billing.md", line: "until 15:10", open: opens("the claim") });
+      target.dataset.ndsState = "target";
+      const fact = factRow(doc, { glyph: "forum", label: "Messages sent", value: "6 since 13:02" });
+      fact.dataset.ndsState = "fact";
+      const stacked = factPair(doc,
+        factRow(doc, { glyph: "me", label: "Started by", value: "ana, from the room's page" }),
+        factRow(doc, { glyph: "terminal", label: "Tool", value: "Claude Code on a laptop" }));
+      stacked.dataset.ndsState = "stacked";
+      const line = factRow(doc, { glyph: "lock", label: "Holds", value: "registry", line: "Given back at 14:40, or when the agent says so" });
+      line.dataset.ndsState = "line";
+      const warn = factRow(doc, { glyph: "attention", tone: "warn", label: "Waits for", value: "an answer from bruno/thoe" });
+      warn.dataset.ndsState = "warn";
+      const end = factRow(doc, { glyph: "link", label: "Id", value: "m-0110", end: copy });
+      end.dataset.ndsState = "end";
+      agent.append(h("h2", "", "An agent"),
+        who,
+        factCard(doc, "Presence", pair),
+        factCard(doc, "Reading", factPair(doc,
+          factRow(doc, { glyph: "history", label: "Read up to", value: "14:16", open: opens("the last message read") }),
+          factRow(doc, { glyph: "history", label: "Last looked", value: "14:20" }))),
+        factCard(doc, "Work", target, fact),
+        factCard(doc, "Origin", stacked));
+      message.append(h("h2", "", "A message"),
+        factCard(doc, "Claim", line, warn),
+        factCard(doc, "Delivery", factPair(doc,
+          factRow(doc, { glyph: "timer", label: "When", value: "14:11" }),
+          factRow(doc, { glyph: "check", label: "Read by", value: "4 of 5", open: opens("who read it") }))),
+        factCard(doc, "Reference", end),
+        said);
+      demo.append(agent, message);
+      main.append(head, demo);
+      watchFacts(demo);
+    }
+  </script>
+</body>
+</html>

@@ -61,7 +61,7 @@ The portal's redesign (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.h
 
 **What the portal owns now.**
 
-- **The shell** (#2944): the menu (a drawer, a rail, or the tab bar of a phone), a path row with the place and the item's name, a tabs row, and a status bar that says whether what is on screen is live and when it was last read.
+- **The shell** (#2944): the menu (pinned beside the screen on a desktop, a drawer or the tab bar on a phone; its areas open in place and the account is at its foot, #4374), a path row with the place and the item's name, a tabs row, and a status bar that says whether what is on screen is live and when it was last read.
 - **The Split** (#2945): the kit's frame for a screen that lists items, `.nk-split`, a list beside the chosen item, one pane under a frame of 748 px, with its behaviour in `split.js`.
 - **Loading** (#2946): the skeleton and the arrival live in the kit, turned on by one attribute on a frame, `data-loading`.
 

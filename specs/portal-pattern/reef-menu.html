@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>Reef menus</title>
-<!-- Four menus for issue #3725, over the screens of reef-screen.html. Each drawn portal is a page of its own in an iframe. Blocks portal-css and kit-js are the
+<!-- Replaced by your-profile.html (#4374), kept for its history. Four menus for issue #3725, over the screens of reef-screen.html. Each drawn portal is a page of its own in an iframe. Blocks portal-css and kit-js are the
      portal's own files at commit f57498bc2, cut to what is used here. Every number is counted by the page itself: menuMock.count() presses the buttons. -->
 <style>
   :root { --bar: #f4e8ff; --ink: #2a1440; --soft: #5b4376; --line: #c9aee6; --on: #6b2fb3; --on-ink: #fff; --room: #faf7fd; }
@@ -19,6 +19,7 @@
   :focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
   .bar { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: max(6px, env(safe-area-inset-top)) 12px 6px; border-bottom: 2px dashed var(--line); background: var(--bar); }
   .set { display: flex; gap: 6px; }
+  .replaced { margin: 16px 16px 0; }
   .menus { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 16px; }
   .one { min-width: 0; }
   .one h2 { margin: 0 0 8px; font-size: 16px; line-height: 22px; }
@@ -55,6 +56,7 @@
   <div class="set wide" role="group" aria-label="View"><button type="button" data-view="phones">Four phones</button><button type="button" data-view="tablet">One tablet</button><button type="button" data-view="desktop">One desktop</button></div>
   <div class="set"><button type="button" id="theme">Light</button><button type="button" id="first" title="Forget what the menus remember">First visit</button><a class="jump" href="#numbers">Numbers</a></div>
 </header>
+<p class="replaced"><b>Replaced.</b> The portal’s menu is now the one of <a href="your-profile.html">your-profile.html</a> (#4374): an area opens in place, and the account is at the foot.</p>
 <main class="menus" id="menus"></main>
 <section class="table" id="numbers">
   <h2>The four next to each other</h2>

@@ -2,6 +2,14 @@
  "name": "list-head",
  "title": "List head",
  "kind": "component",
+ "line": "A list's summary and its filter, which folds away.",
+ "since": {
+  "open": "0.1.0",
+  "folded": "0.1.0",
+  "moving": "0.3.0",
+  "filtered": "0.1.0"
+ },
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-dot\"></span><b>12 Projects</b>{icon:filter-list}</span> </span> <span class=\"nds-row\"><span class=\"nk-chip\" data-on>All</span><span class=\"nk-chip\">Expired</span></span>",
  "maturity": "Beta",
  "version": "0.3.0",
  "approved": {

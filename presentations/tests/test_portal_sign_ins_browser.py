@@ -222,7 +222,10 @@ def test_the_menu_and_this_session_say_the_account_used_to_sign_in(portal_page, 
   expect(line).to_be_visible()
   expect(line).to_have_text("ana@work.example.com")
   navigation.shot(page, f"account-menu-{width}-{locale}")
-  page.locator("#menu-account").click()
+  navigation.open_account(page)
+  # The button opens the account's menu (#4374), so its name is the name and the account it shows, not Your profile.
+  expect(page.locator("#menu-account")).to_have_accessible_name(re.compile(r"^Ana Example\s+ana@work\.example\.com$"))
+  page.locator("#menu-profile").click()
   page.locator("#profile-rows .nk-pane-row").first.wait_for()
   page.evaluate("location.hash = '#/profile/you'")
   expect(page.locator("#profile-you-email")).to_contain_text("ana@example.com")
@@ -230,13 +233,29 @@ def test_the_menu_and_this_session_say_the_account_used_to_sign_in(portal_page, 
   expect(page.locator("#profile-via .nk-setting-label")).to_have_text(LOCALES[locale])
   expect(page.locator("#profile-via .nk-setting-line")).to_have_text(["ana@work.example.com", "auth.example.com"])
   navigation.shot(page, f"account-session-{width}-{locale}")
-  expect(page.locator("#menu-account")).to_have_attribute("aria-label", re.compile(r"^(Your profile|Seu perfil): ana@work\.example\.com$"))
   # A language chosen draws the menu again, with the same account.
   page.evaluate("location.hash = '#/profile/preferences'")
   page.locator("#profile-cards").get_by_text("English" if locale == "pt-BR" else "Português").first.click()
   expect(page.locator("html")).to_have_attribute("lang", "en" if locale == "pt-BR" else "pt-BR")
   expect(line).to_have_text("ana@work.example.com")
-  expect(page.locator("#menu-account")).to_have_attribute("aria-label", f"{'Your profile' if locale == 'pt-BR' else 'Seu perfil'}: ana@work.example.com")
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_the_account_as_a_bar_says_the_account_and_the_profile_it_opens(portal_page, width):
+  opened, expect = portal_page
+  page, line = menu_line(opened, SECOND, width)
+  button = page.locator("#menu-account")
+  expect(line).to_have_text("ana@work.example.com")
+  expect(button).not_to_have_attribute("aria-label", re.compile("."))
+  page.evaluate("location.hash = '#/profile/preferences'")
+  cards = page.locator("#profile-cards")
+  cards.locator('[data-item="account"] [data-value="bar"]').click()
+  expect(button).to_have_attribute("aria-label", "Your profile: ana@work.example.com")
+  expect(line).to_have_text("ana@work.example.com")
+  cards.get_by_text("Português").first.click()
+  expect(button).to_have_attribute("aria-label", "Seu perfil: ana@work.example.com")
+  cards.locator('[data-item="account"] [data-value="menu"]').click()
+  expect(button).not_to_have_attribute("aria-label", re.compile("."))
 
 
 @pytest.mark.parametrize("api", [ways({**GOOGLE, "inUse": False}, MICROSOFT), {PATH: DOWN}, {PATH: (404, {"error": {"code": "NoSignIns", "message": "..."}})}, {PATH: (200, {"items": "x"})}],

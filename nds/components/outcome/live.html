@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outcome · Nereus Design System</title>
+  <!-- The NDS's outcome (#4461): the portal's own stylesheets and modules (outcome.js's drawOutcome, actions.js's sheet), never
+       a copy. Opened with ?theme=<id> it is the live page: the three states at rest, and a sheet whose Save ends in each, with
+       the motion; with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; padding: 16px; }
+    .nds-demo > section > h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .nds-form { position: relative; box-sizing: border-box; width: 358px; max-width: 100%; height: 520px; overflow: hidden; border-radius: 16px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { field, sheet } from "../../../controllers/nereus-portal/static/actions.js";
+    import { drawOutcome } from "../../../controllers/nereus-portal/static/outcome.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Outcome"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-26"));
+
+    const name = "payments-oncall";
+    const feedback = { saved: ["Team ", name, " saved"], failed: ["Team ", name, " was not saved"], unknown: ["Team ", name, " may not be saved"] };
+    const failure = { why: "The API failed.", next: "What you typed is still in the form. Try again in a moment." };
+    const silence = { known: false, why: "The API did not answer in time.", next: "Check the team before you save again." };
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // With its motion: a sheet whose Save answers after a while (no request leaves the page). Trying again works.
+      const live = h("section");
+      live.append(h("h2", "", "With its motion: press Save in the form"));
+      const row = h("div", "nds-row");
+      for (const [act, label, ends] of [["works", "A save that works", true], ["fails", "A save that fails", failure], ["silent", "A save with no answer", silence]]) {
+        const open = h("button", "nk-button", label);
+        open.type = "button";
+        open.dataset.act = act;
+        open.addEventListener("click", () => {
+          let tries = 0;
+          const save = () => new Promise((done) => {
+            tries += 1;
+            setTimeout(() => done(tries > 1 ? true : ends), 700);
+          });
+          sheet(open, { title: `Edit team ${name}`, body: field(doc, { name: "description", label: "Description", value: "Answers the payments pager" }), save, feedback });
+        });
+        row.append(open);
+      }
+      live.append(row);
+      demo.append(live);
+      // At rest, as each covers the form.
+      const rest = h("div", "nds-row");
+      const resting = (kind, spec) => {
+        const form = h("div", "nds-form");
+        form.append(drawOutcome(doc, { kind, ...spec }));
+        rest.append(form);
+        return form;
+      };
+      resting("saved", { what: feedback.saved }).dataset.ndsState = "saved";
+      resting("failed", { what: feedback.failed, ...failure }).dataset.ndsState = "failed";
+      resting("failed", { what: feedback.unknown, ...silence }).dataset.ndsState = "unknown";
+      demo.append(rest);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

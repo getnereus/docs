@@ -2,6 +2,14 @@
  "name": "command-button",
  "title": "Command button",
  "kind": "component",
+ "line": "Shows the CLI command that does the same as the screen.",
+ "since": {
+  "compact": "0.1.0",
+  "labelled": "0.1.0",
+  "long": "0.1.1",
+  "with-yaml": "0.2.0"
+ },
+ "drawing": "<span class=\"nds-command\">{icon:terminal}Show CLI command</span>",
  "maturity": "Stable",
  "version": "0.2.0",
  "approved": {

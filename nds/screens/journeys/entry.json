@@ -2,6 +2,8 @@
  "name": "journeys",
  "title": "Journeys, what moves and what comes first",
  "kind": "screen",
+ "line": "The journey that matters most now, over the others by priority.",
+ "drawing": "<span class=\"nds-box nds-pad nds-chosen\"> <span class=\"nds-bar\"></span><span class=\"nds-bar nds-long\"></span> </span> <span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-dot\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-dot\" data-tone=\"quiet\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> </span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "approved": {
@@ -12,9 +14,12 @@
  "modules": [
   "controllers/reference/ui/journeys.js",
   "controllers/reference/ui/journeys-model.js",
+  "controllers/reference/ui/journeys-live.js",
+  "controllers/reference/ui/checks-stream.js",
   "controllers/reference/ui/journeys-view.js",
   "controllers/reference/ui/journeys-one-model.js",
   "controllers/reference/ui/journeys-one-view.js",
+  "controllers/reference/ui/journeys-desk-view.js",
   "controllers/nereus-portal/static/back.js",
   "controllers/nereus-portal/static/card.js",
   "controllers/nereus-portal/static/kit.css"

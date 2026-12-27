@@ -2,6 +2,18 @@
  "name": "button",
  "title": "Button",
  "kind": "component",
+ "line": "One shape, four variants, and a large size to press without looking.",
+ "since": {
+  "outlined": "0.1.0",
+  "filled": "0.1.0",
+  "tonal": "0.1.0",
+  "text": "0.1.0",
+  "finish": "0.1.0",
+  "confirm": "0.2.0",
+  "large": "0.1.0",
+  "disabled": "0.1.0"
+ },
+ "drawing": "<span class=\"nk-button\" data-variant=\"filled\">Save</span> <span class=\"nk-button\">Cancel</span>",
  "maturity": "Beta",
  "version": "0.2.0",
  "approved": {

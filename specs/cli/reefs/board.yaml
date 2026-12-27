@@ -144,6 +144,8 @@ slides:
     notes: |-
       **Who works comes from events** (#4434 (the agents' activity as events)): the agents send them to the data product `nereus-board`, and the API computes the rest on each read. An agent leaves when it releases the item, or 15 minutes after its last event. With nothing heard of a step in progress, `Agents` reads `not known`.
 
+      **`open, waits` says an agent asked you something** (#4436 (the live Journeys screen)), and `Asks the owner` holds the question, until that agent's next event on the step.
+
       **`Red rounds` counts the rounds of the merge queue** that were red in the last 24 hours with a pull request of the journey, each once (#4435 (merge queue rounds as events)). It reads `not known` when the events could not be read, never `0`.
 
       **`Owner` is a session's name,** an agent's and never a person's. `Read` is when the Nereid last read the tool. When two repositories have the number, the command is refused and lists the names to type.
@@ -153,6 +155,8 @@ slides:
       accent: "o que vem a seguir"
       notes: |-
         **Quem trabalha vem de eventos** (#4434 (a atividade dos agentes como eventos)): os agentes os enviam ao produto de dados `nereus-board`, e a API calcula o resto a cada leitura. Um agente sai quando devolve o item, ou 15 minutos depois do seu último evento. Sem nada ouvido de um passo em andamento, `Agents` diz `not known`.
+
+        **`open, waits` diz que um agente perguntou algo a você** (#4436 (a tela Journeys ao vivo)), e `Asks the owner` traz a pergunta, até o próximo evento desse agente no passo.
 
         **`Red rounds` conta as rodadas da fila de merge** que ficaram vermelhas nas últimas 24 horas com um pull request da jornada, cada uma uma vez (#4435 (as rodadas da fila de merge como eventos)). Diz `not known` quando os eventos não puderam ser lidos, nunca `0`.
 

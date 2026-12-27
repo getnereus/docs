@@ -11,7 +11,7 @@
 // checks-history.js is the other tab, History, over the runs already recorded.
 import { GROUPS, historyOf, lanesHtml, rowsHtml, sheetOf } from "./checks-history.js";
 import { Runs, layersOf, worldOf } from "./checks-model.js";
-import { answered, follow, timeOf } from "./checks-stream.js";
+import { AGAIN_MS, EVERY, answered, keep, skewOf, timeOf, waitOf } from "./checks-stream.js";
 import { TONES, emptyHtml, icon, itemHtml, listHtml, stripHtml } from "./checks-view.js";
 import { wordsOf } from "./checks-text.js";
 
@@ -26,14 +26,6 @@ const HISTORY_MS = 60000;
 const RECORDED_MS = 8000;
 // The least time between two such reads, however many runs end.
 const APART_MS = 15000;
-// How often the followed list proves it is alive, at the least: the API ends and opens it again every 30 seconds.
-const EVERY = 30;
-// A list opened again asks only for the last two minutes, when it was read this lately; else for the whole hour.
-const AGAIN_MS = 90000;
-const SHORT_MS = 3000;
-const SKEW_MS = 3000;
-const RETRY_MS = [1000, 3000, 10000, 30000];
-const FULL_WAIT_MS = 10000;
 
 const Base = globalThis.HTMLElement ?? class {};
 
@@ -201,40 +193,21 @@ export class NereusChecks extends Base {
   }
 
   async run(signal) {
-    while (!signal.aborted) {
-      const again = this.caught !== null && Date.now() - this.caught < AGAIN_MS;
-      const began = Date.now();
-      let wait = 0, caught = false;
-      try {
-        await follow(this.api, again ? `${FOLLOW}&again=true` : FOLLOW, {
-          signal,
-          onOpen: (time) => {
-            this.opened = Date.now();
-            this.timed(time);
-            if (Date.now() - this.historyAt > HISTORY_MS) this.history();
-          },
-          onRead: () => {
-            caught = true;
-            this.heard();
-          },
-          onEvent: (event) => {
-            this.take(event);
-            if (!caught) return;
-            this.failures = 0;
-            this.heard();
-          },
-        });
-        if (!signal.aborted) {
-          this.failures = 0;
-          this.heard();
-        }
-        // A list that ends at once is not asked for again at once.
-        if (Date.now() - began < SHORT_MS) wait = SHORT_MS;
-      } catch (error) {
-        wait = this.failed(error);
-      }
-      if (wait && !signal.aborted) await new Promise((resolve) => { setTimeout(resolve, wait); signal.addEventListener("abort", resolve, { once: true }); });
-    }
+    const path = () => (this.caught !== null && Date.now() - this.caught < AGAIN_MS ? `${FOLLOW}&again=true` : FOLLOW);
+    await keep(this.api, path, signal, {
+      onOpen: (time) => {
+        this.opened = Date.now();
+        this.timed(time);
+        if (Date.now() - this.historyAt > HISTORY_MS) this.history();
+      },
+      onRead: () => this.heard(),
+      onEvent: (event) => this.take(event),
+      onHeard: () => {
+        this.failures = 0;
+        this.heard();
+      },
+      onFailed: (error) => this.failed(error),
+    });
     this.left = this.left?.signal === signal ? null : this.left;
   }
 
@@ -246,11 +219,8 @@ export class NereusChecks extends Base {
     this.declare();
   }
 
-  // How far this machine's clock is from the server's, whose time the events carry: the difference counts past what a header
-  // in whole seconds and the way here explain.
   timed(time) {
-    const skew = time - Date.now();
-    if (Number.isFinite(skew)) this.skew = Math.abs(skew) > SKEW_MS ? skew : 0;
+    this.skew = skewOf(time) ?? this.skew;
   }
 
   // What went wrong with a read; how long to wait before the next. A cut that the next read mends is not worth a word. Drawn
@@ -259,7 +229,7 @@ export class NereusChecks extends Base {
     this.failures += 1;
     if (error.code === "AccessRequired") this.reset();  // what an ended Access showed is not kept
     if (error.code === "AccessRequired" || error.status === 401 || this.failures > 1 || !this.opened) this.problem = error;
-    return error.status === 429 ? FULL_WAIT_MS : RETRY_MS[Math.min(this.failures, RETRY_MS.length) - 1];
+    return waitOf(error, this.failures);
   }
 
   take(event) {

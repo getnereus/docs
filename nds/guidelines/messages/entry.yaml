@@ -3,8 +3,9 @@
 name: messages
 title: Messages
 kind: guideline
+line: Say what happened, why, and what comes next.
 maturity: Alpha
-version: 0.1.1
+version: 0.1.2
 proposed:
   by: aruru
   date: 2026-12-24
@@ -26,7 +27,7 @@ rules:
     rule: A time is never raw, with no ISO timestamp and no "0m".
     check: docs/presentations/tests/test_split_baselines.py
   - id: M5
-    rule: A button with no words wears back, more, copy, command, refresh, close, the list's fold or code, with aria-label and title; one that creates has words, the shell's + aside.
+    rule: A button with no words wears back, more, copy, command, refresh, close, the list's fold, code, full screen, leave full screen, up or down, with aria-label and title; one that creates has words, the shell's + aside.
     check: action-ratchet bare-icon
   - id: M6
     rule: Every sentence exists in English and in pt-BR.

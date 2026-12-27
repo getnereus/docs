@@ -202,7 +202,8 @@ def test_the_menu_has_the_rooms_the_peers_and_the_sessions_in_the_area_platform(
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP)
   page.evaluate("() => { location.hash = '#/status'; }")
-  page.locator('#tabs button[data-area="platform"]').click()
+  # The Reef's own area is expanded already (#4374).
+  expect(page.locator('#tabs button[data-area="platform"]')).to_have_attribute("aria-expanded", "true")
   kinds = page.locator("#menu-panel-platform .menu-kinds", has=page.get_by_role("heading", name="Rooms", exact=True))
   expect(kinds.locator(".menu-row .label")).to_have_text(["Rooms", "Peers", "Sessions"])
   deletes.shot(page, "menu", DESKTOP)

@@ -399,6 +399,8 @@ slides:
     reference: |-
       The portal shows the same under **Delivery**: the list, the chosen Delivery with where it answers, why it is not Ready and what it points at, and **Delete** for who may. It does not deploy or read logs yet.
     notes: |-
+      **It shows the deliveries you may see:** those of the Workloads whose owner, a Project or an Organization, gives you `list` on deliveries, or all of them with `list` on the instance. `nereus delivery get` asks `get` at the same place, and says one you may not see does not exist.
+
       **`nereus delivery list` is the one path** (owner, 2026-11-03): `Delivery` is the Reef's default kind, so it is `nereus delivery delivery list`, and `nereus workload` adds no second path to the same table.
 
       **`--outside-reach` is the dry run of the reach check** (ADR 0041, #3291): only the deliveries whose Workload's Project is not exactly one the Environment serves (its Project owner, or those `spec.serves` lists; none for an Organization's with no `spec.serves`), with the reason. A sub-project of a served Project is outside, and so is a Workload an Organization owns. With the toggle `environment-serves` on, #3299 refuses what it lists; off, nothing is refused. The list keeps only the deliveries whose Environment and Workload the person may list, and names each Project from the tree the person sees, by its id otherwise.
@@ -407,6 +409,8 @@ slides:
       message: "O delivery list diz o que foi implantado"
       accent: "o que foi implantado"
       notes: |-
+        **Ele mostra as deliveries que você pode ver:** as dos Workloads cujo dono, um Project ou uma Organization, lhe dá `list` em deliveries, ou todas com `list` na instância. O `nereus delivery get` pede `get` no mesmo lugar, e diz que não existe uma que você não pode ver.
+
         **O `nereus delivery list` é o único caminho** (owner, 2026-11-03): `Delivery` é o kind padrão do Reef, então ele é `nereus delivery delivery list`, e o `nereus workload` não abre uma segunda porta para a mesma tabela.
 
         **O `--outside-reach` é o ensaio da checagem de alcance** (ADR 0041, #3291): só as deliveries cujo Project do Workload não é exatamente um dos que o Environment atende (o Project dono, ou os que o `spec.serves` lista; nenhum para um de uma Organization sem `spec.serves`), com o motivo. Um subprojeto de um Project atendido fica fora, e um Workload de uma Organization também. Com o toggle `environment-serves` ligado, a #3299 recusa o que ela lista; desligado, nada é recusado. A lista mantém só as deliveries cujo Environment e Workload a pessoa pode listar, e nomeia cada Project pela árvore que a pessoa vê, senão pelo id.
@@ -469,7 +473,7 @@ slides:
 
       **The Nereus API reads inside the Environment and streams the lines** (#1517), with the Environment's own kubeconfig read by the API and its vcluster's Service by its name in the cluster: no kubeconfig of yours and no port-forward (#3440).
 
-      **Reading them asks two rights, as deploying does** (ADR 0041): `logs` on deliveries at the Workload's owner, its Project or Organization, and `deploy` on environments on the Environment itself. The built-in `developer` does not hold `logs`. The command finds the Delivery in the list first, so today it also needs `list` on deliveries on the instance.
+      **Reading them asks two rights, as deploying does** (ADR 0041): `logs` on deliveries at the Workload's owner, its Project or Organization, and `deploy` on environments on the Environment itself. The built-in `developer` does not hold `logs`. The command finds the Delivery in the list first, so it also needs `list` on deliveries at that owner.
 
       **A followed log asks again while it is open,** about once a minute. When a right is gone, the token expired or the User was disabled, it ends and says why; run the command again to go on.
 
@@ -485,7 +489,7 @@ slides:
 
         **A Nereus API lê dentro do Environment e transmite as linhas** (#1517), com o kubeconfig do próprio Environment lido pela API e o Service do seu vcluster pelo nome no cluster: sem o seu kubeconfig e sem port-forward (#3440).
 
-        **Ler pede dois direitos, como implantar** (ADR 0041): `logs` em deliveries no dono do Workload, seu Project ou sua Organization, e `deploy` em environments no próprio Environment. O `developer` embutido não tem `logs`. O comando antes procura a Delivery na lista, então hoje ele também precisa de `list` em deliveries na instância.
+        **Ler pede dois direitos, como implantar** (ADR 0041): `logs` em deliveries no dono do Workload, seu Project ou sua Organization, e `deploy` em environments no próprio Environment. O `developer` embutido não tem `logs`. O comando antes procura a Delivery na lista, então ele também precisa de `list` em deliveries nesse dono.
 
         **Um log seguido pergunta de novo enquanto está aberto,** cerca de uma vez por minuto. Quando um direito acabou, o token expirou ou o User foi desabilitado, ele termina e diz por quê; rode o comando de novo para continuar.
 

@@ -1,0 +1,53 @@
+{
+ "name": "fact-rows",
+ "title": "Rows of facts",
+ "kind": "component",
+ "maturity": "Beta",
+ "version": "0.1.0",
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-26"
+ },
+ "mockup": "docs/specs/portal-pattern/rooms-live.html",
+ "modules": [
+  "controllers/nereus-portal/static/fact-rows.js",
+  "controllers/nereus-portal/static/agent-mark.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "Facts in groups (fact-rows.js), each group the kit's card of rows (.nk-card.nk-settings) under a short heading. A fact is an icon and a small label over its value, 40 px high or more; one that opens something is a button with a chevron, 48 px or more. Two short facts stand side by side only when both fit on one line. The identity (the large mark, the name, a line and the state) says over the cards who they are about.",
+ "usage": {
+  "when": [
+   "Saying what is known of one agent or one message, in a sheet or an item's pane."
+  ],
+  "not-when": [
+   "A setting the person changes: the settings row (.nk-setting).",
+   "Items to choose from: the list row.",
+   "Two or three facts in an item's header: .nk-facts."
+  ],
+  "states": [
+   "fact: a label over its value, no target.",
+   "target: a button that opens what the fact names, with a chevron.",
+   "line: a sentence under the value.",
+   "warn: its icon asks for a look.",
+   "end: a control of its own at the end of a row that opens nothing.",
+   "pair: two short facts on one row, in two equal columns.",
+   "stacked: a pair that does not fit side by side, a row each.",
+   "identity: who the facts are about, over the cards."
+  ],
+  "content": [
+   "A label of one to three words, then the value; what is not known says so.",
+   "Groups with a heading of one or two words, each fact said once."
+  ],
+  "do": [
+   "Pair only facts that are short in both languages, and call watchFacts once they are drawn.",
+   "Put a chevron only where the row goes somewhere (factRow's open)."
+  ],
+  "dont": [
+   "Cut a value with an ellipsis; a pair stacks, and a row's value wraps between words.",
+   "Put a control inside a row that is itself a button."
+  ]
+ },
+ "components": [
+  "agent-mark"
+ ]
+}

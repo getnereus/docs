@@ -90,6 +90,95 @@ const DRAG_PX = 4;
 const PRESS_MS = 5000;
 const CLICK_MS = 300;
 
+// Where a dragged piece lands: slots are the boxes of all the pieces in their one order, its own (at own) where it was, in one
+// column or in several that fill one after the other. point: where the pointer is (x, y), the piece's own top and bottom under
+// it, and down, whether it goes down. In its column it passes a piece once its leading edge passes the middle; in another the
+// pointer does. to: its new place among the others; mark and side: the other, by its place among
+// them, that shows the line, and on which side of it.
+export function landingOf(slots, own, { x, y, top, bottom, down }) {
+  const columns = [];
+  slots.forEach((slot, at) => {
+    if (!at || Math.abs(slot.left - slots[at - 1].left) > 1) {
+      columns.push([]);
+    }
+    columns.at(-1).push(at);
+  });
+  const away = ([first]) => Math.max(slots[first].left - x, x - slots[first].left - slots[first].width, 0);
+  const column = columns.reduce((best, each) => (away(each) < away(best) ? each : best));
+  const edge = !column.includes(own) ? y : down ? bottom : top;
+  const others = column.filter((at) => at !== own);
+  const placeOf = (at) => (at > own ? at - 1 : at);
+  const next = others.find((at) => slots[at].top + slots[at].height / 2 >= edge);
+  if (next !== undefined) {
+    return { to: placeOf(next), mark: placeOf(next), side: "before" };
+  }
+  const last = others.at(-1);
+  return last === undefined ? { to: own, mark: -1, side: "" } : { to: placeOf(last) + 1, mark: placeOf(last), side: "after" };
+}
+
+// Drags the pieces of a box by a handle, the cards of a board or the rows of a list: the piece follows the pointer in
+// data-dragging and a line shows where it lands, the other's data-drop (before or after). pick(event) gives what a press takes,
+// { handle, piece, pieces: all of them in their order }, or null; onDrop(piece, to) says its new place, then onEnd(). Gives
+// back dragging(). The keys and the buttons that do the same are the caller's.
+export function dragOrder(box, { pick, onDrop, onEnd = () => {} }) {
+  let drag = null;
+  box.addEventListener("pointerdown", (event) => {
+    const found = event.button !== 0 || drag ? null : pick(event);
+    if (!found) {
+      return;
+    }
+    const { handle, piece, pieces } = found;
+    drag = { piece, pieces, others: pieces.filter((each) => each !== piece), pointer: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, to: -1 };
+    handle.setPointerCapture(event.pointerId);
+  });
+  box.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.pointer || (drag.to < 0 && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_PX)) {
+      return;
+    }
+    const { piece, pieces, others } = drag;
+    const slots = pieces.map((each) => {
+      const { left, top, width, height } = each.getBoundingClientRect();
+      return each === piece ? { left: left - drag.dx, top: top - drag.dy, width, height } : { left, top, width, height };
+    });
+    const own = pieces.indexOf(piece);
+    const beside = slots.some((slot) => Math.abs(slot.left - slots[0].left) > 1);
+    [drag.dx, drag.dy] = [beside ? event.clientX - drag.x : 0, event.clientY - drag.y];
+    piece.toggleAttribute("data-dragging", true);
+    piece.style.transform = beside ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${drag.dy}px)`;
+    const top = slots[own].top + drag.dy;
+    const { to, mark, side } = landingOf(slots, own, { x: event.clientX, y: event.clientY, top, bottom: top + slots[own].height, down: drag.dy >= 0 });
+    drag.to = to;
+    others.forEach((each, at) => {
+      if (at === mark) {
+        each.dataset.drop = side;
+      } else {
+        delete each.dataset.drop;
+      }
+    });
+  });
+  const drop = (event) => {
+    if (!drag || event.pointerId !== drag.pointer) {
+      return;
+    }
+    const { piece, others, to } = drag;
+    drag = null;
+    piece.removeAttribute("data-dragging");
+    piece.style.transform = "";
+    for (const each of others) {
+      delete each.dataset.drop;
+    }
+    if (event.type === "pointerup" && to >= 0) {
+      onDrop(piece, to);
+    }
+    onEnd();
+  };
+  // lostpointercapture ends a drag whose handle left the page.
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    box.addEventListener(type, drop);
+  }
+  return () => Boolean(drag);
+}
+
 // Wires the cards a box holds. A layout is read once per screen and held while the page is open, so with two browser tabs the
 // last one to change it wins. While held() a control is pressed or a card dragged: a redraw would take the control from under
 // the finger and lose the press (listrow.js's rule), so the screen waits for onRelease to draw what a read brought. Gives back
@@ -112,7 +201,6 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
   const early = [];
   let mode = false;
   let two = false;
-  let drag = null;
   let press = 0;
   // The cards on the screen: id → { section, name, head, title, parts, body, column }.
   let cards = new Map();
@@ -352,7 +440,7 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
   const release = () => {
     clearTimeout(press);
     press = 0;
-    if (!drag) {
+    if (!dragging()) {
       onRelease();
     }
   };
@@ -370,7 +458,7 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
 
   box.addEventListener("keydown", (event) => {
     const found = pressed(event);
-    const step = found && found.control === "handle" && !drag ? stepOf(event.key) : 0;
+    const step = found && found.control === "handle" && !dragging() ? stepOf(event.key) : 0;
     if (step) {
       event.preventDefault();
       place(found.id, among(found.id).indexOf(found.id) + step, "handle");
@@ -378,63 +466,18 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
   });
 
   // The handle drags its card among those beside it, a line showing where it lands (C3).
-  box.addEventListener("pointerdown", (event) => {
-    const found = pressed(event);
-    if (!found || found.control !== "handle" || event.button !== 0 || drag) {
-      return;
-    }
-    const { section } = cards.get(found.id);
-    drag = { id: found.id, section, pointer: event.pointerId, from: event.clientY, to: -1, others: among(found.id).filter((id) => id !== found.id).map((id) => cards.get(id).section) };
-    found.node.setPointerCapture(event.pointerId);
+  const dragging = dragOrder(box, {
+    pick(event) {
+      const found = pressed(event);
+      return found && found.control === "handle" ? { handle: found.node, piece: cards.get(found.id).section, pieces: among(found.id).map((id) => cards.get(id).section) } : null;
+    },
+    onDrop: (section, to) => place(section.dataset.card, to, "handle"),
+    onEnd: release,
   });
-  box.addEventListener("pointermove", (event) => {
-    if (!drag || event.pointerId !== drag.pointer || (drag.to < 0 && Math.abs(event.clientY - drag.from) < DRAG_PX)) {
-      return;
-    }
-    const { section, others, from } = drag;
-    section.toggleAttribute("data-dragging", true);
-    section.style.transform = `translateY(${event.clientY - from}px)`;
-    // It lands before the first card whose middle its leading edge has not passed: its top going up, its bottom down.
-    const moving = section.getBoundingClientRect();
-    const edge = event.clientY < from ? moving.top : moving.bottom;
-    drag.to = others.filter((each) => {
-      const other = each.getBoundingClientRect();
-      return other.top + other.height / 2 < edge;
-    }).length;
-    others.forEach((each, at) => {
-      if (at === drag.to) {
-        each.dataset.drop = "before";
-      } else if (drag.to === others.length && at === others.length - 1) {
-        each.dataset.drop = "after";
-      } else {
-        delete each.dataset.drop;
-      }
-    });
-  });
-  const drop = (event) => {
-    if (!drag || event.pointerId !== drag.pointer) {
-      return;
-    }
-    const { id, section, to, others } = drag;
-    drag = null;
-    section.removeAttribute("data-dragging");
-    section.style.transform = "";
-    for (const each of others) {
-      delete each.dataset.drop;
-    }
-    if (event.type === "pointerup" && to >= 0) {
-      place(id, to, "handle");
-    }
-    release();
-  };
-  // lostpointercapture ends a drag whose handle left the page.
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    box.addEventListener(type, drop);
-  }
 
   // The grid folds into one column, or opens, with the window.
   new ResizeObserver(() => {
-    if (cards.size && !drag && sideBySide() !== two) {
+    if (cards.size && !dragging() && sideBySide() !== two) {
       const had = active();
       settle();
       focus(had);
@@ -483,7 +526,7 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       }
     },
     arranging: () => mode,
-    held: () => Boolean(drag || press),
+    held: () => Boolean(dragging() || press),
   };
 }
 

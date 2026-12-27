@@ -2,6 +2,8 @@
  "name": "expiry-chips",
  "title": "Expiry chips",
  "kind": "component",
+ "line": "How long something lives, in one row of chips.",
+ "drawing": "<span class=\"nds-row\"><span class=\"nk-chip\">4h</span><span class=\"nk-chip\" data-on>1d</span><span class=\"nk-chip\">7d</span></span>",
  "maturity": "Beta",
  "version": "0.1.1",
  "approved": {

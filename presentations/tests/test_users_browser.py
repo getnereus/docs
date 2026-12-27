@@ -202,8 +202,8 @@ def test_the_list_of_the_users_and_one_s_profile_teams_and_access(still_page, si
   opened, expect = still_page
   stand = users_stand()
   page = opened_on(opened, stand, size, scheme=scheme)
-  # In the panel of the menu's Platform area (#3787).
-  expect(page.locator('#tabs [data-area="platform"]')).to_have_attribute("aria-current", "true")
+  # In the Platform area of the menu (#3787), open with the screen: the entry carries the mark, never the area too (#4374).
+  expect(page.locator('#tabs [data-area="platform"]')).to_have_attribute("aria-expanded", "true")
   tab = page.locator('#tabs [data-tab="users"]')
   expect(tab).to_have_attribute("aria-current", "page")
   ids_are(page, expect, ["bruno", "carla", "dora-lima", "eli"])

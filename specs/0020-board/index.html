@@ -7179,10 +7179,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#live" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Live
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-journey" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         One journey
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-a-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On a computer
       </span>
     </span>
   </a>
@@ -8823,10 +8845,32 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#live" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Live
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#one-journey" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         One journey
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-a-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On a computer
       </span>
     </span>
   </a>
@@ -9159,8 +9203,8 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <tbody>
 <tr>
 <td><code>activity</code>, on an Item too</td>
-<td><code>{agents, working, last}</code>: how many are on it now, or <code>not known</code>; who, on which item and since when; and the last report</td>
-<td>#4434 (the agents' activity as events)</td>
+<td><code>{agents, working, last, asks}</code>: how many are on it now, or <code>not known</code>; who, on which item and since when; the last report; and the questions that wait for the owner, the newest first</td>
+<td>#4434 (the agents' activity as events), <code>asks</code> #4436 (the live Journeys screen)</td>
 </tr>
 <tr>
 <td><code>queue</code>, on an Item</td>
@@ -9169,7 +9213,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </tr>
 <tr>
 <td><code>redRounds</code></td>
-<td><code>{count, hours}</code>: how many rounds were red in the last <code>hours</code> (24), over every pull request of the journey; <code>count</code> is <code>not known</code> when it could not be read</td>
+<td><code>{count, hours, last}</code>: how many rounds were red in the last <code>hours</code> (24), over every pull request of the journey; <code>count</code> is <code>not known</code> when it could not be read; <code>last</code> is when the newest one known went red, absent with none</td>
 <td>#4435</td>
 </tr>
 <tr>
@@ -9209,6 +9253,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <li><strong>The order and every time shown are the Topic's,</strong> when it took the event, never the sender's <code>at</code>. Two events sent at once may be taken in another order: a claim taken after its own release shows for 15 minutes at most.</li>
 <li><strong><code>since</code></strong> is its first sign after the last end, at most a day ago, and <strong><code>last</code></strong> the newest report or question of that day. When the rest of the day did not fit, a <code>last</code> older than 35 minutes is left out. A <code>since</code> whose beginning is not in what was read has <code>atLeast: true</code> beside it, which the CLI prints as <code>since at least 14m ago</code>.</li>
 <li><strong>With nobody at work,</strong> <code>agents</code> is <code>not known</code> when an item in progress had no event in those 15 minutes, and <code>0</code> otherwise. With no Topic, or with one that does not answer, it is always <code>not known</code>, and the rest of the answer comes all the same.</li>
+<li><strong>A question waits</strong> (#4436 (the live Journeys screen)) from the agent's <code>item.asked</code> to the next event of the same sender and agent on the same item, whatever its worker, or to the tool's closing of the item. Another agent's event, and one on another item, end nothing. It outlives the 15 minutes of an agent at work, but not the day that is read: a question of yesterday no longer shows, and one older than 35 minutes is left out when the rest of the day did not fit.</li>
 <li><strong>What is only claimed:</strong> the API knows who sent an event, from the token, and when it came. The agent, its label, the journey, the item, the line and the time are the sender's word. So nobody ends the work of another sender's agent, whatever the name. But a sender may put a line under any agent's name.</li>
 <li><strong>How long they last:</strong> 90 days, or 32M, the oldest first. A sender may put 20 a minute, in each replica of the API. One that never stops still fills the 32M in about a day, and the older history goes.</li>
 </ul>
@@ -9235,8 +9280,8 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <tbody>
 <tr>
 <td><code>waits</code></td>
-<td>an agent's newest event on one of its Items asks the owner something</td>
-<td>#4436 (the live Journeys screen), which adds the event</td>
+<td><code>activity.asks</code> holds a question: an agent's newest event on one of its open Items is <code>item.asked</code></td>
+<td>#4436 (the live Journeys screen)</td>
 </tr>
 <tr>
 <td><code>red</code></td>
@@ -9257,22 +9302,41 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </table>
 <p>A closed journey has no <code>state</code>. A rung whose events do not come yet never holds. When the agents are <code>not known</code>, <code>quiet</code> says only that nothing was heard, and <code>activity</code> says so. How long a red stays on the main shot is the screen's.</p>
 <h2 id="the-screen">The screen<a class="headerlink" href="#the-screen" title="Permanent link">&para;</a></h2>
-<p>The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef (<a href="../../adr/0022-reef-screens-in-the-portal/">ADR 0022</a>); the approved mockup is <code>board-journeys/journeys.html</code>. It reads <code>GET /v1/board/journeys</code> when it opens and every 30 seconds with Live on, and writes nothing.</p>
+<p>The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef (<a href="../../adr/0022-reef-screens-in-the-portal/">ADR 0022</a>); the approved mockup is <code>board-journeys/journeys.html</code>. It reads <code>GET /v1/board/journeys</code> when it opens and every 30 seconds with Live on, follows the events (below), and writes nothing.</p>
 <ul>
-<li><strong>The main shot</strong> is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there while it is open, and so does a pinned one.</li>
+<li><strong>The main shot</strong> is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there until a cut, and a pinned one through every cut.</li>
 <li><strong>A <code>state</code> the API does not send yet is not <code>quiet</code>:</strong> the journey keeps its row, with no tag, and never folds behind the quiet ones.</li>
 <li><strong>A figure the API does not send is not drawn:</strong> no zero stands for "not known".</li>
 <li><strong>What the API says is <code>not known</code> is said in those words.</strong> The main shot also holds the last report, with who, on which step and how long ago; with no report, who came to work last.</li>
 <li><strong>A person who may not read</strong> gets "Try again" only with Live off, when nothing else reads again.</li>
 </ul>
+<h3 id="live">Live<a class="headerlink" href="#live" title="Permanent link">&para;</a></h3>
+<p>With Live on, the screen follows <code>GET /v1/data/products/nereus-board/events/follow</code> (#4436 (the live Journeys screen)), by the reader the Checks screen has. That needs an Access to the data product. Without one, or with no Topic, the screen has its 30-second reading alone.</p>
+<ul>
+<li><strong>A cut:</strong> a journey that begins to wait takes the main shot, when it is the ladder's first. One that goes red takes it for 20 seconds, then the ladder is read again. When neither takes it, the main shot stays, also on the journey the person went to. A snack names every journey with news, three at most and then a count. The API's <code>asks</code> and <code>redRounds.last</code> say when, so a question or a red already seen cuts nothing.</li>
+<li><strong>A held cut:</strong> under Pin, or while the person reads one journey, a snack says it and nothing moves. It happens once the pin is off or the person is back, if it is still so. A list read under an open picker waits for it to close, and never cuts over the journey chosen there.</li>
+<li><strong>What is read again:</strong> the journey an event names, by its own route, and its steps when it is open; never the list. It waits 5.5 seconds, since the API's read of the events takes up to 2 seconds and serves for 3 more. The events that come meanwhile share that one reading.</li>
+<li><strong>The Events card</strong> adds the last hour of the stream. An event shows only on a step the tool gives, and a pull request's only when that step has it. An agent's line is text, 140 characters at most, never a link; an address that is not <code>https</code> is left out.</li>
+<li><strong>The status bar</strong> says how old the last event is: "Live · event 4 s ago".</li>
+<li><strong>A lost stream</strong> keeps the journeys, and the status bar says "Could not update" with when the events were last heard, as on Checks (owner, 2026-12-26). It is lost after two tries in a row that failed, or when nothing was heard of it for a minute, and it is then opened again. One that opened again and held for 3 seconds is lost no more. The 30-second reading goes on.</li>
+<li><strong>Under a finger</strong> nothing is drawn. A cut keeps the focus, and the rows in view where they are.</li>
+</ul>
+<p>The thresholds are in <code>controllers/reference/ui/journeys-live.js</code>.</p>
 <h3 id="one-journey">One journey<a class="headerlink" href="#one-journey" title="Permanent link">&para;</a></h3>
 <p>The title on the main shot opens one journey (#4431 (one journey's screen with five cards)), at <code>#/board/journeys/&lt;name&gt;</code>. A number works too, when one repository has it.</p>
 <ul>
 <li><strong>What it reads besides:</strong> <code>GET /v1/board/items?journey=&lt;name&gt;</code>, and <code>GET /v1/board/journeys/&lt;name&gt;</code> only when the list does not hold it, as a closed one.</li>
 <li><strong>Five cards</strong> fold and reorder: Now, Steps, Forecast, Pace and Events. On a phone only Now starts open. The layout is the person's, the same on every journey, kept in the browser as <code>nereus.cards.journey.phone</code>; what no longer fits in it is left out.</li>
-<li><strong>Events holds what the answers date:</strong> a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The agents' whole history comes with #4436 (the live Journeys screen).</li>
+<li><strong>Events holds what the answers date:</strong> a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The last hour of the agents' events joins them, from the stream.</li>
 <li><strong>A dot on a folded card</strong> says that what it holds changed since the last reading; time that passed is no news.</li>
 <li><strong>A link</strong> opens an address of the tool only when it is <code>https</code>.</li>
+</ul>
+<h3 id="on-a-computer">On a computer<a class="headerlink" href="#on-a-computer" title="Permanent link">&para;</a></h3>
+<p>From a window of 840 px, where the portal's menu leaves the screen 748 px as the kit's Split asks (#4432 (the Journeys screen on a desktop)), the two screens are one: the main shot with its five cards, and the others beside it, by priority.</p>
+<ul>
+<li><strong>The cards</strong> all start open, in one column, or two that are one order once the screen itself has 996 px (a window of 1240 px with the portal's menu open). <code>Arrange</code> drags them too. The layout is apart from the phone's, <code>nereus.cards.journey.desk</code>.</li>
+<li><strong>An address</strong> <code>#/board/journeys/&lt;name&gt;</code> puts its journey on the main shot. Once another takes it, the address is the list's again. A closed journey stands there with the way back.</li>
+<li><strong>The picker</strong> is a menu under the position. <code>Fold</code> leaves the cards and shows every journey in the column.</li>
 </ul>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
@@ -9280,7 +9344,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <li><strong>Broken access control, who writes:</strong> the priority takes <code>apply</code> on <code>board/journeys</code>, on the instance, and <code>list</code> there too, since a refusal tells the order as it is; decided by the API for the CLI, the portal and MCP alike. The screen hides <code>Prioritise</code> from who may not, which protects nothing by itself.</li>
 <li><strong>One view for all:</strong> who may read one journey reads every one. An installation that reads repositories for different audiences needs a finer rule first.</li>
 <li><strong>The owner's name:</strong> <code>status.owner</code> is the name of an agent's session, shown to whoever may read the journey. The schema takes a short lowercase word or nothing, so no address or full name fits. It grants nothing.</li>
-<li><strong>The agents' words:</strong> <code>activity</code> shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product <code>nereus-board</code>. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (<code>scripts/board/outgoing.py</code>).</li>
+<li><strong>The agents' words:</strong> <code>activity</code> shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product <code>nereus-board</code>. That covers the questions in <code>asks</code> too, on the journey and on its steps. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (<code>scripts/board/outgoing.py</code>).</li>
 <li><strong>The queue's words:</strong> a round's event names a pull request, a round's id and a suite, never a log's text or a path (<code>scripts/board/rounds.py</code>). The count informs a person; no gate, merge or priority may go by it.</li>
 <li><strong>The order's event is the API's own:</strong> a sender's <code>dev.getnereus.board.journey.*</code> is refused, whatever the contract an installation keeps.</li>
 <li><strong>Injection (OWASP A03):</strong> titles, comments and links come from people outside Nereus. The Nereid cleans them, and the schema is the second wall: 256 characters, one line, no control character and none that turns the direction of the text; links are <code>https</code> only, with no quote, space or user part. Markup passes, so the portal writes a title as text, never as HTML or Markdown, and the CLI prints it as it is.</li>

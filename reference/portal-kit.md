@@ -13,7 +13,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 
 | Piece | Markup |
 | --- | --- |
-| Tabs | `.nk-tabs` with `.nk-tab` buttons (`role="tab"`, `aria-selected`), and an optional `.nk-badge` for a count |
+| Tabs | `.nk-tabs` with `.nk-tab` buttons (`role="tab"`, `aria-selected`), and an optional `.nk-badge` for a count; the portal walks the row by the arrow keys, Home and End (`static/tabs.js`, #4495) |
 | Section | `.nk-section`: a title over its rows |
 | List and row | `.nk-list > li > .nk-row`: `.nk-row-icon` (40 px), `.nk-row-text` with `.nk-row-title` and `.nk-row-line`, `.nk-row-end` with `.nk-row-time` and `.nk-state[data-tone]` (`ok`, `warn`, `error`, `neutral`). A row that opens something is a `button` |
 | Filter chips | `.nk-chips > .nk-chip` (`aria-pressed`) |
@@ -90,10 +90,10 @@ The portal draws the shell around every screen (#2944, ADR 0038's amendment: the
 
 | Piece | Size | What it holds |
 | --- | --- | --- |
-| Menu | on a phone a drawer behind its button, or a bar at the bottom with five entries or fewer; from 600 px 244 px pinned beside the content, or away behind its button (#3787) | the areas, each opening a panel with its Reefs and their kinds (`menu.js`), Settings and the account at its foot |
+| Menu | on a phone a drawer behind its button, or a bar at the bottom with five entries or fewer; from 600 px 244 px pinned beside the content (from 1000 px on a first visit), or away behind its button (#3787) | the areas, each opening its Reefs and their kinds downwards in place, one at a time (`menu.js`, #4374), and at its foot the account, whose small menu holds Your profile, the theme, the language, Settings and Sign out |
 | Top bar | 48 + 56 px | option G (#3323), at every width: the context (#3292) on a 48 px row of its own, a breadcrumb `org / … / project` of the current Organization and the active Project whose parts open the context panel (`context.js`), folded to `org / … / project` when it does not fit, after a phone's drawer button, which stays there at every depth (#3512, NDS NV1), or before a phone's avatar when the menu is the bar at the bottom; under it a 56 px row with the back arrow, which goes up one level, the path (the place and the item's name) large, and the search as an icon that opens the field over that row (Esc or ✕ closes it); no action of a screen's |
 | Tabs row | 42 px | the screen's declared tabs, or a Reef's screens |
-| Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance, the language and the theme |
+| Status bar | 30 px, 26 px on a phone | whether the screen is live and when it last read (on Environments the Live chip opens Live or Manual), the instance and the language |
 | FAB | the round plus, 56 × 56, at the bottom right above the status bar | the screen's declared actions (#3509): one acts at the first tap, its name the plus's `aria-label` and tooltip; two to six open the speed dial "Create"; no label, whether an item is open or not |
 
 A piece a screen floats at the bottom adds `var(--nereus-shell-bottom, <fallback>)` to its `bottom`, so it stays above the status bar and the phone's menu.
@@ -312,6 +312,10 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-state-chip` (or a `.nk-item-state`) and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
 | State chip | An item's own state (an Environment, an invitation, a served Project's right), in its row and in its header: `stateChip(document, state, word)` of `static/state.js` draws `.nk-state-chip[data-tone]` (`ok`, `warning`, `error`, `quiet`, and `info` and `over` in `--nereus-info` and `--nereus-over`, a day under and over its limit on Usage, #3622), filled, never outlined; its tone comes from the state (#3515, `nds/components/state-chip`). Its word reaches 4.5:1 on its tint in both themes (the light theme's `--nereus-success-text` and `--nereus-warning-text` a shade darker than the dot), and a dimmed row (`data-dim`) fades its other pieces, never the chip. `make action-ratchet` counts a state written as plain text beside a name (`own-state`) |
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
+| Agent's mark | Who spoke (#4480, `nds/components/agent-mark`): `agentMark(document, ref, { kind, size })` of `static/agent-mark.js` draws `.nk-agent-mark`, 24 (`small`), 32 or 56 px (`large`): an agent `<owner>/<agent>` in one of 12 hues taken from its name, `kind: "person"` in a circle, `kind: "triton"` with the hexagon, a missing name as a neutral mark. `agentName(document, ref, { kind })` is the name beside it, always there |
+| Rows of facts | What is known of one thing (#4480, `nds/components/fact-rows`), from `static/fact-rows.js`: `factCard(document, title, ...rows)` of `factRow` (an icon, a small label over its value; with `open`, a button with a chevron) and `factPair`, two facts side by side while both fit; `identity(document, ref, { kind, line, state, tone })` over the cards. Call `watchFacts(root)` once drawn, which also follows words that change, and what it answers when the root leaves |
+| Message | One message of a room, or an ask with its answers, on one surface (#4480, `nds/components/message`), from `static/message.js`: `message(document, data, { lang, replies, open, details, onWhole })` is an `<li>` for `messageList(document, label)`; `answer(surface, data)`, `setAsk(surface, state)` and `setClaim(surface, state, when)` change it in place; `arrive(node, { burst })` plays its coming in and `settle(node)` ends its being new; `findIn(root, word)` marks a word; `presence(document, { from, state, when }, { lang })` is the line of an agent that `came` or `left`. A text over seven lines is cut, with Show more: call `watchMessages(root)` once, and what it answers when the root leaves. Its texts are only ever text |
+| Bars of a live list | Around a list that grows by itself (#4480, `nds/components/live-list`), from `static/live-list.js`, each `{ node, draw(state) }` and hidden while it has nothing to say: `waitBar` (what waits for an answer), `newPill` ("3 new messages", in a box with a position), `filterBar` (the agents that show) and `searchBar` (which result of how many). `newDivider(document, why)` is the line in the list where what is new starts (`new`, `away` or `paused`). `news(document, room)` is the one sentence a screen reader hears: `add({ ask })` per message, `say(text)` for what is no message, `stop()` when the list leaves |
 | Item's pane | `.nk-pane-item`, with its own scroll |
 | Item's header | `.nk-item-head`, which scrolls away with the body: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
 | Why the name | What an item's name means and where it comes from (#1730, `nds/components/name-origin`), untrusted text in English on every screen: `rowMeaning(document, meaning)` of `static/name-origin.js` draws `.nk-pane-row-meaning`, last in the row's `.nk-pane-row-name` after a space, cut before the name; `drawOrigin(block, { nameOrigin, nameLink })` fills a `.nk-item-origin`, last in `.nk-item-top`, with the origin and its link, and hides it with no origin |
@@ -426,7 +430,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
-| `live` | `{on, every, updated, reading, failed}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
+| `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
 
@@ -487,6 +491,12 @@ this.cards.draw(redraw, { screen: `journey.${form}`, own, folded: phone ? ["step
 - `folded`: the cards folded in the screen's own layout, which `Reset layout` brings back.
 - `item`: the opened item; the layout is the same on every one, the news is each one's.
 - `news(item, ids)`: marks the item's folded cards with a dot, from the next `draw` until the card is drawn open on that item. News from before the first `draw` waits for it.
+
+The same drag moves the rows of any list (#4432): `dragOrder(box, { pick, onDrop })`, also from `element.cardKit`.
+
+- `pick(event)`: answers `{ handle, piece, pieces }` for a press on a handle, or null.
+- `onDrop(piece, to)`: says the new place.
+- The piece dragged has `data-dragging`, and the one it lands beside `data-drop`, `before` or `after`. The list draws both, and keeps its own buttons and keys.
 
 ### The item's actions: the kit's menu
 
@@ -652,6 +662,18 @@ The dialog, the sheet, the snackbar and the terminal joined the kit ahead of the
 
 `make action-ratchet` refuses a screen's own FAB, a menu outside the kit's, a screen's button in the top bar and a write sent outside `actions.js` (`raw-write`, NDS AF1, #3508), against `scripts/checks/action-allowlist`, which only shrinks.
 
+Every row of tabs answers the keyboard the same way (#4495, `static/tabs.js`): Left and Right move the focus round the row, Home and End go to its ends. Moving opens nothing; Enter or Space opens the tab.
+
+The portal listens once for every `role="tablist"` with `role="tab"` buttons, in a Reef's open shadow root too, so a Reef writes no key handler.
+
+The first key pressed on a tab gives the row its `tabindex`: `0` on the focused tab and `-1` on the others, so Tab leaves the row in one step.
+
+Once the focus is out, the chosen tab has the `0`, and Tab enters the row there.
+
+A Reef draws `role`, `aria-selected` and no `tabindex`. The first Tab into a row just drawn then lands on its first tab, or on its last with Shift+Tab.
+
+An older portal has no such keys: there every tab stays reachable with Tab.
+
 A Reef with several screens keeps its screens as the tabs row, and a screen's own tabs are not drawn there.
 
 ### What a screen offers to the search
@@ -679,11 +701,11 @@ A name that starts with the text comes before one that only holds it.
 
 ## Your profile: a hub of sections
 
-Your profile (#4373), at `#/profile/<section>`, opens from the account at the menu's foot or the avatar on a phone.
+Your profile (#4373), at `#/profile/<section>`, opens from the account's menu at the menu's foot, or the avatar on a phone with its bar.
 
 Its hub is a list of rows on the Split, each with one line of where things stand, and the section opens beside it from 840 px.
 
-The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. The menu's Settings opens Preferences: the look, the language and time, the lists and the menu, and About.
+The core draws You, Sign-in and security, Access, Devices and keys, and Preferences. Settings in the account's menu opens Preferences: the look, the language and time, the lists and the menu, and About.
 
 No screen named Settings is left, and `#/settings/<tab>/<setting>` still opens what it named.
 

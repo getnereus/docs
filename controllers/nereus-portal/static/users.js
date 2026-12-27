@@ -23,7 +23,7 @@ import { amendment, deletion, replacement } from "./actions.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { SORT_DEFAULT, compare, grouped, groupMenu, groupOf, nextSort, sortMenu, sortOf } from "./listview.js";
-import { ACT_FOR, CHECK_FOR, asked, nextOf } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, asked, lastAdministratorOf, nextOf } from "./onboard.js";
 import { PROJECTS, READ_FOR, TEAMS, lettersOf, readRequest, refId } from "./organizations.js";
 import { deleteDialog, nextRow } from "./project-delete.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -47,6 +47,7 @@ export const KEPT = { sort: "nereus.users.sort", group: "nereus.users.group" };
 
 const TEXTS = {
   en: {
+    lang: "en",
     users: "Users",
     list: "The Users of the platform",
     item: "The chosen User",
@@ -205,6 +206,7 @@ const TEXTS = {
     },
   },
   "pt-BR": {
+    lang: "pt-BR",
     users: "Usuários",
     list: "Os usuários da plataforma",
     item: "O usuário escolhido",
@@ -567,6 +569,10 @@ export const changesOf = (was, now) => ({ add: now.filter((id) => !was.includes(
 // Why the API did not do it, in one short sentence. act: create, email, disable, enable, join, leave or delete.
 export function reasonOf(found, act, user, words) {
   const { reasons } = words;
+  const last = lastAdministratorOf(found, words.lang);
+  if (last) {
+    return last;
+  }
   if (found.code === "Refused" && act === "disable") {
     return reasons.ownDisable;
   }
@@ -606,6 +612,10 @@ export function deletionOf(found, user, words) {
   }
   if (found.code === "NotFound") {
     return { state: "gone", lines: [], rows: [], tab: null };
+  }
+  const last = lastAdministratorOf(found, words.lang);
+  if (last) {
+    return { state: "held", tab: null, lines: [last], rows: [] };
   }
   if (found.code === "Refused") {
     return { state: "held", tab: null, lines: [user.direct.length ? said.bindings : said.held(user.id)], rows: user.direct.map((name) => ({ name, line: said.binding })) };

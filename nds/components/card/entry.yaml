@@ -5,6 +5,25 @@
 name: card
 title: Card
 kind: component
+line: Folds to its header; a board of them reorders.
+since:
+  expanded: 0.1.0
+  collapsed: 0.1.0
+  arranging: 0.1.0
+  dragging: 0.1.0
+  summary: 0.3.0
+  news: 0.3.0
+  reset: 0.3.0
+  per-form: 0.3.0
+  plain: 0.2.0
+  pair: 0.2.0
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><b>Now</b>{icon:expand-more}</span>
+  </span>
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><b>Steps</b>{icon:expand-more}</span>
+  </span>
 maturity: Alpha
 version: 0.3.0
 approved:

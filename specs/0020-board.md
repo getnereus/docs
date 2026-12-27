@@ -164,9 +164,9 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 
 | Field | What it is | Filled by |
 |---|---|---|
-| `activity`, on an Item too | `{agents, working, last}`: how many are on it now, or `not known`; who, on which item and since when; and the last report | #4434 (the agents' activity as events) |
+| `activity`, on an Item too | `{agents, working, last, asks}`: how many are on it now, or `not known`; who, on which item and since when; the last report; and the questions that wait for the owner, the newest first | #4434 (the agents' activity as events), `asks` #4436 (the live Journeys screen) |
 | `queue`, on an Item | `[{number, state, at}]`: its open pull requests whose last round says `queued` or `red`, and when; absent when none does | #4435 (merge queue rounds as events) |
-| `redRounds` | `{count, hours}`: how many rounds were red in the last `hours` (24), over every pull request of the journey; `count` is `not known` when it could not be read | #4435 |
+| `redRounds` | `{count, hours, last}`: how many rounds were red in the last `hours` (24), over every pull request of the journey; `count` is `not known` when it could not be read; `last` is when the newest one known went red, absent with none | #4435 |
 | `pace` | `{mergedPerHour, mergedPerDay, stepsClosedByDay}`: the last is 7 numbers, today last | #4437 (pace and forecast behind the API) |
 | `forecast` | `{p50, p85, histogram, beyond?}`, `{tooEarly: true}`, or `{noneLeft: true}`; with `words`, always | #4437 |
 | `state` | `waits`, `red`, `moving` or `quiet`: where it is on the ladder below | each step its own rung |
@@ -192,6 +192,7 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 - **The order and every time shown are the Topic's,** when it took the event, never the sender's `at`. Two events sent at once may be taken in another order: a claim taken after its own release shows for 15 minutes at most.
 - **`since`** is its first sign after the last end, at most a day ago, and **`last`** the newest report or question of that day. When the rest of the day did not fit, a `last` older than 35 minutes is left out. A `since` whose beginning is not in what was read has `atLeast: true` beside it, which the CLI prints as `since at least 14m ago`.
 - **With nobody at work,** `agents` is `not known` when an item in progress had no event in those 15 minutes, and `0` otherwise. With no Topic, or with one that does not answer, it is always `not known`, and the rest of the answer comes all the same.
+- **A question waits** (#4436 (the live Journeys screen)) from the agent's `item.asked` to the next event of the same sender and agent on the same item, whatever its worker, or to the tool's closing of the item. Another agent's event, and one on another item, end nothing. It outlives the 15 minutes of an agent at work, but not the day that is read: a question of yesterday no longer shows, and one older than 35 minutes is left out when the rest of the day did not fit.
 - **What is only claimed:** the API knows who sent an event, from the token, and when it came. The agent, its label, the journey, the item, the line and the time are the sender's word. So nobody ends the work of another sender's agent, whatever the name. But a sender may put a line under any agent's name.
 - **How long they last:** 90 days, or 32M, the oldest first. A sender may put 20 a minute, in each replica of the API. One that never stops still fills the 32M in about a day, and the older history goes.
 
@@ -212,7 +213,7 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 
 | State | When | Filled by |
 |---|---|---|
-| `waits` | an agent's newest event on one of its Items asks the owner something | #4436 (the live Journeys screen), which adds the event |
+| `waits` | `activity.asks` holds a question: an agent's newest event on one of its open Items is `item.asked` | #4436 (the live Journeys screen) |
 | `red` | an Item's `queue` holds a `red` of the last hour | #4435 (merge queue rounds as events) |
 | `moving` | `activity.agents` is 1 or more | #4434 |
 | `quiet` | none of the above | #4434 |
@@ -221,13 +222,27 @@ A closed journey has no `state`. A rung whose events do not come yet never holds
 
 ## The screen
 
-The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef ([ADR 0022](../adr/0022-reef-screens-in-the-portal.md)); the approved mockup is `board-journeys/journeys.html`. It reads `GET /v1/board/journeys` when it opens and every 30 seconds with Live on, and writes nothing.
+The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef ([ADR 0022](../adr/0022-reef-screens-in-the-portal.md)); the approved mockup is `board-journeys/journeys.html`. It reads `GET /v1/board/journeys` when it opens and every 30 seconds with Live on, follows the events (below), and writes nothing.
 
-- **The main shot** is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there while it is open, and so does a pinned one.
+- **The main shot** is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there until a cut, and a pinned one through every cut.
 - **A `state` the API does not send yet is not `quiet`:** the journey keeps its row, with no tag, and never folds behind the quiet ones.
 - **A figure the API does not send is not drawn:** no zero stands for "not known".
 - **What the API says is `not known` is said in those words.** The main shot also holds the last report, with who, on which step and how long ago; with no report, who came to work last.
 - **A person who may not read** gets "Try again" only with Live off, when nothing else reads again.
+
+### Live
+
+With Live on, the screen follows `GET /v1/data/products/nereus-board/events/follow` (#4436 (the live Journeys screen)), by the reader the Checks screen has. That needs an Access to the data product. Without one, or with no Topic, the screen has its 30-second reading alone.
+
+- **A cut:** a journey that begins to wait takes the main shot, when it is the ladder's first. One that goes red takes it for 20 seconds, then the ladder is read again. When neither takes it, the main shot stays, also on the journey the person went to. A snack names every journey with news, three at most and then a count. The API's `asks` and `redRounds.last` say when, so a question or a red already seen cuts nothing.
+- **A held cut:** under Pin, or while the person reads one journey, a snack says it and nothing moves. It happens once the pin is off or the person is back, if it is still so. A list read under an open picker waits for it to close, and never cuts over the journey chosen there.
+- **What is read again:** the journey an event names, by its own route, and its steps when it is open; never the list. It waits 5.5 seconds, since the API's read of the events takes up to 2 seconds and serves for 3 more. The events that come meanwhile share that one reading.
+- **The Events card** adds the last hour of the stream. An event shows only on a step the tool gives, and a pull request's only when that step has it. An agent's line is text, 140 characters at most, never a link; an address that is not `https` is left out.
+- **The status bar** says how old the last event is: "Live · event 4 s ago".
+- **A lost stream** keeps the journeys, and the status bar says "Could not update" with when the events were last heard, as on Checks (owner, 2026-12-26). It is lost after two tries in a row that failed, or when nothing was heard of it for a minute, and it is then opened again. One that opened again and held for 3 seconds is lost no more. The 30-second reading goes on.
+- **Under a finger** nothing is drawn. A cut keeps the focus, and the rows in view where they are.
+
+The thresholds are in `controllers/reference/ui/journeys-live.js`.
 
 ### One journey
 
@@ -235,9 +250,17 @@ The title on the main shot opens one journey (#4431 (one journey's screen with f
 
 - **What it reads besides:** `GET /v1/board/items?journey=<name>`, and `GET /v1/board/journeys/<name>` only when the list does not hold it, as a closed one.
 - **Five cards** fold and reorder: Now, Steps, Forecast, Pace and Events. On a phone only Now starts open. The layout is the person's, the same on every journey, kept in the browser as `nereus.cards.journey.phone`; what no longer fits in it is left out.
-- **Events holds what the answers date:** a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The agents' whole history comes with #4436 (the live Journeys screen).
+- **Events holds what the answers date:** a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The last hour of the agents' events joins them, from the stream.
 - **A dot on a folded card** says that what it holds changed since the last reading; time that passed is no news.
 - **A link** opens an address of the tool only when it is `https`.
+
+### On a computer
+
+From a window of 840 px, where the portal's menu leaves the screen 748 px as the kit's Split asks (#4432 (the Journeys screen on a desktop)), the two screens are one: the main shot with its five cards, and the others beside it, by priority.
+
+- **The cards** all start open, in one column, or two that are one order once the screen itself has 996 px (a window of 1240 px with the portal's menu open). `Arrange` drags them too. The layout is apart from the phone's, `nereus.cards.journey.desk`.
+- **An address** `#/board/journeys/<name>` puts its journey on the main shot. Once another takes it, the address is the list's again. A closed journey stands there with the way back.
+- **The picker** is a menu under the position. `Fold` leaves the cards and shows every journey in the column.
 
 ## Security
 
@@ -245,7 +268,7 @@ The title on the main shot opens one journey (#4431 (one journey's screen with f
 - **Broken access control, who writes:** the priority takes `apply` on `board/journeys`, on the instance, and `list` there too, since a refusal tells the order as it is; decided by the API for the CLI, the portal and MCP alike. The screen hides `Prioritise` from who may not, which protects nothing by itself.
 - **One view for all:** who may read one journey reads every one. An installation that reads repositories for different audiences needs a finer rule first.
 - **The owner's name:** `status.owner` is the name of an agent's session, shown to whoever may read the journey. The schema takes a short lowercase word or nothing, so no address or full name fits. It grants nothing.
-- **The agents' words:** `activity` shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product `nereus-board`. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (`scripts/board/outgoing.py`).
+- **The agents' words:** `activity` shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product `nereus-board`. That covers the questions in `asks` too, on the journey and on its steps. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (`scripts/board/outgoing.py`).
 - **The queue's words:** a round's event names a pull request, a round's id and a suite, never a log's text or a path (`scripts/board/rounds.py`). The count informs a person; no gate, merge or priority may go by it.
 - **The order's event is the API's own:** a sender's `dev.getnereus.board.journey.*` is refused, whatever the contract an installation keeps.
 - **Injection (OWASP A03):** titles, comments and links come from people outside Nereus. The Nereid cleans them, and the schema is the second wall: 256 characters, one line, no control character and none that turns the direction of the text; links are `https` only, with no quote, space or user part. Markup passes, so the portal writes a title as text, never as HTML or Markdown, and the CLI prints it as it is.

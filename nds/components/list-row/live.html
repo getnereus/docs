@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List row · Nereus Design System</title>
+  <!-- The NDS's list row (#3406): the portal's own stylesheets and module, never a copy. Opened with ?theme=<id> it
+       is the live row; with no theme it shows it four times: every theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery figcaption { margin: 0 0 6px; color: var(--md-sys-color-on-surface-variant, #bec9c8); font-size: 13px; }
+    .nds-gallery iframe { height: 1080px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1100px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo .nk-pane-rows { padding: 0 8px; margin: 0 -8px; overflow: visible; }
+    .nds-panels { display: flex; gap: 8px; }
+    @media (min-width: 748px) { .nds-demo { grid-template-columns: 340px minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { factsFold, panelButton, setPanel, swipeList, swipeRow, treeNodes } from "../../../controllers/nereus-portal/static/listrow.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { snack } from "../../../controllers/nereus-portal/static/actions.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "List row"), h("p", "", "Component · Beta · 0.2.1 · approved by the owner on 2026-12-26"));
+
+    if (!theme) {
+      // The gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      // The list: closed rows with their actions, the second one chosen, the last one with none the person may do.
+      const rows = h("div", "nk-pane-rows");
+      const done = (id, from) => snack(from, `${id === "edit" ? "Edit" : "Delete"}: ${from.closest(".nk-swipe").dataset.key}`);
+      const teams = [["payments", "Lead user-a · 3 members"], ["checkout", "Lead user-b · 2 members"], ["platform", "No lead · 4 members"], ["observers", "You may not change it"]];
+      for (const [at, [name, meta]] of teams.entries()) {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        row.dataset.id = name;
+        if (at === 1) row.setAttribute("aria-current", "true");
+        // The states its usage names (#3508), one row each.
+        if (at === 0) row.dataset.ndsState = "closed";
+        if (at === 1) row.dataset.ndsState = "chosen";
+        if (at === 3) row.dataset.ndsState = "no-actions";
+        const tile = h("span", "nk-pane-row-tile");
+        tile.append(icon(doc, "groups"));
+        row.append(tile, h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", meta));
+        const actions = at === 3 ? [] : [{ id: "edit", label: "Edit", icon: "edit" }, { id: "delete", label: "Delete", icon: "delete", danger: true }];
+        rows.append(swipeRow(doc, row, actions, done));
+      }
+      const list = h("section");
+      list.append(h("h2", "", "Swipe a row left on a phone, hover it on a desktop, or press it long"), rows);
+      // The row as a tree (#4011): one with a parent that folds, its second level chosen, and one where no row folds.
+      const project = (name, meta, chosen = false) => {
+        const row = h("button", "nk-pane-row");
+        row.type = "button";
+        row.dataset.id = name;
+        if (chosen) row.setAttribute("aria-current", "true");
+        const tile = h("span", "nk-pane-row-tile", name.slice(0, 2).toUpperCase());
+        row.append(tile, h("span", "nk-pane-row-name", name), h("span", "nk-pane-row-meta", meta));
+        return swipeRow(doc, row, [{ id: "edit", label: "Edit", icon: "edit" }], done);
+      };
+      const tree = h("div", "nk-pane-rows");
+      tree.dataset.ndsState = "tree";
+      let open = true;
+      const drawTree = () => {
+        const label = open ? "Collapse shop" : "Expand shop";
+        const shown = [{ id: "billing", row: project("billing", "1 team") }, { id: "shop", row: project("shop", "2 sub-projects"), fold: { open, label } }];
+        if (open) shown.push({ id: "cart", depth: 1, row: project("cart", "2 teams", true) }, { id: "search", depth: 1, row: project("search", "1 team") });
+        tree.replaceChildren(...treeNodes(doc, shown));
+        const chosen = tree.querySelector('[aria-current="true"]');
+        if (chosen) chosen.dataset.ndsState = "tree-chosen";
+      };
+      drawTree();
+      tree.addEventListener("click", (event) => {
+        if (!event.target.closest("button.nk-tree-fold")) return;
+        open = !open;
+        drawTree();
+        tree.querySelector("button.nk-tree-fold").focus();
+      });
+      const flat = h("div", "nk-pane-rows");
+      flat.dataset.ndsState = "tree-flat";
+      flat.append(...treeNodes(doc, [{ id: "docs", row: project("docs", "1 team") }, { id: "tools", row: project("tools", "2 teams") }]));
+      const trees = h("section");
+      trees.append(h("h2", "", "A tree: the chevron folds, the row opens"), tree, h("h2", "", "A tree where no row folds"), flat);
+      // The chosen item's facts, folded on one pane; the two panel buttons.
+      const item = h("section", "nk-item-head");
+      const facts = h("dl", "nk-facts");
+      facts.id = "nds-facts";
+      for (const [label, value] of [["Lead", "user-b"], ["Members", "2"], ["Project", "example / checkout"]]) {
+        const fact = h("div");
+        fact.append(h("dt", "", label), h("dd", "", value));
+        facts.append(fact);
+      }
+      const panels = h("div", "nds-panels");
+      for (const side of ["left", "right"]) {
+        const button = panelButton(doc, side, { controls: "nds-facts", label: `The ${side} panel` });
+        button.addEventListener("click", () => setPanel(button, button.getAttribute("aria-expanded") !== "true", `The ${side} panel`));
+        panels.append(button);
+      }
+      item.append(h("h2", "", "checkout"), facts, h("h2", "", "The panel button, left and right"), panels);
+      demo.append(list, item, trees);
+      main.append(head, demo);
+      const fold = factsFold(doc, facts);
+      const onePane = matchMedia("(max-width: 747px)");
+      fold.set(onePane.matches);
+      onePane.addEventListener("change", () => fold.set(onePane.matches));
+      swipeList(rows).hint("nds");
+      swipeList(tree);
+      swipeList(flat);
+    }
+  </script>
+</body>
+</html>

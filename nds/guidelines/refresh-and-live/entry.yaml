@@ -3,6 +3,7 @@
 name: refresh-and-live
 title: Refresh and Live
 kind: guideline
+line: Every list refreshes the same way, and Live tells the truth.
 maturity: Alpha
 version: 0.1.0
 proposed:

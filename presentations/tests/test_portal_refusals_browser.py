@@ -285,7 +285,7 @@ def test_a_refusal_that_arrives_after_the_person_left_names_its_environment_and_
     save(page)
   navigation.through_the_menu(page, "status")
   expect(page.locator("#status")).to_be_visible()
-  there = page.locator("#menu-settings")
+  there = page.locator("#menu-account")
   there.focus()
   held[0].fulfill(status=502, json={})
   says(page, expect, ["shop-dev was not saved", "The API failed."], "Try again")

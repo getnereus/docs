@@ -2,6 +2,8 @@
  "name": "outside-link",
  "title": "Outside link",
  "kind": "component",
+ "line": "A link that says it leaves the portal, and where to.",
+ "drawing": "<span class=\"nds-row\"><span class=\"nds-quiet\">Source:</span><span class=\"nds-under\">example.com</span>{icon:open-in-new}</span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "approved": {

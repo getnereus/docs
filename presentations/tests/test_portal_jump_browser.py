@@ -271,7 +271,7 @@ def test_ctrl_k_leaves_a_text_field_alone_even_inside_a_screen(portal_page):
   page.keyboard.press("Control+k")
   expect(page.locator("nereus-fixture .own-text")).to_be_focused()
   # From a button, the shortcut works; and again from the field itself.
-  page.locator("#menu-settings").focus()
+  page.locator("#menu-account").focus()
   page.keyboard.press("Control+k")
   expect(field).to_be_focused()
   page.keyboard.press("Control+k")
@@ -324,8 +324,9 @@ def test_settings_your_profile_and_its_sections_are_found_from_what_they_declare
   field.fill("security")
   assert names(page) == ["Sign-in and security"]
   expect(options(page).first.locator(".jump-option-line")).to_have_text("Tab in Your profile")
+  # The screen comes before the setting whose name starts with the same word.
   field.fill("your")
-  assert names(page) == ["Your profile"]
+  assert names(page) == ["Your profile", "Your account in the menu"]
   page.keyboard.press("Enter")
   assert navigation.at_hash(page) == "#/profile"
   expect(page.locator("#profile")).to_be_visible()

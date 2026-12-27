@@ -11,8 +11,9 @@ One folder per entry, under the folder of its kind:
 ```text
 nds/
   components/list-row/
-    entry.yaml    kind, maturity, version, approved or proposed (by, date), the mockup, the modules it shows, its usage
-    index.html    the entry working, light and dark, at 390 px and on a desktop
+    entry.yaml    kind, maturity, version, approved or proposed (by, date), the mockup, the modules it shows, its usage,
+                  and what describes it on /nds/: its line, its drawing, the version each state came in
+    index.html    the entry working, light and dark, at 390 px and on a desktop; on the site, live.html
   guidelines/action-feedback/
     entry.yaml    the same head, and its rules
     index.html    one block per rule (data-nds-rule="AF1"), the do beside the don't
@@ -33,7 +34,7 @@ A card, a row or a sheet is a `component` even when one screen alone uses it: on
 
 ## Usage
 
-A component, a pattern and a screen say how they are used in `usage:`, six lists of one-line sentences, drawn by `nds/nds.js` above the gallery (#3508):
+A component, a pattern and a screen say how they are used in `usage:`, six lists of one-line sentences, drawn by the docs build on the entry's page, and by `nds/nds.js` above the gallery (#3508):
 
 ```yaml
 usage:
@@ -47,7 +48,26 @@ follows: [action-feedback]   # the guidelines it implements
 components: [list-row]       # a pattern's or a screen's pieces
 ```
 
-`usage:` is required from Beta on; an Alpha entry is free to change and may go without it (owner, 2026-12-19). Each state's name has an element with `data-nds-state="<name>"` on the entry's page (written as `data-nds-state="<name>"` or `dataset.ndsState = "<name>"`), so the page shows every state it names.
+`usage:` is required from Beta on; an Alpha entry is free to change and may go without it (owner, 2026-12-19). Each state's name has an element with `data-nds-state="<name>"` on the entry's page (written as `data-nds-state="<name>"` or `dataset.ndsState = "<name>"`), so the page shows every state it names. A state is best drawn in its own child of `.nds-demo`: on the site it shows alone, and where one child holds several states the one chosen is outlined.
+
+## What describes an entry
+
+Three keys of `entry.yaml` say how `/nds/` presents the entry (#3672). They are descriptions, not the entry: writing or changing one bumps no version and needs no approval. An entry may lack any of them.
+
+```yaml
+line: Folds to its header; a board of them reorders.
+since: {expanded: 0.1.0, summary: 0.3.0}
+drawing: >-
+  <span class="nds-box nds-pad"><span class="nds-row"><b>Now</b>{icon:expand-more}</span></span>
+```
+
+| Key | What it holds | Without it |
+|---|---|---|
+| `line` | one line of at most 80 characters, under the entry's name | no line |
+| `since` | for a state, or a guideline's rule, the version the entry first named it in; the ones of the entry's own version come first, under "New in"; it names every state, none above the entry's version | one list, in the order of `usage:` |
+| `drawing` | a small picture of the piece for its card, 176 x 112 px: `b`, `br`, `i` and `span`, with `class`, `data-on`, `data-tone` and `data-variant`; `{icon:<name>}` is an icon of `icons.js` | the entry's title; a guideline draws its rule ids, filled where a check holds the rule |
+
+A drawing uses the kit's own classes (`nk-button`, `nk-chip`, `nk-state-chip`...) and, for the rest, the shapes in `nds/nds.css` (`nds-box`, `nds-row`, `nds-bar`...); its colours come from the theme.
 
 ## Guidelines and their rules
 
@@ -95,7 +115,8 @@ journeys:
 - a `check` that is not a check of `scripts/checks/` with counters (`KINDS`) and one of them, nor an existing test file of the repository (`test_*.py`, `test_*.mjs`, `*.test.*`);
 - a rule id used twice in one guideline or across them;
 - a `follows` name that is no guideline, a `components` name that is no entry;
-- a Stable guideline whose allowlist still has a line of its counter.
+- a Stable guideline whose allowlist still has a line of its counter;
+- a `line`, a `since` or a `drawing` that is there and breaks its shape (the page is still built, without it).
 
 One screen module is held by a pattern and needs no entry of kind `screen` (owner, 2026-12-24): `reef-screen.js`, which draws every Reef's screen, by the entry `nds/patterns/reef-screen`. The entry must be of kind `pattern`, approved, and list the module. Every other screen needs its own Stable entry.
 
@@ -121,7 +142,7 @@ A guideline has no mockup step: it is published as `proposed` and approved on th
 
 ## The themes
 
-The themes are one list: `THEMES` in `controllers/nereus-portal/static/theme.js` (#3467). Settings, the header's theme button and every NDS entry read it, so a theme added to it is chosen in Settings and shown in the NDS with no other change.
+The themes are one list: `THEMES` in `controllers/nereus-portal/static/theme.js` (#3467). The profile's Preferences and every NDS entry read it, so a theme added to it is chosen in Preferences and shown in the NDS with no other change; the menu holds Auto, Light and Dark alone (#4374).
 
 An entry page loads `theme.js` in its `<head>` and imports `nds/nds.js`, which draws the entry's usage or rules and the gallery (one frame per theme, each on a phone and on a desktop, and a picker at the top that shows one theme alone) and shows the theme named by `?theme=<id>`.
 
@@ -147,4 +168,6 @@ make docs-build
 
 Of the portal (`controllers/nereus-portal/static/`) the site serves only what the pages use: every script, stylesheet and module they link or import, and what those import, followed transitively (`import`, `export ... from`, `import()`, `@import`), plus the themes' stylesheets, which `theme.js` loads by a path built at run time (#3429). The set is derived from the pages, so `modules:` in an `entry.yaml` is documentation, never what gets published; a reference to a portal file that does not exist stops the build with the page's name.
 
-`/nds/` itself is an index of every entry, grouped by kind, each with its version, maturity and approval: `scripts/docs/nds` generates it from the `entry.yaml` files at every build (#3669), so a new entry shows up there without an edit. The docs site's Reference links to it.
+`/nds/` itself is an index of every entry, a tab per kind, what waits for the owner's approval first: `scripts/docs/nds` generates it from the `entry.yaml` files at every build (#3669), so a new entry shows up there without an edit. The docs site's Reference links to it.
+
+Each entry's page is generated too (`scripts/docs/nds_pages.py`, #3672), as the mockup `docs/specs/nds-index/index-v1.html` draws it: its states one at a time, when to use it, what to do, and its facts. The address alone chooses the tab (`#when`, `#do`, `#about`) and the state (`#state-<name>`, or a rule's id, `#AF1`), so each has a link and opens with no script. The entry's own `index.html` is published beside it as `live.html`, and the page frames it once per theme, `live.html?theme=<id>&show=<state>`; opened alone, it is the gallery of every state in every theme.

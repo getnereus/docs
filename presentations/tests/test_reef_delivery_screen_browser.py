@@ -137,7 +137,8 @@ def test_the_menu_has_the_deliveries_in_the_area_ship(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "hello-dev")
   page.evaluate("() => { location.hash = '#/status'; }")
-  page.locator('#tabs button[data-area="ship"]').click()
+  # The Reef's own area is expanded already (#4374).
+  expect(page.locator('#tabs button[data-area="ship"]')).to_have_attribute("aria-expanded", "true")
   kinds = page.locator("#menu-panel-ship .menu-kinds", has=page.get_by_role("heading", name="Delivery", exact=True))
   expect(kinds.locator(".menu-row .label")).to_have_text(["Deliveries"])
   deletes.shot(page, "menu", DESKTOP)

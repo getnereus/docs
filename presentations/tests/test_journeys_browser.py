@@ -55,11 +55,13 @@ def journey(place, number, title, state, done, total, owner, step, agents, pulls
   histogram = [{"date": (NOW.date() + datetime.timedelta(days=day)).isoformat(), "share": share} for day, share in enumerate((.02, .09, .13, .16, .14, .1, .07, .05, .04, .03, .02, .01, .01, .01, .04, .03, .02, .02, .01), 1)]
   # Two at work, or one; the first in progress reported at 14:06.
   last = {"item": f"example/api#{number + done + 1}", "agent": owner, "worker": f"step-{number + done + 1}", "line": "The first copy is back, the rows are being compared", "at": "2026-12-25T14:06:00Z"}
-  activity = {"agents": agents, **({"last": last} if state != "quiet" else {})}
+  # The one that waits: the agent's last word is a question.
+  asks = {**last, "line": "Should a call over the limit wait or fail at once?"}
+  activity = {"agents": agents, **({"last": asks, "asks": [asks]} if state == "waits" else {"last": last} if state != "quiet" else {})}
   computed = {"state": state, "activity": activity, "redRounds": {"count": reds, "hours": 24}, "forecast": {"words": words, "p50": "2026-12-30", "p85": "2027-01-08", "histogram": histogram} if done >= 3 else {"tooEarly": True}, "pace": {"mergedPerHour": round(per_day / 24, 3), "mergedPerDay": per_day, "stepsClosedByDay": days}}
   return {
     "apiVersion": "board.getnereus.dev/v1alpha1", "kind": "Journey", "metadata": {"name": f"example-api-2d2582a082-{number}"}, "spec": {"priority": place},
-    "status": {"number": number, "title": title, "state": "open", "progress": {"done": done, "total": total}, "owner": owner, "next": {"number": number + done + 2, "title": step}, "pullRequests": {"open": pulls}},
+    "status": {"repository": "example/api", "number": number, "title": title, "state": "open", "progress": {"done": done, "total": total}, "owner": owner, "next": {"number": number + done + 2, "title": step}, "pullRequests": {"open": pulls}},
     "activity": {"agents": "not known"}, "forecast": {"tooEarly": True}, **(computed if whole else {}),
   }
 
@@ -67,6 +69,7 @@ def journey(place, number, title, state, done, total, owner, step, agents, pulls
 NINE = [journey(place, *each) for place, each in enumerate(MOCKUP, 1)]
 TODAY = [journey(place, *each, whole=False) for place, each in enumerate(MOCKUP, 1)]
 ITEMS_OF = "/v1/board/items"
+FOLLOW = "/v1/data/products/nereus-board/events/follow"
 
 
 def steps_of(each):
@@ -76,7 +79,7 @@ def steps_of(each):
   for order in range(1, total + 1):
     number, moving = status["number"] + order, order == done + 1 and each.get("state") != "quiet"
     url = f"https://git.example.com/example/api/issues/{number}"
-    item = {"metadata": {"name": f"example-api-2d2582a082-{number}"}, "status": {"number": number, "title": status["next"]["title"] if number == status["next"]["number"] else f"Step {order} of the journey", "url": url, "order": order, "state": "closed" if order <= done else "inProgress" if moving else "todo", "pullRequests": []}, "activity": {"agents": 0}}
+    item = {"metadata": {"name": f"example-api-2d2582a082-{number}"}, "status": {"repository": "example/api", "number": number, "title": status["next"]["title"] if number == status["next"]["number"] else f"Step {order} of the journey", "url": url, "order": order, "state": "closed" if order <= done else "inProgress" if moving else "todo", "pullRequests": []}, "activity": {"agents": 0}}
     if order <= done:
       item["status"]["closedAt"] = (NOW - datetime.timedelta(hours=20 * (done + 1 - order))).isoformat()
     if moving:
@@ -84,6 +87,7 @@ def steps_of(each):
       if "last" in each["activity"]:
         last = each["activity"]["last"]
         item["activity"] = {"agents": 1, "working": [{"item": last["item"], "agent": last["agent"], "worker": last["worker"], "since": "2026-12-25T13:10:00Z"}], "last": last} if each["activity"]["agents"] else {"agents": 0, "last": last}
+        item["activity"] |= {name: said for name, said in each["activity"].items() if name == "asks"}
     items.append(item)
   return items
 
@@ -98,13 +102,18 @@ class Stand:
   """The portal's files, the board Reef's screen and the one route it reads. answer is a list of journeys, or a status and a
   body; held, when set, keeps the answer until it is released."""
 
-  def __init__(self, answer=NINE, held=False):
+  def __init__(self, answer=NINE, held=False, events=None):
     files = portal.files()
     self.answer, self.asked, self.free = answer, [], threading.Event()
     # steps: a status and a body in the place of a journey's own Items; closed: the journeys only their own route answers.
     # slow: the end of the one name whose steps wait for steps_free; None, everyone's.
     self.steps, self.closed, self.steps_free, self.slow = None, [], threading.Event(), None
     self.steps_free.set()
+    # events: what the followed list gives, then each one say() adds, until cut(); None, there is no such list. refusal: a status and
+    # a body in its place.
+    # now: the server's clock, the page's until a test sets another.
+    self.now = NOW
+    self.events, self.refusal, self.cuts, self.changed = events, None, 0, threading.Condition()
     if not held:
       self.free.set()
     stand = self
@@ -116,6 +125,9 @@ class Stand:
     class Handler(http.server.BaseHTTPRequestHandler):
       def log_message(self, *args):
         pass
+
+      def date_time_string(self, timestamp=None):
+        return stand.now.strftime("%a, %d %b %Y %H:%M:%S GMT")
 
       def whole(self, code, kind, data):
         self.send_response(code)
@@ -130,12 +142,35 @@ class Stand:
       def json(self, code, body):
         self.whole(code, "application/json", json.dumps(body).encode())
 
+      def followed(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.end_headers()
+        given, whole, cuts = 0, False, stand.cuts
+        while True:
+          with stand.changed:
+            stand.changed.wait_for(lambda: not whole or len(stand.events) > given or stand.cuts != cuts, 30)
+            fresh, given = stand.events[given:], len(stand.events)
+          try:
+            self.wfile.write(("".join(json.dumps(each) + "\n" for each in fresh) + ("" if whole else "\n")).encode())
+            self.wfile.flush()
+          except OSError:
+            return
+          whole = True
+          if stand.cuts != cuts:
+            return
+
       def do_GET(self):
         path = self.path.partition("?")[0]
         js = "text/javascript; charset=utf-8"
         stand.asked.append(self.path)
         if path == "/vendor/oidc-client-ts-3.5.0.min.js":
           self.whole(200, js, navigation.OIDC.encode())
+        elif path == FOLLOW and (stand.refusal or stand.events is not None):
+          if stand.refusal:
+            self.json(*stand.refusal)
+          else:
+            self.followed()
         elif path == JOURNEYS:
           stand.free.wait(30)
           self.json(*(stand.answer if isinstance(stand.answer, tuple) else (200, {"items": stand.answer})))
@@ -166,7 +201,19 @@ class Stand:
     listed = self.answer if isinstance(self.answer, list) else NINE
     return next((each for each in [*listed, *self.closed] if name in (each["metadata"]["name"], str(each["status"]["number"]))), None)
 
+  def say(self, *events):
+    with self.changed:
+      self.events += events
+      self.changed.notify_all()
+
+  def cut(self, refusal=None):
+    """Ends the followed list; refusal, a status and a body, answers the next ones."""
+    with self.changed:
+      self.refusal, self.cuts = refusal, self.cuts + 1
+      self.changed.notify_all()
+
   def close(self):
+    self.cut()
     self.free.set()
     self.steps_free.set()
     self.server.shutdown()
@@ -246,7 +293,7 @@ def test_the_one_that_waits_is_on_the_main_shot_and_the_others_follow_by_priorit
   screen.get_by_role("button", name="4 quiet").click()
   expect(screen.locator(".row .jtitle .num")).to_have_text(["#9101", "#9141", "#9111", "#9121", "#9171", "#9161", "#9151", "#9181"])
   expect(screen.get_by_role("button", name="Prioritise")).to_have_count(0)  # its mode comes with #4439
-  expect(screen.locator(".report")).to_contain_text("doto step-9137 #9137 The first copy is back, the rows are being compared · 14 min ago")
+  expect(screen.locator(".report")).to_contain_text("doto step-9137 #9137 asks: Should a call over the limit wait or fail at once? · 14 min ago")
   expect(screen.locator(".forecast").get_by_role("img", name="50% by Wed · 85% by Fri next week")).to_be_visible()
   assert {path for path in page.stand.asked if path.startswith("/v1/board")} == {JOURNEYS}
 

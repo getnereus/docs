@@ -1,0 +1,47 @@
+# The NDS's bars of a live list (#4480): what waits, what is new, the filter in use and the search; approved by the owner
+# (2026-12-26) as the fifth version of the Live mockup draws them.
+name: live-list
+title: Bars of a live list
+kind: component
+maturity: Beta
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-26
+mockup: docs/specs/portal-pattern/rooms-live.html
+modules:
+  - controllers/nereus-portal/static/live-list.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The bars around a list that grows by itself (live-list.js), each drawn only while it has something to say: what waits for
+  an answer, "3 new messages" over the end, the filter in use, and the search with its count. One sentence, not drawn, tells
+  a screen reader what came. The screen counts; a bar says it and tells what was touched.
+usage:
+  when:
+    - A list that grows while it is read, such as a live room's messages.
+  not-when:
+    - "How old a list is, or reading it again: the refresh line."
+    - "The filter of a list of items: the list head."
+  states:
+    - "waiting: how many asks wait for an answer, those outside the filter too."
+    - "new-messages: what came under what is read; nothing moved."
+    - "above: new answers over what is read, the arrow up."
+    - "back: nothing new, the reader away from the end."
+    - "divider: the line where what is new starts."
+    - "divider-away: what came while the reader, or the connection, was away."
+    - "divider-paused: what came while the list was paused."
+    - "filter: the agents that show, and how many messages came from others."
+    - "search: the word, which result of how many, and since when it looked."
+    - "none: no result; the two steps are disabled."
+    - "hidden-hits: results in agents the filter hides, with a touch to show them."
+  content:
+    - A count first, then what it counts, in one line of a few words.
+    - "The order under the live line: the search, the filter, what waits, the list, the pill over its end."
+  do:
+    - Count every open ask, whatever the filter hides.
+    - Put the focus on the message a bar leads to, since the bar may leave.
+    - Say a lost connection, and its return, with the news region's say.
+    - Give the pill's box a position, and the news region one place for the whole life of the list.
+  dont:
+    - Move what the reader is reading when a message comes.
+    - Show a bar with a zero.

@@ -292,8 +292,10 @@ def test_a_bar_grows_from_its_base_a_line_draws_itself_and_a_headline_number_cou
 
 def test_under_reduced_motion_the_number_is_there_at_once(portal_page):
   opened, expect = portal_page
-  page = navigation.environments(navigation.home(opened([], width=1440, height=900, api=API)))
+  # Before the menu's entry is touched: its mark slides to it for a moment, and that is off as well.
+  page = opened([], width=1440, height=900, api=API)
   page.emulate_media(reduced_motion="reduce")
+  navigation.environments(navigation.home(page))
   page.evaluate(PIECES)
   assert running(page) == 0
   page.evaluate("window.piecesArrive()")

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your profile · Nereus Design System</title>
+  <!-- Your profile (#4373): the portal's own modules (profile.js, settings.js), never a copy, on a made-up person. Opened with
+       ?theme=<id> it shows each state; with no theme it shows them once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 820px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { display: flex; height: 640px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+    .nds-box > section { display: flex; flex: 1; min-width: 0; min-height: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import * as icons from "../../../controllers/nereus-portal/static/icons.js";
+    import { profileScreen } from "../../../controllers/nereus-portal/static/profile.js";
+    import { preferences } from "../../../controllers/nereus-portal/static/settings.js";
+    import * as split from "../../../controllers/nereus-portal/static/split.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Your profile"), h("p", "", "Screen · Alpha · 0.1.0 · proposed by aruru on 2026-12-26"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    const person = {
+      name: "Ana Example", email: "ana@example.com", username: "ana", face: "AE", administrator: false, groups: ["nereus-users"],
+      user: "ana", organizations: [{ id: "o-example", name: "example" }],
+    };
+    const values = { theme: "auto", themes: [{ id: "light", name: "Light" }, { id: "dark", name: "Dark" }], language: "en", menu: "pinned", density: "comfortable", first: "on", clock: "", live: "on" };
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      main.append(head, demo);
+      const shown = (title, ways, machines) => {
+        const part = h("section"), box = h("div", "nds-box"), section = h("section");
+        box.append(section);
+        part.append(h("h2", "", title), box);
+        demo.append(part);
+        const nothing = () => h("section", "nk-card");
+        const screen = profileScreen({
+          doc, section, split, icon: (name) => icons.icon(doc, name), lang: () => "en", person: () => person,
+          session: () => ({ via: "Google", host: "auth.example.com", instance: "nereus", instanceHost: "nereus.example.com", login: "" }),
+          reefs: () => [], mount: () => {}, shown: () => {}, said: () => null, arrow: () => null, changed: () => {}, install: null,
+          trail: { from: () => null, back: () => screen.open({ section: null, item: null }), open: () => {} },
+          preferences: preferences({ doc, lang: () => "en", values: () => values, set: () => {}, about: () => ({ status: null, screens: [], host: "" }) }),
+          signIns: { draw: nothing, summary: () => ways, open: () => {} }, machines: { draw: nothing, summary: () => machines, open: () => {} },
+        });
+        screen.open({ section: null, item: null });
+        return part;
+      };
+      shown("Ready: each row says where its section stands", { linked: 1, all: 2 }, { count: 1 }).dataset.ndsState = "ready";
+      shown("Reading: an answer is on the way", { state: "reading" }, { state: "reading" }).dataset.ndsState = "reading";
+      shown("Unread: a read that failed is no zero", { state: "failed" }, { state: "failed" }).dataset.ndsState = "unread";
+    }
+  </script>
+</body>
+</html>

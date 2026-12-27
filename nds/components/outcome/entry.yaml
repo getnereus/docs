@@ -1,13 +1,17 @@
 # The NDS's outcome (#4461): what a save, a create or a delete ends in, green or red, grown from the pressed button. The look
-# and the motion are the mockup's, which the owner approved on 2026-12-26 (#4456); the entry waits for the owner's approval
-# on the published /nds/ page.
+# and the motion are the mockup's, which the owner approved on 2026-12-26 (#4456), as the entry on the
+# published /nds/ page.
 name: outcome
 title: Outcome
 kind: component
+line: A saved form ends in green; one that was not says why, in red.
+drawing: >-
+  <span class="nds-box nds-pad" data-tone="ok"><span class="nds-row">{icon:check}<b>Team saved</b></span></span>
+  <span class="nds-box nds-pad" data-tone="error"><span class="nds-row">{icon:close}<b>Not saved</b></span></span>
 maturity: Alpha
 version: 0.1.0
-proposed:
-  by: ellie
+approved:
+  by: owner
   date: 2026-12-26
 mockup: docs/specs/save-feedback/index.html
 modules:

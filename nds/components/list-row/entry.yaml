@@ -1,12 +1,26 @@
-# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage. 0.1.2 (#3430): an action's label of two words breaks in two lines, as the mockup draws it. 0.2.0 (#4011): the row of a tree, awaiting the owner's review. 0.2.1 (#4146): in a tree with nested rows, every row says its level to a screen reader.
+# The NDS's list row (#3406): a row of a list with its actions, from the mockup v2 the owner approved (#3405). 0.1.1 (#3508): its usage. 0.1.2 (#3430): an action's label of two words breaks in two lines, as the mockup draws it. 0.2.0 (#4011): the row of a tree, approved by the owner (2026-12-26). 0.2.1 (#4146): in a tree with nested rows, every row says its level to a screen reader.
 name: list-row
 title: List row
 kind: component
+line: A row whose actions come by swipe, long press or hover.
+since:
+  closed: 0.1.1
+  chosen: 0.1.1
+  no-actions: 0.1.1
+  tree: 0.2.0
+  tree-chosen: 0.2.0
+  tree-flat: 0.2.0
+drawing: >-
+  <span class="nds-box nds-row nds-swiped">
+  <span class="nds-pad nds-grow"><span class="nds-bar nds-long"></span><span class="nds-bar nds-short"></span></span>
+  <span class="nds-act">{icon:edit}</span>
+  <span class="nds-act" data-tone="error">{icon:delete}</span>
+  </span>
 maturity: Beta
 version: 0.2.1
 approved:
   by: owner
-  date: 2026-12-17
+  date: 2026-12-26
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 modules:
   - controllers/nereus-portal/static/listrow.js

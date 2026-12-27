@@ -1811,6 +1811,12 @@ textarea.nk-field-input {
   animation: nk-pop 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .nk-snack {
+    animation: none;
+  }
+}
+
 .nk-snack-text {
   flex: 1;
   overflow-wrap: anywhere;
@@ -5182,7 +5188,7 @@ button.nk-tree-fold:active:not(:disabled) {
 
 /* The panel button (#3406, item 16): one piece for the two panels beside the content. Shown, its strip fills from its
    side, the arrow turns to point where the panel goes and the button is pressed; the left one is the right one mirrored.
-   Its base weighs nothing, so the page that places it (the shell's menu, which hides its pin under 1200 px) wins. */
+   Its base weighs nothing, so the page that places it (the shell's menu, which hides its pin under 600 px) wins. */
 :where(.nk-panel-button) {
   display: inline-grid;
   place-items: center;
@@ -5941,3 +5947,878 @@ button.nk-tree-fold:active:not(:disabled) {
 .nk-rows-whole[hidden] {
   display: none;
 }
+
+/* BEGIN the pieces of a live room (#4480, the mockup docs/specs/portal-pattern/rooms-live.html) */
+
+/* The agent's mark (nds/components/agent-mark, agent-mark.js): two letters in a rounded square, a person in a circle, Triton's
+   hexagon, a neutral ? for no name; the name always stands beside it. */
+.nk-agent-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font: 700 12px/1 ui-monospace, "Roboto Mono", Menlo, monospace;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.nk-agent-mark[data-size="small"] {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.nk-agent-mark[data-size="large"] {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+
+.nk-agent-mark[data-hue="1"] { background: var(--nereus-agent-1); color: var(--nereus-on-agent-1); }
+.nk-agent-mark[data-hue="2"] { background: var(--nereus-agent-2); color: var(--nereus-on-agent-2); }
+.nk-agent-mark[data-hue="3"] { background: var(--nereus-agent-3); color: var(--nereus-on-agent-3); }
+.nk-agent-mark[data-hue="4"] { background: var(--nereus-agent-4); color: var(--nereus-on-agent-4); }
+.nk-agent-mark[data-hue="5"] { background: var(--nereus-agent-5); color: var(--nereus-on-agent-5); }
+.nk-agent-mark[data-hue="6"] { background: var(--nereus-agent-6); color: var(--nereus-on-agent-6); }
+.nk-agent-mark[data-hue="7"] { background: var(--nereus-agent-7); color: var(--nereus-on-agent-7); }
+.nk-agent-mark[data-hue="8"] { background: var(--nereus-agent-8); color: var(--nereus-on-agent-8); }
+.nk-agent-mark[data-hue="9"] { background: var(--nereus-agent-9); color: var(--nereus-on-agent-9); }
+.nk-agent-mark[data-hue="10"] { background: var(--nereus-agent-10); color: var(--nereus-on-agent-10); }
+.nk-agent-mark[data-hue="11"] { background: var(--nereus-agent-11); color: var(--nereus-on-agent-11); }
+.nk-agent-mark[data-hue="12"] { background: var(--nereus-agent-12); color: var(--nereus-on-agent-12); }
+
+.nk-agent-mark[data-who="person"] {
+  border-radius: 50%;
+  background: var(--nereus-primary-container);
+  color: var(--nereus-on-primary-container);
+}
+
+.nk-agent-mark:is([data-who="triton"], [data-who="unknown"]) {
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-muted);
+}
+
+.nk-agent-mark svg {
+  width: 56%;
+  height: 56%;
+  fill: currentColor;
+}
+
+.nk-agent-name {
+  color: var(--nk-mono-text);
+  font-weight: 700;
+}
+
+.nk-agent-owner {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+/* The rows of facts (nds/components/fact-rows, fact-rows.js), in a .nk-card.nk-settings: a small label over its value. A fact
+   is 40 px high or more, with 4 px over and under its words; a row that opens something, 48 px or more; a line stands between two. */
+.nk-fact-card {
+  --nk-card-pad: 12px;
+  padding: 8px 12px;
+}
+
+.nk-fact-card > .nk-card-title {
+  margin: 0 0 4px;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nk-fact {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  gap: 0 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--nk-mono-text);
+  font: inherit;
+  text-align: start;
+}
+
+button.nk-fact {
+  min-height: 48px;
+  cursor: pointer;
+}
+
+/* Beside a row that opens something, a fact keeps the same first line. */
+button.nk-fact,
+.nk-fact-pair[data-target]:not([data-stacked]) > .nk-fact {
+  padding: 6px 0;
+}
+
+button.nk-fact:hover {
+  background: var(--nk-mono-container);
+}
+
+button.nk-fact:active {
+  background: var(--nk-mono-highest);
+}
+
+button.nk-fact:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+:is(.nk-fact, .nk-fact-pair) + :is(.nk-fact, .nk-fact-pair) {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-fact > .nk-setting-lead {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--nk-mono-muted);
+}
+
+.nk-fact > .nk-setting-lead[data-tone="warn"] {
+  color: var(--nereus-warning-text, var(--nk-warn));
+}
+
+.nk-fact-text {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.nk-fact :is(.nk-fact-label, .nk-fact-value, .nk-fact-line) {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.nk-fact-label,
+.nk-fact-line {
+  color: var(--nk-mono-muted);
+  font: 500 12px/16px system-ui, sans-serif;
+}
+
+.nk-fact-line {
+  grid-row: 2;
+  grid-column: 2;
+  font-weight: 400;
+}
+
+.nk-fact-value {
+  font: 500 14px/20px system-ui, sans-serif;
+}
+
+.nk-fact-end {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+svg.nk-fact-end {
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-mono-muted);
+}
+
+/* Two facts in two equal columns, so the second starts at the same x in every card. Side by side nothing wraps; a pair that does
+   not fit so is stacked (fact-rows.js's fitFacts), each fact on a row of its own. */
+.nk-fact-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 12px;
+}
+
+.nk-fact-pair[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nk-fact-pair:not([data-stacked]) > .nk-fact + .nk-fact {
+  border-top: 0;
+}
+
+.nk-fact-pair:not([data-stacked]) :is(.nk-fact-label, .nk-fact-value, .nk-fact-line) {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Who the facts are about, over their cards. */
+.nk-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 4px 4px;
+}
+
+.nk-identity-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nk-identity-name {
+  max-width: 100%;
+  font: 600 22px/28px system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+.nk-identity-line {
+  color: var(--nk-mono-muted);
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+/* The message (nds/components/message, message.js): one message, or an ask with its answers, on a surface of its own. The mark
+   and the name's first line are given one line height, the mark's or a line of text's, so they stand level at any text size,
+   also when the head wraps. */
+.nk-messages,
+.nk-message-answers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-messages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.nk-message-surface {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 14px;
+  background: var(--nk-mono-low);
+  color: var(--nk-mono-text);
+}
+
+/* The edge of a surface, from the attributes message.js keeps on it (never :has(), which a long list pays at each change): an ask that waits, in the warning's tone; a new message, in the primary. */
+.nk-message-surface:is([data-ask="open"], [data-new])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--nk-warn);
+  pointer-events: none;
+}
+
+.nk-message-surface[data-new]::before {
+  background: var(--md-sys-color-primary);
+}
+
+.nk-message {
+  --nk-message-mark: 32px;
+  display: grid;
+  grid-template-columns: var(--nk-message-mark) minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 10px 12px;
+}
+
+.nk-message > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.nk-message-answer {
+  margin: 0 0 0 12px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-message-answer > .nk-message {
+  --nk-message-mark: 24px;
+  padding: 8px 12px 8px 10px;
+}
+
+.nk-message[data-direct] {
+  background: var(--nk-mono-high);
+}
+
+.nk-message[data-new] {
+  background: var(--nk-mono-pick);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--nk-mono-low));
+}
+
+.nk-message[data-opens] {
+  cursor: pointer;
+}
+
+.nk-message[data-opens]:hover {
+  background: var(--nk-mono-container);
+}
+
+.nk-message[data-opens]:is([data-direct], [data-new]):hover {
+  background: var(--nk-mono-highest);
+}
+
+.nk-message[data-opens]:active {
+  background: var(--nk-mono-highest);
+}
+
+.nk-message[data-opens]:is([data-direct], [data-new]):active {
+  background: var(--nk-mono-container);
+}
+
+/* An agent that comes or leaves: a line among the surfaces, with none of its own. */
+.nk-message-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 6px;
+  border-left: 2px solid transparent;
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.nk-message-event[data-new] {
+  border-left-color: var(--md-sys-color-primary);
+  background: var(--nk-mono-pick);
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+.nk-message-event > .nk-agent-mark {
+  margin: 0 6px 0 4px;
+}
+
+.nk-message-event > .nk-message-said {
+  flex: 1;
+}
+
+.nk-message-event > .nk-message-time {
+  flex: none;
+}
+
+/* The result the search stands on. */
+.nk-message[aria-current="true"] {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.nk-message > .nk-message-face {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.nk-message-face {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-message-face::before {
+  content: "";
+  height: max(var(--nk-message-mark), 1.43em);
+}
+
+.nk-message-agent {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+}
+
+/* A target of 44 px around a mark of 32 or 24. */
+.nk-message-agent::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--nk-message-mark) - 44px) / 2);
+}
+
+.nk-message-agent:hover .nk-agent-mark {
+  box-shadow: 0 0 0 2px var(--nk-mono-outline);
+}
+
+.nk-message-agent:active .nk-agent-mark {
+  box-shadow: 0 0 0 3px var(--nk-mono-text);
+}
+
+.nk-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: 400 14px/20px system-ui, sans-serif;
+  text-align: start;
+}
+
+.nk-message-head > .nk-agent-name::first-line {
+  line-height: max(var(--nk-message-mark), 1.43em);
+}
+
+button.nk-message-head,
+.nk-message-more {
+  cursor: pointer;
+}
+
+:is(.nk-message-head, .nk-message-agent, .nk-message-more, .nk-stream-wait, .nk-stream-act):focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nk-message-agent:focus-visible {
+  outline-offset: 2px;
+}
+
+/* A name from outside breaks only when it is longer than the line, and its direction stays its own. */
+.nk-message-head > :is(.nk-agent-name, .nk-agent-owner) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.nk-message-kind {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 6px;
+  color: var(--nk-mono-muted);
+  font: 600 11px/16px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-message-kind:empty {
+  display: none;
+}
+
+.nk-message-new {
+  display: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font: 700 11px/16px system-ui, sans-serif;
+}
+
+.nk-message-time {
+  margin-inline-start: auto;
+  color: var(--nk-mono-muted);
+  font: 400 12px/20px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-message-ref {
+  margin: 0 0 2px;
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-message-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0;
+  color: var(--nk-mono-muted);
+  font: 400 13px/22px system-ui, sans-serif;
+}
+
+.nk-message-note > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  fill: currentColor;
+}
+
+.nk-message-said {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-message-what {
+  color: var(--nk-mono-text);
+  font-weight: 600;
+}
+
+.nk-message-state {
+  margin-top: 6px;
+}
+
+.nk-message-state .nk-state-chip {
+  margin-inline-end: 4px;
+}
+
+.nk-message-text {
+  margin: 2px 0 0;
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.nk-message-text[data-cut] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+mark.nk-message-hit {
+  padding: 1px 0;
+  border-radius: 3px;
+  background: var(--nk-warn);
+  background: color-mix(in srgb, var(--nk-warn) 45%, transparent);
+  color: inherit;
+}
+
+.nk-message-more {
+  justify-self: start;
+  width: auto;
+  min-height: 44px;
+  margin: -6px 0 -8px -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: 600 13px/18px system-ui, sans-serif;
+}
+
+:is(.nk-message-more, .nk-stream-act):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:is(.nk-message-more, .nk-stream-act):active {
+  color: var(--nk-mono-text);
+}
+
+.nk-message-more[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.nk-message, .nk-message-event) {
+    transition: background-color var(--md-sys-motion-duration-short4, 200ms) linear;
+  }
+
+  :is(.nk-message-surface, .nk-message-answer, .nk-message-event)[data-arrive="rise"] {
+    animation: nk-message-rise var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, ease-out) both;
+  }
+
+  /* Many at once share one short fade, and none waits for another. */
+  :is(.nk-message-surface, .nk-message-answer, .nk-message-event)[data-arrive="burst"] {
+    animation: nk-message-fade var(--md-sys-motion-duration-short4, 200ms) linear both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.nk-message, .nk-message-event)[data-new] .nk-message-new {
+    display: inline-block;
+  }
+}
+
+@keyframes nk-message-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes nk-message-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The bars of a live list (nds/components/live-list, live-list.js), each only while it has something to say, 44 px or more. A
+   Reef's screen has the kit alone in its shadow root, so what is hidden is said here too. */
+.nk-stream-wait,
+.nk-stream-filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--nk-mono-line);
+  border-radius: 0;
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-text);
+  font: 400 13px/18px system-ui, sans-serif;
+  text-align: start;
+}
+
+.nk-stream-wait {
+  background: var(--nk-mono-low);
+  background: color-mix(in srgb, var(--nk-warn) 12%, var(--nk-mono-surface));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nk-stream-wait:hover {
+  background: var(--nk-mono-high);
+  background: color-mix(in srgb, var(--nk-warn) 20%, var(--nk-mono-surface));
+}
+
+.nk-stream-wait:active {
+  background: var(--nk-mono-highest);
+  background: color-mix(in srgb, var(--nk-warn) 28%, var(--nk-mono-surface));
+}
+
+:is(.nk-stream-wait, .nk-stream-filter) > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-stream-wait > svg:first-child {
+  fill: var(--nereus-warning-text, var(--nk-warn));
+}
+
+.nk-stream-wait > svg:last-child {
+  fill: var(--nk-mono-muted);
+}
+
+:is(.nk-stream-wait, .nk-stream-filter) > .nk-stream-words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-stream-filter {
+  padding-block: 0;
+  padding-inline-end: 4px;
+}
+
+.nk-stream-act {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: 600 13px/18px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-stream-filter > .nk-stream-act {
+  color: var(--nk-mono-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nk-stream-filter > .nk-stream-act:hover {
+  background: var(--nk-mono-high);
+}
+
+.nk-stream-filter > .nk-stream-act:active {
+  background: var(--nk-mono-highest);
+}
+
+/* Over the end of the list: its box is the nearest one with a position. */
+.nk-stream-pill {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px 0 12px;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 22px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  font: 600 14px/20px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-stream-pill:hover {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 45%);
+}
+
+.nk-stream-pill:active {
+  box-shadow: none;
+}
+
+.nk-stream-pill:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.nk-stream-pill svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nk-stream-search {
+  flex: none;
+  box-sizing: border-box;
+  padding: 6px 4px 0 12px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-surface);
+}
+
+.nk-stream-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nk-stream-row > .nk-find {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-stream-row > .nk-icon-action {
+  width: 44px;
+  height: 44px;
+}
+
+.nk-stream-row > .nk-icon-action:active:not(:disabled) {
+  background: var(--nk-mono-highest);
+}
+
+.nk-stream-row > .nk-icon-action:disabled {
+  background: none;
+  opacity: 0.38;
+  cursor: default;
+}
+
+.nk-stream-count {
+  flex: none;
+  padding: 0 6px;
+  color: var(--nk-mono-text);
+  font: 600 12px/16px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nk-stream-count:empty {
+  padding: 0;
+}
+
+.nk-stream-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+}
+
+:is(.nk-stream-wait, .nk-stream-filter, .nk-stream-pill, .nk-stream-search, .nk-stream-scope, .nk-stream-act)[hidden] {
+  display: none;
+}
+
+/* The line where what is new starts. */
+.nk-stream-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 6px 0;
+  color: var(--md-sys-color-primary);
+  font: 600 11px/16px system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nk-stream-turn {
+  min-width: 0;
+  list-style: none;
+}
+
+.nk-stream-divider::before,
+.nk-stream-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--md-sys-color-primary);
+  opacity: 0.5;
+}
+
+/* Said to a screen reader, not drawn. */
+.nk-stream-news {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nk-stream-pill {
+    animation: nk-stream-pill var(--md-sys-motion-duration-medium1, 250ms) var(--md-sys-motion-easing-emphasized-decelerate, ease-out) both;
+  }
+}
+
+@keyframes nk-stream-pill {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.9);
+  }
+}
+
+/* END the pieces of a live room */

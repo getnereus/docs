@@ -32,6 +32,9 @@ HOST_CSS = b"""body { display: block; padding: 16px; }
 body:has(nereus-presentations-drive[data-focused="true"]) { padding: 8px; }
 """
 HOST_JS = b"""import "/drive.js";
+import { listen } from "/tabs.js";
+// The portal hears the keys of every row of tabs (#4495).
+listen(document);
 const api = {
   get: (path) => fetch(path, { cache: "no-store" }),
   post: (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -81,7 +84,7 @@ class Stand:
                    check=True, capture_output=True)
     deck = (directory / "deck.html").read_bytes()
     self.slides = [{"name": f"s{n}", "title": f"Slide {n + 1}", "message": ""} for n in range(ro.deck_steps(deck.decode()))] if engine else SLIDES
-    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "theme.js", "themes/light.css", "themes/dark.css", "kit.css", "present.html", "present.js", "follow.js", "follow.css", "deck.css", "deck.js")}
+    files = {f"/{name}": portal.STATIC / name for name in ("app.css", "theme.js", "themes/light.css", "themes/dark.css", "kit.css", "present.html", "present.js", "tabs.js", "follow.js", "follow.css", "deck.css", "deck.js")}
     files.update({f"/{path.name}": path for path in LEAGORE_UI.iterdir()})
     pages = {"/host.html": ("text/html; charset=utf-8", HOST_HTML), "/host.js": ("text/javascript; charset=utf-8", HOST_JS),
              "/host.css": ("text/css; charset=utf-8", HOST_CSS)}

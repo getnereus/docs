@@ -2,6 +2,8 @@
  "name": "refresh",
  "title": "Refresh",
  "kind": "component",
+ "line": "How old the data is, and the control that reads it again.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-dot\"></span><span class=\"nds-grow\">Live, every 5 s</span>{icon:refresh}</span> </span>",
  "maturity": "Beta",
  "version": "0.1.1",
  "proposed": {
@@ -35,6 +37,7 @@
    "The dot, the words, Retry when a read failed, then the control, 36 x 36, named Refresh in aria-label and tooltip."
   ],
   "do": [
+   "A screen that follows a stream adds event, when its last event came: the status bar's chip says how old it is.",
    "Declare live: { on, every, updated, reading, failed }, updated in milliseconds, give the frame as liveFrame and answer refresh(); the shell does the rest.",
    "Keep the old data, and the time it was read, when a read fails.",
    "Draw what a read brought with keepFocus, once listrow.js's released says no finger holds a row."

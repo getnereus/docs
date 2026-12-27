@@ -2,6 +2,8 @@
  "name": "name-origin",
  "title": "Name origin",
  "kind": "component",
+ "line": "Why an item has its name, beside it and in its header.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <b>glaucus</b> <span class=\"nds-quiet\">the fisherman who became a sea god</span> </span>",
  "maturity": "Alpha",
  "version": "0.1.0",
  "approved": {

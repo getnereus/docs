@@ -54,19 +54,20 @@ def row(page, setting):
 def test_the_gear_opens_preferences_in_the_profile(portal_page):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
+  navigation.open_account(page)
   page.locator("#menu-settings").click()
   row(page, "theme").wait_for()
   assert navigation.at_hash(page) == "#/profile/preferences"
-  # Settings is the row marked in the menu while Preferences shows, the account in every other section.
+  # Settings is the row marked in the account's menu while Preferences shows, Your profile in every other section (#4374).
   expect(page.locator("#menu-settings")).to_have_attribute("aria-current", "page")
-  expect(page.locator("#menu-account")).not_to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-profile")).not_to_have_attribute("aria-current", "page")
   expect(page.locator("#profile-title")).to_have_text("Preferences")
   expect(page.locator("#app-title")).to_have_text("Preferences")
   expect(page.locator("#app-subtitle")).to_have_text("Your profile")
-  # Seven settings in three cards, each this device's, then About.
+  # Eight settings in three cards, each this device's, then About.
   expect(page.locator(f"{CARDS} .nk-card-title")).to_have_text(["LookThis device", "Language and timeThis device", "Lists and menuThis device", "About"])
   expect(page.locator(f"{CARDS} [data-item]:visible .nk-setting-label")).to_have_text(
-    ["Theme", "Density", "Language", "Clock", "Open the first item", "Live updates", "Menu", "Portal 0.1.0"])
+    ["Theme", "Density", "Language", "Clock", "Open the first item", "Live updates", "Menu", "Your account in the menu", "Portal 0.1.0"])
   expect(row(page, "density").locator(".nk-setting-line")).to_have_text("How tall each row is")
   expect(row(page, "theme").locator("[data-value]")).to_have_text(["Auto", "Light", "Dark"])
   expect(row(page, "theme").locator('[aria-pressed="true"]')).to_have_text("Auto")
@@ -74,7 +75,7 @@ def test_the_gear_opens_preferences_in_the_profile(portal_page):
   expect(page.locator("#settings, #reef-tabs [data-own]")).to_have_count(0)
   expect(page.locator('#tabs [data-tab="webpush"]')).to_have_count(0)
   page.locator('#profile-rows [data-section="you"]').click()
-  expect(page.locator("#menu-account")).to_have_attribute("aria-current", "page")
+  expect(page.locator("#menu-profile")).to_have_attribute("aria-current", "page")
   expect(page.locator("#menu-settings")).not_to_have_attribute("aria-current", "page")
 
 
@@ -82,7 +83,7 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   opened, expect = portal_page
   page = settings(opened, api=navigation.desktop_api(navigation.ENVIRONMENTS))
   root = page.locator("html")
-  choices = [("theme", "dark", "data-theme", "dark"), ("menu", "away", "data-menu", "away"), ("density", "compact", "data-density", "compact"), ("clock", "24", "data-clock", "24")]
+  choices = [("theme", "dark", "data-theme", "dark"), ("menu", "away", "data-menu", "away"), ("density", "compact", "data-density", "compact"), ("clock", "24", "data-clock", "24"), ("account", "bar", "data-account", "bar")]
   for setting, value, attribute, shown in choices:
     chosen = row(page, setting).locator(f'[data-value="{value}"]')
     chosen.click()
@@ -105,7 +106,7 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   expect(page.locator(f"{CARDS} .nk-card-title").first).to_have_text("AparênciaEste dispositivo")
   page.reload()
   row(page, "theme").wait_for()
-  for attribute, shown in [("data-theme", "dark"), ("data-menu", "away"), ("data-density", "compact"), ("data-clock", "24"), ("data-first-item", "off"), ("data-live", "off")]:
+  for attribute, shown in [("data-theme", "dark"), ("data-menu", "away"), ("data-density", "compact"), ("data-clock", "24"), ("data-first-item", "off"), ("data-live", "off"), ("data-account", "bar")]:
     expect(root).to_have_attribute(attribute, shown)
   expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
   expect(row(page, "density").locator('[aria-pressed="true"]')).to_have_text("Compacta")
@@ -117,6 +118,19 @@ def test_each_setting_changes_what_it_says_and_survives_a_reload(portal_page):
   expect(page.locator("#shell-live-text")).to_have_text("Manual")
   # The 24-hour clock: the time of the last read has no AM or PM.
   expect(page.locator("#env-list > .nk-refresh .nk-refresh-text")).to_have_text(re.compile(r"^Atualizado às \d\d:\d\d$"))
+
+
+def test_a_phone_with_its_bar_of_destinations_has_no_setting_for_the_account_in_the_menu(portal_page):
+  opened, expect = portal_page
+  page = settings(opened, width=390, height=844)
+  expect(page.locator("html")).to_have_attribute("data-nav", "bar")
+  expect(row(page, "menu")).to_be_visible()
+  expect(row(page, "account")).to_have_count(0)
+  # The window made wide has a menu with a foot, and the setting with it; narrow again, neither.
+  page.set_viewport_size({"width": 1024, "height": 768})
+  expect(row(page, "account")).to_be_visible()
+  page.set_viewport_size({"width": 390, "height": 844})
+  expect(row(page, "account")).to_have_count(0)
 
 
 def test_about_names_the_instance_and_folds_each_reef_s_version(portal_page):
@@ -173,13 +187,12 @@ def test_an_address_of_settings_opens_the_section_that_has_it(portal_page, width
   assert navigation.at_hash(page) == "#/authorization/approvals"
 
 
-def test_the_status_bar_s_language_and_theme_open_their_setting(portal_page):
+def test_the_status_bar_s_language_opens_its_setting(portal_page):
   opened, expect = portal_page
   page = opened([NOTIFICATIONS, APPROVALS], width=1440, height=900)
-  for setting in ("theme", "language"):
-    page.locator(f"#shell-{setting}").click()
-    assert navigation.at_hash(page) == f"#/profile/preferences/{setting}"
-    expect(row(page, setting).locator('[aria-pressed="true"]')).to_be_focused()
+  page.locator("#shell-language").click()
+  assert navigation.at_hash(page) == "#/profile/preferences/language"
+  expect(row(page, "language").locator('[aria-pressed="true"]')).to_be_focused()
 
 
 def test_a_phone_opens_preferences_in_the_hub_s_place_and_the_back_arrow_returns(portal_page):

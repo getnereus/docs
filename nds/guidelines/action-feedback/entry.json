@@ -2,10 +2,19 @@
  "name": "action-feedback",
  "title": "Action feedback",
  "kind": "guideline",
+ "line": "A control that writes answers the press at once.",
+ "since": {
+  "AF1": "0.1.0",
+  "AF2": "0.1.0",
+  "AF3": "0.1.0",
+  "AF4": "0.1.0",
+  "AF5": "0.1.0",
+  "AF6": "0.2.0"
+ },
  "maturity": "Alpha",
  "version": "0.2.0",
- "proposed": {
-  "by": "ellie",
+ "approved": {
+  "by": "owner",
   "date": "2026-12-26"
  },
  "summary": "A control that sends a write (create, change, delete, bind) answers the press at once, holds still while the write runs, comes back when it ends and says what happened. The kit's busy button (actions.js's busy and busyClick) does the first three; the kit's outcome (outcome.js) or a snack says the last.",

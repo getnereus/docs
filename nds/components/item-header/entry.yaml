@@ -10,6 +10,18 @@
 name: item-header
 title: Item header
 kind: component
+line: The chosen item's name and state, over its command bar.
+since:
+  beside-a-list: 0.1.0
+  does-not-fit: 0.3.0
+  reader: 0.3.0
+  one-pane: 0.1.0
+  one-pane-scrolled: 0.4.0
+drawing: >-
+  <span class="nds-box">
+  <span class="nds-pad"><span class="nds-row"><b>images</b><span class="nk-state-chip" data-tone="ok">Ready</span></span></span>
+  <span class="nds-pad nds-rule-top"><span class="nds-row"><span class="nds-command">{icon:edit}Edit</span><span class="nds-command">{icon:close}Close</span></span></span>
+  </span>
 maturity: Beta
 version: 0.4.0
 approved:

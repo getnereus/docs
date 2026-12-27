@@ -205,7 +205,8 @@ def test_the_menu_has_both_reefs_in_the_area_data(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "data/products")
   page.evaluate("() => { location.hash = '#/status'; }")
-  page.locator('#tabs button[data-area="data"]').click()
+  # The Reef's own area is expanded already (#4374).
+  expect(page.locator('#tabs button[data-area="data"]')).to_have_attribute("aria-expanded", "true")
   for title, kinds in {"Data products": ["Products", "Accesses"], "Tables": ["Tables"]}.items():
     block = page.locator("#menu-panel-data .menu-kinds", has=page.get_by_role("heading", name=title, exact=True))
     expect(block.locator(".menu-row .label")).to_have_text(kinds)

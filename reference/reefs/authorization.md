@@ -358,7 +358,7 @@ nereus authorization binding delete ana-administrator
 ```
 
 ``` { .text .output title="output" }
-✗ authorization/bindings/ana-administrator: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:
+✗ authorization/bindings/ana-administrator: no other User that has signed in and is not disabled administers the platform, and it always keeps one. Give the role administrator to another User, who signs in once, first:
   nereus authorization binding create <name> --role administrator --user <user>
   Nothing was changed.
 ```

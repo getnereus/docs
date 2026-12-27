@@ -159,7 +159,7 @@ def test_the_filter_field_shows_the_kit_s_magnifying_glass_alone(portal_page):
 
 def test_a_phone_s_drawer_and_settings_rows_hold_without_container_queries(portal_page):
   """#3040's blocks (the drawer's foot from a media query, a setting's choice under its label from a flex wrap) hold on
-  Safari 15 too: Settings and the account at the drawer's foot, every General row whole."""
+  Safari 15 too: the account at the drawer's foot and its menu, every General row whole."""
   opened, expect = portal_page
   rewritten = []
   page = opened([*navigation.PRESENTATIONS, navigation.TIDE, navigation.USAGE, *navigation.MORE], width=390, scheme="light", locale="pt-BR",
@@ -170,10 +170,10 @@ def test_a_phone_s_drawer_and_settings_rows_hold_without_container_queries(porta
   page.locator("#menu").click()
   navigation.settled(page, lambda box: box["x"] == 0)
   drawer, last = page.locator("#tabs").bounding_box(), page.locator("#tabs [data-area]:visible").last.bounding_box()
-  foot = page.locator("#menu-settings").bounding_box(), page.locator("#menu-account").bounding_box()
-  assert last["y"] + last["height"] <= foot[0]["y"] <= foot[1]["y"]
-  assert all(box["y"] + box["height"] <= drawer["y"] + drawer["height"] + 0.5 for box in foot)
+  foot = page.locator("#menu-account").bounding_box()
+  assert last["y"] + last["height"] <= foot["y"] and foot["y"] + foot["height"] <= drawer["y"] + drawer["height"] + 0.5
   navigation.shot(page, "safari15-drawer-390")
+  page.locator("#menu-account").click()
   page.locator("#menu-settings").click()
   page.locator("#profile-cards [data-item]").first.wait_for()
   settings.rows_fit(page, "#profile-cards")

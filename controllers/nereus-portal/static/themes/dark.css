@@ -88,3 +88,32 @@
   --nereus-on-failed: #fff4f3;
   --nereus-failed-wash: #c2483f;
 }
+
+/* The agent's mark (#4480, nds/components/agent-mark): 12 hues, a fill and its letters at 4.5:1 or more. agent-mark.js picks the hue
+   from <owner>/<agent>, so their order never changes. */
+:root[data-theme-shown="dark"] {
+  --nereus-agent-1: #284a62;
+  --nereus-on-agent-1: #c6e5fa;
+  --nereus-agent-2: #624328;
+  --nereus-on-agent-2: #fadfc6;
+  --nereus-agent-3: #4e2862;
+  --nereus-on-agent-3: #e9c6fa;
+  --nereus-agent-4: #286245;
+  --nereus-on-agent-4: #c6fae0;
+  --nereus-agent-5: #622840;
+  --nereus-on-agent-5: #fac6dc;
+  --nereus-agent-6: #625d28;
+  --nereus-on-agent-6: #faf6c6;
+  --nereus-agent-7: #2d2862;
+  --nereus-on-agent-7: #cbc6fa;
+  --nereus-agent-8: #3b6228;
+  --nereus-on-agent-8: #d8fac6;
+  --nereus-agent-9: #622d28;
+  --nereus-on-agent-9: #facbc6;
+  --nereus-agent-10: #286262;
+  --nereus-on-agent-10: #c6fafa;
+  --nereus-agent-11: #622858;
+  --nereus-on-agent-11: #fac6f2;
+  --nereus-agent-12: #536228;
+  --nereus-on-agent-12: #edfac6;
+}
