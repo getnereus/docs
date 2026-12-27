@@ -677,6 +677,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #own = null;
   // The view of a piece that took the item's pane (a Room's messages live): { key, id, view }.
   #view = null;
+  // Whether the screen has the whole window, while a view is open (full.js, #4484); and the view the browser's history asks for
+  // (a reload, or forward), { id, of }, until its object is read and the person may; of is that object, when it is known.
+  #full = false;
+  #wants = null;
 
   connectedCallback() {
     if (this.#parts) {
@@ -765,6 +769,30 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     } else {
       this.#close();
     }
+  }
+
+  // The shell's answers (full.js): the window given or taken back, and the view the history leads to, "" when back left it.
+  full(on) {
+    if (this.#view && on !== this.#full) {
+      this.#full = on;
+      this.#view.view.full?.(on);
+      this.#declare(this.#chosen());
+    }
+  }
+
+  step(id) {
+    this.#wants = null;
+    if (!id && this.#view) {
+      this.#leaveView();
+    } else if (id && this.#view?.id !== id) {
+      this.#wants = { id, of: this.#ui.name ? [this.#ui.tab, this.#ui.name].join() : "" };
+      this.#draw();
+    }
+  }
+
+  // The bar's search while a view that has one of its own is open.
+  find() {
+    this.#view?.view.find?.();
   }
 
   // Reads every kind's list, for the tabs' counts too. What is on screen stays until the answers are in, and stays as it is
@@ -1074,6 +1102,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       loading(split, first);
     }
     this.#declare(chosen);
+    if (this.#wants) {
+      this.#resume(chosen);
+    }
     if (chosen) {
       this.#relate();
     }
@@ -1132,7 +1163,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const view = piece.view({
       h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, ...this.#context(), path: `${addressOf(this.reef, kind)}/${metaName(object)}`, name: nameShown(object, kind),
       leave: () => this.#leaveView(), changed: () => this.#view && this.#declare(this.#chosen()),
-      signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })),
+      signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })), full: (on) => this.full(on),
     });
     this.#view = { key: this.#keyOf(object), id: piece.id, view };
     this.#parts.pane.dataset.live = "";
@@ -1141,7 +1172,28 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.#draw();
   }
 
+  // Opens again the view the history holds, once can-i answered; one that cannot open leaves its step as a view closed at once does.
+  #resume(object) {
+    const kind = this.#kind();
+    // Another object was chosen meanwhile: the view is not its own.
+    const here = [this.#ui.tab, object ? metaName(object) : this.#ui.name].join();
+    this.#wants.of = this.#wants.of || (object ? here : "");
+    const other = this.#wants.of && here !== this.#wants.of;
+    const piece = object && !other && kind.pieces.find((each) => each.view && each.id === this.#wants.id && each.offered(object));
+    const may = piece ? this.#answered(piece, object) : this.#reads() && !other ? "asked" : "no";
+    if (may === "yes") {
+      this.#wants = null;
+      this.#fill(piece, kind, object);
+    } else if (may === "no") {
+      const step = this.#wants.id;
+      this.#wants = null;
+      this.dispatchEvent(new CustomEvent("nereus-heading", { detail: { step } }));
+      this.dispatchEvent(new CustomEvent("nereus-heading", { detail: { step: null } }));
+    }
+  }
+
   #endView() {
+    this.#full = false;
     if (this.#view) {
       const { view } = this.#view;
       this.#view = null;
@@ -1196,6 +1248,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         tab: this.#ui.tab,
         actions: this.#mayCreate() && !this.#view ? [{ id: "create", label: makerOf(this.#kind())?.fresh(this.lang) || formWords(this.lang).create(said(this.#kind().one, this.lang)), icon: "add" }] : [],
         live: this.#view ? this.#view.view.live() : this.#live,
+        // A view is a step of its own, which back leaves; it alone offers the whole window, and a search in the bar's place.
+        full: this.#view?.view.full ? (this.#full ? "on" : "off") : null,
+        step: this.#view ? this.#view.id : null,
+        find: this.#view?.view.find ? this.#view.view.finds() : null,
       },
     }));
   }

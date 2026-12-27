@@ -74,6 +74,8 @@ def new_team(page, expect, language):
   words = {"en": ("New team", "Create"), "pt-BR": ("Novo time", "Criar")}[language]
   new.new_team_from_the_fab(page, expect, *words)
   box = page.locator(f'.nk-sheet[aria-label="{words[0]}"]')
+  # With no active Project, the Organization is the owner once can-i answered: Create before it asks for one.
+  expect(box.locator("#team-new-owner .nk-pick-tile")).to_have_js_property("hidden", False)
   box.locator('input[name="name"]').fill("audit")
   return box
 

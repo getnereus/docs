@@ -23,9 +23,9 @@ import { amendment, deletion, replacement } from "./actions.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { SORT_DEFAULT, compare, grouped, groupMenu, groupOf, nextSort, sortMenu, sortOf } from "./listview.js";
-import { ACT_FOR, CHECK_FOR, asked, lastAdministratorOf, nextOf } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, answered, asked, lastAdministratorOf, nextOf, whyOf } from "./onboard.js";
 import { PROJECTS, READ_FOR, TEAMS, lettersOf, readRequest, refId } from "./organizations.js";
-import { deleteDialog, nextRow } from "./project-delete.js";
+import { deleteDialog, nextRow, textOf as deleteTextOf } from "./project-delete.js";
 import { keepFocus, lost } from "./refresh.js";
 import { stateChip } from "./state.js";
 import { lockField } from "./team-form.js";
@@ -122,8 +122,6 @@ const TEXTS = {
     notEnabled: (user) => `${user} was not enabled`,
     deleted: (user) => `${user} deleted`,
     alreadyDeleted: (user) => `${user} was already deleted`,
-    saved: (user) => `${user} saved`,
-    made: (user) => `${user} created`,
     newUser: "New user",
     steps: ["User", "Teams", "Review"],
     stepsLabel: "Steps",
@@ -164,7 +162,26 @@ const TEXTS = {
     editProfile: (user) => `Edit the profile of ${user}`,
     editTeams: (user) => `Edit the teams of ${user}`,
     teamFailed: (team, why) => `${team}: ${why}`,
-    madeNotAdded: (user, teams) => `${user} was created, but did not join ${teams}`,
+    // The outcome's titles (#4472, outcome.js), each in its parts, and its red's next step.
+    ends: {
+      save: (user) => ({ saved: ["", user, " saved"], failed: ["", user, " was not saved"], unknown: ["", user, " may not have been saved"], partly: ["", user, " was saved in part"] }),
+      create: (user) => ({ saved: ["", user, " created"], failed: ["", user, " was not created"], unknown: ["", user, " may not have been created"] }),
+      join: (user, teams) => ({ saved: ["", user, " created"], failed: ["", user, ` was created, but did not join ${teams}`], unknown: ["", user, ` was created, but may not have joined ${teams}`] }),
+      remove: (user) => ({ saved: ["", user, " deleted"], failed: ["", user, " was not deleted"], unknown: ["", user, " may not have been deleted"], already: ["", user, " was already deleted"] }),
+    },
+    after: {
+      check: "Check the list before you try again.", change: "What you typed is still in the form.", again: "What you typed is still in the form.",
+      signin: "What you typed is still in the form: copy it, then sign in again.",
+    },
+    unread: "It could not be read, so it is not known whether it was done.",
+    notSaved: "It is not saved yet.",
+    notMade: (user) => `${user} does not exist yet.`,
+    waits: (user) => `${user} waits for an approval: nothing changes before it is given.`,
+    joinWaits: (user, teams) => `${user} joins ${teams} once it is approved.`,
+    leaveWaits: (user, teams) => `${user} leaves ${teams} once it is approved.`,
+    notJoined: (user, teams) => `${user} was created. Not joined: ${teams}.`,
+    maybeDisabled: (user) => `${user} may not have been disabled`,
+    maybeEnabled: (user) => `${user} may not have been enabled`,
     tryAgain: "Try again",
     signinAgain: "Sign in again",
     refreshList: "Refresh the list",
@@ -281,8 +298,6 @@ const TEXTS = {
     notEnabled: (user) => `${user} não foi ativado`,
     deleted: (user) => `${user} apagado`,
     alreadyDeleted: (user) => `${user} já tinha sido apagado`,
-    saved: (user) => `${user} salvo`,
-    made: (user) => `${user} criado`,
     newUser: "Novo usuário",
     steps: ["Usuário", "Times", "Revisão"],
     stepsLabel: "Passos",
@@ -323,7 +338,25 @@ const TEXTS = {
     editProfile: (user) => `Editar o perfil de ${user}`,
     editTeams: (user) => `Editar os times de ${user}`,
     teamFailed: (team, why) => `${team}: ${why}`,
-    madeNotAdded: (user, teams) => `${user} foi criado, mas não entrou em ${teams}`,
+    ends: {
+      save: (user) => ({ saved: ["", user, " salvo"], failed: ["", user, " não foi salvo"], unknown: ["", user, " pode não ter sido salvo"], partly: ["", user, " foi salvo em parte"] }),
+      create: (user) => ({ saved: ["", user, " criado"], failed: ["", user, " não foi criado"], unknown: ["", user, " pode não ter sido criado"] }),
+      join: (user, teams) => ({ saved: ["", user, " criado"], failed: ["", user, ` foi criado, mas não entrou em ${teams}`], unknown: ["", user, ` foi criado, mas pode não ter entrado em ${teams}`] }),
+      remove: (user) => ({ saved: ["", user, " apagado"], failed: ["", user, " não foi apagado"], unknown: ["", user, " pode não ter sido apagado"], already: ["", user, " já tinha sido apagado"] }),
+    },
+    after: {
+      check: "Confira a lista antes de tentar de novo.", change: "O que você digitou continua no formulário.", again: "O que você digitou continua no formulário.",
+      signin: "O que você digitou continua no formulário: copie e entre de novo.",
+    },
+    unread: "Não foi possível ler, então não se sabe se foi feito.",
+    notSaved: "Ainda não foi salvo.",
+    notMade: (user) => `${user} ainda não existe.`,
+    waits: (user) => `${user} espera uma aprovação: nada muda antes dela.`,
+    joinWaits: (user, teams) => `${user} entra em ${teams} depois da aprovação.`,
+    leaveWaits: (user, teams) => `${user} sai de ${teams} depois da aprovação.`,
+    notJoined: (user, teams) => `${user} foi criado. Não entrou em: ${teams}.`,
+    maybeDisabled: (user) => `${user} pode não ter sido desativado`,
+    maybeEnabled: (user) => `${user} pode não ter sido ativado`,
     tryAgain: "Tentar de novo",
     signinAgain: "Entrar de novo",
     refreshList: "Atualizar a lista",
@@ -425,6 +458,9 @@ const nameOf = (item) => String((item && item.spec && item.spec.name) || idOf(it
 const specOf = (item) => (item && item.spec) || {};
 const byText = (a, b) => a.localeCompare(b, "en");
 const isHeld = (item) => Boolean(((item.metadata && item.metadata.annotations) || {})[HELD]);
+// Which one of its name an object is: another made under it since is not it.
+const madeOf = (item) => String((item && item.metadata && (item.metadata.uid || item.metadata.creationTimestamp)) || "");
+const sameMail = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 const kindOf = (ref) => String((ref && ref.kind) || "").toLowerCase();
 
 // The names from the Organization to a node; a node the lists do not hold is its id.
@@ -495,7 +531,7 @@ export function usersOf({ users, teams, members, bindings, organizations, projec
       const ends = Date.parse(place.expiresAt || "");
       const expired = Number.isFinite(ends) && ends <= now;
       const position = String(place.position || "");
-      return { id: place.team, name: nameOf(teamById.get(place.team)) || String(place.team), ...pathOf(owner), member: idOf(each), position, expired, gives: !expired && !isHeld(each), lead: position === TECH_LEAD && !expired && !isHeld(each) };
+      return { id: place.team, name: nameOf(teamById.get(place.team)) || String(place.team), ...pathOf(owner), member: idOf(each), made: madeOf(each), position, expired, gives: !expired && !isHeld(each), lead: position === TECH_LEAD && !expired && !isHeld(each) };
     }).sort((a, b) => byText(a.name, b.name));
     const shown = (each) => {
       const { role, owner } = specOf(each);
@@ -509,6 +545,7 @@ export function usersOf({ users, teams, members, bindings, organizations, projec
     ].sort((a, b) => rankOf(a.role) - rankOf(b.role) || byText(a.role, b.role) || byText(a.path || "", b.path || ""));
     return {
       id,
+      made: madeOf(item),
       email: typeof spec.email === "string" ? spec.email : "",
       name: typeof spec.displayName === "string" ? spec.displayName : "",
       created: Date.parse((item.metadata || {}).creationTimestamp || "") || null,
@@ -591,6 +628,22 @@ export function reasonOf(found, act, user, words) {
     return found.late ? reasons.late : reasons.unreachable;
   }
   return found.status < 500 ? reasons.refused : reasons.failed;
+}
+
+// The red of a write that did not go through (outcome.js's answer): why, and what comes next; known: false when no answer of
+// the API's says whether it did.
+export function failureOf(found, act, user, words) {
+  if (!answered(found)) {
+    return { known: false, why: whyOf(found, words.lang), next: words.after.check };
+  }
+  const step = nextOf(found);
+  return { signin: step === "signin", why: reasonOf(found, act, user, words), next: step === "ask" || found.code === "Refused" ? words.askAdmin : words.after[step] };
+}
+
+// The same when what a lost write left could not be read (found: the read's answer): nothing is sent again before it is.
+export function unreadOf(found, words, check) {
+  const ended = found.status === 401;
+  return { known: false, signin: ended, why: ended ? words.reasons.ended : words.unread, next: ended ? words.after.signin : words.after.check, check };
 }
 
 // What the delete's dialog shows for an answer (project-delete.js's checkedOf, for a User): what goes, from the API's dry run,
@@ -839,44 +892,126 @@ export function usersScreen(deps) {
       : next === "change" ? { label: words.refreshList, run: () => load() } : { label: words.tryAgain, run: again };
   };
 
-  // Disable or enable, at once; the API refuses one's own (#3333). With no answer the list read again decides.
+  // The User as the API holds it now: { object }, null when there is none; { found }, the answer that did not say it.
+  const readUser = async (id) => {
+    const found = await ask(readRequest(at(id), deps.token()), CHECK_FOR);
+    return found.ok && found.body.object ? { object: found.body.object } : found.code === "NotFound" ? { object: null } : { found: found.ok ? {} : found };
+  };
+  const heldBy = (found) => found.code === "Held" || Boolean(found.ok && found.body && found.body.held);
+
+  // Disable or enable, at once, a switch that keeps its snack (NDS AF5); the API refuses one's own (#3333). With no answer the
+  // list read again decides, and Try again reads it before it sends anything.
   const stateKey = (id) => `user-state:${id}`;
-  function toggle(user, from) {
+  function toggle(user, from, lost = false) {
     const off = !user.off;
     return kit.busy(from, async () => {
       const words = t();
-      const found = await ask(updateRequest(user.id, { disabled: off }, deps.token()), ACT_FOR);
-      if (found.ok || !found.status) {
+      const landed = () => {
+        const now = userOf(user.id);
+        return !state.live.failed && Boolean(now) && now.made === user.made && now.off === off;
+      };
+      const done = () => kit.snack(anchor(from), (off ? words.disabled : words.enabled)(user.id));
+      const said = (found, maybe) => kit.refused(anchor(from), {
+        what: (maybe ? (off ? words.maybeDisabled : words.maybeEnabled) : (off ? words.notDisabled : words.notEnabled))(user.id),
+        why: maybe && found.unread ? words.unread : answered(found) ? reasonOf(found, off ? "disable" : "enable", user.id, words) : whyOf(found, words.lang),
+        next: nextStep(found, () => toggle(user, from, maybe)),
+      }).catch((error) => console.error(error));
+      if (lost) {
         await load();
+        if (landed()) {
+          done();
+          return;
+        }
+        const now = userOf(user.id);
+        if (state.live.failed) {
+          said({ unread: true, ...(state.live.failed === "ended" ? { status: 401 } : {}) }, true);
+          return;
+        }
+        if (!now || now.made !== user.made) {
+          said({ status: 404, code: "NotFound" }, false);
+          return;
+        }
       }
-      const now = userOf(user.id);
-      if (found.ok || (!found.status && !state.live.failed && now && now.off === off)) {
-        kit.snack(anchor(from), (off ? words.disabled : words.enabled)(user.id));
+      const found = await ask(updateRequest(user.id, { disabled: off }, deps.token()), ACT_FOR);
+      if (heldBy(found)) {
+        kit.snack(anchor(from), words.waits(user.id));
         return;
       }
-      kit.refused(anchor(from), {
-        what: (off ? words.notDisabled : words.notEnabled)(user.id), why: reasonOf(found, off ? "disable" : "enable", user.id, words), next: nextStep(found, () => toggle(user, from)),
-      }).catch((error) => console.error(error));
+      if (found.ok || !answered(found)) {
+        await load();
+      }
+      if (found.ok || (!answered(found) && landed())) {
+        done();
+        return;
+      }
+      said(found, !answered(found));
     }, { key: stateKey(user.id) }).catch((error) => console.error(error));
   }
 
   // A User's teams, one Member at a time, the ones joined first so nobody is without access meanwhile. One refused stops no
-  // other. Answers those not done, [{ team, why }]. members: the Member to delete, by its team.
+  // other. Answers { failed: [{ team, act, name, why, red, lost }], held: [{ team, act, name }] }: those not done, each with the
+  // red it is, and those an approval holds. members: the Member to delete, by its team.
   async function writeTeams(user, { add, drop }, members) {
     const words = t();
     const failed = [];
+    const held = [];
     const names = new Map((teamsNow() || []).map((team) => [team.id, team.name]));
     for (const [act, team] of [...add.map((id) => ["join", id]), ...drop.map((id) => ["leave", id])]) {
       const sent = act === "join" ? memberRequest(team, user, "", deps.token()) : removeRequest(members.get(team), deps.token());
       const found = await ask(sent, ACT_FOR);
       // What was asked for is there already: another administrator's doing, or a try before whose answer was lost.
       const already = act === "join" ? found.code === "AlreadyExists" : found.code === "NotFound";
-      if (!found.ok && !already) {
-        failed.push({ team, name: names.get(team) || team, why: reasonOf(found, act, user, words), ended: found.status === 401 });
+      if (heldBy(found)) {
+        held.push({ team, act, name: names.get(team) || team });
+      } else if (!found.ok && !already) {
+        const red = failureOf(found, act, user, words);
+        failed.push({ team, act, name: names.get(team) || team, why: red.why, red, lost: red.known === false });
       }
     }
-    return failed;
+    return { failed, held };
   }
+  // What waits for an approval, kept across the tries, team -> { act, name }: a change done since is no longer waited for.
+  const keepWaiting = (waiting, sent, { failed, held }) => {
+    for (const team of [...sent.add, ...sent.drop].filter((id) => !failed.some((each) => each.team === id))) {
+      waiting.delete(team);
+    }
+    for (const { team, act, name } of held) {
+      waiting.set(team, { act, name });
+    }
+  };
+  // The changes with no answer, team -> join or leave: one is forgotten when it is seen as landed, or done by a later try. One
+  // not seen yet may still land.
+  const keepUnsure = (unsure, sent, { failed }) => {
+    for (const team of [...sent.add, ...sent.drop].filter((id) => !failed.some((each) => each.team === id))) {
+      unsure.delete(team);
+    }
+    for (const { team, act } of failed.filter((each) => each.lost)) {
+      unsure.set(team, act);
+    }
+  };
+  const forgetLanded = (unsure, now) => {
+    for (const [team] of [...unsure].filter(([id, act]) => now.has(id) === (act === "join"))) {
+      unsure.delete(team);
+    }
+  };
+  const waitingSaid = (user, waiting, words) => {
+    const named = (act) => [...waiting.values()].filter((each) => each.act === act).map((each) => each.name).join(", ");
+    const [joins, leaves] = [named("join"), named("leave")];
+    return [joins && words.joinWaits(user, joins), leaves && words.leaveWaits(user, leaves)].filter(Boolean).join(" ");
+  };
+  // One red for all the teams that were not done.
+  const failedTeams = (failed, words) => {
+    const { red } = failed.find((each) => each.red.signin) || failed.find((each) => each.lost) || failed[0];
+    return { ...red, ...(failed.some((each) => each.lost) ? { known: false } : {}), why: red.signin ? red.why : failed.map((each) => words.teamFailed(each.name, each.why)).join(" ") };
+  };
+  // The teams a User is in as the API holds them now: { now: team -> { member, made, held } }, or { found }.
+  const readTeams = async (user) => {
+    const found = await ask(readRequest(MEMBERS, deps.token()), CHECK_FOR);
+    if (!found.ok || !Array.isArray(found.body.items)) {
+      return { found: found.ok ? {} : found };
+    }
+    return { now: new Map(found.body.items.filter((item) => specOf(item).user === user).map((item) => [specOf(item).team, { member: idOf(item), made: madeOf(item), held: isHeld(item) }])) };
+  };
 
   async function remove(user, from) {
     if (state.removing) {
@@ -884,15 +1019,60 @@ export function usersScreen(deps) {
     }
     state.removing = true;
     const words = t();
-    const said = { ...words.deletion, remove: words.remove, cancel: words.cancel, close: words.close };
+    const { reasons } = words;
+    const said = {
+      ...deleteTextOf(deps.lang()), ...words.deletion, remove: words.remove, cancel: words.cancel, close: words.close, waits: words.waits(user.id),
+      ended: reasons.ended, forbidden: () => reasons.forbidden, busy: reasons.busy, conflict: reasons.changed, refused: reasons.refused, failed: reasons.failed, look: words.after.check, ask: words.askAdmin,
+    };
     const before = { ids: shownIds(), at: view.location.hash, chosen: Boolean(pick) && pick.id === user.id };
     let answer = null;
     let reread = null;
+    // Out of the list at once, its item closed, under the green; then everything read again.
+    let taken = false;
+    const landed = () => {
+      if (taken) {
+        return;
+      }
+      taken = true;
+      state.users = (state.users || []).filter((each) => each.id !== user.id);
+      if (!section.hidden) {
+        if (before.chosen && view.location.hash === before.at) {
+          state.user = null;
+          state.closed = !frame.two();
+          view.history.replaceState(view.history.state, "", hashOf(null));
+        }
+        draw();
+      }
+    };
     try {
       const sent = (dryRun, wait) => ask(deleteRequest(user.id, deps.token(), dryRun), wait);
+      // A delete whose answer never came: what the API holds is read before anything else is sent, and a User made again
+      // under the handle is not the one asked about.
+      let lost = false;
+      let unread = false;
+      const settled = async () => {
+        const read = await readUser(user.id);
+        return read.found || (!read.object || madeOf(read.object) !== user.made ? { ok: false, status: 404, code: "NotFound" } : null);
+      };
+      const send = async () => {
+        const now = lost ? await settled() : null;
+        unread = Boolean(now) && now.code !== "NotFound";
+        if (now) {
+          // One that could not be read is no refusal of the delete: nothing was sent.
+          return now.code === "NotFound" || now.status === 401 ? now : { ok: false, message: null, late: Boolean(now.late) };
+        }
+        const found = await sent(false, ACT_FOR);
+        lost = lost || !answered(found);
+        return found.ok && found.body.held ? { ok: false, status: 409, code: "Held", message: null } : found;
+      };
       answer = await deleteDialog(anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
         id: user.id, name: user.id, shown: user.id, command: commandOf("delete", { user: user.id }), heldCommand: `${commandOf("delete", { user: user.id })} --dry-run`, cli: cli(),
-        words: said, read: (found) => deletionOf(found, user, words), check: () => sent(true, CHECK_FOR), send: () => sent(false, ACT_FOR),
+        words: said, read: (found) => deletionOf(found, user, words), send, landed,
+        feedback: (already) => {
+          const ends = words.ends.remove(user.id);
+          return { ...ends, ...(already ? { saved: ends.already } : {}), ...(unread ? { failed: ends.unknown } : {}) };
+        },
+        check: async () => (lost && await settled()) || sent(true, CHECK_FOR),
         unsure: () => {
           reread = load();
         },
@@ -905,20 +1085,16 @@ export function usersScreen(deps) {
       refocus(from, user.id);
       return;
     }
-    // Out of the list at once, its item closed, the focus on the next row; then everything read again.
-    state.users = (state.users || []).filter((each) => each.id !== user.id);
+    landed();
     if (!section.hidden) {
-      if (before.chosen && view.location.hash === before.at) {
-        state.user = null;
-        state.closed = !frame.two();
-        view.history.replaceState(view.history.state, "", hashOf(null));
-      }
-      draw();
       const next = nextRow(before.ids, user.id, shownIds());
       const row = next && rows.querySelector(`[data-kind="user"][data-id="${next}"]`);
       (row || filter).focus({ preventScroll: true });
     }
-    kit.snack(anchor(null), (answer.deleted ? words.deleted : words.alreadyDeleted)(user.id));
+    // Gone before anything was pressed: no green said it.
+    if (!answer.said) {
+      kit.snack(anchor(null), (answer.deleted ? words.deleted : words.alreadyDeleted)(user.id));
+    }
     await load();
   }
 
@@ -928,16 +1104,11 @@ export function usersScreen(deps) {
     node.dataset.tone = "error";
     node.setAttribute("role", "alert");
     node.hidden = true;
-    return { node, say: (text, ended = false) => {
-      node.replaceChildren(h("span", "", text), ...(ended ? [signIn()] : []));
+    return { node, say: (text, tone = "warning") => {
+      node.dataset.tone = tone;
+      node.textContent = text;
       node.hidden = !text;
     } };
-  };
-  // After a session that ended the same request only fails again: the one way on is to sign in.
-  const signIn = () => {
-    const node = button("nk-button", t().signinAgain, { variant: "text", act: "signin" });
-    node.addEventListener("click", () => deps.again());
-    return node;
   };
   // A form closed: the focus is back on what opened it, or on the one drawn in its place when the lists were read behind.
   const refocus = (from, id) => {
@@ -949,6 +1120,9 @@ export function usersScreen(deps) {
     const next = drawn.find((node) => node && node.getClientRects().length);
     if (next) {
       next.focus({ preventScroll: true });
+    } else {
+      // Another screen was opened under the box: something of that one.
+      kit.focusShown(section);
     }
   };
   const plain = (input) => {
@@ -1056,37 +1230,74 @@ export function usersScreen(deps) {
     lockField(doc, deps, handle);
     const email = emailField(user.email);
     form.append(refusal.node, handle, email.box);
+    // Whether the answer of a Save never came: what the API holds is read before anything is sent again, or said to be saved.
+    let lost = false;
+    let reading = null;
     const sync = () => {
       const typed = email.input.value.trim();
       const ok = verbOf(form);
       if (ok) {
-        ok.disabled = typed === user.email || Boolean(emailProblem(typed, words));
+        // After a save with no answer the opening e-mail may be a change too.
+        ok.disabled = (!lost && typed === user.email) || Boolean(emailProblem(typed, words));
       }
     };
     email.input.addEventListener("input", sync);
-    let done = false;
+    const took = () => {
+      reading = load();
+      return true;
+    };
+    // What a lost Save left: true when it is all that is typed, null when it is not, or what to answer.
+    const settled = async () => {
+      const { object, found } = await readUser(user.id);
+      if (found) {
+        return unreadOf(found, words, check);
+      }
+      if (!object || madeOf(object) !== user.made) {
+        return { why: words.reasons.gone, next: "" };
+      }
+      return sameMail(specOf(object).email, email.input.value) ? took() : null;
+    };
+    const check = async () => {
+      const now = await settled();
+      return now === true ? true : () => refusal.say(now ? now.why : words.notSaved);
+    };
+    const send = async () => {
+      const now = lost ? await settled() : null;
+      if (now) {
+        return now;
+      }
+      const found = await ask(updateRequest(user.id, { email: email.input.value.trim() }, deps.token()), ACT_FOR);
+      if (heldBy(found)) {
+        return found.ok ? { held: true } : () => refusal.say(words.waits(user.id));
+      }
+      if (found.ok) {
+        return took();
+      }
+      lost = lost || !answered(found);
+      if (!answered(found) || found.code === "NotFound") {
+        reading = load();
+      }
+      return { ...failureOf(found, "email", user.id, words), check: lost ? check : null };
+    };
     const save = async () => {
       refusal.say("");
       email.input.readOnly = true;
-      const wanted = email.input.value.trim();
-      const found = await ask(updateRequest(user.id, { email: wanted }, deps.token()), ACT_FOR);
-      email.input.readOnly = false;
-      done = found.ok;
-      if (!found.ok) {
-        refusal.say(reasonOf(found, "email", user.id, words), found.status === 401);
+      try {
+        return await send();
+      } finally {
+        email.input.readOnly = false;
       }
-      return found.ok;
     };
     const shown = kit.sheet(anchor(from), {
-      title: words.editProfile(user.id), body: form, verb: words.save, command: commandOf("email", { user: user.id }), words: cli(), save,
+      title: words.editProfile(user.id), body: form, verb: words.save, command: commandOf("email", { user: user.id }), words: cli(), save, feedback: words.ends.save(user.id),
     });
     sync();
-    await shown;
+    const done = await shown;
     refocus(from, user.id);
-    if (done) {
-      kit.snack(anchor(from), words.saved(user.id));
-      await load();
+    if (done === "held") {
+      kit.snack(anchor(from), words.waits(user.id));
     }
+    await reading;
   }
 
   // One's own teams wait for the access to be read: without it nobody can tell which one gives the platform role.
@@ -1098,7 +1309,8 @@ export function usersScreen(deps) {
       return;
     }
     const words = t();
-    const members = new Map(user.teams.map((team) => [team.id, team.member]));
+    let members = new Map(user.teams.map((team) => [team.id, team.member]));
+    const made = new Map(user.teams.map((team) => [team.id, team.made]));
     // A team of the User's that the list of teams does not hold is no choice here: it stays as it is.
     let was = user.teams.map((team) => team.id).filter((id) => all.some((team) => team.id === id));
     const wanted = new Set(was);
@@ -1108,11 +1320,19 @@ export function usersScreen(deps) {
     const form = h("div", "teams-form");
     const refusal = refusalLine();
     let touched = false;
+    // lost: whether the answer of a change never came: the teams are read before anything is sent again. unsure: those
+    // changes, until they are seen as landed. partly: whether some of what was asked is done. waiting: what an
+    // approval holds.
+    let lost = false;
+    let partly = false;
+    const unsure = new Map();
+    const waiting = new Map();
     const changes = () => changesOf(was, [...wanted]);
     const sync = () => {
       const ok = verbOf(form);
       if (ok) {
-        ok.disabled = !changes().add.length && !changes().drop.length;
+        // After a change with no answer, the opening teams may be a change too.
+        ok.disabled = !lost && !changes().add.length && !changes().drop.length;
       }
     };
     const command = kit.commandButton(doc, () => commandOf("teams", { user: user.id, ...changes() }), { words: cli() });
@@ -1120,51 +1340,127 @@ export function usersScreen(deps) {
       form.replaceChildren(refusal.node, teamsPicker(all, was, wanted, sync, { held, command }));
     };
     redrawPicker();
-    let done = false;
+    let reading = null;
+    const took = () => {
+      reading = load();
+      return true;
+    };
+    // Nothing is left to send: green for what is done, and what only waits is said to wait.
+    const ended = () => (waiting.size && !partly ? { held: true } : took());
+    // What lost changes left, read again: what was and what is wanted follow it, a team somebody else changed meanwhile stays as
+    // they left it, and one given back since is not taken out again. A team sent with no answer is this sheet's own change, so
+    // what the person chose for it since stands. Resolves true when nothing is left to do, null when
+    // something is, or what to answer.
+    const settled = async () => {
+      const { now, found } = await readTeams(user.id);
+      if (found) {
+        return unreadOf(found, words, check);
+      }
+      const holds = (id) => now.has(id) && now.get(id).held;
+      const waits = (id, act) => waiting.has(id) && waiting.get(id).act === act;
+      const listed = (id) => all.some((team) => team.id === id);
+      for (const [id, act] of unsure) {
+        partly = partly || (act === "join" ? now.has(id) && !holds(id) : !now.has(id));
+      }
+      for (const id of [...now.keys()].filter((each) => listed(each) && wanted.has(each))) {
+        if (holds(id) && !was.includes(id)) {
+          waiting.set(id, { act: "join", name: all.find((team) => team.id === id).name });
+        } else if (!holds(id) && waits(id, "join")) {
+          waiting.delete(id);
+          partly = true;
+        }
+      }
+      // What waits for an approval stays as it was asked, whether the list shows it yet or not.
+      const here = [...new Set([...now.keys(), ...[...waiting.keys()].filter((id) => waits(id, "join"))])].filter((id) => listed(id) && !waits(id, "leave"));
+      const givenBack = (id) => made.has(id) && now.has(id) && now.get(id).made !== made.get(id);
+      for (const id of here.filter((each) => !wanted.has(each) && unsure.get(each) !== "join" && (!was.includes(each) || givenBack(each)))) {
+        wanted.add(id);
+      }
+      for (const id of was.filter((each) => wanted.has(each) && !here.includes(each) && unsure.get(each) !== "leave")) {
+        wanted.delete(id);
+      }
+      was = here;
+      members = new Map(here.map((id) => [id, now.has(id) ? now.get(id).member : `${id}.${user.id}`]));
+      for (const [id, each] of now) {
+        made.set(id, each.made);
+      }
+      forgetLanded(unsure, now);
+      redrawPicker();
+      const left = changes();
+      return left.add.length || left.drop.length ? null : ended();
+    };
+    const check = async () => {
+      const now = await settled();
+      return now === true || (now && now.held) ? now : () => refusal.say(now ? now.why : words.notSaved);
+    };
+    const send = async () => {
+      const now = lost ? await settled() : null;
+      if (now) {
+        return now;
+      }
+      const sent = changes();
+      const answer = await writeTeams(user.id, sent, members);
+      const { failed, held: holds } = answer;
+      keepWaiting(waiting, sent, answer);
+      partly = partly || failed.length + holds.length < sent.add.length + sent.drop.length;
+      if (!failed.length) {
+        return ended();
+      }
+      // What was done is done: the next Save sends only what is left.
+      const left = failed.map((each) => each.team);
+      for (const id of sent.add.filter((each) => !left.includes(each))) {
+        members.set(id, `${id}.${user.id}`);
+        // Made just now: the one read at the opening, if any, is not this one.
+        made.delete(id);
+      }
+      was = [...sent.add.filter((id) => !left.includes(id)), ...was.filter((id) => !sent.drop.includes(id) || left.includes(id))];
+      keepUnsure(unsure, sent, answer);
+      lost = lost || unsure.size > 0;
+      redrawPicker();
+      return { ...failedTeams(failed, words), check: lost ? check : null };
+    };
     const save = async () => {
       refusal.say("");
       form.inert = true;
       touched = true;
-      const sent = changes();
-      const failed = await writeTeams(user.id, sent, members);
-      form.inert = false;
-      done = !failed.length;
-      if (!done) {
-        // What was done is done: the next Save sends only what is left.
-        const left = failed.map((each) => each.team);
-        const kept = [...sent.add.filter((id) => !left.includes(id)), ...was.filter((id) => !sent.drop.includes(id) || left.includes(id))];
-        for (const id of sent.add.filter((each) => !left.includes(each))) {
-          members.set(id, `${id}.${user.id}`);
-        }
-        was = kept;
-        redrawPicker();
-        const ended = failed.some((each) => each.ended);
-        refusal.say(ended ? words.reasons.ended : failed.map((each) => words.teamFailed(each.name, each.why)).join(" "), ended);
+      try {
+        return await send();
+      } finally {
+        form.inert = false;
       }
-      return done;
     };
     const shown = kit.sheet(anchor(from), {
       title: words.editTeams(user.id), body: form, verb: words.save, save,
+      feedback: () => {
+        const ends = words.ends.save(user.id);
+        return partly ? { ...ends, failed: ends.partly } : ends;
+      },
     });
     sync();
-    await shown;
+    const done = await shown;
     refocus(from, user.id);
-    if (done) {
-      kit.snack(anchor(from), words.saved(user.id));
+    if (waiting.size) {
+      kit.snack(anchor(from), done === "held" ? words.waits(user.id) : waitingSaid(user.id, waiting, words));
     }
     if (touched) {
-      await load();
+      await (reading || load());
     }
   }
 
-  // New user: the wizard of New environment (env-create.js's look), a step per subject and a review. Resolves null, or
-  // { user, failed: the teams not joined }.
-  function newUserDialog(from) {
+  // New user: the wizard of New environment (env-create.js's look), a step per subject and a review, whose Create ends in the
+  // outcome that fills it (#4472). landed(user) is called as soon as it is made with its teams, under the green. Resolves
+  // null when nothing was made, or { user, held: it waits for an approval, waiting: the teams that do }.
+  function newUserDialog(from, landed) {
     const words = t();
     const all = teamsNow() || [];
     const taken = (state.users || []).map((each) => each.id);
     const wanted = new Set();
-    const st = { step: 0, furthest: 0, sending: false, lost: false };
+    // made: the User, once the API holds it: what is left then is its teams, those asked for, those joined and those whose
+    // answer never came.
+    // lost: the handles whose create had no answer, read before they are sent again.
+    const st = { step: 0, furthest: 0, sending: false, lost: new Set(), made: "", joined: [], unjoined: [], asked: new Set(), unsure: new Map(), waiting: new Map() };
+    const answerOf = (end) => (end === "held" ? { user: handleNow(), held: true, waiting: new Map() } : st.made ? { user: st.made, held: false, waiting: st.waiting } : null);
+    let handleNow = () => "";
     return kit.modal(anchor(from), (box, close) => {
       box.className = "env-wiz";
       box.setAttribute("role", "dialog");
@@ -1195,6 +1491,7 @@ export function usersScreen(deps) {
       plain(handle);
       const email = emailField("");
       const name = () => handle.value.trim();
+      handleNow = name;
       const ready = () => !handleProblem(name(), taken, words) && !emailProblem(email.input.value, words);
       const said = (step) => [name(), words.teamCount(wanted.size), ""][step];
 
@@ -1222,7 +1519,7 @@ export function usersScreen(deps) {
         pane.setAttribute("aria-label", words.steps[st.step]);
         back.hidden = st.step === 0;
         back.disabled = shut.disabled = st.sending;
-        next.textContent = last ? words.create : words.next;
+        next.textContent = !last ? words.next : st.made ? words.save : words.create;
         next.disabled = st.sending || !ready();
       };
       handle.addEventListener("input", () => {
@@ -1256,7 +1553,7 @@ export function usersScreen(deps) {
           form.append(handleBox, email.box);
           return [h("p", "env-wiz-lead", words.leadLine), form];
         },
-        () => [h("p", "env-wiz-lead", words.teamsLine(name())), teamsNow() ? teamsPicker(all, [], wanted, drawTrack) : h("p", "users-teams-none", words.teamsUnread)],
+        () => [h("p", "env-wiz-lead", words.teamsLine(name())), teamsNow() ? teamsPicker(all, st.joined, wanted, drawTrack) : h("p", "users-teams-none", words.teamsUnread)],
         () => {
           const cards = h("div", "env-rv-cards");
           const names = all.filter((team) => wanted.has(team.id)).map((team) => team.name).join(", ");
@@ -1280,22 +1577,136 @@ export function usersScreen(deps) {
         (step === 0 ? handle : step === 1 ? pane.querySelector('input[name="team"]') || pane : pane).focus();
       };
 
-      // Made, though the answer was lost: the API holds a User of that handle with that e-mail.
-      const isMade = async () => {
-        const found = await ask(readRequest(at(name()), deps.token()), CHECK_FOR);
-        return found.ok && String(specOf(found.body.object).email || "").toLowerCase() === email.input.value.trim().toLowerCase();
+      const teamNames = (ids) => ids.map((id) => (all.find((team) => team.id === id) || { name: id }).name).join(", ");
+      const failing = (text) => () => {
+        failure.textContent = text;
+      };
+      const takenNow = (user) => () => {
+        goTo(0);
+        kit.mark(handleBox, words.handleTaken(user));
+      };
+      // The User is there: its handle and its e-mail are written, and only its teams are left to change.
+      const made = (user) => {
+        st.made = user;
+        handle.readOnly = email.input.readOnly = true;
+      };
+      // What a create with no answer left: { held }, true once it is made with what is typed, null when it is not there, or what to
+      // answer: one with another e-mail is not the one typed now.
+      const settled = async (user) => {
+        const { object, found } = await readUser(user);
+        if (found) {
+          return unreadOf(found, words, check);
+        }
+        if (!object) {
+          return null;
+        }
+        if (!sameMail(specOf(object).email, email.input.value)) {
+          load();
+          return takenNow(user);
+        }
+        if (isHeld(object)) {
+          return { held: true };
+        }
+        made(user);
+        return true;
+      };
+      const notJoined = () => () => {
+        goTo(1);
+        failure.textContent = words.notJoined(st.made, teamNames(changesOf(st.joined, [...wanted]).add));
+      };
+      const done = () => {
+        landed(st.made);
+        return true;
+      };
+      const teamsLeft = () => {
+        const { add, drop } = changesOf(st.joined, [...wanted]);
+        return add.length + drop.length > 0;
+      };
+      // The teams it is in, read again after a change with no answer; what to answer when they cannot be.
+      const joinedNow = async () => {
+        const { now, found } = await readTeams(st.made);
+        if (found) {
+          return unreadOf(found, words, check);
+        }
+        // A team somebody else gave it meanwhile is not this wizard's to take back.
+        st.joined = [...now.keys()].filter((id) => all.some((team) => team.id === id) && (st.asked.has(id) || wanted.has(id)));
+        for (const [id] of [...now].filter(([, each]) => each.held)) {
+          st.waiting.set(id, { act: "join", name: teamNames([id]) });
+        }
+        forgetLanded(st.unsure, now);
+        return null;
+      };
+      // Before the form is back: what is there now.
+      const check = async () => {
+        if (!st.made) {
+          const now = await settled(name());
+          if (now !== true) {
+            return !now ? failing(words.notMade(name())) : now.why ? failing(now.why) : now;
+          }
+        }
+        const unread = st.unsure.size ? await joinedNow() : null;
+        if (unread) {
+          return failing(unread.why);
+        }
+        return teamsLeft() ? notJoined() : done();
       };
       const create = async () => {
         const user = name();
-        const found = await ask(createRequest(user, email.input.value, deps.token()), ACT_FOR);
-        if (!found.ok) {
-          const unsure = !found.status || (st.lost && found.code === "AlreadyExists");
-          st.lost = st.lost || !found.status;
-          if (!unsure || !await isMade()) {
-            return { why: reasonOf(found, "create", user, words), ended: found.status === 401 };
+        if (!st.made) {
+          const now = st.lost.has(user) ? await settled(user) : null;
+          if (now && now !== true) {
+            return now;
+          }
+          if (!now) {
+            const found = await ask(createRequest(user, email.input.value, deps.token()), ACT_FOR);
+            if (heldBy(found)) {
+              return found.ok ? { held: true } : failing(words.waits(user));
+            }
+            if (found.ok) {
+              made(user);
+            } else if (!answered(found) || (st.lost.has(user) && found.code === "AlreadyExists")) {
+              // Its answer was lost: it may be there already.
+              st.lost.add(user);
+              const there = await settled(user);
+              if (there && there !== true && !("known" in there)) {
+                return there;
+              }
+              if (there !== true) {
+                return { ...failureOf(answered(found) ? {} : found, "create", user, words), check };
+              }
+            } else if (found.code === "AlreadyExists") {
+              return takenNow(user);
+            } else {
+              return { ...failureOf(found, "create", user, words), check: st.lost.has(user) ? check : null };
+            }
           }
         }
-        return { user, failed: await writeTeams(user, { add: [...wanted], drop: [] }, new Map()) };
+        const unread = st.unsure.size ? await joinedNow() : null;
+        if (unread) {
+          st.unjoined = changesOf(st.joined, [...wanted]).add;
+          return unread;
+        }
+        const sent = changesOf(st.joined, [...wanted]);
+        sent.add.forEach((id) => st.asked.add(id));
+        const answer = await writeTeams(user, sent, new Map(sent.drop.map((id) => [id, `${id}.${user}`])));
+        const { failed } = answer;
+        keepWaiting(st.waiting, sent, answer);
+        const left = failed.map((each) => each.team);
+        st.unjoined = sent.add.filter((id) => left.includes(id));
+        st.joined = [...sent.add.filter((id) => !left.includes(id)), ...st.joined.filter((id) => !sent.drop.includes(id) || left.includes(id))];
+        keepUnsure(st.unsure, sent, answer);
+        return failed.length ? { ...failedTeams(failed, words), check } : done();
+      };
+      const send = async () => {
+        st.sending = true;
+        failure.textContent = "";
+        drawTrack();
+        try {
+          return await create();
+        } finally {
+          st.sending = false;
+          drawTrack();
+        }
       };
       box.addEventListener("click", (event) => {
         if (st.sending) {
@@ -1305,7 +1716,7 @@ export function usersScreen(deps) {
         if (step && !step.disabled) {
           goTo(Number(step.dataset.step));
         } else if (event.target.closest('[data-act="close"]')) {
-          close(null);
+          close(answerOf(false));
         } else if (event.target.closest('[data-act="back"]')) {
           goTo(st.step - 1);
         } else if (event.target.closest('[data-act="next"]') && !next.disabled) {
@@ -1318,19 +1729,9 @@ export function usersScreen(deps) {
             return;
           }
           // Nothing leaves the dialog while it runs: what it sends is what was reviewed.
-          st.sending = true;
-          box.dataset.holding = "";
-          failure.textContent = "";
-          drawTrack();
-          kit.busy(next, create).then((answer) => {
-            st.sending = false;
-            delete box.dataset.holding;
-            if (answer.user) {
-              close(answer);
-              return;
-            }
-            failure.replaceChildren(h("span", "", answer.why), ...(answer.ended ? [signIn()] : []));
-            drawTrack();
+          kit.settle(box, (end) => close(answerOf(end)), next, {
+            send, waits: [shut, back],
+            feedback: () => ({ ...(!st.made ? {} : st.unjoined.length ? words.ends.join(st.made, teamNames(st.unjoined)) : words.ends.save(st.made)), ...(st.made ? { saved: words.ends.create(st.made).saved } : words.ends.create(name())) }),
           }).catch((error) => console.error(error));
         }
       });
@@ -1342,32 +1743,43 @@ export function usersScreen(deps) {
       });
       goTo(0);
       return handle;
-    });
+    }).then((end) => end || answerOf(false));
   }
 
   async function newUser(from) {
-    const answer = await newUserDialog(from);
+    const before = view.location.hash;
+    let reading = null;
+    // The one made shows, whatever the filters hid; whoever left the screen meanwhile stays where they are.
+    const landed = (user) => {
+      if (view.location.hash === before && !section.hidden) {
+        Object.assign(state, { query: "", facet: null, org: null, closed: false });
+        filter.value = "";
+        reading = load().then(() => {
+          if (view.location.hash === before && !section.hidden) {
+            go(hashOf(user));
+            draw();
+          }
+        });
+      } else {
+        reading = load();
+      }
+    };
+    const answer = await newUserDialog(from, landed);
+    kit.focusShown(section);
+    // Left with an Escape after it was made with a team missing, or nothing made.
     if (!answer) {
       return;
     }
+    if (!reading && !answer.held) {
+      landed(answer.user);
+    }
+    await (reading || load());
     const words = t();
-    await load();
-    // The one made shows, whatever the filters hid.
-    Object.assign(state, { query: "", facet: null, org: null, closed: false });
-    filter.value = "";
-    if (!section.hidden) {
-      go(hashOf(answer.user));
-      draw();
+    if (answer.held) {
+      kit.snack(anchor(null), words.waits(answer.user));
+    } else if (answer.waiting.size) {
+      kit.snack(anchor(null), waitingSaid(answer.user, answer.waiting, words));
     }
-    if (!answer.failed.length) {
-      kit.snack(anchor(null), words.made(answer.user));
-      return;
-    }
-    const user = userOf(answer.user);
-    await kit.refused(anchor(null), {
-      what: words.madeNotAdded(answer.user, answer.failed.map((each) => each.name).join(", ")), why: answer.failed[0].why,
-      next: answer.failed.some((each) => each.ended) ? { label: words.signinAgain, run: () => deps.again() } : { label: words.addToTeam, run: () => user && editTeams(user, null) },
-    });
   }
 
   // ---- Drawing.

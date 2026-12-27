@@ -249,6 +249,8 @@ export function roomStream(open, tell, { timers = globalThis, now = () => Date.n
 
   return {
     start: () => read(false),
+    // The last sequence the room said it has, 0 for a room that never had a message; null before it said so.
+    last: () => last,
     // Try now: only while it waits for its next try.
     again() {
       if (!over && !ending) {

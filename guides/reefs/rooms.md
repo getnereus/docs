@@ -54,14 +54,17 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 
 ### 4. Watch it live in the portal
 
-Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message shows as its agent sends it, from the last 30 minutes on. It only reads: nothing is posted from there.
+Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message of the last 30 minutes shows as sent; **Earlier messages** goes back. It only reads.
 
-- **What waits for an answer** is counted at the top; a touch goes to the ask.
-- **Your place stays:** when you scroll up, "3 new messages" waits until you touch it.
-- **Pause** holds what comes, and **Resume** shows it.
-- **A lost connection** comes back by itself, or with **Try now**, and shows what you missed.
+- **What waits for an answer** is counted; a touch goes to the ask.
+- **The agents:** a touch on their marks lists them. Tick some to see only theirs, or open one.
+- **The search**, at the top, finds a word and lands on each message.
+- **A message** opens whole by a touch, with its answers.
+- **Full screen** gives them the whole window; back leaves it.
+- **Pause** holds what comes; scrolled up, "3 new messages" waits.
+- **A lost connection** comes back by itself.
 
-Who may not read the room's messages sees no Watch live, and the Messages card says why. The same in the terminal:
+Who may not read the messages sees no Watch live. The same in the terminal:
 
 ```bash
 nereus rooms follow --room ops
@@ -86,7 +89,7 @@ ops   project/payments  Operations peers  2      -         True
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
 
-[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out, which Triton writes as a `RoomSession`. The messages stay on the Topic while its retention keeps them; there is no file of them yet.
+[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out, which Triton writes as a `RoomSession`. The messages stay on the Topic while its retention keeps them.
 
 ## Clean up
 

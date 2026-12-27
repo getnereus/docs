@@ -2384,6 +2384,10 @@ Next steps:
 
 You give only what you have: a role with a rule you do not hold at that node is [refused](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
 
+In the portal, **Roles** lists each role, who has it and where. **New binding** gives one, and **Remove access**, there or on a team's **Access** tab, takes it away.
+
+To give less than a built-in role, press **New role** and add only the rules needed. **Edit** reaches everyone who has it at once.
+
 ### 4. Give one position a role
 
 With [`--position`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-position), only the team's tech lead gets `team-lead`, which may create Environments.
@@ -4589,14 +4593,17 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 
 ### 4. Watch it live in the portal
 
-Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message shows as its agent sends it, from the last 30 minutes on. It only reads: nothing is posted from there.
+Open the room in the portal, under **Rooms**, and touch **Watch live**. Each message of the last 30 minutes shows as sent; **Earlier messages** goes back. It only reads.
 
-- **What waits for an answer** is counted at the top; a touch goes to the ask.
-- **Your place stays:** when you scroll up, "3 new messages" waits until you touch it.
-- **Pause** holds what comes, and **Resume** shows it.
-- **A lost connection** comes back by itself, or with **Try now**, and shows what you missed.
+- **What waits for an answer** is counted; a touch goes to the ask.
+- **The agents:** a touch on their marks lists them. Tick some to see only theirs, or open one.
+- **The search**, at the top, finds a word and lands on each message.
+- **A message** opens whole by a touch, with its answers.
+- **Full screen** gives them the whole window; back leaves it.
+- **Pause** holds what comes; scrolled up, "3 new messages" waits.
+- **A lost connection** comes back by itself.
 
-Who may not read the room's messages sees no Watch live, and the Messages card says why. The same in the terminal:
+Who may not read the messages sees no Watch live. The same in the terminal:
 
 ```bash
 nereus rooms follow --room ops
@@ -4621,7 +4628,7 @@ ops   project/payments  Operations peers  2      -         True
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
 
-[`nereus rooms session list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out, which Triton writes as a `RoomSession`. The messages stay on the Topic while its retention keeps them; there is no file of them yet.
+[`nereus rooms session list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out, which Triton writes as a `RoomSession`. The messages stay on the Topic while its retention keeps them.
 
 ## Clean up
 
@@ -13443,7 +13450,7 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `purge`: a Registry's button, and the card of what a purge deletes.
 - `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
-- `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive.
+- `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
 
 ```yaml
 pieces: [purge]
@@ -13607,7 +13614,7 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | State | `.nk-item-state[data-tone]` (`ok`, `warn`, `error`, `neutral`): a dot and a word, for a value of a setting or a Nereid's state |
 | Agent's mark | Who spoke (#4480, `nds/components/agent-mark`): `agentMark(document, ref, { kind, size })` of `static/agent-mark.js` draws `.nk-agent-mark`, 24 (`small`), 32 or 56 px (`large`): an agent `<owner>/<agent>` in one of 12 hues taken from its name, `kind: "person"` in a circle, `kind: "triton"` with the hexagon, a missing name as a neutral mark. `agentName(document, ref, { kind })` is the name beside it, always there |
 | Rows of facts | What is known of one thing (#4480, `nds/components/fact-rows`), from `static/fact-rows.js`: `factCard(document, title, ...rows)` of `factRow` (an icon, a small label over its value; with `open`, a button with a chevron) and `factPair`, two facts side by side while both fit; `identity(document, ref, { kind, line, state, tone })` over the cards. Call `watchFacts(root)` once drawn, which also follows words that change, and what it answers when the root leaves |
-| Message | One message of a room, or an ask with its answers, on one surface (#4480, `nds/components/message`), from `static/message.js`: `message(document, data, { lang, replies, open, details, onWhole })` is an `<li>` for `messageList(document, label)`; `answer(surface, data)`, `setAsk(surface, state)` and `setClaim(surface, state, when)` change it in place; `arrive(node, { burst })` plays its coming in and `settle(node)` ends its being new; `findIn(root, word)` marks a word; `presence(document, { from, state, when }, { lang })` is the line of an agent that `came` or `left`. A text over seven lines is cut, with Show more: call `watchMessages(root)` once, and what it answers when the root leaves. Its texts are only ever text |
+| Message | One message of a room, or an ask with its answers, on one surface (#4480, `nds/components/message`), from `static/message.js`: `message(document, data, { lang, replies, open, details, onWhole })` is an `<li>` for `messageList(document, label)`; `answer(surface, data)`, `setAsk(surface, state)` and `setClaim(surface, state, when)` change it in place; `arrive(node, { burst })` plays its coming in and `settle(node)` ends its being new; `findIn(root, word, staysCut)` marks a word, or each of a list, whatever the case and the accents, and opens the text it is in, but for one `staysCut(id)` says the person cut; `presence(document, { from, state, when }, { lang })` is the line of an agent that `came` or `left`. A text over seven lines is cut, with Show more: call `watchMessages(root)` once, and what it answers when the root leaves. Its texts are only ever text |
 | Bars of a live list | Around a list that grows by itself (#4480, `nds/components/live-list`), from `static/live-list.js`, each `{ node, draw(state) }` and hidden while it has nothing to say: `waitBar` (what waits for an answer), `newPill` ("3 new messages", in a box with a position), `filterBar` (the agents that show) and `searchBar` (which result of how many). `newDivider(document, why)` is the line in the list where what is new starts (`new`, `away` or `paused`). `news(document, room)` is the one sentence a screen reader hears: `add({ ask })` per message, `say(text)` for what is no message, `stop()` when the list leaves |
 | Item's pane | `.nk-pane-item`, with its own scroll |
 | Item's header | `.nk-item-head`, which scrolls away with the body: `.nk-item-top` (`.nk-item-tile`, `.nk-item-titles` of `.nk-item-title` and `.nk-item-line`), then `.nk-facts` (a `div` per fact, `dt` over `dd`; an optional `.nk-facts-end` for a control of the whole item), then optional `.nk-notice[data-tone]` lines (`warn`, `neutral`, `error`, `warning`: a caution with an icon, #3526) |
@@ -13725,6 +13732,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
 | `full` | for a screen that offers the whole window (#4484, NDS NV6): `"off"`, or `"on"` while it has it | nothing: the button is the screen's; `"on"` takes the shell's bars away | `element.full(on)` |
 | `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |
+| `find` | the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing | the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own | `element.find()` |
 | `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
@@ -15596,7 +15604,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](https://docs.getnereus.dev/adr/0024-scm-reef/) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
-| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, and the portal's Journeys screen on a phone ([#4430](https://github.com/getnereus/nereus/issues/4430)), with one journey's five cards ([#4431](https://github.com/getnereus/nereus/issues/4431)), on a computer both side by side ([#4432](https://github.com/getnereus/nereus/issues/4432)), and the order changed there too ([#4439](https://github.com/getnereus/nereus/issues/4439)), over the invented journeys of the reference Nereid, or GitHub's through `github-issues` ([#4433](https://github.com/getnereus/nereus/issues/4433)), tried against a stand-in of GitHub only. A change of the order is audited and announced as an event, and `scripts/board/priority` says which order an agent read ([#4440](https://github.com/getnereus/nereus/issues/4440)). [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
+| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, and the portal's Journeys screen on a phone ([#4430](https://github.com/getnereus/nereus/issues/4430)), with one journey's five cards ([#4431](https://github.com/getnereus/nereus/issues/4431)), on a computer both side by side ([#4432](https://github.com/getnereus/nereus/issues/4432)), and the order changed there too ([#4439](https://github.com/getnereus/nereus/issues/4439)), over the invented journeys of the reference Nereid, or GitHub's through `github-issues` ([#4433](https://github.com/getnereus/nereus/issues/4433)), tried against a stand-in of GitHub only, on a cluster too (`make test-contract`). A change of the order is audited and announced as an event, and `scripts/board/priority` says which order an agent read ([#4440](https://github.com/getnereus/nereus/issues/4440)). [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

@@ -2222,6 +2222,8 @@ html:has(#teams:not([hidden])),
 html:has(#teams:not([hidden])) body,
 html:has(#users:not([hidden])),
 html:has(#users:not([hidden])) body,
+html:has(#roles:not([hidden])),
+html:has(#roles:not([hidden])) body,
 html:has(#status:not([hidden])) .card {
   overscroll-behavior-y: contain;
 }
@@ -6757,17 +6759,46 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   border-radius: 1px;
 }
 
-.nk-room-bar .nk-refresh-retry,
 .nk-room-bar .nk-icon-action {
   flex: none;
   min-width: 44px;
   min-height: 44px;
 }
 
-.nk-room-marks {
+/* With larger letters, or a wider font, the button's words take two lines before the state's longest word is cut. */
+.nk-room-bar .nk-refresh-text {
+  min-width: min-content;
+}
+
+.nk-room-bar .nk-refresh-retry {
+  flex: 0 1 auto;
+  min-width: auto;
+  min-height: 44px;
+  white-space: normal;
+}
+
+@media (max-width: 379px) {
+  .nk-room-bar.nk-refresh {
+    gap: 4px;
+  }
+
+  .nk-room-bar .nk-refresh-retry {
+    padding-inline: 8px;
+  }
+}
+
+button.nk-room-marks {
   display: flex;
   flex: none;
   align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  cursor: pointer;
   color: var(--nk-mono-muted);
   font: 600 12px/16px system-ui, sans-serif;
 }
@@ -6783,6 +6814,69 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
 
 .nk-room-marks > span:not(.nk-agent-mark) {
   margin-left: 6px;
+}
+
+/* The whole window (#4484): the way back first, then the room's name, its state in a lighter word while all is well. */
+.nk-room-bar.nk-refresh[data-whole] {
+  padding: 0;
+}
+
+.nk-room-bar[data-whole] > i {
+  margin-left: 2px;
+}
+
+.nk-room-bar[data-whole],
+.nk-room-bar[data-whole] > .nk-refresh-text {
+  position: relative;
+}
+
+.nk-room-bar .nk-icon-action[hidden] {
+  display: none;
+}
+
+.nk-room-bar .nk-refresh-text .nk-room-name {
+  font-weight: 700;
+}
+
+.nk-room-bar[data-whole]:is([data-state="live"], [data-state="opening"], [data-state="offline"]) .nk-room-word {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+/* On a phone the dot alone says live (owner, 2026-12-26); any other state keeps its word, never the dot's colour alone. */
+@media (max-width: 599px) {
+  .nk-room-bar[data-whole][data-state="live"]:not([data-said]) .nk-refresh-text,
+  .nk-room-bar[data-whole] .nk-room-name,
+  .nk-room-bar[data-whole][data-lost] .nk-room-line {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .nk-room-bar[data-whole] .nk-refresh-retry {
+    padding-inline: 8px;
+  }
+
+  .nk-room-bar.nk-refresh[data-whole] {
+    gap: 4px;
+  }
+
+  .nk-room-bar[data-whole] > .nk-room-marks {
+    margin-right: auto;
+    margin-left: 2px;
+  }
+
+  /* "No result" in two lines leaves the word that was typed in sight. */
+  .nk-room-main .nk-stream-count {
+    max-width: 5.2em;
+    white-space: normal;
+    text-align: center;
+  }
 }
 
 /* With a sentence beside the state, the marks give it their place. */
@@ -6841,10 +6935,77 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   outline-offset: -2px;
 }
 
-.nk-room-earlier {
+.nk-room-earlier,
+.nk-room-later {
   display: block;
   min-height: 44px;
   margin: 0 auto;
+}
+
+.nk-room-stream > .nk-room-earlier,
+.nk-room-stream > .nk-room-later {
+  color: var(--md-sys-color-primary);
+  text-decoration: none;
+}
+
+/* The bar's own button closes the search: the browser's cross in the field would be a second one. */
+.nk-room-main .nk-stream-field::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The pill to the end floats over the last of the list: the button clears it. */
+.nk-room-stream > .nk-room-later {
+  margin-bottom: 64px;
+}
+
+/* What the class sets shows over the attribute. */
+.nk-room-earlier[hidden],
+.nk-room-later[hidden] {
+  display: none;
+}
+
+.nk-room-earlier[aria-busy="true"],
+.nk-room-later[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.nk-room-unread,
+.nk-room-unread-later {
+  margin: 8px 0 0;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Why the search, or the way to a message, came to nothing, and what to do next. */
+.nk-room-trouble {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.nk-room-trouble > span {
+  flex: 1 1 200px;
+  padding: 8px 0;
+}
+
+.nk-room-trouble > .nk-refresh-retry {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nk-room-trouble[hidden] {
+  display: none;
 }
 
 .nk-room-stream [data-day] > .nk-stream-divider {
@@ -6920,13 +7081,246 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   list-style: none;
 }
 
-.nk-room-agents > li {
+.nk-room-agents button {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 14px;
   line-height: 20px;
+  text-align: start;
+  cursor: pointer;
+}
+
+:is(.nk-room-marks, .nk-room-open, .nk-room-agents button):hover {
+  background: var(--nk-mono-container);
+}
+
+:is(.nk-room-marks, .nk-room-open, .nk-room-agents button):active {
+  background: var(--nk-mono-highest);
+}
+
+:is(.nk-room-marks, .nk-room-open, .nk-room-pick, .nk-room-agents button):focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+/* The sheet of a live room (#4485, room-sheet.js): its agents, one of them, or a message whole, in the kit's side sheet and its cards of facts. The
+   head stays one row and the actions stay in sight; what is between them scrolls. */
+.nk-room-sheet .nk-sheet-head > .nk-icon-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.nk-room-sheet .nk-sheet-head > .nk-icon-action:disabled {
+  opacity: 0.38;
+}
+
+/* One row at any size of text: the time leaves when it does not fit, since the message's When says it. */
+.nk-room-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+  max-height: 1.28em;
+  overflow: hidden;
+}
+
+.nk-room-title > span {
+  flex: none;
+}
+
+.nk-room-sheet .nk-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.nk-room-sheet .nk-sheet-body > * {
+  flex: none;
+  margin: 0;
+}
+
+.nk-room-sheet .nk-sheet-actions {
+  padding-top: 8px;
+}
+
+.nk-room-sheet .nk-sheet-actions .nk-button {
+  min-height: 44px;
+}
+
+.nk-room-sheet .nk-refresh-retry {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nk-room-sheet .nk-chip {
+  align-self: flex-start;
+  height: auto;
+  min-height: 44px;
+  padding: 0 20px;
+}
+
+.nk-fact-card.nk-room-list-card {
+  padding: 0 12px;
+}
+
+.nk-room-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-room-list > li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+}
+
+.nk-room-list > li + li {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-room-list > li[data-phase="away"] .nk-agent-mark {
+  opacity: 0.45;
+}
+
+button.nk-room-pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.nk-room-pick > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--nk-mono-outline);
+  border-radius: 5px;
+}
+
+.nk-room-pick svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--md-sys-color-on-primary);
+  opacity: 0;
+}
+
+.nk-room-pick[aria-checked="true"] > i {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.nk-room-pick[aria-checked="true"] svg {
+  opacity: 1;
+}
+
+.nk-room-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 52px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.nk-room-open {
+  min-height: 52px;
+  cursor: pointer;
+}
+
+div.nk-room-open:hover,
+div.nk-room-open:active {
+  background: none;
+}
+
+.nk-room-open > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-mono-muted);
+}
+
+.nk-room-open-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-room-open-line {
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nk-fact-card.nk-room-read {
+  padding: 4px 12px 8px;
+}
+
+.nk-room-read > .nk-room-open {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.nk-room-whole {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nk-room-means {
+  margin: 0;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nk-room-id .nk-fact-value {
+  font: 400 13px/18px ui-monospace, "Roboto Mono", Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.nk-room-answers .nk-message-answer {
+  margin-left: 0;
+}
+
+.nk-room-answers .nk-message-answer:first-child {
+  border-top: 0;
+}
+
+.nk-room-answers .nk-message-answer > .nk-message {
+  padding-inline: 0;
 }
 
 .nk-room-agent {
@@ -6936,4 +7330,313 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   gap: 0 6px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* ---- The Roles screen (#3418, roles.js): the content area as the Users'. Its own piece is the rule row (role-rules.js): a rule
+   in a sentence, with the exact rule beside it, or under it where there is no room. */
+body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#roles:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#roles-split:not([hidden]) {
+  flex: 1;
+}
+
+#roles-split[hidden],
+.role-whole[hidden] {
+  display: none;
+}
+
+#roles-split .nk-find:focus-within {
+  outline: 2px solid var(--md-sys-color-primary, var(--nk-primary));
+  outline-offset: -2px;
+}
+
+#roles-rows .nk-pane-row-name > .nk-state-chip {
+  margin-left: 8px;
+}
+
+/* On one pane the top bar names the role and has the way back: the item's own head would say both twice, and keeps the marks and the facts. */
+#roles-split[data-panes="one"] #roles-head :is(.nk-item-back, .nk-item-tile, #roles-name, #roles-line),
+#roles-split[data-panes="one"] #roles-head .nk-item-top[data-bare] {
+  display: none;
+}
+
+#roles-split[data-panes="one"] #roles-head :is(.teams-tags, .projects-active) {
+  margin-left: 0;
+}
+
+.role-whole {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+.role-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+}
+
+.role-rule + .role-rule {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.role-rule-words {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--md-sys-color-on-surface, var(--nk-on-surface));
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.role-rule-exact {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--nk-mono-container);
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font: 400 12px/18px ui-monospace, "Roboto Mono", Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+.role-rule[data-tone="warning"] .role-rule-words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.role-rule[data-tone="warning"] .role-rule-words svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-warn);
+}
+
+.role-card .nk-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.role-card .nk-card-title small {
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font-weight: 400;
+}
+
+.role-none {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.role-holders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-holders .nk-row {
+  padding-inline: 0;
+}
+
+.role-holders .nk-row-title,
+.role-holders .nk-row-line {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.role-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font-size: 13px;
+}
+
+.role-note.nk-notice {
+  margin: 0;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+}
+
+/* In a sheet a rule is removed one by one: its row keeps the button at its end. */
+.role-rule[data-edit] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+
+.role-rule[data-edit] .role-rule-exact {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.role-rule[data-edit] .nk-icon-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+}
+
+.role-rule-new {
+  flex: none;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--md-sys-color-secondary-container, var(--nk-secondary-container));
+  color: var(--md-sys-color-on-secondary-container, var(--nk-on-secondary-container));
+  font: 500 11px/16px system-ui, sans-serif;
+}
+
+/* The rule's editor: a Reef, its kinds and what may be done, each a chip of the kit, over the sentence they make. In a form
+   the chips wrap, where a toolbar's scroll sideways. */
+.role-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.role-form :is(.nk-field, .nk-field-label) {
+  margin: 0;
+}
+
+.role-form .nk-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-small, 8px);
+}
+
+.role-form [hidden] {
+  display: none;
+}
+
+.role-form > .nk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.role-form :is(.nk-button, .nk-pick-tile) svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.role-editor {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--nk-outline-variant));
+  border-radius: var(--md-sys-shape-corner-medium, 12px);
+}
+
+.role-chips.nk-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+}
+
+.role-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.role-hint {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* A row's button at a Binding's end. */
+.role-more.nk-icon-action {
+  width: 44px;
+  height: 44px;
+}
+
+.role-holders .nk-row-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A choice among many in a sheet scrolls inside the window. */
+.nk-sheet .nk-menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+/* The sheet's foot: what its button does, in one sentence over the buttons, while the form scrolls under it. */
+.nk-sheet > .role-gives {
+  flex: none;
+  margin: 0 -24px;
+  padding: 10px 24px;
+  border-top: 1px solid var(--md-sys-color-outline-variant, var(--nk-outline-variant));
+  background: var(--md-sys-color-surface-container-high, var(--nk-container-high));
+  color: var(--md-sys-color-on-surface, var(--nk-on-surface));
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-sheet > .role-gives[data-tone="warning"] {
+  background: var(--md-sys-color-surface-container-high, var(--nk-container-high));
+  background: color-mix(in srgb, var(--nk-warn) 24%, var(--md-sys-color-surface-container-high, var(--nk-container-high)));
+}
+
+.nk-sheet:has(> .role-gives) > .nk-sheet-actions {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.role-gives small {
+  display: block;
+  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* On a phone every control of the screen's cards and forms is a finger's size, the kit's own buttons included. */
+@media (max-width: 599px) {
+  .role-card .nk-button,
+  .role-whole .nk-button,
+  .role-chips .nk-chip,
+  body:has(#roles:not([hidden])) :is(.nk-sheet, .project-delete) button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .nk-sheet > .role-gives {
+    margin: 0 -16px;
+    padding: 10px 16px;
+  }
 }

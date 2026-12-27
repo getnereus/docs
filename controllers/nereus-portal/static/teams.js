@@ -37,6 +37,8 @@ import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expir
 import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, answered, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
+import { removeBinding, textOf as bindWords } from "./binding-form.js";
+import { bindingsOf as rolesBindings, placeWords, placesOf, question as rightQuestion, rightNode } from "./role-rules.js";
 import { keepFocus, lost } from "./refresh.js";
 import { stateChip } from "./state.js";
 import { itemHeader } from "./item-header.js";
@@ -1403,6 +1405,28 @@ export function teamsScreen(deps) {
     // While it is asked again, the answer before stands: an open row keeps its actions through a refresh (#3510).
     return (data.rights.get(key) ?? data.hadRights.get(key)) === true;
   }
+  // A Binding's own right (#3418): delete authorization/bindings at the node it holds, as the Roles screen asks it. One on the whole
+  // installation is asked there.
+  const rawBinding = (binding) => rolesBindings(state.data.bindings).find((each) => each.name === binding.name) || null;
+  function mayUnbind(binding) {
+    const raw = rawBinding(binding);
+    const data = state.data;
+    if (!raw) {
+      return false;
+    }
+    const owner = rightNode(raw);
+    const key = `unbind ${owner ? `${owner.kind}/${owner.id}` : ""}`;
+    if (!data.rights.has(key)) {
+      data.rights.set(key, null);
+      ask(canIRequest(rightQuestion("delete", "bindings", owner), token()), CHECK_FOR).then((found) => {
+        data.rights.set(key, Boolean(found && found.ok && found.body && found.body.allowed === true));
+        if (state.data === data && !section.hidden) {
+          redraw();
+        }
+      });
+    }
+    return (data.rights.get(key) ?? data.hadRights.get(key)) === true;
+  }
   const mayEdit = (team) => Boolean(deps.teamForm) && mayTeam("update", team);
   const mayDelete = (team) => mayTeam("delete", team);
   // Whether can-i answered about the team, for a test's absence: yes or no, "" while asked.
@@ -2408,8 +2432,9 @@ export function teamsScreen(deps) {
         } else {
           const each = row.binding;
           const team = teamById(each.team);
+          const acts = mayUnbind(each) ? [{ id: "delete", label: bindWords(deps.lang()).removeAccess, icon: "delete", danger: true }] : [];
           const shown = bindingRowOf(each, team ? team.name : each.team, nodePathOf(each.owner, tree(), orgName()), words);
-          nodes.push(rowButton(row.id, "binding", glyph("shield"), shown.title, shown.line, row.id === chosen));
+          nodes.push(swipeRow(doc, rowButton(row.id, "binding", glyph("shield"), shown.title, shown.line, row.id === chosen), acts, (id, from, back) => unbind(each, back)));
         }
       }
     }
@@ -2758,7 +2783,10 @@ export function teamsScreen(deps) {
     itemName.textContent = shown.title;
     itemTags.replaceChildren();
     line.textContent = shown.line;
-    header.act({ command: kit.commandButton(doc, commandOf("binding", { name: binding.name }), { compact: true, words: words.cli }) });
+    const remove = h("button", "nk-button", bindWords(deps.lang()).removeAccess);
+    remove.type = "button";
+    Object.assign(remove.dataset, { role: "unbind", icon: "delete", danger: "" });
+    header.act({ item: binding.name, secondary: mayUnbind(binding) ? [remove] : [], command: kit.commandButton(doc, commandOf("binding", { name: binding.name }), { compact: true, words: words.cli }) });
     facts.replaceChildren(
       fact(words.role, binding.role),
       fact(words.teamWord, state.route.team ? team.name : linkButton(team.name, { team: team.id })),
@@ -3075,6 +3103,47 @@ export function teamsScreen(deps) {
       next.focus({ preventScroll: true });
     }
   }
+  // Remove access (#3418): the Roles screen's own dialog, with the place said as the Binding holds it.
+  async function unbind(binding, from) {
+    const raw = rawBinding(binding);
+    if (state.removing || !raw) {
+      return;
+    }
+    state.removing = true;
+    const view = doc.defaultView;
+    const org = state.org;
+    const before = { ids: rowsNow().map((each) => each.id), at: view.location.hash, chosen: Boolean(pick) && pick.id === binding.name, route: state.route };
+    // The bar's Organization is the only one whose nodes were read here: tree has its Projects by their parents.
+    const nodes = tree().map((each) => ({ metadata: { name: each.id }, spec: { name: each.name, parent: tree().some((other) => other.id === each.parent) ? { kind: "Project", id: each.parent } : { kind: "Organization", id: org } } }));
+    const places = placesOf([{ metadata: { name: org }, spec: { name: orgName() } }], nodes);
+    let reread = null;
+    let answer = null;
+    try {
+      answer = await removeBinding({
+        doc, kit, deps: { lang: deps.lang, icon: deps.icon, token }, ask, anchor, placed: (owner) => placeWords(places, owner, deps.lang()), teamName: (id) => (teamById(id) || { name: id }).name,
+      }, from, raw, () => {
+        reread = load();
+      });
+      await reread;
+    } finally {
+      state.removing = false;
+    }
+    if (answer && state.org === org) {
+      state.data.bindings = (state.data.bindings || []).filter((each) => idOf(each) !== binding.name);
+      if (!section.hidden) {
+        if (before.chosen && view.location.hash === before.at) {
+          state.route = { ...before.route, item: null };
+          view.history.replaceState(view.history.state, "", hashOf(state.route));
+        }
+        draw();
+      }
+      kit.snack(anchor(null), answer.said);
+    }
+    focusLeft(binding.name, before.ids, answer ? null : from);
+    if (answer && state.org === org) {
+      await load();
+    }
+  }
   // Where back returns: this tab, its item and its filter (kept per view in state.ui.query).
   function here() {
     return hashOf({ tab: state.route.tab, team: state.route.team, item: state.route.item || (pick ? pick.id : null) });
@@ -3096,6 +3165,8 @@ export function teamsScreen(deps) {
       editTeam(pick.team, target);
     } else if (role === "delete" && pick && pick.team) {
       deleteTeam(pick.team, target);
+    } else if (role === "unbind" && pick && pick.binding) {
+      unbind(pick.binding, target);
     } else if (role === "resend" && pick && pick.invitation && !kit.isBusy(`invitation-copylink:${pick.invitation.name}`)) {
       const invitation = pick.invitation;
       busyRun(target, `invitation-resend:${invitation.name}`, () => resend(invitation, target));

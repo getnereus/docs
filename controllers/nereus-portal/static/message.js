@@ -399,23 +399,74 @@ export function arrive(node, { burst = false } = {}) {
 }
 export const settle = (node) => setNew(node, false);
 
-// Marks `word` in every text under `root`, in any case, and takes the old marks away; "" only takes them away. A text whose
-// word may be in the lines it hides is opened, and cut again once the word leaves it.
-export function findIn(root, word) {
-  const wanted = textOf(word).trim();
-  const pattern = wanted ? new RegExp(wanted.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"), "giu") : null;
+// A text with no case and no accents, letter by letter as the API's search reads it (controllers/triton/pages.py): Python's casefold, which is
+// both cases one after the other ("ß" is "ss", each sigma the same) but for the dotless i, then no mark that joins a letter.
+const folded = new Map();
+const caseless = (text) => [...text].map((char) => (char === "ı" ? char : char.toLowerCase().toUpperCase().toLowerCase())).join("");
+// A mark that joins a letter changes places with another one when the text is normalized; one that stands by itself stays.
+const joins = (mark) => /\p{M}/u.test(mark) && (`${mark}\u0334`.normalize("NFD") !== `${mark.normalize("NFD")}\u0334` || `\u0345${mark}`.normalize("NFD") !== `\u0345${mark.normalize("NFD")}`);
+function foldOf(char) {
+  if (!folded.has(char)) {
+    folded.set(char, caseless([...caseless(char).normalize("NFKD")].filter((each) => !joins(each)).join("")));
+  }
+  return folded.get(char);
+}
+export const fold = (text) => (/^[\0-\x7f]*$/.test(text) ? text.toLowerCase() : [...text].map(foldOf).join(""));
+
+// Where the words are in a text, [start, end) in order and apart, whatever the case and the accents.
+export function placesOf(whole, words) {
+  const starts = [];
+  let folded = "";
+  let at = 0;
+  for (const char of whole) {
+    const plain = foldOf(char);
+    starts.push(...Array.from({ length: plain.length }, () => at));
+    folded += plain;
+    at += char.length;
+  }
+  const places = words.flatMap((word) => {
+    const found = [];
+    for (let from = folded.indexOf(word); from >= 0; from = folded.indexOf(word, from + word.length)) {
+      const last = starts[from + word.length - 1];
+      let end = from + word.length;
+      // The whole of the last letter, its accent too.
+      while (end < starts.length && starts[end] === last) {
+        end += 1;
+      }
+      found.push([starts[from], starts[end] ?? whole.length]);
+    }
+    return found;
+  }).sort(([one], [other]) => one - other);
+  // Words over one another are one place.
+  return places.reduce((apart, [start, end]) => {
+    const last = apart.at(-1);
+    if (last && start < last[1]) {
+      last[1] = Math.max(last[1], end);
+    } else {
+      apart.push([start, end]);
+    }
+    return apart;
+  }, []);
+}
+
+// Marks `word`, or each of a list of words, in every text under `root`, whatever the case and the accents, and takes the old marks away; "" only
+// takes them away. A text whose word may be in the lines it hides is opened, and cut again once the word leaves it; staysCut(id) says of a message
+// that the person cut it since, so its words are marked and it opens for none.
+export function findIn(root, word, staysCut = () => false) {
+  const words = [word].flat().map((each) => fold(textOf(each)).trim()).filter(Boolean);
   for (const text of textsIn(root)) {
     const doc = text.ownerDocument;
     const whole = text.textContent;
     const parts = [];
     let at = 0;
-    for (const found of pattern ? whole.matchAll(pattern) : []) {
-      parts.push(whole.slice(at, found.index), piece(doc, "mark", "nk-message-hit", found[0]));
-      at = found.index + found[0].length;
+    const plain = words.length ? fold(whole) : "";
+    for (const [start, end] of words.some((each) => plain.includes(each)) ? placesOf(whole, words) : []) {
+      parts.push(whole.slice(at, start), piece(doc, "mark", "nk-message-hit", whole.slice(start, end)));
+      at = end;
     }
     if (parts.length) {
       text.replaceChildren(...parts, whole.slice(at));
-      if (text.hasAttribute("data-cut")) {
+      if (text.hasAttribute("data-cut") && !staysCut(text.closest("[data-id]")?.dataset.id)) {
         text.dataset.bySearch = "";
         setWhole(text, true);
       }

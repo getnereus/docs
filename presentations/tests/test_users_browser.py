@@ -70,7 +70,9 @@ def users_stand(me=ADMIN):
 
   def answer(method, path, body):
     done = users_wrote(method, path, body) or wrote(method, path, body)
-    publish()
+    # A question to can-i changes nothing: the answers a test set stay.
+    if path != "/v1/authorization/can-i":
+      publish()
     return done
 
   def users_wrote(method, path, body):
@@ -125,6 +127,24 @@ def shot(page, name, size):
   if folder:
     page.wait_for_timeout(300)
     page.screenshot(path=str(pathlib.Path(folder) / f"{name}-{size[0]}.png"))
+
+
+def green(page, expect, title):
+  """The write ended in the outcome that filled its form or its question (#4472), said once more to a screen reader, never by a snack."""
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text(title)
+  expect(page.locator(".nk-outcome")).to_have_count(0)
+  expect(page.locator(".nk-snack")).to_have_count(0)
+
+
+def red(expect, box, title, why):
+  """The red that fills the box: its title, its reason, both read by a screen reader, and the focus on its first way out."""
+  panel = box.locator('.nk-outcome[data-kind="failed"]:not([inert])')
+  expect(panel).to_have_accessible_name(title)
+  expect(panel).to_have_accessible_description(re.compile(re.escape(why)))
+  expect(panel.locator("p").first).to_have_text(why)
+  expect(panel.locator("button").first).to_be_focused()
+  expect(panel).not_to_have_attribute("data-growing", "")
+  return panel
 
 
 def ids_are(page, expect, wanted):
@@ -283,7 +303,8 @@ def test_the_right_lost_meanwhile_takes_the_users_off_the_screen(still_page, ans
 
 
 def test_the_menu_is_laid_out_again_once_the_users_leave_it(still_page):
-  """A phone's menu is a drawer of areas with six destinations and a bar with five (#3787): the Users were the sixth."""
+  """A phone's menu is a drawer of areas with six destinations and a bar with five (#3787): the Users and the Roles
+  (#3418), both the administrator's, were the sixth and the seventh."""
   opened, expect = still_page
   stand = users_stand()
   page = opened_on(opened, stand, PHONE)
@@ -294,7 +315,27 @@ def test_the_menu_is_laid_out_again_once_the_users_leave_it(still_page):
   page.locator("#profile:not([hidden])").wait_for()
   expect(page.locator("html")).to_have_attribute("data-nav", "bar")
   expect(page.locator("#tabs [data-tab]:visible")).to_have_count(5)
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(0)
   expect(page.locator("#tabs [data-area]")).to_have_count(0)
+
+
+def test_a_question_nobody_answered_keeps_the_roles_in_the_menu(still_page):
+  """#3418: the entry leaves on a no of can-i, never on an answer that did not come."""
+  opened, expect = still_page
+  stand = users_stand()
+  page = opened_on(opened, stand, DESK)
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(1)
+  for owner in (None, org.ORG, org.OTHER):
+    stand.can[("roles", owner)] = refused(503, "AuthorizationDown")
+  stand.reads[USERS] = NO_RIGHT["403"]()
+  stand.me = {**org.BOTH, "administrator": False}
+  with page.expect_response(lambda answer: answer.url.endswith("/can-i") and '"roles"' in (answer.request.post_data or "") and org.OTHER in answer.request.post_data):
+    page.locator('[data-act="refresh"]:visible').first.click()
+  page.locator("#profile:not([hidden])").wait_for()
+  expect(page.locator('#tabs [data-tab="users"]')).to_have_count(0)
+  # One more trip to the server: what the last answer changes in the menu is drawn by then.
+  page.evaluate("fetch('/config.json').then((answer) => answer.text())")
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(1)
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -461,7 +502,7 @@ def test_new_user_is_made_with_its_teams_in_one_go(still_page, size):
   expect(box).to_be_visible()
   gate.set()
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("ana created")
+  green(page, expect, "ana created")
   expect(page).to_have_url(f"{stand.url}/#/users/ana")
   expect(page.locator("#users-name")).to_have_text("ana")
   expect(page.locator("#users-teams .nk-row-title")).to_have_text(["checkout"])
@@ -480,14 +521,21 @@ def test_new_user_refused_says_why_and_a_team_refused_is_named(still_page):
   new_user(page)
   wizard_to_review(page, teams=[CHECKOUT, ADMINS])
   page.locator('.env-wiz [data-act="next"]').click()
-  expect(page.locator(".env-wiz-error")).to_have_text("This e-mail is already in use here.")
+  box = page.locator(".env-wiz")
+  panel = red(expect, box, "ana was not created", "This e-mail is already in use here.")
   assert len(writes(stand)) == 1
   # Mended, the User is made; the team that refuses it is named, the other joined.
   stand.answers.clear()
   stand.answers[("PUT", f"{MEMBERS}/{ADMINS}.ana")] = refused(403, "Forbidden")
-  page.locator('.env-wiz [data-act="next"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("ana was created, but did not join administrators")
-  expect(page.locator(".nk-snack")).to_contain_text("You may not do this.")
+  panel.locator('[data-act="again"]').click()
+  panel = red(expect, box, "ana was created, but did not join administrators", "administrators: You may not do this.")
+  # What is left in the form is its teams: the User is never made twice, and leaving shows it.
+  panel.locator('[data-act="form"]').click()
+  expect(box.locator(".env-wiz-error")).to_have_text("ana was created. Not joined: administrators.")
+  expect(box.locator(".env-track-c")).to_contain_text("Step 2 of 3")
+  box.locator('[data-act="close"]').click()
+  expect(page.locator("#users-name")).to_have_text("ana")
+  assert [at for _, at, _ in writes(stand)] == [f"{USERS}/ana", f"{USERS}/ana", f"{MEMBERS}/{CHECKOUT}.ana", f"{MEMBERS}/{ADMINS}.ana"]
   expect(page.locator("#users-teams .nk-row-title")).to_have_text(["checkout"])
 
 
@@ -499,7 +547,7 @@ def test_new_user_made_with_its_answer_lost_is_told_as_made(still_page):
   new_user(page)
   wizard_to_review(page)
   page.locator('.env-wiz [data-act="next"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("ana created")
+  green(page, expect, "ana created")
   assert len(writes(stand)) == 1
 
 
@@ -522,7 +570,8 @@ def test_edit_profile_changes_the_e_mail_once_and_says_a_refusal(still_page, siz
   actions_in_view(page, expect, sheet, ".nk-sheet-actions button")
   stand.answers[("PATCH", f"{USERS}/bruno")] = refused(409, "EmailTaken", "the e-mail carla@example.com is core/users/carla's already")
   ok.click()
-  expect(sheet.get_by_role("alert").first).to_have_text("This e-mail is already in use here.")
+  red(expect, sheet, "bruno was not saved", "This e-mail is already in use here.").locator('[data-act="form"]').click()
+  expect(email).to_have_value("carla@example.com")
   stand.answers.clear()
   email.fill("bruno.lima@example.com")
   gate = stand.hold("PATCH", f"{USERS}/bruno")
@@ -531,7 +580,7 @@ def test_edit_profile_changes_the_e_mail_once_and_says_a_refusal(still_page, siz
   ok.click(force=True)
   gate.set()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("bruno saved")
+  green(page, expect, "bruno saved")
   expect(page.locator("#users-profile")).to_contain_text("bruno.lima@example.com")
   assert [body for _, _, body in writes(stand)] == [{"spec": {"email": "carla@example.com"}}, {"spec": {"email": "bruno.lima@example.com"}}]
   no_email_outside(page, stand)
@@ -562,7 +611,7 @@ def test_edit_teams_joins_and_leaves_and_undo_keeps_a_team(still_page, size):
   actions_in_view(page, expect, sheet, ".nk-sheet-actions button")
   ok.click()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("bruno saved")
+  green(page, expect, "bruno saved")
   expect(page.locator("#users-teams .nk-row-title")).to_have_text(["checkout", "payments-oncall"])
   assert [(method, at) for method, at, _ in writes(stand)] == [("PUT", f"{MEMBERS}/{CHECKOUT}.bruno"), ("DELETE", f"{MEMBERS}/{PAYMENTS}.bruno")]
 
@@ -577,9 +626,12 @@ def test_the_last_administrator_who_leaves_the_team_is_refused_and_the_next_save
   sheet.locator(f'[data-pick="drop"][data-team="{ADMINS}"]').click()
   sheet.locator(f'[data-pick="add"][data-team="{CHECKOUT}"]').click()
   sheet.locator('[data-act="ok"]').click()
-  expect(sheet.get_by_role("alert").first).to_have_text("administrators: dora-lima is the last administrator of its Organization: add another first.")
+  why = "administrators: dora-lima is the last administrator of its Organization: add another first."
+  red(expect, sheet, "dora-lima was saved in part", why).locator('[data-act="form"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
   sheet.locator('[data-act="ok"]').click()
-  expect(sheet.locator('[data-act="ok"]')).not_to_have_attribute("aria-busy", "true")
+  red(expect, sheet, "dora-lima was saved in part", why).locator('[data-act="form"]').click()
+  expect(sheet.locator(".nk-outcome")).to_have_count(0)
   assert [(method, at) for method, at, _ in writes(stand)] == [("PUT", f"{MEMBERS}/{CHECKOUT}.dora-lima"), *[("DELETE", f"{MEMBERS}/{ADMINS}.dora-lima")] * 2]
   sheet.locator('[data-act="cancel"]').click()
   expect(page.locator("#users-teams .nk-row-title")).to_contain_text(["administrators", "checkout"])
@@ -622,7 +674,7 @@ def test_a_team_somebody_else_already_changed_counts_as_done(still_page):
   sheet.locator(f'[data-pick="add"][data-team="{CHECKOUT}"]').click()
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("bruno saved")
+  green(page, expect, "bruno saved")
   assert len(writes(stand)) == 2
 
 
@@ -640,8 +692,8 @@ def test_a_session_that_ended_offers_to_sign_in_again_never_the_same_request(sti
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="email"]').fill("bruno.lima@example.com")
   sheet.locator('[data-act="ok"]').click()
-  expect(sheet.get_by_role("alert").first).to_contain_text("Your session ended: sign in again.")
-  expect(sheet.get_by_role("button", name="Sign in again")).to_be_visible()
+  panel = red(expect, sheet, "bruno was not saved", "Your session ended: sign in again.")
+  expect(panel.locator("button")).to_have_text(["Sign in again", "Back to the form"])
 
 
 def test_the_focus_goes_back_to_edit_when_the_list_was_read_behind_the_sheet(still_page):
@@ -762,7 +814,7 @@ def test_delete_says_what_goes_and_the_list_comes_back_without_it(still_page, si
   ok.click(force=True)
   gate.set()
   expect(box).to_have_count(0)
-  expect(page.locator(".nk-snack")).to_contain_text("bruno deleted")
+  green(page, expect, "bruno deleted")
   ids_are(page, expect, ["carla", "dora-lima", "eli"])
   expect(page.locator('#users-rows [data-id="carla"].nk-pane-row')).to_be_focused()
   assert [at for _, at, _ in writes(stand)] == [f"{USERS}/bruno?dryRun=true", f"{USERS}/bruno"]

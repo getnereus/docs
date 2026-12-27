@@ -33,6 +33,7 @@ node_edits = load("node_edit_sheets", HERE / "test_node_edit_browser.py")
 org_changes = load("organization_change_sheets", HERE / "test_organization_change_browser.py")
 deletes = load("project_delete_sheets", HERE / "test_project_delete_browser.py")
 edits = load("environment_edit_sheets", HERE / "test_portal_environment_edit_browser.py")
+roles = load("roles_sheets", HERE / "test_roles_browser.py")
 wizard = load("environment_create_sheets", HERE / "test_portal_environment_create_browser.py")
 teams, org, baseline = new_team.teams, new_team.org, new_team.baseline
 still_page = new_team.still_page
@@ -186,6 +187,46 @@ def org_delete(still_page):
   return page, org_changes.dialog_in(page, still_page[1], "ready")
 
 
+def role_new(still_page):
+  page = roles.opened_on(still_page[0], roles.roles_stand(), PHONE)
+  roles.new_role(page)
+  return page, page.locator(".nk-sheet")
+
+
+def role_rule(still_page):
+  """The rule's editor open in the form, its chips and its two buttons over the sheet's own."""
+  page, sheet = role_new(still_page)
+  sheet.locator('[data-act="add-rule"]').click()
+  roles.chip(page, "reef", "build").click()
+  roles.chip(page, "kinds", "builds").click()
+  still_page[1](roles.chip(page, "verbs", "see")).to_be_visible()
+  return page, sheet
+
+
+def role_edit(still_page):
+  page = roles.opened_on(still_page[0], roles.roles_stand(), PHONE)
+  roles.row_act(page, "release-manager", "edit", PHONE)
+  still_page[1](page.locator(".nk-sheet .role-gives")).to_contain_text("It changes at once")
+  return page, page.locator(".nk-sheet")
+
+
+def role_give(still_page):
+  page = roles.opened_on(still_page[0], roles.roles_stand(), PHONE)
+  roles.bind_from(page, "release-manager", PHONE)
+  return page, page.locator(".nk-sheet")
+
+
+def role_give_person(still_page):
+  """The role given to a person: the handle is typed, so the keyboard is there."""
+  page, sheet = role_give(still_page)
+  sheet.locator('[data-id="user"]').click()
+  field = sheet.locator('input[name="user"]')
+  field.fill("eli")
+  still_page[1](sheet.locator(".role-gives")).to_contain_text("eli will have release-manager")
+  still_page[1](field).to_be_focused()
+  return page, sheet
+
+
 SHEETS = {
   "add": add, "add-picked": add_picked, "invite": invite, "new-team": team_new, "edit-team": team_edit,
   "new-project": project_new, "new-sub-project": sub_project_new, "new-organization": organization_new,
@@ -193,6 +234,7 @@ SHEETS = {
   "delete-environment": environment_delete, "delete-project": project_delete,
   "edit-project": project_edit, "edit-organization": org_edit, "delete-organization": org_delete,
   "new-environment": environment_new, "new-environment-name": environment_name,
+  "new-role": role_new, "new-role-rule": role_rule, "edit-role": role_edit, "new-binding": role_give, "new-binding-person": role_give_person,
 }
 
 
@@ -301,7 +343,7 @@ def test_the_portal_has_no_sheet_this_file_does_not_open():
   Reef's form are opened and measured the same way in test_reef_screen_form_browser.py, a document's in test_reef_data_screen_form_browser.py, a Delivery's deploy in test_reef_delivery_deploy_browser.py, the logs' in test_logs_browser.py, the Users' in test_users_browser.py."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "context.js", "env-create.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "team-form.js", "teams.js", "users.js"}
+  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "env-create.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

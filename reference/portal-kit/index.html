@@ -9170,7 +9170,7 @@
 <li><code>purge</code>: a Registry's button, and the card of what a purge deletes.</li>
 <li><code>deploy</code>: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.</li>
 <li><code>logs</code>: a Delivery's button, which opens what it prints.</li>
-<li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive.</li>
+<li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (<code>room-sheet.js</code>, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (<code>room-search.js</code>) opens from the bar's.</li>
 </ul>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
 </code></pre></div>
@@ -9380,7 +9380,7 @@
 </tr>
 <tr>
 <td>Message</td>
-<td>One message of a room, or an ask with its answers, on one surface (#4480, <code>nds/components/message</code>), from <code>static/message.js</code>: <code>message(document, data, { lang, replies, open, details, onWhole })</code> is an <code>&lt;li&gt;</code> for <code>messageList(document, label)</code>; <code>answer(surface, data)</code>, <code>setAsk(surface, state)</code> and <code>setClaim(surface, state, when)</code> change it in place; <code>arrive(node, { burst })</code> plays its coming in and <code>settle(node)</code> ends its being new; <code>findIn(root, word)</code> marks a word; <code>presence(document, { from, state, when }, { lang })</code> is the line of an agent that <code>came</code> or <code>left</code>. A text over seven lines is cut, with Show more: call <code>watchMessages(root)</code> once, and what it answers when the root leaves. Its texts are only ever text</td>
+<td>One message of a room, or an ask with its answers, on one surface (#4480, <code>nds/components/message</code>), from <code>static/message.js</code>: <code>message(document, data, { lang, replies, open, details, onWhole })</code> is an <code>&lt;li&gt;</code> for <code>messageList(document, label)</code>; <code>answer(surface, data)</code>, <code>setAsk(surface, state)</code> and <code>setClaim(surface, state, when)</code> change it in place; <code>arrive(node, { burst })</code> plays its coming in and <code>settle(node)</code> ends its being new; <code>findIn(root, word, staysCut)</code> marks a word, or each of a list, whatever the case and the accents, and opens the text it is in, but for one <code>staysCut(id)</code> says the person cut; <code>presence(document, { from, state, when }, { lang })</code> is the line of an agent that <code>came</code> or <code>left</code>. A text over seven lines is cut, with Show more: call <code>watchMessages(root)</code> once, and what it answers when the root leaves. Its texts are only ever text</td>
 </tr>
 <tr>
 <td>Bars of a live list</td>
@@ -9579,6 +9579,12 @@
 <td>the id of a view of its own that a phone's back leaves (a room's Live), or nothing</td>
 <td>nothing</td>
 <td><code>element.step(id)</code>, <code>""</code> when it was left</td>
+</tr>
+<tr>
+<td><code>find</code></td>
+<td>the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing</td>
+<td>the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own</td>
+<td><code>element.find()</code></td>
 </tr>
 <tr>
 <td><code>live</code></td>

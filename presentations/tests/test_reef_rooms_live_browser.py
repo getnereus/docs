@@ -280,9 +280,11 @@ FAULTS = """() => {
   if (document.documentElement.scrollWidth > innerWidth) faults.push('the page scrolls sideways');
   for (const node of document.querySelectorAll('.nk-room-live *, .nk-room-card *')) {
     const box = node.getBoundingClientRect();
-    if (!box.width || node.closest('svg, .nk-stream-news')) continue;
+    // In the whole window (#4485) a phone hides the word Live from the eye alone: the dot says it.
+    if (!box.width || node.closest('svg, .nk-stream-news') || (node.closest('.nk-refresh-text') && node.closest('.nk-refresh-text').offsetWidth < 2)) continue;
     if (box.right > pane.right + 1 || box.left < pane.left - 1) faults.push(`passes the pane: ${said(node)}`);
-    if (node.matches('button, .nk-refresh-text, .nk-message-kind, .nk-message-time, .nk-state-chip, .nk-agent-name, .nk-room-agent, .nk-stream-words')
+    // The mark's own button (#4485) reaches past its box on purpose, for a finger.
+    if (node.matches('button:not(.nk-message-agent), .nk-refresh-text, .nk-message-kind, .nk-message-time, .nk-state-chip, .nk-agent-name, .nk-room-agent, .nk-stream-words')
       && getComputedStyle(node).display !== 'inline' && node.scrollWidth > node.clientWidth + 1) faults.push(`cut: ${said(node)}`);
     if (node.matches('.nk-room-bar button, .nk-stream-wait, .nk-stream-pill') && (box.height < 43.5 || box.width < 43.5)) faults.push(`a small target: ${said(node)}`);
   }
@@ -290,10 +292,10 @@ FAULTS = """() => {
 }"""
 
 
-def whole(page, where):
+def whole(page, where, wait=5000):
   """Nothing is cut, once the pieces measured themselves again; what is, by name, when it stays so."""
   try:
-    page.wait_for_function(f"() => ({FAULTS})().length === 0", timeout=5000)
+    page.wait_for_function(f"() => ({FAULTS})().length === 0", timeout=wait)
   except Exception as late:
     raise AssertionError(f"{where}: {page.evaluate(FAULTS)}") from late
 
@@ -321,9 +323,23 @@ def test_each_state_of_the_mockup_is_drawn_whole(lists_page, state, size, lang):
   for scale in (1, 1.3):
     if scale != 1:
       page.evaluate(GROW, scale)
-    whole(page, f"{state} at {scale}")
+    # Lost, the bar tries again after 5 s and drops its button for a moment: a wait as long as that would pass on a cut word.
+    whole(page, f"{state} at {scale}", 1500 if state == "lost" else 5000)
   if os.environ.get("NEREUS_SHOTS"):
     page.screenshot(path=str(pathlib.Path(os.environ["NEREUS_SHOTS"]) / f"live-{state}-{size[0]}-{lang}.png"))
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("size", [(360, 740), PHONE])
+@pytest.mark.parametrize("state", ["live", "paused", "lost", "retrying", "back", "many"])
+def test_the_bar_is_whole_in_a_wider_font_and_larger_letters(lists_page, state, size, lang):
+  """Room to spare, with letters 0.11em apart. Measured at 16.9 px: "Reconectando" is 119.8 px in Noto Sans, 134.8 in DejaVu Sans
+  and 142.1 in Noto Sans spaced so; "Tentar agora" is 108.2, 121.3 and 130.5."""
+  page = in_state(lists_page, state, size, lang=lang).page
+  page.evaluate(GROW, 1.3)
+  page.evaluate("() => { for (const node of document.querySelectorAll('.nk-room-bar, .nk-room-bar *')) node.style.letterSpacing = '0.11em'; }")
+  # What the bar redraws, its countdown, takes the letters from its parent.
+  whole(page, f"{state} in a wider font", 1500)
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -467,7 +483,10 @@ def test_messages_the_room_no_longer_keeps_are_said_to_be_missing(lists_page):
 
 
 def test_nothing_is_asked_but_the_stream_while_nothing_happens_and_while_messages_arrive(lists_page):
-  room = opened_room(lists_page).watch(HISTORY)
+  room = opened_room(lists_page)
+  # How the asks stand is read once with what the room kept (#4485), and again only after a message that may change one.
+  with room.page.expect_request(re.compile(r"/rooms/ops/asks$")):
+    room.watch(HISTORY)
   room.sent.clear()
   room.say(*BURST)
   room.say({"event": "beat"})
@@ -531,7 +550,8 @@ def test_a_screen_reader_hears_a_count_never_the_messages(lists_page):
   room.expect(heard).to_have_text("")
   room.say(ASK, *BURST[:2])
   room.expect(heard).to_have_text("3 new messages in ops. 1 of them asks for an answer.")
-  room.expect(room.screen.locator(".nk-room-live :is([aria-live], [role=status], [role=log], [role=feed])")).to_have_count(1)
+  # The search has a count of its own, out of the page while it is closed.
+  room.expect(room.screen.locator(".nk-room-live :is([aria-live], [role=status], [role=log], [role=feed]):visible")).to_have_count(1)
 
 
 def test_what_waits_leads_to_the_ask(lists_page):
@@ -543,14 +563,7 @@ def test_what_waits_leads_to_the_ask(lists_page):
 def test_a_room_that_grew_for_hours_draws_two_hundred_and_gives_the_older_ones_back(lists_page):
   """200 drawn at most, whatever the reader does; up to the first one, those let go are asked of the API again, page by page."""
   room = opened_room(lists_page)
-  asked = []
-
-  def page_of(route):
-    after = int(re.search(r"after=(\d+)", route.request.url).group(1))
-    asked.append(after)
-    found = [note(at)["message"] for at in range(after + 1, min(after + 201, 3001))]
-    route.fulfill(status=200, json={"messages": found, "next": found[-1]["sequence"]})
-  room.page.route(MESSAGES, page_of)
+  asked = answers_older(room, 3000)
   room.watch([note(at) for at in range(1001, 1101)])
   for start in range(1101, 3001, 300):
     room.say(*[note(at) for at in range(start, min(start + 300, 3001))])
@@ -558,15 +571,16 @@ def test_a_room_that_grew_for_hours_draws_two_hundred_and_gives_the_older_ones_b
   seen = set(room.ids())
   for _ in range(100):
     first = room.ids()[0]
-    if first == "m-1001":
+    if "m-1001" in seen:
       break
     room.scroll(100)
     room.page.wait_for_function("(first) => document.querySelector('.nk-room-stream .nk-message').dataset.id !== first", arg=first)
     assert len(room.ids()) <= 200
     seen.update(room.ids())
-  assert room.ids()[0] == "m-1001" and len(seen) == 2000
-  assert asked and min(asked) == 1000
-  room.expect(room.screen.locator(".nk-room-earlier")).to_be_hidden()
+  assert {f"m-{at}" for at in range(1001, 3001)} <= seen
+  assert asked and min(asked) > 1001
+  # What was sent before the page was opened waits for a touch.
+  room.expect(room.screen.locator(".nk-room-earlier")).to_be_visible()
   was = room.place()
   room.say(note(3001))
   assert room.place() == was
@@ -576,10 +590,17 @@ def test_a_room_that_grew_for_hours_draws_two_hundred_and_gives_the_older_ones_b
 
 
 def answers_older(room, last, kept=1):
-  """The API's page of messages, of a room that keeps those from kept to last."""
+  """The API's page of messages, after a sequence or before one, of a room that keeps those from kept to last."""
   asked = []
 
   def page_of(route):
+    before = re.search(r"before=(\d+)&limit=(\d+)", route.request.url)
+    if before:
+      end, limit = map(int, before.groups())
+      asked.append(end)
+      start = max(kept, min(end, last + 1) - limit)
+      route.fulfill(status=200, json={"messages": [note(at)["message"] for at in range(start, min(end, last + 1))], "previous": start if start > kept else None})
+      return
     after = int(re.search(r"after=(\d+)", route.request.url).group(1))
     asked.append(after)
     start = max(after + 1, kept)
@@ -694,6 +715,7 @@ def test_older_messages_that_were_not_read_wait_for_a_touch(lists_page):
   earlier.click()
   room.page.wait_for_timeout(300)
   assert tries() == 2
+  room.expect(room.screen.locator(".nk-room-unread")).to_have_text("The earlier messages were not read.")
 
 
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])

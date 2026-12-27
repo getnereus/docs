@@ -64,7 +64,8 @@ export function menu(anchor, groups) {
   }
   const doc = anchor.ownerDocument;
   const root = anchor.getRootNode();
-  const host = root.nodeType === 11 ? root : doc.body;
+  // In a form's sheet the menu goes in it: a modal dialog leaves everything out of it inert, and under it (#3418).
+  const host = anchor.closest("dialog[open]") || (root.nodeType === 11 ? root : doc.body);
   const sheet = doc.createElement("div");
   sheet.className = "nk-menu";
   sheet.setAttribute("role", "menu");
@@ -919,7 +920,8 @@ export function modal(anchor, build) {
     // On the document, in capture: Escape and Tab are the modal's even when the focus fell to the page (a click on its
     // text, Safari's click that focuses no button), and a Split behind it never sees the Escape.
     const keys = (event) => {
-      if (modals[modals.length - 1] !== box) {
+      // A menu opened in the modal (#3418) takes its own keys: its Escape closes it alone.
+      if (modals[modals.length - 1] !== box || (shown && box.contains(shown.anchor))) {
         return;
       }
       if (!open) {

@@ -28,7 +28,7 @@ const DECLARED = "nereus-reef-screen";
 const BARE = "nereus-reef-bare";
 // The first words of the core's own addresses, which its screens read, a wrong one included. A Reef that declares a screen and has one
 // of these names shows none: its menu entry and its address would open the core's.
-const CORE_ROUTES = ["status", "nereids", "environments", "wall", "organizations", "projects", "teams", "users", "settings", "profile"];
+const CORE_ROUTES = ["status", "nereids", "environments", "wall", "organizations", "projects", "teams", "users", "roles", "settings", "profile"];
 // The Reefs whose screens the portal draws itself under another name: the tenancy's Organizations and Projects, Environments, and
 // the authentication's Invitations, in Teams (the Reef teams is of CORE_ROUTES). None of them says it has no screen (#3787).
 const OWN_SCREENS = ["tenancy", "environment", "authentication"];
@@ -166,7 +166,7 @@ export function navigation(count) {
 export const AREA_ICONS = { platform: "status", work: "me", ship: "rocket-launch", source: "folder", data: "storage", network: "web", security: "shield" };
 export const AREAS = Object.keys(AREA_ICONS);
 export const DRAWER_GROUP_OF = { status: "platform", environments: "platform", usage: "platform", users: "platform" };
-const WORK = ["organizations", "projects", "teams", "authorization", "presentations"];
+const WORK = ["organizations", "projects", "teams", "roles", "authorization", "presentations"];
 const PLACE_OF_AREA = { ship: "ship", source: "source", data: "data", network: "network", security: "security", operations: "platform" };
 
 const placeOf = (id, area) => DRAWER_GROUP_OF[id] ?? (WORK.includes(id) ? "work" : Object.hasOwn(PLACE_OF_AREA, area) ? PLACE_OF_AREA[area] : null);
@@ -481,7 +481,8 @@ function liveOf(value) {
 // { on, updated } with updated in milliseconds or null (sent so, or as an ISO time), and, when the screen says them,
 // every in seconds, reading and failed, true or "ended" (#3510, refresh.js). arrange (#3631, card.js) is there only for a
 // screen whose cards reorder: "off", or "on" while they do. full (#4484, full.js) is there only for a screen that offers the
-// whole window: "off", or "on" while it has it; step, the id of a view of its own that a phone's back leaves (a room's Live).
+// whole window: "off", or "on" while it has it; step, the id of a view of its own that a phone's back leaves (a room's Live). find (#4485) is the name of the bar's
+// search while a view of the screen's has one of its own, which the shell then opens with element.find().
 export function declared(before, detail) {
   const had = before || NOTHING_DECLARED;
   const sent = detail && typeof detail === "object" ? detail : {};
@@ -491,6 +492,7 @@ export function declared(before, detail) {
   const arrange = has("arrange") ? sent.arrange : had.arrange;
   const full = has("full") ? sent.full : had.full;
   const step = has("step") ? text(sent.step, ID_MOST) : had.step;
+  const find = has("find") ? text(sent.find, TITLE_MOST) : had.find;
   return {
     title: has("title") ? text(sent.title, TITLE_MOST) : had.title,
     back: has("back") ? text(sent.back, TITLE_MOST) : had.back,
@@ -503,6 +505,7 @@ export function declared(before, detail) {
     ...(arrange === "off" || arrange === "on" ? { arrange } : {}),
     ...(full === "off" || full === "on" ? { full } : {}),
     ...(step ? { step } : {}),
+    ...(find ? { find } : {}),
   };
 }
 

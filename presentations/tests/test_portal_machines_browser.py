@@ -116,30 +116,118 @@ def test_a_machine_is_deleted_once_its_name_is_typed(portal_page, width, height)
   page.stand.api[PATH] = (200, {"items": MACHINES[1:]})
   confirmed(dialog)
   expect(box.locator(".nk-setting-label")).to_have_text([MACHINES[1]["metadata"]["name"]])
-  expect(page.locator(".nk-snack")).to_contain_text("Machine ana-laptop deleted")
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text("Machine ana-laptop deleted")
+  expect(page.locator(".nk-snack")).to_have_count(0)
   assert [each for each in page.stand.asked if each.startswith("DELETE")] == [f"DELETE {PATH}/{LAPTOP}"]
   # The button went with its machine: the focus is on the card.
   expect(box).to_be_focused()
 
 
-@pytest.mark.parametrize("answer, why, step", [
-  ((403, {"error": {"code": "Forbidden", "message": "machine ana-laptop is another User's. Nothing changed."}}), "machine ana-laptop is another User's.", "Ask an administrator"),
-  ((503, {"error": {"code": "Unavailable", "message": "down"}}), "The instance did not answer.", "Try again"),
-  ((401, {}), "Your sign-in ended.", "Sign in again."),
-])
-def test_a_delete_refused_or_not_answered_says_so_and_the_machine_stays(portal_page, answer, why, step):
+def told(dialog, expect, title, lines, first):
+  """The red that fills the question: what, why, the next step and its first way out, all read by a screen reader."""
+  red = dialog.locator('.nk-outcome[data-kind="failed"]:not([inert])')
+  expect(red).to_have_accessible_name(title)
+  expect(red).to_have_accessible_description(" ".join(lines))
+  expect(red.locator("p")).to_have_text(lines)
+  expect(red.locator("button")).to_have_text(first)
+  expect(red.locator("button").first).to_be_focused()
+  expect(red).not_to_have_attribute("data-growing", "")
+  return red
+
+
+NOT, MAYBE = "ana-laptop was not deleted", "ana-laptop may not have been deleted"
+LOOK = "Check your machines before you try again."
+
+
+@pytest.mark.parametrize("answer, title, lines, first", [
+  ((403, {"error": {"code": "Forbidden", "message": "machine ana-laptop is another User's. Nothing changed."}}), NOT, ["machine ana-laptop is another User's.", "Ask an administrator of the instance."], "Try again"),
+  ((503, {"error": {"code": "Unavailable", "message": "The store is away."}}), NOT, ["The store is away.", "Try again in a moment."], "Try again"),
+  ((502, {}), MAYBE, ["The instance did not answer.", LOOK], "Try again"),
+  ((404, {}), NOT, ["The instance refused it.", "Ask an administrator of the instance."], "Try again"),
+  ((401, {}), NOT, ["Your sign-in ended.", "Sign in again."], "Sign in again"),
+], ids=["403", "503", "gateway", "proxy-404", "401"])
+@pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
+def test_a_delete_refused_or_not_answered_says_so_and_the_machine_stays(portal_page, answer, title, lines, first, width, height):
+  opened, expect = portal_page
+  page, box = machines(opened, (200, {"items": MACHINES}), width, height)
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = answer
+  dialog = asking(page, box)
+  confirmed(dialog)
+  red = told(dialog, expect, title, lines, [first, "Back"])
+  expect(page.locator(".nk-snack")).to_have_count(0)
+  if first == "Sign in again":
+    page.evaluate("() => { window.oidc.UserManager.prototype.signinRedirect = (asked) => { window.__signin = asked; return Promise.resolve(); }; }")
+    red.locator("button").first.click()
+    page.wait_for_function("() => window.__signin && window.__signin.state.route.startsWith('#/profile')")
+  # Back keeps the name that was typed, and the machine is there.
+  red.locator('[data-act="form"]').click()
+  expect(dialog.locator(".nk-outcome")).to_have_count(0)
+  expect(dialog.get_by_role("textbox")).to_have_value(LAPTOP)
+  expect(box.locator(".nk-setting-label")).to_have_count(2)
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (200, {"result": "deleted", "existed": True})
+  page.stand.api[PATH] = (200, {"items": MACHINES if answer[0] == 502 else MACHINES[1:]})
+  dialog.get_by_role("button", name="Delete", exact=True).click()
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Machine ana-laptop deleted")
+  expect(dialog).to_have_count(0)
+
+
+def deletes(page):
+  return len([each for each in page.stand.asked if each.startswith("DELETE")])
+
+
+def lost(opened, expect, locale="en-US", title=MAYBE):
+  """A delete whose answer never came: the machines are to be read before another is sent."""
+  page, box = machines(opened, (200, {"items": MACHINES}), 1440, 900, **({"locale": locale} if locale != "en-US" else {}))
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (504, {})
+  dialog = asking(page, box)
+  confirmed(dialog)
+  return page, box, dialog, told(dialog, expect, title, ["The instance did not answer.", LOOK], ["Try again", "Back"])
+
+
+@pytest.mark.parametrize("way", ["again", "form"])
+@pytest.mark.parametrize("now", ["gone", "registered again"])
+def test_a_lost_delete_that_was_done_is_green_and_never_sent_to_another_machine_of_the_name(portal_page, way, now):
+  opened, expect = portal_page
+  page, box, dialog, red = lost(opened, expect)
+  other = {**MACHINES[0], "metadata": {**MACHINES[0]["metadata"], "uid": "another"}}
+  page.stand.api[PATH] = (200, {"items": MACHINES[1:] if now == "gone" else [other, *MACHINES[1:]]})
+  red.locator(f'[data-act="{way}"]').click()
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Machine ana-laptop deleted")
+  expect(dialog).to_have_count(0)
+  assert deletes(page) == 1
+
+
+def test_nothing_is_sent_again_while_the_machines_cannot_be_read(portal_page):
+  opened, expect = portal_page
+  page, box, dialog, red = lost(opened, expect)
+  page.stand.api[PATH] = (502, {})
+  red.locator('[data-act="again"]').click()
+  red = told(dialog, expect, MAYBE, ["Your machines could not be read, so it is not known whether it was deleted.", LOOK], ["Try again", "Back"])
+  assert deletes(page) == 1
+  page.stand.api[PATH] = (401, {})
+  red.locator('[data-act="again"]').click()
+  told(dialog, expect, MAYBE, ["Your sign-in ended.", "Sign in again."], ["Sign in again", "Back"])
+  assert deletes(page) == 1
+
+
+@pytest.mark.parametrize("answer, title", [((404, {"error": {"code": "NotFound", "message": "no machine"}}), "Machine ana-laptop was already deleted")])
+def test_a_machine_somebody_else_deleted_first_is_said_so(portal_page, answer, title):
   opened, expect = portal_page
   page, box = machines(opened, (200, {"items": MACHINES}))
   page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = answer
-  confirmed(asking(page, box))
-  said = page.locator(".nk-snack")
-  expect(said).to_contain_text("ana-laptop was not deleted")
-  expect(said).to_contain_text(why)
-  expect(said).to_contain_text(step)
+  dialog = asking(page, box)
+  page.stand.api[PATH] = (200, {"items": MACHINES[1:]})
+  confirmed(dialog)
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name(title)
+
+
+@pytest.mark.parametrize("answer", [(200, {"held": {"gate": "machines"}}), (409, {"error": {"code": "Held", "message": "held"}})])
+def test_a_delete_an_approval_holds_says_that_it_waits(portal_page, answer):
+  opened, expect = portal_page
+  page, box = machines(opened, (200, {"items": MACHINES}))
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = answer
+  dialog = asking(page, box)
+  confirmed(dialog)
+  expect(dialog).to_have_count(0)
+  expect(page.locator(".nk-snack")).to_contain_text("ana-laptop waits for an approval: nothing changes before it is given.")
   expect(box.locator(".nk-setting-label")).to_have_count(2)
-  expect(said.get_by_role("button", name="Try again")).to_have_count(1 if step == "Try again" else 0)
-  if step == "Try again":
-    page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (200, {"result": "deleted", "existed": True})
-    page.stand.api[PATH] = (200, {"items": MACHINES[1:]})
-    said.get_by_role("button", name="Try again").click()
-    expect(box.locator(".nk-setting-label")).to_have_count(1)

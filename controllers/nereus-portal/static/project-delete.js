@@ -367,12 +367,13 @@ export function nextRow(before, id, now) {
 // Of a Reef's object: words; read(answer) in the place of checkedOf, whose row with a hash resolves { hash } when chosen
 // and whose state "changed" resolves { changed: true }; known, what the dialog says at once with no check(), since a Reef's
 // API may not know a dry run; a held answer's own command and heading, in the place of heldCommand and heldTitle (a team's, #3697); exact, the name taken with no space around it; and glyph, the
-// icon of what is asked when it is no delete (a Registry's purge, #3728).
+// icon of what is asked when it is no delete (a Registry's purge, #3728). typed false asks for no name (#3418): what goes is made
+// again in a moment, as a role nobody has.
 // feedback (#4470, NDS AF5): the delete ends in the outcome that fills this dialog, by kit.settle: feedback(already) gives its
 // titles { saved, failed, unknown }, already when somebody else deleted it first, and landed() is called once, as soon as it
 // is known to be gone, so the green goes onto the list without it. The answer then has said: true. What holds it, and an
 // approval that holds the delete, are said by the dialog itself, neither green nor red.
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", typed: named = true, feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind) }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -547,22 +548,24 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
 
     const ready = (found) => {
       frame("ready", { heading: words.title(shown), lines: found.lines, rows: found.rows, label: words.goesList });
-      const field = kit.field(doc, { name: "confirm-name", label: words.typeName(name) });
+      const asks = named ? words.typeName(name) : name;
+      const field = kit.field(doc, { name: "confirm-name", label: asks });
       // Whole, where the kit cuts a label: the person copies the name from it.
-      field.querySelector(".nk-field-label").textContent = words.typeName(name);
+      field.querySelector(".nk-field-label").textContent = asks;
       const typed = field.querySelector("input");
       typed.dataset.act = "name";
       typed.autocomplete = "off";
       typed.spellcheck = false;
       typed.setAttribute("autocapitalize", "none");
       const shows = kit.commandButton(doc, command, { words: cli });
-      middle.append(shows, field);
+      middle.append(shows, ...(named ? [field] : []));
       const cancel = cancelOf(words.cancel);
       const ok = button("ok", "filled", "error");
       ok.textContent = words.remove;
-      ok.disabled = true;
+      ok.disabled = named;
       actions.replaceChildren(cancel, ok);
-      const right = () => (exact ? typed.value : typed.value.trim()) === name;
+      const right = () => !named || (exact ? typed.value : typed.value.trim()) === name;
+      const first = named ? typed : cancel;
       typed.addEventListener("input", () => {
         ok.disabled = !right();
       });
@@ -594,7 +597,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
           } else if (next.state === "failed") {
             refusal.textContent = next.lines[0];
             refusal.hidden = false;
-            focus(typed);
+            focus(first);
             if (!(done.status < 500) || done.code === "Incomplete") {
               unsure();
             }
@@ -611,8 +614,8 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
         }
       });
       reach();
-      focus(typed);
-      return typed;
+      focus(first);
+      return first;
     };
 
     // The dry run: Cancel holds the focus meanwhile, and an answer after the dialog closed is dropped.

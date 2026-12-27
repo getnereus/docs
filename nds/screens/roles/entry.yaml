@@ -1,0 +1,59 @@
+# The Roles screen (#3418, ADR 0027), as the mockup the owner approved on 2026-12-26 draws it. Proposed for the owner's approval on
+# the published /nds/ page: it is Alpha until then, and the approval makes it Stable, which nds-check asks of a screen.
+name: roles
+title: Roles, what each allows and who has it
+kind: screen
+line: What each role allows, and who has it.
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar nds-long"></span></span>{icon:chevron-right}</span>
+  <span class="nds-row"><span class="nds-face"></span><span class="nds-grow"><span class="nds-bar"></span></span></span>
+  <span class="nds-row"><span class="nds-face"></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
+  </span>
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: aruru
+  date: 2026-12-26
+mockup: docs/specs/portal-pattern/roles.html
+modules:
+  - controllers/nereus-portal/static/roles.js
+  - controllers/nereus-portal/static/role-rules.js
+  - controllers/nereus-portal/static/role-form.js
+  - controllers/nereus-portal/static/binding-form.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/listrow.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The roles made here and the platform's own, each with its rules in words beside the exact rule, who has it and where, with
+  New role, Edit, Delete, New binding and Remove access.
+usage:
+  when:
+    - To see what a role allows and who has it, to make one that gives less, or to give and take away an access.
+  not-when:
+    - "One team's access: the Teams' Access tab lists it, and removes it too."
+    - "What waits for an approval: the Approvals screen decides it."
+  states:
+    - "list: the roles made here, then the platform's, and the one chosen beside them."
+    - "own: no role made here yet, said in words, with what one is for."
+    - "refused: who may not see the roles is told so, and whom to ask."
+    - "unread: the roles were not read, said as such, with Try again."
+  content:
+    - "The row: the role's name, how many rules it has or that it gives everything, and how many Bindings."
+    - "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where."
+    - "The rule row: the rule in a sentence, the exact rule beside it, and a warning on a rule that gives everything."
+    - "The rule editor: a Reef, what of it and what may be done, each a chip, over the sentence they make."
+    - "The sheet's foot: what its button does, to whom and where, over the buttons while the form scrolls."
+  do:
+    - Say what a change reaches before the button is pressed, and how many Bindings.
+    - Show the rule itself when no sentence says it whole.
+    - Say the API's refusal in one short sentence of the screen's own.
+    - Leave an opened role one title and one way back on a phone, the top bar's.
+  dont:
+    - Guess that a person may not give a role before the API refuses it.
+    - Say that nobody has a role to who may not list every Binding.
+    - Tell the platform's own roles by a name a person may use.
+follows: [refresh-and-live, navigation, messages, action-feedback, phone-sheets]
+components: [item-header, state-chip, refresh, list-row, command-button, card]

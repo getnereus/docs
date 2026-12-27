@@ -1262,3 +1262,45 @@ def test_a_member_s_teams_card_starts_each_team_s_name_and_its_line_at_the_same_
     assert abs(each["nameLeft"] - each["lineLeft"]) <= 1, each
     assert each["nameLeft"] >= each["boxLeft"] - 1 and each["nameRight"] <= each["boxRight"] + 1, each
     assert each["scroll"] <= 0, each
+
+
+@pytest.mark.parametrize("size", [PHONE, (412, 640), DESK])
+def test_a_row_of_the_access_tab_removes_the_access_for_who_may(still_page, size):
+  """#3418: a Binding's row takes the swipe of the other rows, with Remove access for who may delete Bindings at its node; the
+  dialog says who loses what and where, and one that can-i refuses shows no action."""
+  opened, expect = still_page
+  stand = Stand()
+  stand.can[("delete", "bindings", PAY)] = (200, {"allowed": True})
+  wrote = stand.wrote
+
+  def answer(method, path, body):
+    target, _, query = path.partition("?")
+    if method == "DELETE" and target.startswith("/v1/authorization/bindings/"):
+      if query:
+        return 200, {"result": "dryRun", "existed": True}
+      kept = [each for each in stand.reads["/v1/authorization/bindings"][1]["items"] if each["metadata"]["name"] != target.rsplit("/", 1)[1]]
+      stand.reads["/v1/authorization/bindings"] = (200, {"items": kept})
+      return 200, {"result": "deleted", "existed": True}
+    return wrote(method, path, body)
+  stand.wrote = answer
+  page = opened_on(opened, stand, size, route="#/teams/access")
+  act = page.locator('#teams-rows .nk-swipe[data-key="payments-leads"] .nk-swipe-act[data-id="delete"]')
+  expect(act).to_have_count(1)
+  expect(page.locator('#teams-rows .nk-swipe[data-key="example-administrators"] .nk-swipe-act')).to_have_count(0)
+  row = page.locator('#teams-rows [data-kind="binding"][data-id="payments-leads"]')
+  if size == DESK:
+    row.hover(position={"x": 30, "y": 20})
+    act.click()
+  else:
+    row.focus()
+    page.keyboard.press("Shift+F10")
+    page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+  dialog = page.locator(".project-delete[data-state=ready]")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Remove team-lead from tech-lead of payments?")
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("Whoever holds the position loses this role in Project payments and everything under it.")
+  for button in dialog.locator("button").all():
+    expect(button).to_be_in_viewport(ratio=1)
+  page.wait_for_function("() => document.scrollingElement.scrollWidth <= innerWidth")
+  dialog.locator('[data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("team-lead removed from tech-lead of payments")
+  attributes_are(expect, page.locator("#teams-rows [data-kind=binding]"), "data-id", ["example-administrators", "payments-developers"])

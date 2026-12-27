@@ -70,6 +70,99 @@ def test_link_goes_to_the_sign_in_with_the_parameters_the_api_gave(card):
   assert asked["ui_locales"] == "en" and asked["extraQueryParams"] == LINK["parameters"] and asked["state"]["route"] == "#/profile/sign-in"
 
 
+def unlinking(page, box, name="Microsoft"):
+  """Unlink confirmed; answers its question's dialog, which the outcome fills (#4472)."""
+  box.get_by_role("button", name=f"Unlink {name}").click()
+  dialog = page.get_by_role("alertdialog", name=f"Unlink {name}?")
+  dialog.wait_for()
+  dialog = page.locator(".nk-dialog")
+  dialog.locator('[data-act="ok"]').click()
+  return dialog
+
+
+def told(dialog, expect, title, lines, buttons):
+  red = dialog.locator('.nk-outcome[data-kind="failed"]:not([inert])')
+  expect(red).to_have_accessible_name(title)
+  expect(red).to_have_accessible_description(" ".join(lines))
+  expect(red.locator("p")).to_have_text(lines)
+  expect(red.locator("button")).to_have_text(buttons)
+  expect(red.locator("button").first).to_be_focused()
+  expect(red).not_to_have_attribute("data-growing", "")
+  expect(dialog.page.locator(".nk-snack")).to_have_count(0)
+  return red
+
+
+def deletes(page):
+  return len([asked for asked in page.stand.asked if asked.startswith("DELETE")])
+
+
+UNLINK = f"DELETE {PATH}/microsoft"
+ENDED = (200, {"name": "microsoft", "result": "deleted", "sessions": "ended"})
+LOOK = "Check your ways to sign in before you try again."
+MAYBE = "Microsoft may not have been unlinked"
+
+
+def lost(card, **more):
+  """An unlink whose answer never came."""
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), UNLINK: (504, {})}, **more)
+  dialog = unlinking(page, box)
+  return page, box, expect, dialog, told(dialog, expect, MAYBE, ["The API failed.", LOOK], ["Try again", "Back"])
+
+
+def test_a_lost_unlink_that_was_done_ends_the_other_sessions_on_try_again(card):
+  page, box, expect, dialog, red = lost(card)
+  page.stand.api.update({**ways(GOOGLE, NOT_LINKED), UNLINK: (404, {"error": {"code": "NotLinked", "message": "..."}})})
+  red.locator('[data-act="again"]').click()
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Microsoft unlinked")
+  expect(dialog).to_have_count(0)
+  expect(box.get_by_role("button", name="Link Microsoft")).to_be_focused()
+
+
+def test_back_from_a_lost_unlink_that_was_done_says_the_other_sessions_are_not_known(card):
+  page, box, expect, dialog, red = lost(card)
+  page.stand.api.update({**ways(GOOGLE, NOT_LINKED), UNLINK: ENDED})
+  red.locator('[data-act="form"]').click()
+  expect(dialog).to_have_count(0)
+  expect(box.get_by_role("alert")).to_have_text("Microsoft was unlinked, but it is not known whether your other sessions ended. Try again.")
+  assert deletes(page) == 1
+  box.get_by_role("button", name="Try again").click()
+  expect(page.locator(".nk-snack")).to_contain_text("Your other sessions ended")
+
+
+def test_an_account_linked_again_after_a_lost_unlink_is_never_unlinked(card):
+  page, box, expect, dialog, red = lost(card)
+  page.stand.api.update(ways(GOOGLE, {**MICROSOFT, "account": "ana@other.example.com"}))
+  red.locator('[data-act="again"]').click()
+  told(dialog, expect, "Microsoft was not unlinked", ["Microsoft was linked again meanwhile, so it stays."], ["Try again", "Back"])
+  assert deletes(page) == 1
+
+
+@pytest.mark.parametrize("answer, why, buttons", [
+  ((502, {}), ["Your ways to sign in could not be read, so it is not known whether it was done.", LOOK], ["Try again", "Back"]),
+  ((401, {}), ["Your sign-in ended", "Sign in again."], ["Sign in again", "Back"]),
+])
+def test_nothing_is_sent_again_while_the_ways_cannot_be_read(card, answer, why, buttons):
+  page, box, expect, dialog, red = lost(card)
+  page.stand.api[PATH] = answer
+  red.locator('[data-act="again"]').click()
+  told(dialog, expect, MAYBE, why, buttons)
+  assert deletes(page) == 1
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_sign_in_that_ended_leads_to_signing_in_again(card, width):
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), UNLINK: (401, {})}, width=width)
+  red = told(unlinking(page, box), expect, "Microsoft was not unlinked", ["Your sign-in ended", "Sign in again."], ["Sign in again", "Back"])
+  red.locator("button").first.click()
+  page.wait_for_function("() => (JSON.parse(sessionStorage.getItem('asked')) || { state: {} }).state.route === '#/profile/sign-in'")
+
+
+def test_a_way_unlinked_in_another_tab_is_said_so(card):
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), UNLINK: (404, {"error": {"code": "NotLinked", "message": "..."}})})
+  dialog = unlinking(page, box)
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Microsoft was already unlinked")
+
+
 def test_unlink_asks_first_and_cancel_changes_nothing(card):
   page, box, expect = card(ways(GOOGLE, MICROSOFT))
   box.get_by_role("button", name="Unlink Microsoft").click()
@@ -87,7 +180,8 @@ def test_an_unlinked_way_is_offered_again_and_the_focus_stays_on_its_row(card):
   box.get_by_role("button", name="Unlink Microsoft").click()
   page.stand.api.update(ways(GOOGLE, NOT_LINKED))
   page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
-  expect(page.locator(".nk-snack")).to_contain_text("Microsoft unlinked")
+  expect(page.locator(".nk-outcome-said[role=status]")).to_have_text("Microsoft unlinked")
+  expect(page.locator(".nk-snack")).to_have_count(0)
   expect(box.get_by_role("button", name="Link Microsoft")).to_be_focused()
 
 
@@ -124,6 +218,44 @@ def test_sessions_that_could_not_be_ended_are_told_and_try_again_ends_them(card)
   expect(box.get_by_role("button", name="Link Microsoft")).to_be_focused()
 
 
+def test_a_question_cancelled_keeps_the_notice_of_the_sessions_still_open(card):
+  apple = {**MICROSOFT, "provider": "apple", "name": "Apple", "account": "ana@third.example.com"}
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT, apple), UNLINK: (200, {"name": "microsoft", "result": "deleted", "sessions": "left"})})
+  unlinking(page, box)
+  page.stand.api.update(ways(GOOGLE, NOT_LINKED, apple))
+  notice = box.get_by_role("alert")
+  expect(notice).to_have_text("Microsoft was unlinked, but your other sessions could not be ended. Try again.")
+  box.get_by_role("button", name="Unlink Apple").click()
+  page.locator(".nk-dialog").get_by_role("button", name="Cancel").click()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  # The card drawn again, here by another language, still says it.
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
+  expect(notice).to_contain_text("Microsoft")
+  page.stand.api[UNLINK] = (404, {"error": {"code": "NotLinked", "message": "..."}})
+  box.locator('[data-sign-in="retry"]').click()
+  expect(page.locator(".nk-snack")).to_be_visible()
+  expect(notice).to_have_count(0)
+
+
+def test_an_unlink_that_fails_keeps_the_notice_of_the_sessions_still_open(card):
+  apple = {**MICROSOFT, "provider": "apple", "name": "Apple", "account": "ana@third.example.com"}
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT, apple), UNLINK: (200, {"name": "microsoft", "result": "deleted", "sessions": "left"}),
+                            f"DELETE {PATH}/apple": (500, {"error": {"code": "Internal", "message": "..."}})})
+  unlinking(page, box)
+  page.stand.api.update(ways(GOOGLE, NOT_LINKED, apple))
+  notice = box.get_by_role("alert")
+  expect(notice).to_contain_text("Microsoft was unlinked")
+  box.get_by_role("button", name="Unlink Apple").click()
+  dialog = page.locator(".nk-dialog")
+  dialog.locator('.nk-dialog-actions [data-act="ok"]').click()
+  dialog.locator('.nk-outcome[data-kind="failed"] [data-act="form"]').click()
+  dialog.get_by_role("button", name="Cancel").click()
+  expect(dialog).to_have_count(0)
+  expect(notice).to_contain_text("Microsoft was unlinked")
+  expect(box.locator('[data-sign-in="retry"]')).to_be_visible()
+
+
 def test_try_again_never_unlinks_a_way_linked_again_meanwhile(card):
   page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/microsoft": (200, {"name": "microsoft", "result": "deleted", "sessions": "left"})})
   box.get_by_role("button", name="Unlink Microsoft").click()
@@ -140,18 +272,21 @@ def test_try_again_never_unlinks_a_way_linked_again_meanwhile(card):
 def test_an_unlink_refused_as_the_last_way_says_so_and_reads_the_list_again(card):
   refused = (409, {"error": {"code": "LastSignIn", "message": "it is your only way to sign in"}})
   page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/google": refused})
-  box.get_by_role("button", name="Unlink Google").click()
-  page.stand.api.update(ways(GOOGLE, NOT_LINKED))
-  page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
-  expect(box.locator(".nk-notice")).to_have_text("Google is now your only way in, so it stays linked.")
+  with page.expect_response(lambda answer: answer.request.method == "DELETE"):
+    dialog = unlinking(page, box, "Google")
+    page.stand.api.update(ways(GOOGLE, NOT_LINKED))
+  red = told(dialog, expect, "Google was not unlinked", ["Google is now your only way in, so it stays linked."], ["Try again", "Back"])
+  red.locator('[data-act="form"]').click()
+  dialog.get_by_role("button", name="Cancel").click()
   expect(row(box, "Google").locator("button")).to_have_count(0)
 
 
 def test_an_unlink_that_failed_says_nothing_changed(card):
   page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/google": (503, {"error": {"code": "Unavailable", "message": "..."}})})
-  box.get_by_role("button", name="Unlink Google").click()
-  page.get_by_role("alertdialog").get_by_role("button", name="Unlink").click()
-  expect(box.get_by_role("alert")).to_have_text("Google was not unlinked. Nothing changed: try again.")
+  dialog = unlinking(page, box, "Google")
+  red = told(dialog, expect, "Google was not unlinked", ["The API failed.", "Nothing changed: try again in a moment."], ["Try again", "Back"])
+  red.locator('[data-act="form"]').click()
+  dialog.get_by_role("button", name="Cancel").click()
   expect(box.get_by_role("button", name="Unlink Google")).to_be_enabled()
 
 

@@ -1,0 +1,915 @@
+"""The Roles screen (#3418, ADR 0027) in the real portal (index.html, app.js, roles.js, role-rules.js, kit.css, app.css) on the
+Organizations' stand-in API with the authorization routes (api/authorization_routes.py): the menu offers it to who may list the
+roles, asked late; the roles made here and the platform's, each with its rules in words beside the exact rule, who has it and where; what an
+empty list, a refused one and one not read say; New role, Edit role and Delete, each sending what the CLI sends, and what the API
+refuses said in one short sentence; every value as text; both languages. At 390 x 844, 412 x 640 (the owner's short
+phone) and 1440 x 900. Screenshot baselines (#2706): roles-list and roles-item. NEREUS_UPDATE_BASELINES=1 writes them again
+(docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step."""
+import copy
+import pathlib
+
+import pytest
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def load(name, path):
+  import importlib.machinery
+  import importlib.util
+  loader = importlib.machinery.SourceFileLoader(name, str(path))
+  module = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+  loader.exec_module(module)
+  return module
+
+
+users = load("users_browser", HERE / "test_users_browser.py")
+org = users.org
+baseline = org.baseline
+still_page = baseline.still_page
+PHONE, SHORT, DESK = users.PHONE, users.SHORT, users.DESK
+SIZES = [PHONE, SHORT, DESK]
+ROLES, BINDINGS = "/v1/authorization/roles", "/v1/authorization/bindings"
+ANNOTATIONS = "authorization.getnereus.dev"
+KINDS = "/v1/core/kinds"
+CAN_I = "/v1/authorization/can-i"
+OFFERED = [{"reef": reef, "kind": plural[:-1].capitalize(), "plural": plural} for reef, plural in (("build", "builds"), ("environment", "environments"), ("release", "releases"), ("teams", "teams"), ("teams", "members"))]
+refused = users.refused
+YES = (200, {"allowed": True})
+# The API's own words (api/giving.py, api/last_administrator.py).
+MORE = ("authorization/bindings/x: user ana does not hold release:releases:delete at project/payments, so role x cannot be given there: a person never gives more than they have. "
+        "To see what ana may do, run:\n  nereus authorization can-i delete release/releases --owner project/payments\n  Nothing was changed.")
+LAST = ("authorization/bindings/platform-admin: no other User that is not disabled administers the platform, and it always keeps one. Give the role administrator to another User first:\n"
+        "  nereus authorization binding create <name> --role administrator --user <user>\n  Nothing was changed.")
+LONG = "a-role-whose-name-is-as-long-as-the-platform-lets-a-name-be-ok1"
+
+
+def rules(*texts):
+  return [{"reef": reef, "kinds": kinds.split(","), "verbs": verbs.split(",")} for reef, kinds, verbs in (text.split(":") for text in texts)]
+
+
+def role(name, *texts, owner=None, **annotations):
+  marks = {f"{ANNOTATIONS}/{key.replace('_', '-')}": value for key, value in annotations.items()}
+  return {"metadata": {"name": name, "annotations": marks}, "spec": {"rules": rules(*texts), **({"owner": owner} if owner else {})}}
+
+
+def binding(name, role_name, owner=None, held=False, **subject):
+  marks = {f"{ANNOTATIONS}/approval": "apr-1"} if held else {}
+  return {"metadata": {"name": name, "annotations": marks}, "spec": {"role": role_name, **subject, **({"owner": owner} if owner else {})}}
+
+
+def node(kind, name):
+  return {"kind": kind, "id": name}
+
+
+PLATFORM = [
+  role("administrator", "*:*:*", "environment:environments:connect", built_in="true"), role("developer", "build:builds:list,get,create", "environment:environments:list,get"),
+  role("environment-deployer", "environment:environments:deploy"), role("team-lead", "teams:members:*"),
+]
+OWN = [
+  role("auditor", "*:*:list,get"), role("release-manager", "release:releases:list,get,create,apply,delete", "delivery:deliveries:deploy,get,list", owner=node("project", org.PAY)),
+]
+
+
+def roles_stand(me=users.ADMIN, own=OWN, platform=PLATFORM):
+  """users_stand with the roles and the Bindings, as api/authorization_routes.py lists them: release-manager is a team's, a
+  position's and a person's, and one Binding of it waits for its approval."""
+  stand = users.users_stand(me=me)
+  stand.roles = copy.deepcopy([*own, *platform])
+  stand.bindings = [
+    binding("platform-admin", "administrator", user="dora-lima"), binding("payments-developer", "developer", node("project", org.PAY), team=users.PAYMENTS),
+    binding("rm-payments", "release-manager", node("project", org.PAY), team=users.PAYMENTS), binding("rm-lead", "release-manager", node("project", org.CHECKOUT), team=users.CHECKOUT, position="tech-lead"),
+    binding("rm-bruno", "release-manager", node("project", org.PAY), user="bruno"), binding("rm-waits", "release-manager", node("environment", "staging"), held=True, user="carla"),
+  ]
+  publish = stand.publish
+
+  def published():
+    publish()
+    stand.reads[ROLES] = (200, {"items": sorted(stand.roles, key=lambda each: each["metadata"]["name"])})
+    stand.reads[BINDINGS] = (200, {"items": stand.bindings})
+    for kind, items in ((ROLES, stand.roles), (BINDINGS, stand.bindings)):
+      for each in items:
+        stand.reads[f"{kind}/{each['metadata']['name']}"] = (200, {"object": each})
+    stand.reads[KINDS] = (200, {"items": OFFERED})
+  stand.publish = published
+  wrote = stand.wrote
+
+  def roles_wrote(method, path, body):
+    target, _, query = path.partition("?")
+    kind = next((each for each in (ROLES, BINDINGS) if target.startswith(f"{each}/")), None)
+    if kind is None:
+      return None
+    items, name = stand.roles if kind == ROLES else stand.bindings, target.rsplit("/", 1)[1]
+    found = next((each for each in items if each["metadata"]["name"] == name), None)
+    if method == "PUT":
+      if found and body["mustNotExist"]:
+        return refused(409, "AlreadyExists")
+      if found:
+        found["spec"] = body["spec"]
+        return 200, {"result": "configured", "existed": True, "object": found}
+      items.append({"metadata": {"name": name}, "spec": body["spec"]})
+      return 200, {"result": "created", "existed": False, "object": items[-1]}
+    if found is None:
+      return refused(404, "NotFound")
+    if kind == ROLES and any(each["spec"]["role"] == name for each in stand.bindings):
+      return refused(409, "InUse")
+    if query == "dryRun=true":
+      return 200, {"result": "dryRun", "existed": True}
+    items.remove(found)
+    stand.reads.pop(target)
+    return 200, {"result": "deleted", "existed": True}
+
+  def answer(method, path, body):
+    done = roles_wrote(method, path, body) or wrote(method, path, body)
+    if path != "/v1/authorization/can-i":
+      published()
+    return done
+  stand.wrote = answer
+  published()
+  return stand
+
+
+def opened_on(opened, stand, size, route="#/roles", scheme="light"):
+  page = opened(stand, size, scheme, org.NOW, route)
+  page.locator("#roles:not([hidden]) :is(#roles-split:not([data-loading]):not([hidden]), #roles-whole:not([hidden]))").wait_for()
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  return page
+
+
+def names_are(page, expect, wanted):
+  expect(page.locator("#roles-rows [data-kind=role]")).to_have_count(len(wanted))
+  for at, name in enumerate(wanted):
+    expect(page.locator("#roles-rows [data-kind=role]").nth(at)).to_have_attribute("data-id", name)
+
+
+def row(page, name):
+  return page.locator(f'#roles-rows [data-kind="role"][data-id="{name}"]')
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", SIZES)
+def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page, size, scheme):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), size, scheme=scheme)
+  names_are(page, expect, ["auditor", "release-manager", "administrator", "developer", "environment-deployer", "team-lead"])
+  expect(page.locator("#roles-rows .nk-group-title")).to_have_text(["Created here", "From the platform"])
+  expect(row(page, "release-manager").locator(".nk-pane-row-meta")).to_have_text("2 rules · 3 Bindings · 1 waits")
+  expect(row(page, "auditor").locator(".nk-pane-row-meta")).to_have_text("1 rule · nobody has it")
+  expect(row(page, "administrator").locator(".nk-pane-row-meta")).to_have_text("gives everything · 1 Binding")
+  if size == PHONE:
+    baseline.matches(page, baseline.split_name("roles-list", size, scheme))
+  row(page, "release-manager").click()
+  expect(page.locator("#roles-allows .role-rule-words")).to_have_text(["See, create, change and delete Releases.", "See and deploy Deliveries."])
+  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["release:releases:list,get,create,apply,delete", "delivery:deliveries:deploy,get,list"])
+  # The Bindings that give it now, the same count everywhere; the one that waits for approval is said apart.
+  expect(page.locator("#roles-holders")).to_contain_text("Who has it3 · 1 waits for approval")
+  expect(page.locator("#roles-facts dd").nth(1)).to_have_text("3")
+  held = page.locator("#roles-holders .nk-row")
+  expect(held).to_have_count(4)
+  expect(page.locator('[data-binding="rm-payments"] .nk-row-title')).to_have_text("Every member of payments")
+  expect(page.locator('[data-binding="rm-payments"] .nk-row-line')).to_have_text("Project payments and everything under it")
+  expect(page.locator('[data-binding="rm-lead"] .nk-row-title')).to_have_text("Whoever is tech-lead in checkout")
+  expect(page.locator('[data-binding="rm-waits"]')).to_contain_text("Only Environment staging")
+  expect(page.locator('[data-binding="rm-waits"] .nk-state-chip')).to_have_text("Waits for approval")
+  # On a phone the button may be in the bar's More: pressed there or in the bar, it opens the same sheet.
+  page.locator('#roles-one .nk-item-bar [data-act="cli"]').evaluate("(node) => node.click()")
+  expect(page.locator(".nk-cli .nk-term").last).to_contain_text("nereus authorization role get release-manager")
+  page.keyboard.press("Escape")
+  baseline.assert_no_overflow(page)
+  page.evaluate("document.activeElement && document.activeElement.blur()")
+  if size != SHORT:
+    baseline.matches(page, baseline.split_name("roles-list" if size == DESK else "roles-item", size, scheme))
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_a_phone_s_opened_role_has_one_title_and_one_way_back(still_page, size):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), size, "#/roles/administrator")
+  expect(page.locator("#app-title")).to_have_text("administrator")
+  expect(page.locator("#app-subtitle")).to_have_text("Built in · it never changes")
+  expect(page.get_by_text("administrator", exact=True).filter(visible=True)).to_have_count(1)
+  expect(page.locator("#roles-back")).to_be_hidden()
+  # What the bar has no room for stays: the mark and the facts, as the mockup.
+  expect(page.locator("#roles-head .teams-tags")).to_have_text("Built in")
+  expect(page.locator("#roles-facts")).to_be_visible()
+  expect(page.locator("#roles-facts dt")).to_have_text(["Rules", "Bindings", "Can be given"])
+  page.locator("#roles-main").evaluate("(node) => node.lastElementChild.scrollIntoView({ block: 'end' })")
+  expect(page.get_by_text("administrator", exact=True).filter(visible=True)).to_have_count(1)
+  page.locator("#app-back").click()
+  expect(row(page, "administrator")).to_be_visible()
+  expect(page.locator("#app-title")).to_have_text("Roles")
+
+
+def test_a_rule_that_gives_everything_shows_a_notice_and_one_with_no_words_is_the_rule_itself(still_page):
+  opened, expect = still_page
+  stand = roles_stand(own=[role("odd", "*:projects:list,get")])
+  page = opened_on(opened, stand, DESK, "#/roles/administrator")
+  expect(page.locator('.role-rule[data-tone="warning"] .role-rule-words')).to_have_text("Do everything, in every Reef, but not connect to an Environment.")
+  expect(row(page, "administrator").locator(".nk-pane-row-meta")).to_have_text("gives everything · 1 Binding")
+  row(page, "odd").click()
+  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["*:projects:list,get"])
+  expect(page.locator("#roles-allows .role-rule-words")).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_long_name_many_bindings_and_markup_stay_inside_and_are_text(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand(own=[role(LONG, "release:<img src=x onerror=window.bad=1>:list,get", owner=node("project", org.PAY))])
+  stand.bindings = [binding(f"b-{at:02}", LONG, node("project", org.PAY), user=f"person-{at:02}") for at in range(30)]
+  stand.publish()
+  page = opened_on(opened, stand, size, f"#/roles/{LONG}")
+  expect(page.locator("#roles-holders .nk-row")).to_have_count(20)
+  expect(page.locator("#roles-main img")).to_have_count(0)
+  baseline.assert_no_overflow(page)
+  everyone = page.get_by_role("button", name="Show all")
+  everyone.click()
+  expect(page.locator("#roles-holders .nk-row")).to_have_count(30)
+  expect(page.locator('[data-binding="b-20"]')).to_be_focused()
+  page.wait_for_function("() => window.bad === undefined")
+
+
+def test_the_filter_reads_names_and_what_a_rule_says(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), PHONE)
+  page.locator("#roles-filter").fill("deliveries")
+  names_are(page, expect, ["release-manager"])
+  page.locator("#roles-filter").fill("nothing like it")
+  expect(page.locator("#roles-rows .nk-pane-none")).to_have_text("No role matches the filter.")
+
+
+def test_with_no_role_of_your_own_the_list_says_it_and_none_opens_alone(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(own=[]), DESK)
+  expect(page.locator("#roles-rows .nk-pane-none")).to_have_text("No role of your own yet.")
+  expect(page.locator("#roles-nothing")).to_be_visible()
+
+
+def test_a_binding_whose_team_or_person_is_gone_says_so(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.bindings = [binding("a-team", "auditor", team="team-0000000000"), binding("b-user", "auditor", user="zoe")]
+  stand.publish()
+  page = opened_on(opened, stand, DESK, "#/roles/auditor")
+  expect(page.locator("#roles-holders .nk-state-chip")).to_have_text(["Not found", "Not found"])
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_who_may_not_list_the_roles_is_told_so_and_the_menu_offers_none(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH, own=[], platform=[])
+  page = opened_on(opened, stand, size)
+  expect(page.locator("#roles-whole .nk-empty-title")).to_have_text("You may not see the roles of example")
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(0)
+  baseline.assert_no_overflow(page)
+
+
+def test_an_organization_s_administrator_sees_theirs_and_that_the_platform_s_are_hidden(still_page):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH, platform=[])
+  stand.can[("roles", org.ORG)] = YES
+  stand.bindings = []
+  stand.publish()
+  page = opened_on(opened, stand, DESK, "#/roles/auditor")
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(1)
+  expect(page.locator("#roles-rows .nk-pane-none")).to_have_text("You may not see the platform's roles.")
+  # A Binding elsewhere is not theirs to read: the screen says only what it saw.
+  expect(page.locator("#roles-holders .role-none")).to_have_text("Nobody you can see has it.")
+  expect(row(page, "auditor").locator(".nk-pane-row-meta")).to_have_text("1 rule")
+
+
+def with_reefs(can):
+  """A person of two Organizations on an instance whose Reefs make the phone's menu a drawer; can: what can-i says of the roles."""
+  stand = roles_stand(me=org.BOTH, own=[], platform=[])
+  stand.can[("roles", org.ORG)] = can
+  stand.reads["/v1/screens"] = (200, {"items": [org.navigation.USAGE, *org.navigation.MORE]})
+  return stand
+
+
+def asked_of_roles(stand):
+  return [body for body in stand.sent("POST", CAN_I) if body.get("kinds") == "roles"]
+
+
+def test_a_reef_s_screen_asks_nothing_of_the_roles_until_the_menu_opens(still_page):
+  """The staff screen of a talk among them: with the menu away, the shell asks for nothing it does not show."""
+  opened, expect = still_page
+  stand = with_reefs(YES)
+  page = opened(stand, PHONE, "light", org.NOW, "#/usage/usage")
+  page.locator("#screen:not([hidden])").wait_for()
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  page.wait_for_load_state("networkidle")
+  assert asked_of_roles(stand) == []
+  page.locator("#menu").click()
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(1)
+  page.locator('#tabs button[data-area="work"]').click()
+  expect(page.locator('#tabs [data-tab="roles"]')).to_be_visible()
+
+
+def test_the_roles_entry_never_joins_the_area_a_person_is_reading(still_page):
+  opened, expect = still_page
+  stand = with_reefs(YES)
+  gate = stand.hold("POST", CAN_I)
+  page = opened(stand, PHONE, "light", org.NOW, "#/teams")
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  with page.expect_response(lambda answer: answer.url.endswith(CAN_I) and "roles" in answer.request.post_data and org.ORG in answer.request.post_data):
+    page.locator("#menu").click()
+    expect(page.locator("#menu-panel-work[data-open]")).to_have_count(1)
+    gate.set()
+  page.wait_for_load_state("networkidle")
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(0)
+  page.keyboard.press("Escape")
+  expect(page.locator('#tabs [data-tab="roles"]')).to_have_count(1)
+
+
+def test_roles_not_read_are_said_and_tried_again(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.reads[ROLES] = (503, {"error": {"code": "AuthorizationDown", "message": "openfga: connection refused"}})
+  page = opened_on(opened, stand, PHONE)
+  expect(page.locator("#roles-whole .nk-empty-title")).to_have_text("The roles could not be read")
+  expect(page.locator("#roles")).not_to_contain_text("openfga")
+  stand.publish()
+  page.get_by_role("button", name="Try again").click()
+  expect(row(page, "auditor")).to_be_visible()
+
+
+def test_bindings_not_read_never_say_that_nobody_has_it(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.reads[BINDINGS] = (503, {"error": {"code": "Unavailable", "message": "x"}})
+  page = opened_on(opened, stand, DESK, "#/roles/auditor")
+  expect(page.locator("#roles-holders .role-none")).to_have_text("Who has it could not be read.")
+  expect(row(page, "auditor").locator(".nk-pane-row-meta")).to_have_text("1 rule")
+
+
+def test_the_screen_speaks_portuguese(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), DESK, "#/roles/auditor")
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(page.locator("#roles-rows .nk-group-title")).to_have_text(["Criados aqui", "Da plataforma"])
+  expect(page.locator("#roles-allows .role-rule-words")).to_have_text("Ver tudo, em todos os Reefs.")
+
+
+# ---- New role, Edit role and Delete.
+SHEET = ".nk-sheet"
+
+
+def new_role(page, alone=False):
+  """Presses the + once it shows the actions the person has: New role alone, or Create, a dial, with New binding too. Read before
+  can-i answered it is still hidden, or has one action of the two."""
+  page.locator(f'#shell-fab[aria-label="{"New role" if alone else "Create"}"]:visible').click()
+  if not alone:
+    page.get_by_role("menuitem", name="New role").click()
+  page.locator(f"{SHEET} .role-form").wait_for()
+
+
+def chip(page, group, name):
+  return page.locator(f'{SHEET} [data-chips="{group}"] [data-id="{name}"]')
+
+
+def add_rule(page, reef, kinds, verbs):
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  chip(page, "reef", reef).click()
+  for kind in kinds:
+    chip(page, "kinds", kind).click()
+  for verb in verbs:
+    chip(page, "verbs", verb).click()
+  page.locator(f'{SHEET} [data-act="rule-add"]').click()
+
+
+def row_act(page, name, act, size):
+  """Presses a row's action: pointed at on a desktop, by its menu (Shift+F10, as the long press) on a phone."""
+  if size == DESK:
+    row(page, name).hover(position={"x": 30, "y": 20})
+    page.locator(f'#roles-rows .nk-swipe[data-key="{name}"] .nk-swipe-act[data-id="{act}"]').click()
+  else:
+    label = page.locator(f'#roles-rows .nk-swipe[data-key="{name}"] .nk-swipe-act[data-id="{act}"]').get_attribute("title")
+    row(page, name).focus()
+    page.keyboard.press("Shift+F10")
+    page.locator('.nk-menu [role="menuitem"]', has_text=label).click()
+
+
+def in_view(page, expect, selector):
+  for button in page.locator(selector).all():
+    expect(button).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  new_role(page)
+  expect(page.locator(f"{SHEET} .role-gives")).to_have_text("Nobody gets anything until you give this role.")
+  # Nothing named and no rule: said beside each, and nothing sent.
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(f"{SHEET} .nk-field-error:not([hidden])")).to_have_text(["Name is required.", "A role needs one rule at least."])
+  page.locator(f'{SHEET} input[name="name"]').fill("shipper")
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  chip(page, "reef", "release").wait_for()
+  reefs = page.locator(f'{SHEET} [data-chips="reef"] button')
+  expect(reefs).to_have_count(5)
+  for at, name in enumerate(["*", "build", "environment", "release", "teams"]):
+    expect(reefs.nth(at)).to_have_attribute("data-id", name)
+  expect(page.locator(f'{SHEET} [data-act="rule-add"]')).to_be_disabled()
+  # Connect is offered where it means something: on Environments (#3440).
+  expect(chip(page, "verbs", "connect")).to_have_count(0)
+  chip(page, "reef", "environment").click()
+  chip(page, "kinds", "environments").click()
+  expect(chip(page, "verbs", "connect")).to_have_count(1)
+  chip(page, "verbs", "see").click()
+  expect(page.locator(f"{SHEET} .role-editor .role-rule-words")).to_have_text("See Environments.")
+  baseline.assert_no_overflow(page)
+  if size != DESK:
+    page.wait_for_function(users.FINGERS, arg=SHEET, timeout=5000)
+  users.shot(page, "role-new", size)
+  page.locator(f'{SHEET} [data-act="rule-add"]').click()
+  add_rule(page, "release", ["releases"], ["see", "create"])
+  page.locator(f'{SHEET} [data-act="cli"]').click()
+  told = page.locator(".nk-cli .nk-term").last
+  for part in ("nereus authorization role create shipper", "--rule 'environment:environments:list,get'", "--rule 'release:releases:list,get,create'"):
+    expect(told).to_contain_text(part)
+  page.keyboard.press("Escape")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(SHEET)).to_have_count(0)
+  expect(page.locator(".nk-snack")).to_contain_text("Role shipper created")
+  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["environment:environments:list,get", "release:releases:list,get,create"])
+  assert users.writes(stand) == [("PUT", f"{ROLES}/shipper", {"spec": {"rules": rules("environment:environments:list,get", "release:releases:list,get,create")}, "mustNotExist": True})]
+
+
+def test_a_new_role_sits_where_the_person_says_and_only_where_they_may(still_page):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH, platform=[])
+  stand.can[("roles", org.ORG)] = YES
+  page = opened_on(opened, stand, DESK)
+  new_role(page, alone=True)
+  # Not the whole installation: can-i said no there, and yes at the Organization.
+  place = page.locator(f'{SHEET} [data-pick="owner"]')
+  expect(place).to_contain_text("Organization example")
+  place.click()
+  expect(page.locator('.nk-menu [role^="menuitem"]')).to_have_text(["Organization example", "Another Project…"])
+  page.keyboard.press("Escape")
+  page.locator(f'{SHEET} input[name="name"]').fill("ours")
+  add_rule(page, "build", ["*"], ["*"])
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(SHEET)).to_have_count(0)
+  assert users.writes(stand)[0][2]["spec"]["owner"] == {"kind": "Organization", "id": org.ORG}
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_edit_says_how_many_bindings_a_change_reaches_and_marks_what_is_new(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  row_act(page, "release-manager", "edit", size)
+  gives = page.locator(f"{SHEET} .role-gives")
+  # Four Bindings, one of which waits for its approval and gives nothing yet.
+  expect(gives).to_have_text("It changes at once for the 3 Bindings of this role.")
+  ok = page.locator(f'{SHEET} [data-act="ok"]')
+  expect(ok).to_be_disabled()
+  page.get_by_role("button", name="Remove the rule: See and deploy Deliveries.").click()
+  add_rule(page, "*", [], ["*"])
+  expect(page.locator(f"{SHEET} .role-rule-new")).to_have_text(["new"])
+  expect(gives).to_have_attribute("data-tone", "warning")
+  expect(gives).to_contain_text("Whoever has it may do everything, but not connect to an Environment.")
+  expect(gives).to_contain_text("It changes at once for the 3 Bindings of this role. 1 rule added, 1 removed.")
+  in_view(page, expect, f"{SHEET} .nk-sheet-actions button")
+  baseline.assert_no_overflow(page)
+  users.shot(page, "role-edit", size)
+  page.locator(f'{SHEET} [data-act="yaml"]').click()
+  expect(page.locator(".nk-cli .nk-term").last).to_contain_text("kind: Role")
+  page.keyboard.press("Escape")
+  ok.click()
+  expect(page.locator(".nk-snack")).to_contain_text("Role release-manager saved")
+  assert users.writes(stand) == [("PUT", f"{ROLES}/release-manager", {"spec": {"owner": node("project", org.PAY), "rules": rules("release:releases:list,get,create,apply,delete", "*:*:*")}, "mustNotExist": False})]
+
+
+def test_a_role_another_person_changed_meanwhile_is_not_written_over(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, DESK, "#/roles/auditor")
+  page.locator('#roles-one .nk-item-bar [data-role="edit"]').click()
+  add_rule(page, "build", ["builds"], ["see"])
+  stand.roles[0]["spec"] = {"rules": rules("teams:teams:list")}
+  stand.publish()
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("It changed meanwhile: close and open it again.")
+  assert users.writes(stand) == []
+
+
+@pytest.mark.parametrize("status, code, message, said", [
+  (403, "Forbidden", MORE, "It allows more than you have there: ask an administrator."), (403, "Forbidden", "you may not apply roles", "You may not do this: ask an administrator."),
+  (503, "AuthorizationDown", "openfga is down", "The platform could not check it, so nothing changed."),
+  (409, "Conflict", "another change of who may do what is being written: run it again. Nothing was changed.", "Another change was being written: try again."),
+  (401, "Unauthorized", "the token expired", "Your session ended: sign in again.Sign in again"),
+  (409, "Held", "authorization/roles/shipper takes no change before it is approved", "It is not approved, so it takes no change."),
+])
+def test_a_refused_role_says_why_in_one_sentence_and_keeps_the_form(still_page, status, code, message, said):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.answers[("PUT", f"{ROLES}/shipper")] = refused(status, code, message)
+  page = opened_on(opened, stand, SHORT)
+  new_role(page)
+  page.locator(f'{SHEET} input[name="name"]').fill("shipper")
+  add_rule(page, "build", ["builds"], ["see"])
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  alert = page.locator(f"{SHEET} .role-form > .nk-notice")
+  expect(alert).to_have_text(said)
+  expect(alert).to_be_in_viewport()
+  expect(page.locator(f"{SHEET} .role-rule-exact")).to_have_text("build:builds:list,get")
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_rule_still_in_the_editor_stops_the_save(still_page, size):
+  """A choice made and not added is never left out in silence: Save stops there, and the focus is on the editor."""
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  new_role(page)
+  page.locator(f'{SHEET} input[name="name"]').fill("shipper")
+  add_rule(page, "build", ["builds"], ["see"])
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  chip(page, "reef", "release").click()
+  chip(page, "kinds", "releases").click()
+  save, error = page.locator(f'{SHEET} [data-act="ok"]'), page.locator(f"{SHEET} .role-form > .nk-field-error")
+  save.click()
+  expect(error).to_have_text("Add this rule first, or cancel it.")
+  expect(error).to_be_in_viewport()
+  expect(page.locator(f"{SHEET} .role-editor :focus")).to_have_count(1)
+  assert users.writes(stand) == []
+  chip(page, "verbs", "create").click()
+  expect(error).to_be_hidden()
+  save.click()
+  expect(error).to_be_visible()
+  expect(page.locator(f'{SHEET} [data-act="rule-add"]')).to_be_focused()
+  page.locator(f'{SHEET} [data-act="rule-add"]').click()
+  # An editor opened with nothing chosen holds nothing back.
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  chip(page, "reef", "release").wait_for()
+  save.click()
+  expect(page.locator(".nk-snack")).to_contain_text("Role shipper created")
+  assert users.writes(stand)[0][2]["spec"]["rules"] == rules("build:builds:list,get", "release:releases:create")
+
+
+def test_a_connect_chosen_leaves_with_its_chip(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.reads[KINDS] = (200, {"items": [*OFFERED, {"reef": "environment", "kind": "Class", "plural": "classes"}]})
+  page = opened_on(opened, stand, DESK)
+  new_role(page)
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  chip(page, "reef", "environment").click()
+  for group, name in (("kinds", "environments"), ("verbs", "connect"), ("verbs", "see"), ("kinds", "classes"), ("kinds", "environments")):
+    chip(page, group, name).click()
+  expect(chip(page, "verbs", "connect")).to_have_count(0)
+  expect(page.locator(f"{SHEET} .role-editor .role-rule-exact")).to_have_text("environment:classes:list,get")
+
+
+def asks(gate="payments"):
+  """can-i's no to a create that a Gate would hold for the person (ADR 0031)."""
+  return 200, {"allowed": False, "ask": {"gate": f"authorization/gates/{gate}", "approvers": []}}
+
+
+def held_by_gate(stand, kind, items):
+  """The API's answer to that create: the object written with the hold, and its Approval."""
+  wrote = stand.wrote
+
+  def held(method, path, body):
+    done = wrote(method, path, body)
+    if method == "PUT" and path.startswith(kind):
+      items[-1]["metadata"]["annotations"] = {f"{ANNOTATIONS}/approval": "apr-2"}
+      stand.publish()
+      return 200, {**done[1], "held": {"approval": "apr-2", "gate": "payments", "approvers": [], "written": True}}
+    return done
+  stand.wrote = held
+
+
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_a_role_a_gate_holds_is_offered_and_says_that_it_waits(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH)
+  stand.can[("roles", org.ORG)] = asks()
+  held_by_gate(stand, ROLES, stand.roles)
+  page = opened_on(opened, stand, size)
+  new_role(page, alone=True)
+  # Said before the button is pressed, of the place chosen.
+  gives = page.locator(f"{SHEET} .role-gives")
+  expect(gives).to_have_text("Nobody gets anything until you give this role. It waits for approval first.")
+  page.locator(f'{SHEET} input[name="name"]').fill("shipper")
+  add_rule(page, "build", ["builds"], ["see"])
+  expect(gives).to_contain_text("It waits for approval first.")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("Role shipper waits for approval")
+  expect(page.locator("#roles-head .nk-state-chip")).to_have_text("Waits for approval")
+  expect(page.locator("#roles-head .nk-state-chip")).to_be_visible()
+
+
+def test_a_role_that_waits_for_approval_offers_no_edit(still_page):
+  """The API refuses every change of it until then (409 Held), whoever asks."""
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(own=[*OWN, role("waiting", "build:builds:list", approval="apr-3")]), DESK, "#/roles/waiting")
+  expect(page.locator("#roles-head .nk-state-chip")).to_have_text("Waits for approval")
+  expect(page.locator('#roles-one [data-role="delete"]')).to_have_count(1)
+  expect(page.locator('#roles-one [data-role="edit"], .nk-swipe[data-key="waiting"] [data-id="edit"]')).to_have_count(0)
+  expect(page.locator('.nk-swipe[data-key="auditor"] [data-id="edit"]')).to_have_count(1)
+
+
+def test_a_place_where_the_person_may_create_says_nothing_of_approval(still_page):
+  """A Gate at the installation, and a right of their own at the Organization: each place says its own."""
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH)
+  stand.can.update({("roles", None): asks(), ("roles", org.ORG): YES})
+  page = opened_on(opened, stand, DESK)
+  new_role(page, alone=True)
+  gives = page.locator(f"{SHEET} .role-gives")
+  expect(gives).to_contain_text("It waits for approval first.")
+  page.locator(f'{SHEET} [data-pick="owner"]').click()
+  page.locator('.nk-menu [role="menuitemradio"]', has_text="Organization example").click()
+  expect(gives).to_have_text("Nobody gets anything until you give this role.")
+
+
+def test_a_taken_name_is_said_beside_it(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), PHONE)
+  new_role(page)
+  page.locator(f'{SHEET} input[name="name"]').fill("administrator")
+  add_rule(page, "build", ["builds"], ["see"])
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(f"{SHEET} .nk-field-error:not([hidden])")).to_have_text("Another role has this name: choose another.")
+
+
+def test_what_the_instance_offers_not_read_is_said_and_read_again(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.reads[KINDS] = (503, {"error": {"code": "Unavailable", "message": "x"}})
+  page = opened_on(opened, stand, PHONE)
+  new_role(page)
+  page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  expect(page.locator(f"{SHEET} .role-hint")).to_have_text("What this instance offers could not be read.")
+  stand.publish()
+  page.locator(f'{SHEET} [data-act="kinds-again"]').click()
+  expect(chip(page, "reef", "release")).to_be_visible()
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_role_nobody_has_is_deleted_in_two_presses_with_its_buttons_in_view(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  row_act(page, "auditor", "delete", size)
+  dialog = page.locator(".project-delete[data-state=ready]")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete auditor?")
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("Nobody has it, so nobody loses access.")
+  expect(dialog.locator("input")).to_have_count(0)
+  in_view(page, expect, ".project-delete button")
+  users.shot(page, "role-delete", size)
+  dialog.locator('[data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("Role auditor deleted")
+  names_are(page, expect, ["release-manager", "administrator", "developer", "environment-deployer", "team-lead"])
+  assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{ROLES}/auditor?dryRun=true"), ("DELETE", f"{ROLES}/auditor")]
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_role_in_use_is_not_deleted_and_says_who_has_it(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  row_act(page, "release-manager", "delete", size)
+  dialog = page.locator(".project-delete[data-state=held]")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("release-manager is still in use")
+  expect(dialog.locator(".project-delete-name")).to_have_text(["bruno", "Whoever is tech-lead in checkout", "Every member of payments", "carla"])
+  expect(dialog.locator('[data-act="ok"]')).to_have_count(0)
+  in_view(page, expect, ".project-delete button")
+  users.shot(page, "role-held", size)
+  assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{ROLES}/release-manager?dryRun=true")]
+
+
+def test_the_platform_s_roles_are_never_deleted_here_and_its_administrator_never_edited(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), DESK, "#/roles/administrator")
+  bar = page.locator("#roles-one .nk-item-bar")
+  expect(page.locator("#roles-allows .role-card-foot")).to_contain_text("To give less than this, make a role of your own.")
+  expect(bar.locator('[data-role="edit"], [data-role="delete"]')).to_have_count(0)
+  row(page, "developer").click()
+  expect(bar.locator('[data-role="edit"]')).to_have_count(1)
+  expect(bar.locator('[data-role="delete"]')).to_have_count(0)
+
+
+def test_who_may_only_see_the_roles_has_no_button_and_is_told_why(still_page):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH)
+  # A yes to list alone: every other right at the instance and at the Organization is a no.
+  wrote = stand.wrote
+  stand.wrote = lambda method, path, body: (200, {"allowed": body["verb"] == "list"}) if path.endswith("/can-i") and body.get("reef") == "authorization" else wrote(method, path, body)
+  page = opened_on(opened, stand, DESK, "#/roles/auditor")
+  expect(page.locator(".role-note")).to_have_text("You may see the roles, not change them: ask an administrator.")
+  expect(page.locator("#roles-one [data-role]")).to_have_count(0)
+  expect(page.locator("#shell-fab")).to_be_hidden()
+
+
+# ---- New binding and Remove access.
+def bind_from(page, name, size):
+  row_act(page, name, "bind", size)
+  page.locator(f"{SHEET} .role-form").wait_for()
+
+
+def chosen(page, field, label):
+  page.locator(f'{SHEET} [data-pick="{field}"]').click()
+  page.locator('.nk-menu [role="menuitemradio"]', has_text=label).first.click()
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_role_is_given_to_a_team_and_the_foot_says_it_before_the_button(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size)
+  bind_from(page, "release-manager", size)
+  gives = page.locator(f"{SHEET} .role-gives")
+  expect(gives).to_have_text("Choose a role, and who gets it.")
+  expect(page.locator(f"{SHEET} .role-form")).to_contain_text("This role can only be given in Project payments and under it.")
+  # A project's role starts at its own place, whatever the bar holds.
+  expect(page.locator(f'{SHEET} [data-pick="where"]')).to_contain_text("Project payments")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("Team is required.")
+  chosen(page, "team", "payments-oncall")
+  expect(gives).to_have_text("Every member of payments-oncall will have release-manager in Project payments and everything under it.")
+  in_view(page, expect, f"{SHEET} .nk-sheet-actions button")
+  baseline.assert_no_overflow(page)
+  if size != DESK:
+    page.wait_for_function(users.FINGERS, arg=SHEET, timeout=5000)
+  users.shot(page, "role-bind", size)
+  page.locator(f'{SHEET} [data-act="cli"]').click()
+  told = page.locator(".nk-cli .nk-term").last
+  for part in ("nereus authorization binding create payments-oncall-release-manager-", "--role release-manager", f"--team {users.ONCALL}", f"--owner project/{org.PAY}"):
+    expect(told).to_contain_text(part)
+  page.keyboard.press("Escape")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("release-manager given: payments-oncall")
+  expect(page.locator("#roles-holders .nk-row")).to_have_count(5)
+  [(method, path, body)] = users.writes(stand)
+  assert method == "PUT" and path.startswith(f"{BINDINGS}/payments-oncall-release-manager-")
+  assert body == {"spec": {"role": "release-manager", "team": users.ONCALL, "owner": {"kind": "Project", "id": org.PAY}}, "mustNotExist": True}
+
+
+def test_a_role_that_gives_everything_warns_and_a_position_or_a_person_may_have_it(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, DESK)
+  bind_from(page, "administrator", DESK)
+  gives = page.locator(f"{SHEET} .role-gives")
+  page.locator(f'{SHEET} [data-id="position"]').click()
+  chosen(page, "team", "checkout")
+  # It starts at the narrowest place the bar holds, and the whole installation is the person's own pick.
+  expect(gives).to_have_text("Whoever is tech-lead in checkout will have administrator in Organization example and everything under it.")
+  chosen(page, "where", "The whole installation")
+  expect(gives).to_have_text("Whoever is tech-lead in checkout will have administrator in the whole installation.")
+  expect(gives).to_have_attribute("data-tone", "warning")
+  page.locator(f'{SHEET} [data-id="user"]').click()
+  page.locator(f'{SHEET} input[name="user"]').fill("eli")
+  expect(gives).to_have_text("eli will have administrator in the whole installation.")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("administrator given: eli")
+  assert users.writes(stand)[0][2]["spec"] == {"role": "administrator", "user": "eli"}
+
+
+def test_the_same_access_given_twice_is_said_by_the_api(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, PHONE)
+  for time in range(2):
+    bind_from(page, "release-manager", PHONE)
+    page.locator(f'{SHEET} [data-id="user"]').click()
+    page.locator(f'{SHEET} input[name="user"]').fill("eli")
+    page.locator(f'{SHEET} [data-act="ok"]').click()
+    if not time:
+      expect(page.locator(SHEET)).to_have_count(0)
+      page.locator("#app-back").click()
+  # The API says it, from what it holds: the screen's own list may be old.
+  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("They have this role there already.")
+  assert len(users.writes(stand)) == 2
+
+
+@pytest.mark.parametrize("status, code, message, said", [
+  (403, "Forbidden", MORE, "It allows more than you have in Project payments: choose another role, or ask an administrator."), (422, "SubjectNotFound", "core/users/zoe does not exist", "Nobody has this handle."),
+  (403, "Forbidden", "only an administrator may", "You may not do this: ask an administrator."), (401, "Unauthorized", "the token expired", "Your session ended: sign in again.Sign in again"),
+  (409, "Conflict", "another change of who may do what is being written: run it again. Nothing was changed.", "Another change was being written: try again."),
+])
+def test_what_the_api_refuses_to_give_is_said_in_the_screen_s_words(still_page, status, code, message, said):
+  opened, expect = still_page
+  stand = roles_stand()
+  wrote = stand.wrote
+  stand.wrote = lambda method, path, body: refused(status, code, message) if method == "PUT" and path.startswith(BINDINGS) else wrote(method, path, body)
+  page = opened_on(opened, stand, SHORT)
+  bind_from(page, "release-manager", SHORT)
+  page.locator(f'{SHEET} [data-id="user"]').click()
+  page.locator(f'{SHEET} input[name="user"]').fill("zoe")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  alert = page.locator(f"{SHEET} .role-form > .nk-notice")
+  expect(alert).to_have_text(said)
+  expect(alert).to_be_in_viewport()
+
+
+def test_a_held_binding_says_that_it_waits(still_page):
+  opened, expect = still_page
+  # Nobody whose create the API allows is ever held: can-i's no, with who may be asked, is what offers it.
+  stand = roles_stand(me=org.BOTH)
+  stand.can.update({("roles", org.ORG): YES, ("bindings", org.PAY): asks()})
+  held_by_gate(stand, BINDINGS, stand.bindings)
+  page = opened_on(opened, stand, PHONE)
+  bind_from(page, "release-manager", PHONE)
+  chosen(page, "team", "payments-oncall")
+  expect(page.locator(f"{SHEET} .role-gives")).to_have_text("Every member of payments-oncall will have release-manager in Project payments and everything under it. It waits for approval first.")
+  page.locator(f'{SHEET} [data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("release-manager waits for approval: payments-oncall")
+  expect(page.locator("#roles-holders .nk-state-chip")).to_have_count(2)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_an_access_is_removed_from_its_row_with_what_is_lost_said_first(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, size, "#/roles/release-manager")
+  page.get_by_role("button", name="More: Every member of payments").click()
+  page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+  dialog = page.locator(".project-delete[data-state=ready]")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Remove release-manager from payments?")
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("Its members lose this role in Project payments and everything under it.")
+  in_view(page, expect, ".project-delete button")
+  users.shot(page, "role-unbind", size)
+  dialog.locator('[data-act="ok"]').click()
+  expect(page.locator(".nk-snack")).to_contain_text("release-manager removed from payments")
+  expect(page.locator("#roles-holders .nk-row")).to_have_count(3)
+  assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{BINDINGS}/rm-payments?dryRun=true"), ("DELETE", f"{BINDINGS}/rm-payments")]
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_last_administrator_stays_and_the_dialog_says_so_plainly(still_page, size):
+  opened, expect = still_page
+  stand = roles_stand()
+  stand.answers[("DELETE", f"{BINDINGS}/platform-admin?dryRun=true")] = refused(409, "Refused", LAST)
+  page = opened_on(opened, stand, size, "#/roles/administrator")
+  page.get_by_role("button", name="More: dora-lima").click()
+  page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+  dialog = page.locator(".project-delete[data-state=failed]")
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("The last administrator stays: make somebody else one first.")
+  expect(dialog.locator("button")).to_have_count(1)
+  in_view(page, expect, ".project-delete button")
+
+
+def test_a_button_shows_only_at_the_place_where_the_person_may(still_page):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH)
+  stand.can[("roles", org.ORG)] = YES
+  # A yes at one Project alone: the Binding at the other, and the one on an Environment, keep no button.
+  stand.can[("delete", "bindings", org.PAY)] = YES
+  page = opened_on(opened, stand, DESK, "#/roles/release-manager")
+  expect(page.locator("#roles-holders .role-more")).to_have_count(2)
+  expect(page.locator('[data-binding="rm-lead"] .role-more, [data-binding="rm-waits"] .role-more')).to_have_count(0)
+  # No right to give a role anywhere: neither the item nor the + offers it.
+  expect(page.locator('#roles-one [data-role="bind"]')).to_have_count(0)
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New role")
+
+
+def test_an_environment_s_access_is_removed_by_who_may_at_that_environment(still_page):
+  """The API asks the delete at the live Environment's node, <name>.<uid>, which the Binding's own mark names (#3867)."""
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH)
+  stand.bindings[-1]["metadata"]["annotations"]["environment.getnereus.dev/environment-uid"] = "u-1"
+  stand.can.update({("roles", org.ORG): YES, ("delete", "bindings", "staging.u-1"): YES})
+  page = opened_on(opened, stand, DESK, "#/roles/release-manager")
+  expect(page.locator("#roles-holders .role-more")).to_have_count(1)
+  expect(page.locator('[data-binding="rm-waits"] .role-more')).to_have_count(1)
+
+
+def test_new_binding_shows_only_on_a_role_the_person_may_give(still_page):
+  opened, expect = still_page
+  stand = roles_stand(me=org.BOTH, own=[role("theirs", "build:builds:list", owner=node("project", "prj-elsewhere")), role("ours", "build:builds:list", owner=node("project", org.PAY))])
+  stand.can.update({("roles", org.ORG): YES, ("bindings", org.ORG): YES})
+  page = opened_on(opened, stand, DESK, "#/roles/ours")
+  expect(page.locator('#roles-one [data-role="bind"]')).to_have_count(1)
+  page.evaluate("location.hash = '#/roles/theirs'")
+  expect(page.locator("#roles-name")).to_have_text("theirs")
+  expect(page.locator('#roles-one [data-role="bind"]')).to_have_count(0)
+  # The + still gives another role, and offers none that has no place here.
+  # With its second action answered: before that the + has one, which acts at the first press.
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "Create")
+  page.locator("#shell-fab").click()
+  page.get_by_role("menuitem", name="New binding").click()
+  page.locator(f'{SHEET} [data-pick="role"]').click()
+  offered = page.locator('.nk-menu [role="menuitemradio"]')
+  expect(offered.filter(has_text="ours")).to_have_count(1)
+  expect(offered.filter(has_text="theirs")).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_nothing_covers_a_row_s_button_on_a_phone(still_page, size):
+  """Wherever the page is scrolled: the shell's + leaves an opened role, whose own bar gives New binding."""
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), size, "#/roles/release-manager")
+  expect(page.locator("#roles-holders .role-more")).to_have_count(4)
+  expect(page.locator('#roles-one [data-role="bind"]')).to_be_visible()
+  expect(page.locator("#shell-fab")).to_be_hidden()
+  for more in page.locator("#roles-holders .role-more").all():
+    for block in ("start", "center", "end"):
+      page.wait_for_function("""([node, block]) => { node.scrollIntoView({ block }); const box = node.getBoundingClientRect();
+        const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2); return node.contains(at) || Boolean(at.closest('header, #tabs, .nk-item-bar, footer')) }""", arg=[more.element_handle(), block], timeout=5000)
+  page.locator("#app-back").click()
+  expect(page.locator("#shell-fab")).to_be_visible()

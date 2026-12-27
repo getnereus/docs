@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roles, what each allows and who has it · Nereus Design System</title>
+  <!-- The Roles screen (#3418): the portal's own modules (roles.js and its forms), never a copy, on made-up roles. Opened with
+       ?theme=<id> it shows each state; with no theme it shows them once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 820px; }
+    .nds-demo { display: grid; gap: 28px; padding: 16px; }
+    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-box { display: flex; height: 640px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+    .nds-box > section { display: flex; flex: 1; min-width: 0; min-height: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import * as kit from "../../../controllers/nereus-portal/static/actions.js";
+    import * as icons from "../../../controllers/nereus-portal/static/icons.js";
+    import * as split from "../../../controllers/nereus-portal/static/split.js";
+    import { rolesScreen } from "../../../controllers/nereus-portal/static/roles.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.1.0 · proposed by aruru on 2026-12-26"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // Made-up roles of a made-up Organization.
+    const item = (name, spec, annotations = {}) => ({ metadata: { name, annotations }, spec });
+    const rule = (text) => {
+      const [reef, kinds, verbs] = text.split(":");
+      return { reef, kinds: kinds.split(","), verbs: verbs.split(",") };
+    };
+    const role = (name, rules, spec = {}, annotations = {}) => item(name, { rules: rules.map(rule), ...spec }, annotations);
+    const pay = { kind: "Project", id: "p-pay" };
+    const PLATFORM = [
+      role("administrator", ["*:*:*", "environment:environments:connect"], {}, { "authorization.getnereus.dev/built-in": "true" }), role("developer", ["build:builds:list,get,create"]),
+    ];
+    const LISTS = {
+      "/v1/authorization/roles": [role("release-manager", ["release:releases:list,get,create,apply,delete", "delivery:deliveries:list,get,deploy"], { owner: pay }), ...PLATFORM],
+      "/v1/authorization/bindings": [
+        item("ana-admin", { role: "administrator", user: "ana" }), item("pay-release", { role: "release-manager", team: "t-pay", owner: pay }), item("pay-lead", { role: "release-manager", team: "t-pay", position: "tech-lead", owner: pay }),
+      ],
+      "/v1/teams/teams": [item("t-pay", { name: "payments", owner: pay })],
+      "/v1/tenancy/organizations": [item("o-example", { name: "example" })],
+      "/v1/tenancy/projects": [item("p-pay", { name: "payments", parent: { kind: "organization", id: "o-example" } })],
+      "/v1/core/users": [item("ana", {})],
+      "/v1/core/kinds": [{ reef: "build", kind: "Build", plural: "builds" }, { reef: "release", kind: "Release", plural: "releases" }],
+    };
+    const answer = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      main.append(head, demo);
+      const shown = (title, roles, administrator = true) => {
+        const part = h("section"), box = h("div", "nds-box"), section = h("section");
+        box.append(section);
+        part.append(h("h2", "", title), box);
+        demo.append(part);
+        const lists = { ...LISTS, "/v1/authorization/roles": roles };
+        const screen = rolesScreen({
+          doc, section, split, kit, icon: (name) => icons.icon(doc, name), lang: () => "en", token: () => "", fresh: async () => {},
+          fetcher: (url) => (url === "/v1/authorization/can-i" ? answer(200, { allowed: false }) : lists[url] ? answer(200, { items: lists[url] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
+          me: () => ({ user: "ana", administrator, organizations: [{ id: "o-example", name: "example" }] }), organization: () => "o-example", active: () => null, choose: null, anchor: () => section, changed: () => {}, trail: { up: () => {} }, again: () => {}, polls: () => false,
+        });
+        screen.open({ role: null });
+        return part;
+      };
+      shown("List: the roles, and the one chosen beside them", LISTS["/v1/authorization/roles"]).dataset.ndsState = "list";
+      shown("No role of your own yet", PLATFORM).dataset.ndsState = "own";
+      shown("Refused: who may not see the roles", [], false).dataset.ndsState = "refused";
+      shown("Unread: the roles did not come", null).dataset.ndsState = "unread";
+    }
+  </script>
+</body>
+</html>
