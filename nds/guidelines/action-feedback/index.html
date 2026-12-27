@@ -26,7 +26,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, entryOf, framedTheme, gallery } from "../../nds.js";
-    import { busyClick, snack } from "../../../controllers/nereus-portal/static/actions.js";
+    import { busyClick, field, sheet, snack } from "../../../controllers/nereus-portal/static/actions.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -39,7 +39,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by wanda on 2026-12-20"),
+    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.2.0 · proposed by ellie on 2026-12-26"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // A write that answers after a while (no request leaves the page): ok or refused.
@@ -88,16 +88,37 @@
       const af4 = [side("do", "Create"), side("dont", "Create")];
       busyClick(af4[0].button, async () => { af4[0].send(); await write(false).catch(() => snack(af4[0].button, "Refused: try again")); });
       af4[1].button.addEventListener("click", async () => { af4[1].send(); af4[1].button.disabled = true; await write(false).catch(() => {}); });
-      // AF5: the outcome in a snack; the don't says nothing.
-      const af5 = [side("do", "Bind again"), side("dont", "Bind again")];
-      busyClick(af5[0].button, async () => { af5[0].send(); await write(); snack(af5[0].button, "Bound again"); });
-      af5[1].button.addEventListener("click", async () => { af5[1].send(); await write(); });
+      // A sheet whose Save answers after a while and ends in the outcome.
+      const edit = (from, save) => sheet(from.button, {
+        title: "Edit team payments", body: field(doc, { name: "description", label: "Description", value: "Pays the bills" }), save,
+        feedback: { saved: ["Team ", "payments", " saved"], failed: ["Team ", "payments", " was not saved"], unknown: ["Team ", "payments", " may not be saved"] },
+      });
+      // AF5: the outcome fills the form; the don't closes it and says nothing.
+      const af5 = [side("do", "Edit"), side("dont", "Edit")];
+      af5[0].button.addEventListener("click", () => edit(af5[0], async () => { af5[0].send(); await write(); return true; }));
+      af5[1].button.addEventListener("click", () => sheet(af5[1].button, { title: "Edit team payments", save: async () => { af5[1].send(); await write(); } }));
+      // AF6: a write an approval holds keeps the form, which says that it waits; the don't calls it saved.
+      const af6 = [side("do", "Edit"), side("dont", "Edit")];
+      const body = h("div");
+      const waits = h("p", "nk-notice", "Team payments waits for an approval.");
+      waits.dataset.tone = "warning";
+      waits.setAttribute("role", "alert");
+      body.append(waits);
+      af6[0].button.addEventListener("click", () => {
+        waits.hidden = true;
+        sheet(af6[0].button, {
+          title: "Edit team payments", body, feedback: { saved: ["Team ", "payments", " saved"], failed: ["Team ", "payments", " was not saved"], unknown: ["Team ", "payments", " may not be saved"] },
+          save: async () => { af6[0].send(); await write(); waits.hidden = false; return false; },
+        });
+      });
+      af6[1].button.addEventListener("click", () => edit(af6[1], async () => { af6[1].send(); await write(); return true; }));
       demo.append(
         block("AF1", ...af1),
         block("AF2", ...af2),
         block("AF3", ...af3),
         block("AF4", ...af4),
         block("AF5", ...af5),
+        block("AF6", ...af6),
       );
       main.append(head, demo);
     }

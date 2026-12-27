@@ -492,6 +492,13 @@ slides:
             TIME                  EVENT     SUITE                             BY            STATUS
             2026-12-24T03:41:02Z  started   test-contract                     wanda         running
             2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
+        - comment: "What the agents do on the journeys: another product, on its own Topic"
+          run: "nereus data event list nereus-board"
+          reference: true
+          output: |-
+            TIME                  EVENT          ITEM              BY               LINE
+            2026-12-26T19:02:11Z  item.claimed   example/api#9106  halia            -
+            2026-12-26T19:13:40Z  item.reported  example/api#9106  halia step-9106  the tests pass
         - comment: "What they add up to: the runs going on now"
           run: "nereus data query run nereus-checks running"
           reference: true
@@ -500,12 +507,16 @@ slides:
             test-contract  contract  running  12m      20m     data reef  -          wanda  Data reefs     machine-0a1b2c3d
     notes: |-
       The installation makes the Topic `nereus-checks-live` by itself where the product is, and keeps a day of events (#3981). **An event carries the run's whole state** (#3599), so the last one of each run is enough and the API keeps nothing. A run gives a sign of life, `alive`, every 30 seconds: with none for 2 minutes it reads `lost`, and after an hour it is left out. An event is taken only within 10 minutes of the time it says, and each sender may put 100 a minute. The API writes the CloudEvent (ADR 0035 (the platform's event contract)) and its actor from the token, never from the file. Whoever may send the product's records sends its events; reading them asks for a granted Access, asked anew every 30 seconds while `--follow` goes on. The audit keeps `started` and `finished`, never `alive`. The JSON of `running` also gives `run_id`, `started`, `last_sign` and `actor`.
+
+      **The product `nereus-board` has events too** (#4434 (the agents' activity as events)): what the agents do on the journeys, on the Topic `events-nereus-board`, kept for 90 days or 32M, each event audited; a sender may put 20 a minute. `nereus board journey get` shows what they add up to.
     pt:
       topic: "data event"
       message: "O que uma execução faz agora é um evento, num Topic próprio"
       accent: "agora"
       notes: |-
         A própria instalação cria o Topic `nereus-checks-live` onde o produto existe, e guarda um dia de eventos (#3981). **Um evento carrega o estado inteiro da execução** (#3599), então o último de cada uma basta e a API não guarda nada. Uma execução dá um sinal de vida, `alive`, a cada 30 segundos: sem nenhum por 2 minutos ela aparece como `lost`, e depois de uma hora fica de fora. Um evento só é aceito a até 10 minutos da hora que ele diz, e cada remetente pode enviar 100 por minuto. A API escreve o CloudEvent (ADR 0035 (o contrato de eventos da plataforma)) e o ator a partir do token, nunca do arquivo. Quem pode enviar os registros do produto envia os eventos; a leitura pede um Access concedido, conferido de novo a cada 30 segundos enquanto o `--follow` continua. A auditoria guarda `started` e `finished`, nunca `alive`. O JSON de `running` traz também `run_id`, `started`, `last_sign` e `actor`.
+
+        **O produto `nereus-board` também tem eventos** (#4434 (a atividade dos agentes como eventos)): o que os agentes fazem nas jornadas, no Topic `events-nereus-board`, guardados por 90 dias ou 32M, cada evento auditado; um remetente pode enviar 20 por minuto. O `nereus board journey get` mostra o que eles somam.
 
   - name: access-apply
     act: access

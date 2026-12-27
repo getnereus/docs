@@ -402,6 +402,18 @@ TIME                  EVENT     SUITE                             BY            
 2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
 ```
 
+What the agents do on the journeys: another product, on its own Topic.
+
+```bash
+nereus data event list nereus-board
+```
+
+``` { .text .output title="output" }
+TIME                  EVENT          ITEM              BY               LINE
+2026-12-26T19:02:11Z  item.claimed   example/api#9106  halia            -
+2026-12-26T19:13:40Z  item.reported  example/api#9106  halia step-9106  the tests pass
+```
+
 What they add up to: the runs going on now.
 
 ```bash

@@ -112,6 +112,10 @@
      (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command, and the YAML when it has one, behind their Show
      buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
      words, save}) draws it.
+   - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet: a
+     .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
+     .nk-outcome-mark, the .nk-outcome-title, and when it failed, or no answer came, .nk-outcome-why and .nk-outcome-ways. outcome.js draws it for
+     a sheet given feedback.
    - .nk-snack (#3153): the snackbar, one line in the action's own verb ("Environment deleted", actions.js's doneText),
      an optional .nk-snack-action (Undo) and a .nk-snack-close, above the shell's status bar. actions.js's snack.
      With data-refused it is a refusal (#3516, NDS M2), actions.js's refused: .nk-snack-what, .nk-snack-why and either
@@ -224,6 +228,13 @@
   --nk-mono-error: var(--nereus-error, var(--nk-error));
   --nk-mono-ok: var(--nereus-success, #5cc27e);
   --nk-mono-font: var(--nereus-font-mono, ui-monospace, monospace);
+  /* The outcome's two states (#4461): the fill, the words on it and the wash that runs ahead of it. */
+  --nk-saved: var(--nereus-saved, #14602d);
+  --nk-on-saved: var(--nereus-on-saved, #f2fff5);
+  --nk-saved-wash: var(--nereus-saved-wash, #2f8f4e);
+  --nk-failed: var(--nereus-failed, #8c1d18);
+  --nk-on-failed: var(--nereus-on-failed, #fff4f3);
+  --nk-failed-wash: var(--nereus-failed-wash, #c2483f);
 }
 
 /* The kit's buttons keep their own size where the portal draws them in its document (#3243): app.css sets every button
@@ -1524,6 +1535,254 @@ textarea.nk-field-input {
 
 .nk-dialog .nk-field {
   margin: 16px 0 0;
+}
+
+/* The outcome of a save, a create or a delete (#4461, outcome.js; the mockup docs/specs/save-feedback/index.html): a wash, the
+   fill after it, and on the fill the mark, the words and the ways out, over the whole sheet: the form on a desktop, the
+   whole screen on a phone. While it grows (data-growing) it takes no press. */
+.nk-sheet[data-outcome] {
+  overflow: hidden;
+}
+
+.nk-outcome {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: 0;
+}
+
+.nk-outcome[data-growing] {
+  pointer-events: none;
+}
+
+.nk-outcome[data-kind="saved"] {
+  --nk-outcome: var(--nk-saved);
+  --nk-on-outcome: var(--nk-on-saved);
+  --nk-outcome-ahead: var(--nk-saved-wash);
+  cursor: pointer;
+}
+
+.nk-outcome[data-kind="failed"] {
+  --nk-outcome: var(--nk-failed);
+  --nk-on-outcome: var(--nk-on-failed);
+  --nk-outcome-ahead: var(--nk-failed-wash);
+}
+
+.nk-outcome-wash,
+.nk-outcome-fill {
+  position: absolute;
+  inset: 0;
+  will-change: clip-path;
+}
+
+.nk-outcome-wash {
+  background: var(--nk-outcome-ahead);
+}
+
+.nk-outcome-fill {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow: auto;
+  background: var(--nk-outcome);
+  color: var(--nk-on-outcome);
+}
+
+.nk-outcome-core {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 16px 0;
+  text-align: center;
+}
+
+/* A long reason scrolls here, so the ways out stay in view; centred by the margins, which never cut its top. */
+.nk-outcome[data-kind="failed"] .nk-outcome-core {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.nk-outcome[data-kind="failed"] .nk-outcome-core > * {
+  flex: none;
+}
+
+.nk-outcome[data-kind="failed"] .nk-outcome-mark {
+  margin-top: auto;
+}
+
+.nk-outcome[data-kind="failed"] .nk-outcome-why {
+  margin-bottom: auto;
+}
+
+/* One that scrolls (outcome.js gives it the tab stop) ends before the buttons. */
+.nk-outcome-core[tabindex] + .nk-outcome-ways {
+  margin-top: 12px;
+}
+
+.nk-outcome-core:focus-visible {
+  outline: 2px solid var(--nk-on-outcome);
+  outline-offset: -2px;
+}
+
+.nk-outcome-title {
+  max-width: 100%;
+  margin: 0;
+  font: 600 24px/32px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* A name stays in one piece where the line breaks. */
+.nk-outcome-name {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.nk-outcome-why {
+  max-width: 100%;
+}
+
+.nk-outcome-why p {
+  margin: 0;
+  font: 400 16px/24px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nk-outcome-why p + p {
+  margin-top: 8px;
+}
+
+.nk-outcome-mark {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 20px;
+}
+
+.nk-outcome-mark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nk-outcome-plate {
+  fill: var(--nk-on-outcome);
+}
+
+.nk-outcome-ink {
+  fill: none;
+  stroke: var(--nk-outcome);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nk-outcome-ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--nk-on-outcome);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.nk-outcome-ways {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.nk-outcome-ways .nk-button {
+  min-height: 48px;
+  border-color: var(--nk-on-outcome);
+  background: none;
+  color: var(--nk-on-outcome);
+  font-size: 16px;
+}
+
+.nk-outcome-ways .nk-button[data-act="again"] {
+  background: var(--nk-on-outcome);
+  color: var(--nk-outcome);
+}
+
+.nk-outcome-ways .nk-button:focus-visible {
+  outline: 3px solid var(--nk-on-outcome);
+  outline-offset: 3px;
+}
+
+.nk-outcome-ways .nk-button:disabled:not([aria-busy="true"]) {
+  opacity: .6;
+}
+
+.nk-outcome-ways .nk-button[aria-busy="true"] {
+  opacity: 1;
+}
+
+/* A phone on its side: all of it, the ways out included, in view. */
+@media (max-height: 480px) {
+  .nk-outcome-fill {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .nk-outcome-core {
+    gap: 2px;
+    padding: 0 0 8px;
+  }
+
+  .nk-outcome-title {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .nk-outcome-why p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .nk-outcome-why p + p {
+    margin-top: 2px;
+  }
+
+  .nk-outcome-mark {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
+  }
+
+  .nk-outcome-ways {
+    flex-direction: row-reverse;
+  }
+
+  .nk-outcome-ways .nk-button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+}
+
+/* What a screen reader hears again once the green went. */
+.nk-outcome-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* The snackbar (#3153): one line in the action's own verb, above the shell's status bar (and a phone's bar). */

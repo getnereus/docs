@@ -56,13 +56,13 @@ slides:
               nereus board --help
               nereus nereid apply <nereid> --reef board
     notes: |-
-      **The Reef waits for a Nereid.** `reference-board` serves invented journeys, for the tests and for trying the commands; the one that reads GitHub comes with #4433 (the Nereid github-issues). A Nereid makes each Journey and each Item, so there is no `create`.
+      **The Reef waits for a Nereid.** `reference-board` serves invented journeys, for the tests and for trying the commands; `github-issues` (#4433, the Nereid github-issues) reads the real ones from GitHub. A Nereid makes each Journey and each Item, so there is no `create`.
     pt:
       topic: "reef apply"
       message: "O Reef {reef:board}: dois kinds, Journey e Item"
       accent: "dois kinds"
       notes: |-
-        **O Reef espera uma Nereid.** A `reference-board` serve jornadas inventadas, para os testes e para experimentar os comandos; a que lê o GitHub vem com o #4433 (a Nereid github-issues). Uma Nereid faz cada Journey e cada Item, então não há `create`.
+        **O Reef espera uma Nereid.** A `reference-board` serve jornadas inventadas, para os testes e para experimentar os comandos; a `github-issues` (#4433, a Nereid github-issues) lê as reais do GitHub. Uma Nereid faz cada Journey e cada Item, então não há `create`.
 
   - name: journey-list
     act: journey
@@ -76,16 +76,16 @@ slides:
         - comment: "The open journeys, in priority order"
           run: "nereus board journey list"
           output: |-
-            PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
-            1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
-            2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
-            3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
-            5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+            PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                           TITLE
+            1         9101     4/9    not known  2         50% by Wed · 85% by Fri next week  Backups restore themselves in a rehearsal every night
+            2         9131     5/7    not known  1         50% by Sun · 85% by Tue            Rate limits hold across every replica
+            3         9141     3/6    not known  1         50% by Mon · 85% by Wed            Secrets rotate with no caller noticing
+            5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
     dependsOn: [reef-apply]
     notes: |-
       **Not in alphabetical order:** a table whose order means something keeps it (ADR 0013). With no priority, a journey comes last, by number: the reference Nereid has five more, left out here. A closed journey leaves a gap until the next change of the order.
 
-      **Never a guess:** the API computes `AGENTS` (#4434, the agents' activity as events) and `FORECAST` (#4437, pace and forecast behind the API). Until then they read `not known` and `too early to forecast`.
+      **Never a guess:** the API computes `AGENTS` (#4434, the agents' activity as events) and `FORECAST` (#4437, pace and forecast behind the API). With no event to go by, `AGENTS` reads `not known`. The forecast is a range from 10,000 simulated runs over the days the steps closed, never one date; below three closed steps it reads `too early to forecast`.
     pt:
       topic: "journey list"
       message: "As jornadas vêm na ordem que uma pessoa deu"
@@ -93,7 +93,7 @@ slides:
       notes: |-
         **Não em ordem alfabética:** uma tabela cuja ordem significa algo a mantém (ADR 0013). Sem prioridade, uma jornada vem no fim, por número: a Nereid de referência tem mais cinco, que não aparecem aqui. Uma jornada fechada deixa um vão até a próxima mudança da ordem.
 
-        **Nunca um palpite:** a API calcula `AGENTS` (#4434, a atividade dos agentes como eventos) e `FORECAST` (#4437, ritmo e previsão atrás da API). Até lá, eles dizem `not known` e `too early to forecast`.
+        **Nunca um palpite:** a API calcula `AGENTS` (#4434, a atividade dos agentes como eventos) e `FORECAST` (#4437, ritmo e previsão atrás da API). Sem evento que diga, `AGENTS` mostra `not known`. A previsão é uma faixa, de 10.000 simulações sobre os dias em que os passos fecharam, nunca uma data só; com menos de três passos fechados, mostra `too early to forecast`.
 
   - name: journey-get
     act: journey
@@ -110,29 +110,52 @@ slides:
             Journey:   9101
             Title:     Backups restore themselves in a rehearsal every night
             Priority:  1
-            State:     open
+            State:     open, quiet
             Steps:     4/9
             Next:      9107 Compare the copy with the original
             Owner:     halia
             Agents:    not known
             Open PRs:  2
-            Forecast:  too early to forecast
+            Forecast:  50% by Wed · 85% by Fri next week
             Read:      3m ago
             URL:       https://git.example.com/example/api/issues/9101
+        - comment: "The same once the agents send their events: who works, since when, and the last report"
+          run: "nereus board journey get 9101"
+          reference: true
+          output: |-
+            Journey:      9101
+            Title:        Backups restore themselves in a rehearsal every night
+            Priority:     1
+            State:        open, moving
+            Steps:        4/9
+            Next:         9107 Compare the copy with the original
+            Owner:        halia
+            Agents:       2
+            At work:      halia on 9106 since 14m ago
+            At work:      halia step-9106 on 9106 since 3m ago
+            Last report:  3m ago, halia step-9106 on 9106: the tests pass
+            Open PRs:     2
+            Forecast:     50% by Wed · 85% by Fri next week
+            Read:         3m ago
+            URL:          https://git.example.com/example/api/issues/9101
     dependsOn: [journey-list]
     notes: |-
+      **Who works comes from events** (#4434 (the agents' activity as events)): the agents send them to the data product `nereus-board`, and the API computes the rest on each read. An agent leaves when it releases the item, or 15 minutes after its last event. With nothing heard of a step in progress, `Agents` reads `not known`.
+
       **`Owner` is a session's name,** an agent's and never a person's. `Read` is when the Nereid last read the tool. When two repositories have the number, the command is refused and lists the names to type.
     pt:
       topic: "journey get"
       message: "Uma jornada diz o que vem a seguir e quem a conduz"
       accent: "o que vem a seguir"
       notes: |-
+        **Quem trabalha vem de eventos** (#4434 (a atividade dos agentes como eventos)): os agentes os enviam ao produto de dados `nereus-board`, e a API calcula o resto a cada leitura. Um agente sai quando devolve o item, ou 15 minutos depois do seu último evento. Sem nada ouvido de um passo em andamento, `Agents` diz `not known`.
+
         **`Owner` é o nome de uma sessão,** de um agente e nunca de uma pessoa. `Read` é quando a Nereid leu a ferramenta pela última vez. Quando dois repositórios têm o número, o comando é recusado e lista os nomes a digitar.
 
   - name: journey-apply
     act: journey
     topic: "journey apply"
-    status: planned
+    status: built
     issue: 4438
     message: "One file holds the whole order, so there are no ties"
     accent: "the whole order"
@@ -143,19 +166,38 @@ slides:
           options: ["--from-file priority.yaml"]
           output: |-
             ✓ board/journeys order configured: 9141, 9101, 9131, 9121
+            It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 
             Next steps:
 
               nereus board journey list
+        - comment: "What it would do, changing nothing"
+          run: "nereus board journey apply"
+          options: ["--from-file priority.yaml", "--dry-run"]
+          output: |-
+            board/journeys order configured: 9141, 9101, 9131, 9121 (dry run)
+            It would replace version 7c1e90ab42d3: 9101, 9131, 9141, 9121
+        - comment: "Every way to call it"
+          run: "nereus board journey apply"
+          options: ["--examples"]
+          output: |-
+            # give the journeys the order of a file, such as journeys: [9141, 9101, 9131, 9121]
+            nereus board journey apply --from-file priority.yaml
+
+            # show what the file would do, and change nothing
+            nereus board journey apply --from-file priority.yaml --dry-run
+
+            # keep the version in the file, so an order somebody else wrote since is never replaced unseen
+            nereus board journey apply --from-file priority.yaml --dry-run --output yaml
     dependsOn: [journey-list]
     notes: |-
-      **The API numbers the journeys from 1,** and refuses the whole order when it does not know one of them. The file may carry the `version` of the order it was made from: when somebody changed the order since, nothing is written and the answer shows the current one. Nothing goes back to the board tool.
+      **The API numbers the journeys from 1,** and refuses the whole order when it does not know one of them. The file may carry the `version` of the order it was made from: when somebody changed the order since, nothing is written and the answer shows the current one. **Keep the version in the file:** without it the file replaces whatever order there is, and the output says which one. `--dry-run --output yaml` prints the file with it. A write cut halfway says so, with no tie left: read the order and apply it again. Nothing goes back to the board tool.
     pt:
       topic: "journey apply"
       message: "Um arquivo guarda a ordem inteira, então não há empates"
       accent: "a ordem inteira"
       notes: |-
-        **A API numera as jornadas a partir de 1,** e recusa a ordem inteira quando não conhece uma delas. O arquivo pode levar a `version` da ordem de que partiu: quando alguém mudou a ordem desde então, nada é escrito e a resposta mostra a atual. Nada volta para a ferramenta de board.
+        **A API numera as jornadas a partir de 1,** e recusa a ordem inteira quando não conhece uma delas. O arquivo pode levar a `version` da ordem de que partiu: quando alguém mudou a ordem desde então, nada é escrito e a resposta mostra a atual. **Guarde a versão no arquivo:** sem ela, o arquivo substitui a ordem que houver, e a saída diz qual. `--dry-run --output yaml` imprime o arquivo com ela. Uma escrita cortada no meio diz isso, sem deixar empate: leia a ordem e aplique de novo. Nada volta para a ferramenta de board.
 
   - name: item-list
     act: item

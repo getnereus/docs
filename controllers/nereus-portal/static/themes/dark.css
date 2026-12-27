@@ -79,4 +79,12 @@
      error, so its red is a role of its own; each word reaches 4.5:1 on the card and on the state chip's tint. */
   --nereus-info: #5ec4ff;
   --nereus-over: #ff8a80;
+  /* The outcome of a save, a create or a delete (#4461, outcome.js): the fill, the words on it, at 4.5:1 or more, and the
+     lighter wash that runs ahead of it. */
+  --nereus-saved: #14602d;
+  --nereus-on-saved: #f2fff5;
+  --nereus-saved-wash: #2f8f4e;
+  --nereus-failed: #8c1d18;
+  --nereus-on-failed: #fff4f3;
+  --nereus-failed-wash: #c2483f;
 }

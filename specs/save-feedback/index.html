@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Save feedback mockup</title>
+<!-- A mockup for choosing, not portal code (#4456): how the portal says that something was saved or failed. The form is the
+     portal's Edit team (team-form.js in the kit's sheet), with made-up data; press its Save. The dark bar at the foot is the
+     mockup's own and picks the outcome, the motion and the look. The colours are the portal's tokens (themes/light.css,
+     themes/dark.css); the pieces follow kit.css. The motion animates clip-path, transform and opacity only.
+     The red drawn is an answer that never came (#4461): "may not be saved", since the API may hold the new text, and the team
+     is read again before the form is back, which says over its fields what the team holds now. "Team payments-oncall was not saved" is for an answer of the API that refuses or
+     fails. The browser's back keeps the form while the save runs, is Back to the form on a red, and leaves a green to end.
+     A link opens one state: #failed, #snack, #tide, #window, #dark, #light, #pt, #reduced, joined by commas. -->
+<style>
+:root {
+  --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --pick: #d4d4d4; --tile: #e8e8e8;
+  --filled: #000; --on-filled: #fff;
+  --primary: #006A6A; --primary-container: #6FF7F6; --on-primary-container: #002020; --secondary-container: #CCE8E7; --on-secondary-container: #051F1F;
+  --sheet: #EEF5F4; --sheet-text: #161D1D; --sheet-muted: #3F4948; --field: #fff; --outline: #6F7978; --outline-variant: #BEC9C8;
+  --inverse: #2B3231; --on-inverse: #ECF2F1;
+  /* The two states' own tokens: the fill, the words on it, and the lighter wash that runs ahead of it. */
+  --saved: #1d7337; --on-saved: #fff; --saved-wash: #5cc27e;
+  --failed: #b3261e; --on-failed: #fff; --failed-wash: #ec928e;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --pick: #474747; --tile: #2a2a2a;
+    --filled: #fff; --on-filled: #000;
+    --primary: #4CDADA; --primary-container: #004F4F; --on-primary-container: #6FF7F6; --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+    --sheet: #161D1C; --sheet-text: #DDE4E3; --sheet-muted: #BEC9C8; --field: #090F0F; --outline: #889392; --outline-variant: #3F4948;
+    --inverse: #DDE4E3; --on-inverse: #2B3231;
+    --saved: #14602d; --on-saved: #f2fff5; --saved-wash: #2f8f4e;
+    --failed: #8c1d18; --on-failed: #fff4f3; --failed-wash: #c2483f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --pick: #474747; --tile: #2a2a2a;
+  --filled: #fff; --on-filled: #000;
+  --primary: #4CDADA; --primary-container: #004F4F; --on-primary-container: #6FF7F6; --secondary-container: #324B4B; --on-secondary-container: #CCE8E7;
+  --sheet: #161D1C; --sheet-text: #DDE4E3; --sheet-muted: #BEC9C8; --field: #090F0F; --outline: #889392; --outline-variant: #3F4948;
+  --inverse: #DDE4E3; --on-inverse: #2B3231;
+  --saved: #14602d; --on-saved: #f2fff5; --saved-wash: #2f8f4e;
+  --failed: #8c1d18; --on-failed: #fff4f3; --failed-wash: #c2483f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--page); color: var(--text); font: 400 14px/20px var(--sans); }
+h1, h2, h3, p, dl, dd { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+svg.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+[hidden] { display: none !important; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- The drawn portal: the team's page. What is drawn and does nothing is no button. */
+.portal { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.screen { display: grid; height: 100%; grid-template: "top" auto "title" auto "tabs" auto "item" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.side, .list { display: none; }
+.top { grid-area: top; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px 0 18px; font-size: 16px; color: var(--muted); }
+.top b { color: var(--text); font-weight: 600; }
+.me { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border-radius: 50%; background: var(--tile); color: var(--text); font-size: 12px; }
+.title { grid-area: title; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 18px; border-bottom: 1px solid var(--line); }
+.title svg.i { width: 24px; height: 24px; }
+.title h1 { font: 600 20px/26px var(--sans); }
+.title .of { display: none; }
+.tabs { grid-area: tabs; display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.tab { position: relative; padding: 11px 12px; color: var(--muted); font-weight: 500; }
+.tab.on { color: var(--primary); font-weight: 600; }
+.tab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+.item { grid-area: item; overflow: auto; }
+.who { display: flex; align-items: center; gap: 14px; padding: 18px 16px 14px; }
+.tile { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--tile); }
+.tile svg.i { width: 24px; height: 24px; }
+.who h2 { font: 600 22px/28px var(--sans); overflow-wrap: anywhere; }
+.who p { color: var(--muted); font-size: 13px; }
+.facts { display: grid; grid-template-columns: auto auto 1fr; gap: 14px 32px; padding: 0 16px 16px; }
+.facts dt { color: var(--muted); font-size: 12px; line-height: 18px; }
+.facts .wide { grid-column: 1 / -1; }
+.facts dd { font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.bar { display: flex; gap: 8px; padding: 8px 16px; border-block: 1px solid var(--line); }
+.bar-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.bar-button svg.i { width: 16px; height: 16px; }
+@media (hover: hover) { button.bar-button:hover { background: var(--tile); } }
+.box { margin: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.box h3 { margin-bottom: 8px; font: 600 14px/20px var(--sans); }
+.person { display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+.person i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--secondary-container); color: var(--on-secondary-container); font: 600 12px/1 var(--sans); }
+.person b { display: block; font: 400 16px/22px var(--sans); }
+.person span span { color: var(--muted); }
+.foot { grid-area: foot; display: flex; justify-content: space-around; padding: 8px 4px; border-top: 1px solid var(--line); background: var(--page); color: var(--muted); font: 500 11px/16px var(--sans); }
+.foot span { display: grid; justify-items: center; gap: 2px; min-width: 64px; }
+.foot span i { display: grid; place-items: center; width: 48px; height: 28px; border-radius: 99px; }
+.foot .on { color: var(--text); font-weight: 600; }
+.foot .on i { background: var(--pick); }
+@media (min-width: 900px) {
+  .screen { grid-template: "side top top" 48px "side title title" 56px "side tabs tabs" auto "side list item" minmax(0, 1fr) / 244px 340px minmax(0, 1fr); }
+  .foot, .title > svg, .me { display: none; }
+  .title h1, .title .of { display: inline; font-size: 24px; line-height: 32px; }
+  .title .of { color: var(--muted); }
+  .title { gap: 8px; }
+  .tabs { padding: 0 16px; }
+  .side { grid-area: side; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-right: 1px solid var(--line); }
+  .side > p { padding: 0 8px 10px; }
+  .side > p b { display: block; font: 600 15px/20px var(--sans); }
+  .side > p, .side .down { color: var(--muted); font-size: 13px; }
+  .side > p b { color: var(--text); }
+  .side span { display: flex; align-items: center; gap: 16px; min-height: 40px; padding: 0 12px; border-radius: 99px; color: var(--muted); }
+  .side .on { background: var(--pick); color: var(--text); }
+  .side .down { margin-top: auto; }
+  .list { grid-area: list; display: block; padding: 6px 8px; border-right: 1px solid var(--line); background: var(--card); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 8px; }
+  .row.on { background: var(--pick); }
+  .row .tile { width: 36px; height: 36px; border-radius: 8px; }
+  .row .tile svg.i { width: 20px; height: 20px; }
+  .row b { display: block; font-weight: 600; }
+  .row span span { color: var(--muted); font-size: 12px; }
+  .row.on span span { color: var(--text); }
+  .who, .bar { padding-left: 24px; padding-right: 24px; }
+  .facts { padding: 0 24px 16px; }
+  .box { max-width: 560px; margin: 20px 24px; }
+  .bar-button { min-height: 32px; }
+}
+
+/* ---- The form: kit.css's .nk-sheet, 400 px at the right, the whole screen under 600 px. */
+.scrim { position: absolute; inset: 0; z-index: 2; background: rgb(0 0 0 / 32%); }
+.sheet { position: absolute; z-index: 3; inset: 0 0 0 auto; width: 400px; max-width: 100%; display: flex; flex-direction: column; padding: 24px; overflow: hidden;
+  border-left: 1px solid var(--outline-variant); border-radius: 16px 0 0 16px; background: var(--sheet); color: var(--sheet-text); animation: slide 300ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes slide { from { opacity: 0; transform: translateX(40px); } }
+.sheet > header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sheet > header h2 { flex: 1; font: 400 22px/28px var(--sans); overflow-wrap: anywhere; }
+.x { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--sheet-muted); }
+.x svg.i { width: 24px; height: 24px; }
+.sheet-body { flex: 1; min-height: 0; overflow: auto; padding: 2px 2px 16px; margin: 0 -2px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.field label, .label { font-weight: 500; }
+.field small { font-size: 12px; line-height: 18px; color: var(--sheet-muted); }
+.locked { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px dashed var(--outline); border-radius: 8px; color: var(--sheet-muted); font-size: 16px; }
+.locked svg.i { margin-left: auto; }
+.locked i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--secondary-container); color: var(--on-secondary-container); font: 600 12px/1 var(--sans); }
+.field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 8px; background: var(--field); color: var(--sheet-text); font: 400 16px/22px var(--sans); }
+.field input:focus-visible { outline-offset: -1px; }
+.access p + p { margin-top: 4px; }
+.sheet > footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--outline-variant); }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border: 1px solid transparent; border-radius: 99px; color: var(--primary); font-weight: 500; }
+.button.fill { background: var(--filled); color: var(--on-filled); }
+.button.text { padding: 0 12px; }
+.button:disabled { opacity: .38; cursor: default; }
+.button[aria-busy="true"] { opacity: .6; cursor: progress; }
+.button[aria-busy="true"]::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 599px) {
+  .sheet { width: 100%; padding: 16px; border: 0; border-radius: 0; }
+  .sheet > footer .button { min-height: 44px; }
+}
+
+/* ---- Today: kit.css's .nk-snack. */
+.snack { position: absolute; z-index: 4; left: 0; right: 0; bottom: 16px; width: max-content; min-width: min(300px, calc(100% - 32px)); max-width: calc(100% - 32px); margin: 0 auto;
+  display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 6px 4px 6px 16px; border-radius: 4px; background: var(--inverse); color: var(--on-inverse); box-shadow: 0 4px 12px rgb(0 0 0 / 25%); animation: pop 200ms cubic-bezier(0.2, 0, 0, 1); }
+.snack span { flex: 1; }
+.snack button { display: grid; place-items: center; width: 44px; height: 44px; }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } }
+@media (max-width: 899px) { .snack { bottom: 84px; } }
+
+/* ---- The outcome: a wash, the fill after it, and on the fill the mark, the words and the ways out. It covers what it is
+   put in: the form's sheet, or the whole drawn window. */
+.out { position: absolute; inset: 0; z-index: 5; outline: 0; }
+.out[data-kind="saved"] { --fill: var(--saved); --on: var(--on-saved); --wash: var(--saved-wash); cursor: pointer; }
+.out[data-kind="failed"] { --fill: var(--failed); --on: var(--on-failed); --wash: var(--failed-wash); }
+.wash, .paint { position: absolute; inset: 0; will-change: clip-path; }
+.wash { background: var(--wash); }
+.paint { display: flex; flex-direction: column; padding: 24px; background: var(--fill); color: var(--on); overflow: auto; }
+.core { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 440px; margin: 0 auto; padding: 16px 0; text-align: center; }
+.core h2 { font: 600 24px/32px var(--sans); overflow-wrap: anywhere; text-wrap: balance; }
+.whole { display: inline-block; max-width: 100%; }
+.core p + p { margin-top: 8px; }
+.core p { font-size: 16px; line-height: 24px; text-wrap: balance; }
+.badge { position: relative; width: 96px; height: 96px; margin-bottom: 20px; }
+.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.badge .plate { fill: var(--on); }
+.badge .ink { fill: none; stroke: var(--fill); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.badge .ring { position: absolute; inset: 0; border: 3px solid var(--on); border-radius: 50%; opacity: 0; }
+.ways { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 440px; margin: 0 auto; }
+.ways .button { min-height: 48px; font-size: 16px; color: var(--on); border-color: var(--on); }
+.ways .button.first { background: var(--on); color: var(--fill); }
+.ways .button:focus-visible { outline: 3px solid var(--on); outline-offset: 3px; }
+.ways .button:disabled:not([aria-busy]) { opacity: .6; }
+.ways .button[aria-busy="true"] { opacity: 1; }
+/* The whole window of a desktop: the ways out stay with the words. */
+.portal > .out .core { flex: 0 0 auto; margin-top: auto; }
+.portal > .out .ways { max-width: 320px; margin-bottom: auto; padding-top: 16px; }
+
+/* A phone on its side: all of it, the ways out included, in view. */
+@media (max-height: 480px) {
+  .paint { padding: 12px 16px; }
+  .core { gap: 2px; padding: 0 0 8px; }
+  .core h2 { font-size: 18px; line-height: 24px; }
+  .core p { font-size: 14px; line-height: 20px; }
+  .core p + p { margin-top: 2px; }
+  .badge { width: 48px; height: 48px; margin-bottom: 6px; }
+  .ways { flex-direction: row-reverse; }
+  .ways .button { flex: 1; padding: 0 8px; min-height: 44px; font-size: 14px; }
+}
+
+/* ---- The mockup's own bar, outside the drawn screen: the same dark in both themes. */
+.pick { --bar: #17191c; --bar-line: #3a3e44; --bar-text: #f1f3f5; --bar-muted: #b3b9c1; --bar-on: #ffd166; flex: none; position: relative; z-index: 9; background: var(--bar); color: var(--bar-text); font: 500 13px/18px var(--sans); padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
+.pick button:focus-visible { outline-color: var(--bar-on); }
+.seg { display: flex; align-items: center; gap: 8px; min-width: 0; border: 0; margin: 0; padding: 0; }
+.seg > span { color: var(--bar-muted); font-weight: 400; }
+.seg > div { display: flex; border: 1px solid var(--bar-line); border-radius: 10px; overflow: hidden; }
+.seg button, .flag { min-height: 44px; padding: 0 12px; white-space: nowrap; color: var(--bar-text); }
+.seg button + button { border-left: 1px solid var(--bar-line); }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button[aria-pressed="true"], .flag[aria-pressed="true"] { background: var(--bar-on); color: #1b1400; }
+.flag { border: 1px solid var(--bar-line); border-radius: 10px; }
+.flag:disabled { cursor: default; }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.outcome { flex-wrap: nowrap; }
+@media (min-width: 1200px) { .opener { display: none; } .more { display: flex !important; } .seg button, .flag { min-height: 36px; padding: 0 10px; } }
+@media (max-width: 1199px) {
+  .pick { flex-wrap: nowrap; justify-content: space-between; }
+  .outcome > span { display: none; }
+  .outcome { flex: 1; max-width: 480px; }
+  .outcome > div { flex: 1; }
+  .outcome button { flex: 1; }
+  .more { position: absolute; left: 0; right: 0; bottom: 100%; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 12px; background: var(--bar); border-bottom: 1px solid var(--bar-line); }
+  .more .seg { justify-content: space-between; }
+  .more .seg > div { flex: 0 0 62%; }
+  .more .seg button { flex: 1; }
+  .more .flag { width: 100%; }
+}
+@media (max-width: 599px) { .where { display: none; } }
+
+:root[data-reduced] *, :root[data-reduced] *::before { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-groups" viewBox="0 0 24 24"><path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-apartment" viewBox="0 0 24 24"><path d="M17 11V3H7v4H3v14h8v-4h2v4h8V11h-4zM7 19H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm4 4H9v-2h2v2zm0-4H9V9h2v2zm0-4H9V5h2v2zm4 8h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm4 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></symbol>
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24"><path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+</svg>
+
+<main class="portal" id="portal">
+  <div class="screen" id="screen">
+    <nav class="side" aria-hidden="true">
+      <p><b>Nereus</b>nereus-local</p>
+      <span><svg class="i"><use href="#i-dashboard"/></svg><b data-t="platform"></b></span>
+      <span class="on"><svg class="i"><use href="#i-groups"/></svg><b data-t="work"></b></span>
+      <span class="down">dora@example.com</span>
+    </nav>
+    <div class="top">example <span>/</span> <b>payments</b><span class="me" aria-hidden="true">DL</span></div>
+    <div class="title"><svg class="i"><use href="#i-back"/></svg><span class="of"><span data-t="teams"></span> /</span><h1>payments-oncall</h1></div>
+    <div class="tabs" aria-hidden="true"><span class="tab on" data-t="overview"></span><span class="tab" data-t="members"></span><span class="tab" data-t="access"></span></div>
+    <div class="list" aria-hidden="true">
+      <div class="row"><span class="tile"><svg class="i"><use href="#i-groups"/></svg></span><span><b>checkout</b><span data-t="row1"></span></span></div>
+      <div class="row"><span class="tile"><svg class="i"><use href="#i-groups"/></svg></span><span><b>payments</b><span data-t="row2"></span></span></div>
+      <div class="row on"><span class="tile"><svg class="i"><use href="#i-groups"/></svg></span><span><b>payments-oncall</b><span data-t="row3"></span></span></div>
+    </div>
+    <section class="item">
+      <div class="who"><span class="tile"><svg class="i"><use href="#i-groups"/></svg></span><div><h2>payments-oncall</h2><p data-t="teamOf"></p></div></div>
+      <dl class="facts">
+        <div class="wide"><dt data-t="description"></dt><dd id="shown"></dd></div>
+        <div><dt data-t="lead"></dt><dd>bruno</dd></div>
+        <div><dt data-t="members"></dt><dd>2</dd></div>
+        <div><dt>Project</dt><dd>payments</dd></div>
+      </dl>
+      <div class="bar"><button type="button" class="bar-button" id="edit"><svg class="i"><use href="#i-edit"/></svg><span data-t="edit"></span></button></div>
+      <div class="box">
+        <h3 data-t="membersTwo"></h3>
+        <div class="person"><i aria-hidden="true">BR</i><span><b>bruno</b><span data-t="leads"></span></span></div>
+        <div class="person"><i aria-hidden="true">CA</i><span><b>carla</b><span data-t="member"></span></span></div>
+      </div>
+    </section>
+    <div class="foot" aria-hidden="true">
+      <span><i><svg class="i"><use href="#i-dashboard"/></svg></i>Status</span><span><i><svg class="i"><use href="#i-apartment"/></svg></i>Organizations</span>
+      <span><i><svg class="i"><use href="#i-projects"/></svg></i>Projects</span><span class="on"><i><svg class="i"><use href="#i-groups"/></svg></i><b data-t="teams"></b></span>
+    </div>
+  </div>
+</main>
+<p class="heard" role="status" id="status"></p>
+
+<aside class="pick" id="pick" data-t-label="mockup">
+  <div class="seg outcome" role="group" data-t-label="outcome"><span data-t="outcome"></span><div>
+    <button type="button" data-set="outcome" data-to="saved" data-t="oSaved"></button><button type="button" data-set="outcome" data-to="failed" data-t="oFailed"></button><button type="button" data-set="outcome" data-to="snack" data-t="oSnack"></button></div></div>
+  <button type="button" class="flag opener" id="opener" aria-expanded="false" aria-controls="more" data-t-label="options"><svg class="i"><use href="#i-tune"/></svg></button>
+  <div class="more" id="more" hidden>
+    <div class="seg" role="group" data-t-label="motion"><span data-t="motion"></span><div>
+      <button type="button" data-set="motion" data-to="circle" data-t="mCircle"></button><button type="button" data-set="motion" data-to="tide" data-t="mTide"></button></div></div>
+    <div class="seg where" role="group" data-t-label="fills"><span data-t="fills"></span><div>
+      <button type="button" data-set="fills" data-to="form" data-t="fForm"></button><button type="button" data-set="fills" data-to="window" data-t="fWindow"></button></div></div>
+    <div class="seg" role="group" data-t-label="theme"><span data-t="theme"></span><div>
+      <button type="button" data-set="theme" data-to="light" data-t="light"></button><button type="button" data-set="theme" data-to="dark" data-t="dark"></button></div></div>
+    <div class="seg" role="group" data-t-label="language"><span data-t="language"></span><div>
+      <button type="button" data-set="lang" data-to="en" lang="en">English</button><button type="button" data-set="lang" data-to="pt-BR" lang="pt-BR">pt-BR</button></div></div>
+    <button type="button" class="flag" id="reduced" data-t="reduced"></button>
+  </div>
+</aside>
+
+<script>
+const NAME = "payments-oncall";
+const WORDS = {
+  en: {
+    platform: "Platform", work: "Work", teams: "Teams", overview: "Overview", members: "Members", access: "Access", description: "Description", lead: "Lead", edit: "Edit",
+    row1: "Lead carla · 1 member", row2: "Lead dora-lima · 3 members", row3: "Lead bruno · 2 members", teamOf: "Team of payments", membersTwo: "Members · 2", leads: "leads the team", member: "member",
+    editTitle: `Edit team ${NAME}`, name: "Name", nameLocked: "A name stays: create a new team to rename", owner: "Owner", ownerLocked: "A team does not move to another Project: create it there",
+    optional: "optional", cancel: "Cancel", save: "Save", close: "Close", dismiss: "Dismiss",
+    saved: `Team ${NAME} saved`, failed: `Team ${NAME} may not be saved`, why: "The API did not answer in time.", next: "Check the team before you save again.",
+    again: "Try again", toForm: "Back to the form", saving: "Saving…",
+    mockup: "The mockup's controls", outcome: "Outcome", oSaved: "Saved", oFailed: "Failed", oSnack: "Today's snack", options: "More options", motion: "Motion", mCircle: "From the button", mTide: "Tide",
+    fills: "Fills", fForm: "The form", fWindow: "Whole window", theme: "Theme", light: "Light", dark: "Dark", language: "Language", reduced: "Reduced motion",
+  },
+  "pt-BR": {
+    platform: "Plataforma", work: "Trabalho", teams: "Times", overview: "Visão geral", members: "Membros", access: "Acesso", description: "Descrição", lead: "Líder", edit: "Editar",
+    row1: "Líder carla · 1 membro", row2: "Líder dora-lima · 3 membros", row3: "Líder bruno · 2 membros", teamOf: "Time de payments", membersTwo: "Membros · 2", leads: "lidera o time", member: "membro",
+    editTitle: `Editar time ${NAME}`, name: "Nome", nameLocked: "Um nome fica: crie um time novo para renomear", owner: "Dono", ownerLocked: "Um time não muda de Project: crie-o lá",
+    optional: "opcional", cancel: "Cancelar", save: "Salvar", close: "Fechar", dismiss: "Dispensar",
+    saved: `Time ${NAME} salvo`, failed: `Time ${NAME} talvez não esteja salvo`, why: "A API não respondeu a tempo.", next: "Confira o time antes de salvar de novo.",
+    again: "Tentar de novo", toForm: "Voltar ao formulário", saving: "Salvando…",
+    mockup: "Os controles do mockup", outcome: "Resultado", oSaved: "Salvo", oFailed: "Falhou", oSnack: "Snack de hoje", options: "Mais opções", motion: "Movimento", mCircle: "Do botão", mTide: "Maré",
+    fills: "Preenche", fForm: "O formulário", fWindow: "Janela toda", theme: "Tema", light: "Claro", dark: "Escuro", language: "Idioma", reduced: "Movimento reduzido",
+  },
+};
+// The pretended answer's time, and how long the green stays once it covers the screen.
+const ANSWER = 900;
+const HOLD = 1200;
+// How far the fill runs behind its wash.
+const LAG = 50;
+const root = document.documentElement;
+const $ = (id) => document.getElementById(id);
+const portal = $("portal");
+const screen = $("screen");
+const systemStill = matchMedia("(prefers-reduced-motion: reduce)");
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const state = { outcome: "saved", motion: "circle", fills: "form", theme: systemDark.matches ? "dark" : "light", lang: "en", reduced: false };
+let stored = "Answers the payments pager";
+let sheet = null;
+// Each run of Save has a number; what a newer one, or a reset, left behind stops at its next step.
+let run = 0;
+let leave = null;
+
+const still = () => state.reduced || systemStill.matches;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const make = (html) => { const holder = document.createElement("template"); holder.innerHTML = html.trim(); return holder.content.firstElementChild; };
+// Every word is found by its key, so the language changes in place, an open outcome included.
+function say(within = document) {
+  const words = WORDS[state.lang];
+  within.querySelectorAll("[data-t]").forEach((node) => {
+    // The team's name stays in one piece where a line breaks.
+    const [before, after] = words[node.dataset.t].split(NAME);
+    if (after === undefined) { node.textContent = before; return; }
+    const name = make('<span class="whole"></span>');
+    name.textContent = NAME;
+    node.replaceChildren(before, name, after);
+  });
+  within.querySelectorAll("[data-t-label]").forEach((node) => { node.setAttribute("aria-label", words[node.dataset.tLabel]); });
+}
+// Plays only when motion is wanted; without it the element is already in its final state.
+const play = (node, frames, options) => (still() ? null : node.animate(frames, { fill: "backwards", ...options }));
+const ended = (animation) => (animation ? animation.finished.catch(() => {}) : Promise.resolve());
+
+// ---- The form.
+function openForm() {
+  closeSnack();
+  if (sheet) { return; }
+  const scrim = make('<div class="scrim"></div>');
+  sheet = make(`<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <header><h2 id="sheet-title" data-t="editTitle"></h2><button type="button" class="x" data-act="close" data-t-label="close"><svg class="i"><use href="#i-close"/></svg></button></header>
+    <div class="sheet-body">
+      <div class="field"><span class="label" data-t="name"></span><div class="locked">${NAME}<svg class="i"><use href="#i-lock"/></svg></div><small data-t="nameLocked"></small></div>
+      <div class="field"><span class="label" data-t="owner"></span><div class="locked"><i aria-hidden="true">PA</i>payments<svg class="i"><use href="#i-lock"/></svg></div><small data-t="ownerLocked"></small></div>
+      <div class="field"><label for="typed" data-t="description"></label><small data-t="optional"></small><input id="typed" name="description" autocomplete="off" maxlength="120"></div>
+      <div class="access"><p class="label" data-t="access"></p><p>developer · payments</p></div>
+    </div>
+    <footer><button type="button" class="button text" data-act="cancel" data-t="cancel"></button><button type="button" class="button fill" data-act="save" data-t="save"></button></footer>
+  </section>`);
+  sheet.scrim = scrim;
+  say(sheet);
+  sheet.querySelector("input").value = stored;
+  sheet.querySelector('[data-act="close"]').addEventListener("click", closeForm);
+  sheet.querySelector('[data-act="cancel"]').addEventListener("click", closeForm);
+  sheet.querySelector('[data-act="save"]').addEventListener("click", (event) => save(event.currentTarget));
+  sheet.querySelector("input").addEventListener("keydown", (event) => { if (event.key === "Enter") { sheet.querySelector('[data-act="save"]').click(); } });
+  portal.append(scrim, sheet);
+  guard();
+}
+function dropForm() {
+  if (sheet) { sheet.scrim.remove(); sheet.remove(); sheet = null; }
+  guard();
+}
+function closeForm() {
+  dropForm();
+  $("edit").focus();
+}
+// What is under the top layer takes no focus, no tap and no screen reader. The mockup's bar stays out of it.
+function guard() {
+  const outs = [...portal.querySelectorAll(".out")];
+  const top = outs.at(-1);
+  screen.inert = Boolean(sheet || top);
+  if (sheet) {
+    sheet.inert = Boolean(top && top.parentElement === portal);
+    [...sheet.children].forEach((child) => { child.inert = Boolean(top && child !== top); });
+  }
+  outs.forEach((out) => { out.inert = out !== top; });
+}
+function hold(button, others, on) {
+  others.forEach((other) => { other.disabled = on; });
+  button.disabled = on;
+  if (on) { button.setAttribute("aria-busy", "true"); } else { button.removeAttribute("aria-busy"); }
+}
+
+// ---- Save: busy at once, and an outcome only after the answer.
+async function save(button, retry = false) {
+  const mine = ++run;
+  leave = null;
+  const others = retry ? [...button.parentElement.children].filter((each) => each !== button) : [...sheet.querySelectorAll('[data-act="close"], [data-act="cancel"]')];
+  $("status").textContent = WORDS[state.lang].saving;
+  hold(button, others, true);
+  await wait(ANSWER);
+  if (mine !== run) { return; }
+  $("status").textContent = "";
+  hold(button, others, false);
+  // Trying again after a failure works, so the way from red to green is seen too.
+  const outcome = retry ? "saved" : state.outcome;
+  if (outcome !== "failed") {
+    stored = sheet.querySelector("input").value.trim();
+    $("shown").textContent = stored || "—";
+  }
+  if (outcome === "snack") {
+    closeForm();
+    showSnack();
+    return;
+  }
+  show(outcome, button, mine);
+}
+
+// The two motions are one circle that grows, clipped: from the pressed button, or from far under the bottom edge, where so
+// large a circle is a curved tide. Returns the clip at rest and grown, and the way there.
+function shape(host, button) {
+  const area = host.getBoundingClientRect();
+  let x = area.width / 2;
+  let y = area.height + area.width;
+  let from = area.width;
+  if (state.motion === "circle") {
+    const at = button.getBoundingClientRect();
+    x = at.left + at.width / 2 - area.left;
+    y = at.top + at.height / 2 - area.top;
+    from = 0;
+  }
+  const to = Math.hypot(Math.max(x, area.width - x), Math.max(y, area.height - y)) + 2;
+  return {
+    small: { clipPath: `circle(${from}px at ${x}px ${y}px)` },
+    large: { clipPath: `circle(${to}px at ${x}px ${y}px)` },
+    time: Math.min(560, 400 + (to - from) / 12),
+  };
+}
+
+const MARK = {
+  saved: `<svg viewBox="0 0 96 96"><circle class="plate" cx="48" cy="48" r="46"/></svg><svg class="draw" viewBox="0 0 96 96"><path class="ink" d="M29 50 L43 63 L68 35"/></svg>`,
+  failed: `<svg viewBox="0 0 96 96"><path class="plate" d="M31 3h34a6 6 0 0 1 4.200 1.800l22 22A6 6 0 0 1 93 31v34a6 6 0 0 1-1.800 4.200l-22 22A6 6 0 0 1 65 93H31a6 6 0 0 1-4.200-1.800l-22-22A6 6 0 0 1 3 65V31a6 6 0 0 1 1.800-4.200l22-22A6 6 0 0 1 31 3z"/></svg><svg class="draw" viewBox="0 0 96 96"><path class="ink" d="M48 25 V53"/></svg><svg class="dot" viewBox="0 0 96 96"><path class="ink" d="M48 70 V70.100"/></svg>`,
+};
+const SETTLE = "cubic-bezier(0.2, 0, 0, 1)";
+
+async function show(kind, button, mine) {
+  const wide = matchMedia("(min-width: 600px)").matches;
+  const host = state.fills === "window" && wide ? portal : sheet;
+  const saved = kind === "saved";
+  const out = make(`<section class="out" data-kind="${kind}" role="${saved ? "dialog" : "alertdialog"}" aria-modal="true" aria-labelledby="out-${kind}" tabindex="-1">
+    <div class="wash"></div>
+    <div class="paint">
+      <div class="core"><div class="badge" aria-hidden="true"><span class="ring"></span>${MARK[kind]}</div><h2 id="out-${kind}" data-t="${kind}"></h2>
+        ${saved ? "" : '<div id="out-why"><p data-t="why"></p><p data-t="next"></p></div>'}</div>
+      ${saved ? "" : '<div class="ways"><button type="button" class="button first" data-act="again" data-t="again"></button><button type="button" class="button" data-act="form" data-t="toForm"></button></div>'}
+    </div>
+  </section>`);
+  if (!saved) { out.setAttribute("aria-describedby", "out-why"); }
+  say(out);
+  host.append(out);
+  guard();
+  const find = (query) => out.querySelector(query);
+  const { small, large, time } = shape(host, button);
+  const grow = { duration: time, easing: "cubic-bezier(0.4, 0, 0.2, 1)" };
+  play(find(".wash"), [small, large], grow);
+  const painted = play(find(".paint"), [small, large], { ...grow, delay: LAG });
+  // The mark lands as the fill reaches the middle, is drawn, and the words follow it.
+  const mark = time * 0.5;
+  play(find(".badge"), [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.65 }, { opacity: 1, transform: "none" }], { duration: 340, delay: mark, easing: "ease-out" });
+  if (saved) {
+    play(find(".draw"), [{ clipPath: "inset(0 76% 0 0)" }, { clipPath: "inset(0 20% 0 0)" }], { duration: 280, delay: mark + 160, easing: "cubic-bezier(0.5, 0, 0.2, 1)" });
+    play(find(".ring"), [{ opacity: 0.7, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.6)" }], { duration: 560, delay: mark + 340, easing: "ease-out", fill: "none" });
+  } else {
+    play(find(".draw"), [{ clipPath: "inset(20% 0 80% 0)" }, { clipPath: "inset(20% 0 38% 0)" }], { duration: 180, delay: mark + 160, easing: "ease-in" });
+    play(find(".dot"), [{ opacity: 0 }, { opacity: 1 }], { duration: 60, delay: mark + 350 });
+    // One short shake, the head's "no".
+    play(find(".badge"), ["0", "-7px", "6px", "-4px", "2px", "0"].map((x) => ({ transform: `translateX(${x})` })), { duration: 360, delay: mark + 400, easing: "ease-in-out", fill: "none" });
+  }
+  [...out.querySelectorAll("h2, .core p, .ways .button")].forEach((line, index) => {
+    play(line, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: time * 0.6 + index * 45, easing: SETTLE });
+  });
+
+  if (saved) {
+    out.focus({ preventScroll: true });
+    leave = () => landed(out, host);
+    out.addEventListener("click", () => leave && leave());
+    await wait(time + LAG + HOLD);
+    if (mine === run && leave) { leave(); }
+    return;
+  }
+  const again = find('[data-act="again"]');
+  leave = () => back(out, host);
+  again.addEventListener("click", () => save(again, true));
+  find('[data-act="form"]').addEventListener("click", () => leave && leave());
+  again.focus({ preventScroll: true });
+  await ended(painted);
+}
+
+// The green goes, with the form it covered, and leaves the saved item. Its words are said again to a screen reader, whose
+// reading the move of the focus may have cut.
+async function landed(out, host) {
+  leave = null;
+  const mine = ++run;
+  const gone = { duration: 220, easing: "ease-in", fill: "forwards" };
+  const over = host === portal ? out : sheet;
+  const scrim = sheet.scrim;
+  if (host === portal) { dropForm(); }
+  if (host === sheet) { play(scrim, [{ opacity: 1 }, { opacity: 0 }], gone); }
+  over.inert = true;
+  screen.inert = false;
+  $("edit").focus({ preventScroll: true });
+  $("status").textContent = WORDS[state.lang].saved;
+  await ended(play(over, [{ opacity: 1 }, { opacity: 0 }], gone));
+  if (mine !== run) { return; }
+  portal.querySelectorAll(".out").forEach((each) => each.remove());
+  dropForm();
+}
+
+// The red goes back into the button it came from; the form is as it was left.
+async function back(out, host) {
+  leave = null;
+  const mine = ++run;
+  const button = sheet.querySelector('[data-act="save"]');
+  const { small, large } = shape(host, button);
+  const shrink = { duration: 280, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" };
+  out.style.pointerEvents = "none";
+  play(out.querySelector(".core"), [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
+  play(out.querySelector(".paint"), [large, small], shrink);
+  await ended(play(out.querySelector(".wash"), [large, small], { ...shrink, delay: 50 }));
+  if (mine !== run) { return; }
+  out.remove();
+  guard();
+  button.focus();
+}
+
+// ---- Today's snack.
+let snackTimer = 0;
+function closeSnack() {
+  clearTimeout(snackTimer);
+  portal.querySelectorAll(".snack").forEach((each) => each.remove());
+}
+function showSnack() {
+  closeSnack();
+  const bar = make('<div class="snack"><span data-t="saved"></span><button type="button" data-t-label="dismiss"><svg class="i"><use href="#i-close"/></svg></button></div>');
+  say(bar);
+  bar.querySelector("button").addEventListener("click", () => { closeSnack(); $("edit").focus(); });
+  portal.append(bar);
+  $("status").textContent = WORDS[state.lang].saved;
+  snackTimer = setTimeout(closeSnack, 5000);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("more").hidden && $("pick").contains(document.activeElement)) { options(false); $("opener").focus(); return; }
+  const out = document.activeElement && document.activeElement.closest(".out");
+  if (leave && (event.key === "Escape" || (out && out.dataset.kind === "saved" && (event.key === "Enter" || event.key === " ")))) {
+    event.preventDefault();
+    leave();
+  } else if (event.key === "Escape" && sheet && !portal.querySelector('.out, [aria-busy="true"]')) {
+    closeForm();
+  }
+});
+$("edit").addEventListener("click", () => { reset(); sheet.querySelector("input").focus(); });
+
+// ---- The mockup's bar. A new outcome, motion or place starts over at the form, what was typed kept: press Save.
+function reset() {
+  run += 1;
+  leave = null;
+  $("status").textContent = "";
+  const typed = sheet && !portal.querySelector('.out[data-kind="saved"]') ? sheet.querySelector("input").value : stored;
+  portal.querySelectorAll(".out").forEach((each) => each.remove());
+  dropForm();
+  openForm();
+  sheet.querySelector("input").value = typed;
+}
+function draw() {
+  root.dataset.theme = state.theme;
+  root.lang = state.lang;
+  root.toggleAttribute("data-reduced", still());
+  $("reduced").setAttribute("aria-pressed", String(still()));
+  // Asked for in the system, it cannot be turned off here.
+  $("reduced").disabled = systemStill.matches;
+  document.querySelectorAll("[data-set]").forEach((button) => button.setAttribute("aria-pressed", String(state[button.dataset.set] === button.dataset.to)));
+  say();
+}
+function options(open) {
+  $("more").hidden = !open;
+  $("opener").setAttribute("aria-expanded", String(open));
+  $("opener").setAttribute("aria-pressed", String(open));
+}
+$("opener").addEventListener("click", () => options($("more").hidden));
+portal.addEventListener("pointerdown", () => options(false));
+document.querySelectorAll("[data-set]").forEach((button) => button.addEventListener("click", () => {
+  state[button.dataset.set] = button.dataset.to;
+  draw();
+  if (["outcome", "motion", "fills"].includes(button.dataset.set)) { reset(); }
+}));
+$("reduced").addEventListener("click", () => { state.reduced = !state.reduced; draw(); });
+systemStill.addEventListener("change", draw);
+
+const asked = location.hash.slice(1).split(",");
+const LINKS = { failed: ["outcome", "failed"], snack: ["outcome", "snack"], tide: ["motion", "tide"], window: ["fills", "window"], dark: ["theme", "dark"], light: ["theme", "light"], pt: ["lang", "pt-BR"], reduced: ["reduced", true] };
+asked.forEach((each) => { if (Object.hasOwn(LINKS, each)) { const [key, value] = LINKS[each]; state[key] = value; } });
+$("shown").textContent = stored;
+draw();
+openForm();
+</script>
+</body>
+</html>

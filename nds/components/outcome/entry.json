@@ -1,0 +1,61 @@
+{
+ "name": "outcome",
+ "title": "Outcome",
+ "kind": "component",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2026-12-26"
+ },
+ "mockup": "docs/specs/save-feedback/index.html",
+ "modules": [
+  "controllers/nereus-portal/static/outcome.js",
+  "controllers/nereus-portal/static/actions.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "A circle that grows from the pressed button until it fills the form: green once the API answered, red when nothing was saved, or when no answer says whether it was. Green stays about 1.9 s in all, or until a tap, and goes onto the saved item. Red stays: why, the next step, Try again and Back to the form. A screen gives its sheet feedback, { saved, failed, unknown }, and its save() resolves true, { why, next } with known: false when no answer came, or false.",
+ "usage": {
+  "when": [
+   "A form that creates or edits an item ends, saved or not.",
+   "A delete ends, deleted or not."
+  ],
+  "not-when": [
+   "A small or repeated action (copy, reorder, a switch); a snack says it.",
+   "A field that is wrong before anything is sent; the field says it, in the form.",
+   "A write that an approval holds; it is neither saved nor failed, and the form says that it waits."
+  ],
+  "states": [
+   "saved: green, a check and what was saved; it closes by itself, at a tap, or with Escape, Enter or Space.",
+   "failed: red, what did not happen, why and the next step, over Try again and Back to the form; it never closes by itself.",
+   "unknown: red, when the answer never came (too late, cut, or a gateway's page): the title says it may not be saved."
+  ],
+  "content": [
+   "The title, the action's own verb and the item's name: Team payments saved, Team payments was not saved, Team payments may not be saved. Given in its parts, before the name, the name, after it.",
+   "On red, why in the API's own words, and what comes next, which says that what was typed is kept.",
+   "On unknown, why (The API did not answer in time.) and Check the team before you save again."
+  ],
+  "do": [
+   "Show the green only after the API answered.",
+   "Read the screen again under the green, so it goes onto the item as saved.",
+   "Read the item again before the form is back after an unknown one, keep what was typed, and say over the fields what the item holds now.",
+   "Keep the form through the browser's back: while the save runs it stays, on a red it is Back to the form, and a green ends as it does.",
+   "Scroll a long reason between the title and the two ways out, which stay in view.",
+   "Fill the form on a desktop, and the whole screen on a phone.",
+   "Keep the words at 4.5:1 or more on the fill in every theme (the --nereus-saved and --nereus-failed roles).",
+   "Take every movement away under prefers-reduced-motion; the panel comes and goes at once."
+  ],
+  "dont": [
+   "Say it by color alone; the mark and the words say it too.",
+   "Say was not saved when no answer of the API said so; it may have been.",
+   "Send the write twice; Try again is busy while it runs."
+  ]
+ },
+ "follows": [
+  "action-feedback",
+  "messages"
+ ],
+ "used-by": [
+  "controllers/nereus-portal/static/team-form.js"
+ ]
+}

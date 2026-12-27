@@ -12,25 +12,36 @@ The outputs are examples, some rows left out, as the commands print them today. 
 
 ```text
 $ nereus board journey list
-PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
-1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
-2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
-3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
-5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                           TITLE
+1         9101     4/9    not known  2         50% by Wed · 85% by Fri next week  Backups restore themselves in a rehearsal every night
+2         9131     5/7    not known  1         50% by Sun · 85% by Tue            Rate limits hold across every replica
+3         9141     3/6    not known  1         50% by Mon · 85% by Wed            Secrets rotate with no caller noticing
+5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
 
 $ nereus board journey get 9101
 Journey:   9101
 Title:     Backups restore themselves in a rehearsal every night
 Priority:  1
-State:     open
+State:     open, quiet
 Steps:     4/9
 Next:      9107 Compare the copy with the original
 Owner:     halia
 Agents:    not known
 Open PRs:  2
-Forecast:  too early to forecast
+Forecast:  50% by Wed · 85% by Fri next week
 Read:      3m ago
 URL:       https://git.example.com/example/api/issues/9101
+
+# with the agents' events, two at work on a step:
+$ nereus board journey get 9101
+...
+State:        open, moving
+...
+Agents:       2
+At work:      halia on 9106 since 14m ago
+At work:      halia step-9106 on 9106 since 3m ago
+Last report:  3m ago, halia step-9106 on 9106: the tests pass
+...
 
 $ nereus board item list --journey 9101
 ORDER  ITEM  STATE       PULL REQUESTS  TITLE
@@ -39,20 +50,21 @@ ORDER  ITEM  STATE       PULL REQUESTS  TITLE
 6      9107  todo        -              Compare the copy with the original
 7      9108  inProgress  9203 open      Show the last rehearsal in the portal
 
-# planned: #4438
+$ nereus board journey apply --from-file priority.yaml --dry-run
+board/journeys order configured: 9141, 9101, 9131, 9121 (dry run)
+It would replace version 7c1e90ab42d3: 9101, 9131, 9141, 9121
+
 $ nereus board journey apply --from-file priority.yaml
 ✓ board/journeys order configured: 9141, 9101, 9131, 9121
+It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 ```
 
 What comes later, in the same places:
 
 | Where | What it will say | Issue |
 |---|---|---|
-| `AGENTS`, `Agents` | a number, such as `2` | #4434 (the agents' activity as events) |
-| `State` | also where it is on the ladder, such as `open, moving` | #4434 |
 | `PULL REQUESTS` | the merge queue's word, such as `9202 queued` | #4435 (merge queue rounds as events) |
 | `Red rounds`, a new line of `get` | how many rounds were red, such as `1` | #4435 |
-| `FORECAST`, `Forecast` | days, such as `50% by Tue · 85% by Thu` | #4437 (pace and forecast behind the API) |
 
 `priority.yaml` holds the whole order, the first one first, and may say which order it was made from:
 
@@ -87,11 +99,11 @@ journeys: [9141, 9101, 9131, 9121]
 | `status.order` | the Nereid | its place among the steps, 1 first |
 | `status.state` | the Nereid | `todo`, `inProgress` or `closed` |
 | `status.closedAt` | the Nereid | when it was closed, on a closed one only |
-| `status.pullRequests` | the Nereid | `[{number, state, url}]`; `open` or `merged`, as the tool says |
+| `status.pullRequests` | the Nereid | `[{number, state, mergedAt, url}]`; `open` or `merged`, as the tool says; `mergedAt` on a merged one only |
 
 An Item is `inProgress` when it is open and has an assignee in the tool, or an open pull request linked to it. A pull request closed without a merge is left out. `queued` and `red` are the merge queue's words, never stored: the API computes them ("Computed when it is read").
 
-- **Added to the issue's contract:** `repository`, `mandate`, `closedAt` and the `url` of a pull request. A number names one issue of one repository only; the Mandate tells a Nereid which objects are its own; the pace and the forecast count the days the steps closed; and the portal links a pull request without knowing the tool.
+- **Added to the issue's contract:** `repository`, `mandate`, `closedAt`, and the `url` and `mergedAt` of a pull request. A number names one issue of one repository only; the Mandate tells a Nereid which objects are its own; the pace and the forecast count the days the steps closed; and the portal links a pull request without knowing the tool.
 - **`progress`, not `steps`:** the common contract (spec 0003, Nereid conformance) has a `status.steps`, the steps of a Nereid's own work, and it stays as it is.
 
 ### Names
@@ -123,23 +135,32 @@ The Nereid makes a Journey or an Item when it reads the tool, with an empty spec
 
 A failed or partial reading deletes nothing: one page missing is a partial reading.
 
+**A step in a repository the Mandate does not name is left out,** and so is a pull request there: the board shows what the Mandate names, never a private title it does not. `STEPS` counts the ones shown.
+
+**What shows an hour late.** The Nereid `github-issues` reads the board again when GitHub says an issue or a pull request changed, and once an hour whatever it says. So a change that moves no date it looks at takes up to an hour: a new order of the steps, an issue deleted or transferred, a step changed under a closed journey, a pull request linked by hand.
+
+- **The order of the steps is the one GitHub answers** in `subIssues`, and its documentation does not say which that is.
+- **A journey moved to another repository is a new one,** with another name and no priority. The former stays while it holds a priority, `NotFound`, until a write of the order leaves it out.
+
 A failed reading keeps the last status and sets `Ready=False`, reason `ReadFailed`, with why. `status.read` then says how old the status is. The other reason is `Read`.
 
 ## The priority
 
 An order of the open journeys, 1, 2, 3, with no ties. No schema can say that of two objects, so the API keeps it (#4438 (a journey's priority written through the API)).
 
-- **One write takes the whole order,** a list of journeys. The API numbers them 1 to n, so a move renumbers every journey between the old place and the new one. Moving the third to the first turns `9101, 9131, 9141` into `9141, 9101, 9131`: three writes. The others are not touched.
+- **One write takes the whole order,** a list of journeys. The API numbers them 1 to n, so a move renumbers every journey between the old place and the new one. Moving the third to the first turns `9101, 9131, 9141` into `9141, 9101, 9131`: the three change. The others are not touched.
 - **A journey left out of the list loses its priority.** An open one then comes last, by number.
 - **A list with a journey the API does not know is refused** whole, and nothing is written.
 - **A closed journey leaves a gap** until the next write: 1, 2, 3, 5 is a valid order. The place on the screen, "2 of 4", counts rows; `PRIORITY` is the number stored.
 - **The order has a `version`:** a digest of every journey that holds a priority, in order, closed ones included. The list answers it. So a journey that closes, or arrives with no priority, does not change it.
 - **Two writers at once: one wins, the other is told.** A write carries the version it started from. When the order has changed since, the answer is `409 OrderChanged` with the current one, and nothing is written. A list that names a journey closed meanwhile gets the same answer, whatever its version, and the message names that journey: read the order and leave it out, since the version alone did not change.
-- **Where the version comes from:** the screen sends the one the person was looking at. The CLI sends the file's, and reads the current one only when the file has none: then the file wins over any earlier change.
-- **The same order again is `unchanged`,** even with an old version, so applying a file twice is no error. Same means the same open journeys in the same order: a closed one that still holds a priority is not compared, and keeps it until a write changes the order.
-- **One write at a time,** under a lock that every replica of the API sees. Between two objects of one write a reader may see a tie, broken by number. A write cut halfway leaves an order with a tie or a gap, never a lost journey: the caller gets an error, reads the order and writes it again.
+- **Where the version comes from:** the screen sends the one the person was looking at. The CLI sends the file's, and reads the current one only when the file has none: then the file wins over any earlier change, and the command prints the order it replaced, with its version. Keep the version in the file (`--dry-run --output yaml` prints it), so that an order somebody else wrote since is refused and shown, never replaced unseen.
+- **The same order again is `unchanged`,** even with an old version, so applying a file twice is no error. With an old version it is answered only from a reading under the Lease, since what is read without it may be the middle of another person's write. Same means the same open journeys in the same order: a closed one that still holds a priority is not compared, and keeps it until a write changes the order.
+- **Never a tie, at any moment.** Kubernetes writes one object at a time, so the API clears the journeys left out, parks each one that moves at a number nobody holds, and then places each. Between two writes a reader may see gaps or a mixed order, never two journeys with one number. A tie somebody makes with `kubectl` is broken by number, and the next order repairs it.
+- **One write at a time,** under the Lease `board-order`, which every replica of the API sees. An order waits up to 10 seconds for the one before it, then gets `409 Conflict`. The Lease lasts 30 seconds and is never renewed: a writer starts no write later than 15 seconds after it asked for the Lease, so one that stalled never goes on after another began. The Lease of a pod that died blocks every order for its whole 30 seconds, counted from the first order that finds it.
+- **A write cut halfway** answers `503 Incomplete`: too late, a journey deleted or closed meanwhile, or a refusal of the cluster. When the cluster did not say whether it wrote, the Lease stays until it expires. Nothing is rolled back, and a journey of the list that had a priority still has one. The CLI does not try again by itself: read the order and write it again.
 
-Every write is audited, and announced as `dev.getnereus.board.journey.prioritized.v1` with the new order and its version. The version is what a coordinating agent says it read (#4440 (coordinating agents follow the priority)).
+Every write is audited: the event says the order before and after, by version, and its journeys. It will also be announced as `dev.getnereus.board.journey.prioritized.v1` with the new order and its version, once the board's Topic exists (#4434 (the agents' activity as events)). The version is what a coordinating agent says it read (#4440 (coordinating agents follow the priority)).
 
 ## Computed when it is read
 
@@ -147,16 +168,38 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 
 | Field | What it is | Filled by |
 |---|---|---|
-| `activity` | `{agents, last}`: the agents on it now, or `not known`, and the last report | #4434 (the agents' activity as events) |
+| `activity`, on an Item too | `{agents, working, last}`: how many are on it now, or `not known`; who, on which item and since when; and the last report | #4434 (the agents' activity as events) |
 | `queue`, on an Item | `[{number, state}]`: its open pull requests whose last queue event says `queued` or `red` | #4435 (merge queue rounds as events) |
 | `redRounds` | how many of the queue's events said `red`, over every pull request of the journey | #4435 |
-| `pace` | `{mergedPerHour, mergedPerDay, stepsClosedByDay}` | #4437 (pace and forecast behind the API) |
-| `forecast` | `{p50, p85, histogram}`, or `{tooEarly: true}` below three closed steps | #4437 |
+| `pace` | `{mergedPerHour, mergedPerDay, stepsClosedByDay}`: the last is 7 numbers, today last | #4437 (pace and forecast behind the API) |
+| `forecast` | `{p50, p85, histogram, beyond?}`, `{tooEarly: true}`, or `{noneLeft: true}`; with `words`, always | #4437 |
 | `state` | `waits`, `red`, `moving` or `quiet`: where it is on the ladder below | each step its own rung |
 
 **One source for the queue.** `queue` and `redRounds` read the same events, and the tool's reading has no word on either. In `9202 queued` the CLI and the screen show the word of `queue` when there is one, else the tool's. A pull request the tool says is merged has none.
 
-**`forecast.histogram`** is `[{date, share}]`: the share of the simulated runs that ended on each day, in order, adding up to 1. It is what the chart draws; `p50` and `p85` are read from it.
+**Who is at work** (#4434). The API reads the last day of the events of the product `nereus-board` and stores nothing. A read has 2 seconds in all, and what it said serves every reader for 3 seconds more, a failure too. It takes the last 35 minutes first, which say who is at work, and then the rest of the day, if that fits: a sender with many old events hides nobody. In the 35 minutes a sender has at most 700 events for each replica of the API, by the pace below:
+
+- **A worker** is the sender, the agent and its subagent's label together. Its claim, report, question or opened pull request on an item is a sign of work there. One on two items is one agent of the journey, and two senders with one agent's name are two.
+- **The steps are the tool's.** An event on an item that is no step of the journey counts for nothing in it, whatever journey it names; so a new step shows once the Nereid has read it.
+- **It ends** with the agent's release of that item, with an `item.closed` of the same sender, or, for everybody, when the tool says the item closed. It also ends 15 minutes after its newest sign: an agent that stopped with no release leaves by itself.
+- **The order and every time shown are the Topic's,** when it took the event, never the sender's `at`. Two events sent at once may be taken in another order: a claim taken after its own release shows for 15 minutes at most.
+- **`since`** is its first sign after the last end, at most a day ago, and **`last`** the newest report or question of that day. When the rest of the day did not fit, a `last` older than 35 minutes is left out. A `since` whose beginning is not in what was read has `atLeast: true` beside it, which the CLI prints as `since at least 14m ago`.
+- **With nobody at work,** `agents` is `not known` when an item in progress had no event in those 15 minutes, and `0` otherwise. With no Topic, or with one that does not answer, it is always `not known`, and the rest of the answer comes all the same.
+- **What is only claimed:** the API knows who sent an event, from the token, and when it came. The agent, its label, the journey, the item, the line and the time are the sender's word. So nobody ends the work of another sender's agent, whatever the name. But a sender may put a line under any agent's name.
+- **How long they last:** 90 days, or 32M, the oldest first. A sender may put 20 a minute, in each replica of the API. One that never stops still fills the 32M in about a day, and the older history goes.
+
+**`forecast.histogram`** is `[{date, share}]`: the share of the simulated runs that ended on each day, in order, adding up to 1 with `beyond`. It is what the chart draws; `p50` and `p85` are read from it.
+
+**The forecast** (#4437) is a Monte Carlo simulation of 10,000 runs. Each run draws a day of the journey's own history at random, with replacement, for each day from tomorrow on, until the steps left are done.
+
+- **The history** is the steps closed on each day since the first closing, the days with none included. Days are UTC's, and today counts once a step closes in it.
+- **Too early** (`tooEarly`): below three closed steps, when they closed on one day only, or when a closed one has no `closedAt`.
+- **More than a year:** a run stops there. `beyond` is the share of those runs, and a percentile among them is `null`.
+- **No day is promised** with no step left (`noneLeft`), nor for a closed journey, which has no `forecast`.
+- **The same everywhere:** the inputs are the seed of the random numbers, so every replica of the API gives the same dates, and keeps them while the inputs are the same.
+- **`words`** holds, for `en` and `pt-BR`, the `line` to print, and `p50` and `p85` apart for the marks of the chart. The API makes them (`board_words.py`), and the CLI and the portal print them: a weekday, `next week` for the calendar's next one, then whole weeks from today, never a month.
+
+**`pace`** looks at the last 7 days. `mergedPerHour` and `mergedPerDay` are the mean of the pull requests merged in the 168 hours before the read, with three significant digits; a `mergedAt` still to come is not counted; one linked to two Items counts once. When a merged one has no `mergedAt`, as in an Item written before that field, both read `not known`, never lower than they are. So does `stepsClosedByDay` when a closed step has no `closedAt`. Only the API gives the pace; the CLI has no line for it.
 
 **`state`** is what puts a journey on the main shot. It is beside `status.state`, which only says `open` or `closed`. The first rule that holds wins:
 
@@ -167,16 +210,16 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 | `moving` | `activity.agents` is 1 or more | #4434 |
 | `quiet` | none of the above | #4434 |
 
-A rung whose events do not come yet never holds. When the agents are `not known`, `quiet` says only that nothing was heard, and `activity` says so. How long a red stays on the main shot is the screen's.
-
-Until each step is in, `AGENTS` reads `not known` and `FORECAST` reads `too early to forecast`: never a guess.
+A closed journey has no `state`. A rung whose events do not come yet never holds. When the agents are `not known`, `quiet` says only that nothing was heard, and `activity` says so. How long a red stays on the main shot is the screen's.
 
 ## Security
 
 - **Broken access control (OWASP A01), who reads:** `list` and `get` on `board/journeys` and `board/items`, asked on the whole instance. Titles may come from a private repository, so being signed in is not enough. An administrator of the instance has it. Anyone else gets it from a role bound at the instance. Without it, a journey that exists and one that does not get the same answer.
-- **Broken access control, who writes:** the priority takes `apply` on `board/journeys`, on the instance, decided by the API for the CLI, the portal and MCP alike. The screen hides `Prioritise` from who may not, which protects nothing by itself.
+- **Broken access control, who writes:** the priority takes `apply` on `board/journeys`, on the instance, and `list` there too, since a refusal tells the order as it is; decided by the API for the CLI, the portal and MCP alike. The screen hides `Prioritise` from who may not, which protects nothing by itself.
 - **One view for all:** who may read one journey reads every one. An installation that reads repositories for different audiences needs a finer rule first.
 - **The owner's name:** `status.owner` is the name of an agent's session, shown to whoever may read the journey. The schema takes a short lowercase word or nothing, so no address or full name fits. It grants nothing.
+- **The agents' words:** `activity` shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product `nereus-board`. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (`scripts/board/outgoing.py`).
+- **The order's event is the API's own:** a sender's `dev.getnereus.board.journey.*` is refused, whatever the contract an installation keeps.
 - **Injection (OWASP A03):** titles, comments and links come from people outside Nereus. The Nereid cleans them, and the schema is the second wall: 256 characters, one line, no control character and none that turns the direction of the text; links are `https` only, with no quote, space or user part. Markup passes, so the portal writes a title as text, never as HTML or Markdown, and the CLI prints it as it is.
 - **A comment is not proof:** anyone who may comment can write "Owner session:". The Nereid takes it only from who may write to the repository.
 - **Instructions hidden in a title** (prompt injection): an agent that reads a journey reads data. It takes the order from `priority` and the numbers, never from a title.
@@ -197,3 +240,11 @@ Until each step is in, `AGENTS` reads `not known` and `FORECAST` reads `too earl
 ## Out of scope
 
 Acting on an issue through Nereus, GitHub Projects, and other tools as Nereids of `board`: #137 (the board skill into the Platform API).
+
+## Learn more
+
+How the forecast works, each page opened on 2026-12-26:
+
+- [Reckoning with Reality with Probabilistic Forecasting](https://www.industriallogic.com/blog/reckoning-with-reality-with-probabilistic-forecasting/), Joshua Kerievsky, 2023: the daily throughput and 10,000 Monte Carlo simulations give a range of dates.
+- [Create Faster and More Accurate Forecasts using Probabilities](https://www.scrum.org/resources/blog/create-faster-and-more-accurate-forecasts-using-probabilities), Julia Wester, 2020: the outcomes as a histogram, with lines at percentiles such as 50% and 85%.
+- [Bootstrapping (statistics)](https://en.wikipedia.org/wiki/Bootstrapping_(statistics)), Wikipedia: drawing from one's own data, with replacement.

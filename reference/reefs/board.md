@@ -7,7 +7,7 @@ Every command of the board Reef: the journeys, their steps and the order a perso
 - [`nereus reef apply board`](../../specs/cli/reefs/board.html#reef-apply) The board Reef: two kinds, Journey and Item
 - [`nereus board journey list`](../../specs/cli/reefs/board.html#journey-list) The journeys come in the order a person gave them
 - [`nereus board journey get 9101`](../../specs/cli/reefs/board.html#journey-get) One journey says what is next and who leads it
-- [`nereus board journey apply`](../../specs/cli/reefs/board.html#journey-apply) [planned #4438] One file holds the whole order, so there are no ties
+- [`nereus board journey apply`](../../specs/cli/reefs/board.html#journey-apply) One file holds the whole order, so there are no ties
 - [`nereus board item list`](../../specs/cli/reefs/board.html#item-list) The steps of a journey, with their pull requests
 
 ## Examples
@@ -38,11 +38,11 @@ nereus board journey list
 ```
 
 ``` { .text .output title="output" }
-PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
-1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
-2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
-3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
-5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                           TITLE
+1         9101     4/9    not known  2         50% by Wed · 85% by Fri next week  Backups restore themselves in a rehearsal every night
+2         9131     5/7    not known  1         50% by Sun · 85% by Tue            Rate limits hold across every replica
+3         9141     3/6    not known  1         50% by Mon · 85% by Wed            Secrets rotate with no caller noticing
+5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
 ```
 
 ### journey-get
@@ -57,15 +57,39 @@ nereus board journey get 9101
 Journey:   9101
 Title:     Backups restore themselves in a rehearsal every night
 Priority:  1
-State:     open
+State:     open, quiet
 Steps:     4/9
 Next:      9107 Compare the copy with the original
 Owner:     halia
 Agents:    not known
 Open PRs:  2
-Forecast:  too early to forecast
+Forecast:  50% by Wed · 85% by Fri next week
 Read:      3m ago
 URL:       https://git.example.com/example/api/issues/9101
+```
+
+The same once the agents send their events: who works, since when, and the last report.
+
+```bash
+nereus board journey get 9101
+```
+
+``` { .text .output title="output" }
+Journey:      9101
+Title:        Backups restore themselves in a rehearsal every night
+Priority:     1
+State:        open, moving
+Steps:        4/9
+Next:         9107 Compare the copy with the original
+Owner:        halia
+Agents:       2
+At work:      halia on 9106 since 14m ago
+At work:      halia step-9106 on 9106 since 3m ago
+Last report:  3m ago, halia step-9106 on 9106: the tests pass
+Open PRs:     2
+Forecast:     50% by Wed · 85% by Fri next week
+Read:         3m ago
+URL:          https://git.example.com/example/api/issues/9101
 ```
 
 ### journey-apply
@@ -79,6 +103,7 @@ nereus board journey apply \
 
 ``` { .text .output title="output" }
 ✓ board/journeys order configured: 9141, 9101, 9131, 9121
+It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 
 Next steps:
 

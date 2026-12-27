@@ -50,7 +50,7 @@ def test_the_guideline_page_draws_its_rules_and_a_component_its_usage(site):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{site}guidelines/action-feedback/index.html")
     rules = page.locator(".nds-rules [data-nds-rule]")
-    expect(rules).to_have_count(5)
+    expect(rules).to_have_count(6)
     expect(page.locator('.nds-rules [data-nds-rule="AF1"]')).to_contain_text("A control that sends a write goes through the kit's busy button.")
     expect(page.locator('.nds-rules [data-nds-rule="AF1"] .nds-rule-check')).to_have_text("Check: action-ratchet raw-write")
     expect(page.locator(".nds-head")).to_contain_text("Proposed: awaiting the owner's approval")
@@ -75,9 +75,9 @@ def test_af1_s_do_sends_its_write_through_the_busy_button_and_its_dont_sends_twi
     page.goto(f"{site}guidelines/action-feedback/index.html?theme=light")
     block = page.locator('.nds-demo [data-nds-rule="AF1"]')
     # Each block's words are the rule's own, read from entry.json, never written again by hand.
-    expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(5)
+    expect(page.locator(".nds-demo [data-nds-rule] h2")).to_have_count(6)
     expect(block.locator("h2")).to_have_text("AF1 · A control that sends a write goes through the kit's busy button.")
-    expect(page.locator('.nds-demo [data-nds-rule="AF5"] h2')).to_have_text("AF5 · The outcome is said where the person looks, a snack on success and the refusal's words on failure.")
+    expect(page.locator('.nds-demo [data-nds-rule="AF5"] h2')).to_contain_text("AF5 · The outcome is said where the person looks: a create, an edit or a delete fills its form")
     good, bad = block.locator('[data-nds-side="do"] button'), block.locator('[data-nds-side="dont"] button')
     good.dblclick()
     expect(good).to_have_attribute("aria-busy", "true")
@@ -86,6 +86,40 @@ def test_af1_s_do_sends_its_write_through_the_busy_button_and_its_dont_sends_twi
     expect(block.locator('[data-nds-side="do"] .nds-sent')).to_have_text("1 write sent")
     bad.dblclick()
     expect(block.locator('[data-nds-side="dont"] .nds-sent')).to_have_text("2 writes sent")
+    browser.close()
+  assert errors == []
+
+
+def test_the_outcome_s_page_shows_its_states_and_a_save_that_ends_in_each(site):
+  """#4461: the three at rest, then the kit's own sheet: red, tried again, green, closed; AF6's do keeps the form."""
+  pytest.importorskip("playwright")
+  from playwright import sync_api
+  expect = sync_api.expect
+  errors = []
+  with sync_api.sync_playwright() as playwright:
+    browser = navigation.chromium(playwright)
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{site}components/outcome/index.html")
+    expect(page.locator(".nds-usage h3")).to_have_text(["When", "When not", "States", "Content", "Do", "Don't"])
+    expect(page.locator(".nds-head")).to_contain_text("Proposed: awaiting the owner's approval")
+    page.goto(f"{site}components/outcome/index.html?theme=dark")
+    expect(page.locator('[data-nds-state="saved"] .nk-outcome-title')).to_have_text("Team payments-oncall saved")
+    expect(page.locator('[data-nds-state="failed"] .nk-outcome-title')).to_have_text("Team payments-oncall was not saved")
+    expect(page.locator('[data-nds-state="unknown"] .nk-outcome-title')).to_have_text("Team payments-oncall may not be saved")
+    if SHOTS:
+      page.screenshot(path=f"{SHOTS}/nds-outcome-390.png", full_page=True)
+    page.locator('[data-act="fails"]').click()
+    form = page.locator(".nk-sheet")
+    form.locator('[data-act="ok"]').click()
+    form.locator('.nk-outcome [data-act="again"]').click()
+    expect(form.locator('.nk-outcome[data-kind="saved"]')).to_be_visible()
+    expect(form).to_have_count(0)
+    page.goto(f"{site}guidelines/action-feedback/index.html?theme=light")
+    page.locator('.nds-demo [data-nds-rule="AF6"] [data-nds-side="do"] button').click()
+    form.locator('[data-act="ok"]').click()
+    expect(form.locator(".nk-notice")).to_have_text("Team payments waits for an approval.")
+    expect(form.locator(".nk-outcome")).to_have_count(0)
     browser.close()
   assert errors == []
 

@@ -9202,6 +9202,13 @@ Next steps:
 2026-12-24T03:41:02Z  started   test-contract                     wanda         running
 2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
 </code></pre></div>
+<p>What the agents do on the journeys: another product, on its own Topic.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>event<span class="w"> </span>list<span class="w"> </span>nereus-board
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>TIME                  EVENT          ITEM              BY               LINE
+2026-12-26T19:02:11Z  item.claimed   example/api#9106  halia            -
+2026-12-26T19:13:40Z  item.reported  example/api#9106  halia step-9106  the tests pass
+</code></pre></div>
 <p>What they add up to: the runs going on now.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>data<span class="w"> </span>query<span class="w"> </span>run<span class="w"> </span>nereus-checks<span class="w"> </span>running
 </code></pre></div>

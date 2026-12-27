@@ -14,12 +14,13 @@
 // Edit team (owner, 2026-12-19, on #3417): read-only for now. Name and Owner locked (a team is not renamed nor moved
 // through the API: #3545), Access read-only with a link to the team's Access tab, and Save writes what the API lets a
 // team change, its description: PUT /v1/teams/teams/<id> {"spec": {"owner": <its own>, "description"}, "mustNotExist":
-// false}, as `nereus teams apply --from-file` does.
+// false}, as `nereus teams apply --from-file` does. It ends in the kit's outcome (#4461, outcome.js), green once the API
+// answered and red when it was not saved; one an approval holds is neither: the form says that it waits.
 //
 // The screen offers either only to who may (can-i, fail closed): the callers ask it. The pure part runs in node; newTeam
 // and editTeam draw the sheet. Every text through textContent.
 
-import { asked, messageOf, whyOf } from "./onboard.js";
+import { asked, messageOf, nextOf, whyOf } from "./onboard.js";
 import { canIRequest, commandPathOf, readRequest, request } from "./organizations.js";
 import { lettersOf } from "./context.js";
 import { mark as marked } from "./actions.js";
@@ -66,7 +67,26 @@ const TEXTS = {
     created: (name) => `Team ${name} created`,
     unbound: (name) => `Team ${name} created, without its developer binding`,
     runYourself: "Run it where you are signed in to Nereus.",
-    saved: (name) => `Team ${name} saved`,
+    // The outcome's titles, each in its parts: before the name, the name, after it.
+    saved: (name) => ["Team ", name, " saved"],
+    notSaved: (name) => ["Team ", name, " was not saved"],
+    unknown: (name) => ["Team ", name, " may not be saved"],
+    // Why nobody knows: no answer in time, or none at all.
+    silent: "The API did not answer in time.",
+    lost: "The connection dropped before the API answered.",
+    // What the team read again says of that save, in the form.
+    landed: "It was saved: the team has this description.",
+    differs: (now) => (now ? `The team does not have your description. It has now: ${now}` : "The team does not have your description. It has none now."),
+    unread: "The team could not be read, so it is not known whether it was saved.",
+    waits: (name) => `Team ${name} waits for an approval: nothing changes before it is given.`,
+    // What comes next after a save that failed, by onboard.js's nextOf.
+    next: {
+      check: "Check the team before you save again.",
+      again: "What you typed is still in the form. Try again in a moment.",
+      change: "What you typed is still in the form: change it there and save again.",
+      ask: "What you typed is still in the form. Ask a tech-lead of the team, or an administrator.",
+      signin: "What you typed is still in the form: copy it, then sign in again.",
+    },
     cli: { show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command", copy: "Copy", copied: "Copied", selected: "Selected", close: "Close" },
     showCommand: "Show command",
     late: "The API did not answer in time: try again.",
@@ -101,7 +121,22 @@ const TEXTS = {
     created: (name) => `Time ${name} criado`,
     unbound: (name) => `Time ${name} criado, sem o binding de developer`,
     runYourself: "Rode onde você está conectado ao Nereus.",
-    saved: (name) => `Time ${name} salvo`,
+    saved: (name) => ["Time ", name, " salvo"],
+    notSaved: (name) => ["Time ", name, " não foi salvo"],
+    unknown: (name) => ["Time ", name, " talvez não esteja salvo"],
+    silent: "A API não respondeu a tempo.",
+    lost: "A conexão caiu antes de a API responder.",
+    landed: "Foi salvo: o time tem esta descrição.",
+    differs: (now) => (now ? `O time não tem a sua descrição. Agora tem: ${now}` : "O time não tem a sua descrição. Agora não tem nenhuma."),
+    unread: "Não foi possível ler o time, então não se sabe se foi salvo.",
+    waits: (name) => `O time ${name} espera uma aprovação: nada muda antes dela.`,
+    next: {
+      check: "Confira o time antes de salvar de novo.",
+      again: "O que você digitou continua no formulário. Tente de novo daqui a pouco.",
+      change: "O que você digitou continua no formulário: mude lá e salve de novo.",
+      ask: "O que você digitou continua no formulário. Peça a um tech-lead do time, ou a um administrador.",
+      signin: "O que você digitou continua no formulário: copie e entre de novo.",
+    },
     cli: { show: "Mostrar o comando da CLI", title: "Comando da CLI", runs: "O portal faz o mesmo que este comando.", shows: "O portal mostra o mesmo que este comando.", command: "O comando", copy: "Copiar", copied: "Copiado", selected: "Selecionado", close: "Fechar" },
     showCommand: "Mostrar comando",
     late: "A API não respondeu a tempo: tente de novo.",
@@ -136,6 +171,10 @@ export function editRequest(team, description, accessToken) {
   const text = String(description || "").trim();
   return request("PUT", at(TEAMS, team.id), { spec: { owner: { kind: team.owner.kind, id: team.owner.id }, ...(text ? { description: text } : {}) }, mustNotExist: false }, accessToken);
 }
+
+// Whether the API said what became of a write: its own refusal or failure, never a silence, a dropped connection or a
+// gateway's page (#4461). What it did not say may still have been written.
+export const answered = (done) => Boolean(done.ok || done.message || done.code || (done.status >= 400 && done.status < 500));
 
 // The team of NAME name on owner among the teams listed, by its id; "" for none (the portal reads a team by its NAME
 // under its owner, as the CLI does).
@@ -465,47 +504,90 @@ export async function told(kit, anchor, made, lang, after = "") {
 // ---- Edit team.
 
 // The sheet. deps as newTeam's. team: {id, name, owner, description}; path: its owner's path as shown ("payments", or
-// the Organization's NAME); access: its rows as shown; link: the hash of its Access tab. Resolves null when nothing was
-// saved, else {team}.
-export async function editTeam(anchor, deps, { team, path, access, link }) {
+// the Organization's NAME); access: its rows as shown; link: the hash of its Access tab; done(): called as soon as the API
+// saved it, so the screen reads again under the green, and when a write with no answer may have changed it; doubt: such a
+// write went before, so the team is read before the form shows it. Resolves {team, saved, doubt}, once the sheet went: doubt
+// when the answer of a write never came, which may still reach the team.
+export async function editTeam(anchor, deps, { team, path, access, link, done = null, doubt = false }) {
   const { doc, kit } = deps;
   const words = textOf(deps.lang());
   const h = maker(doc);
   const body = h("div", "team-form");
-  const refusal = h("p", "nk-notice");
-  refusal.dataset.tone = "error";
-  refusal.setAttribute("role", "alert");
-  refusal.hidden = true;
+  // What the form says over its fields until the next Save (#4461): that an approval holds the write, neither saved nor
+  // failed, or what the team holds after an answer that never came.
+  const notice = h("p", "nk-notice");
+  notice.setAttribute("role", "alert");
+  notice.hidden = true;
+  const say = (text, tone = "warning") => {
+    notice.dataset.tone = tone;
+    notice.replaceChildren(...(tone === "warning" ? [deps.icon("attention")] : []), h("span", "", text));
+    notice.hidden = false;
+    notice.scrollIntoView({ block: "nearest" });
+  };
   const nameBox = kit.field(doc, { name: "name", label: words.name, value: team.name, readonly: true, help: words.nameLocked });
   lockField(doc, deps, nameBox);
   const owner = ownerField(doc, deps, { id: "team-edit-owner", label: words.owner, locked: true });
   owner.show(team.owner, path, { help: words.ownerLocked, choose: "" });
   const description = kit.field(doc, { name: "description", label: words.description, value: team.description || "", optional: words.optional });
   const rows = accessBox(doc, words, { id: "team-edit-access", rows: access, link });
-  body.append(refusal, nameBox, owner.box, description, rows.box);
+  body.append(notice, nameBox, owner.box, description, rows.box);
   const typed = description.querySelector("input");
   let saved = false;
-  let busy = null;
+  // The description the API holds, null when nobody knows it: a write whose answer never came may have changed it.
+  let held = String(team.description || "").trim();
+  // The text of that write, which may still arrive after a read: only the same text counts as nothing to save.
+  let sent = null;
   let saving = false;
+  const read = async () => {
+    const found = await asked(deps.fetcher, readRequest(at(TEAMS, team.id), deps.token()), CHECK_FOR);
+    held = found.ok && found.body.object ? String((found.body.object.spec || {}).description || "").trim() : null;
+  };
+  // Before the form is back after an answer that never came: the team again, and the screen under the form. What
+  // the team holds is said once the form is back: Save writes over it.
+  const check = async () => {
+    await Promise.allSettled([read(), done ? done() : null]);
+    return () => (held === typed.value.trim() ? say(words.landed, "neutral") : say(held === null ? words.unread : words.differs(held)));
+  };
+  if (doubt) {
+    const view = doc.defaultView;
+    const from = view.location.hash;
+    await kit.busy(anchor, read);
+    if (view.location.hash !== from) {
+      return { team, saved, doubt };
+    }
+    typed.value = held === null ? typed.value : held;
+  }
   const save = () => {
-    refusal.hidden = true;
+    notice.hidden = true;
     // Nothing changed: nothing to write.
-    if (typed.value.trim() === String(team.description || "").trim()) {
+    const text = typed.value.trim();
+    if (text === held && (sent === null || sent === text)) {
       return true;
     }
     saving = true;
-    busy = (async () => {
+    return (async () => {
       const answer = await asked(deps.fetcher, editRequest(team, typed.value, deps.token()), ACT_FOR);
       saving = false;
-      if (!answer.ok) {
-        refusal.textContent = messageOf(answer, words);
-        refusal.hidden = false;
+      if (!answered(answer)) {
+        held = null;
+        sent = text;
+        return { known: false, why: answer.late ? words.silent : words.lost, next: words.next.check, check };
+      }
+      if (answer.code === "Held" || (answer.ok && answer.body.held)) {
+        say(answer.ok ? words.waits(team.name) : messageOf(answer, words));
         return false;
       }
+      if (!answer.ok) {
+        return { why: whyOf(answer, deps.lang()), next: words.next[nextOf(answer)], check: sent === null ? null : check };
+      }
       saved = true;
+      held = text;
+      sent = null;
+      if (done) {
+        done();
+      }
       return true;
     })();
-    return busy;
   };
   // A click on the Access link leaves the sheet for the tab.
   rows.box.querySelector("a").addEventListener("click", (event) => {
@@ -519,7 +601,7 @@ export async function editTeam(anchor, deps, { team, path, access, link }) {
       shut.click();
     }
   });
-  await kit.sheet(anchor, { title: words.editTitle(team.name), body, verb: words.save, command: editCommand(team.name), words: words.cli, save });
-  return saved ? { team } : null;
+  await kit.sheet(anchor, { title: words.editTitle(team.name), body, verb: words.save, command: editCommand(team.name), words: words.cli, save, feedback: { saved: words.saved(team.name), failed: words.notSaved(team.name), unknown: words.unknown(team.name) } });
+  return { team, saved, doubt: held === null || sent !== null };
 }
 

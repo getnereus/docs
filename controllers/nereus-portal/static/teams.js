@@ -2736,20 +2736,39 @@ export function teamsScreen(deps) {
       state.busy.delete("team");
     }
   }
-  // Edit team (owner, 2026-12-19): read-only Name and Owner, Access as the Access tab shows it, Save its description.
+  // Edit team (owner, 2026-12-19): read-only Name and Owner, Access as the Access tab shows it, Save its description. The
+  // lists are read again under the green (#4461), so it goes onto the saved team; its Edit, drawn again, takes the focus. A
+  // team whose save had no answer (doubted) is read again before it is edited.
+  const doubted = new Set();
   async function editTeam(team, from) {
+    if (state.busy.has("team")) {
+      return;
+    }
     const words = t();
     const item = (state.data.teams || []).find((each) => idOf(each) === team.id);
     const access = bindingsOf(state.data.bindings, team).map((binding) => [binding.role, nodePathOf(binding.owner, tree(), orgName()), ...(binding.position ? [words.onlyPosition(binding.position)] : [])].join(" · "));
-    const saved = await deps.teamForm.editTeam(anchor(from), {
+    const ids = rowsNow().map((each) => each.id);
+    state.busy.add("team");
+    const ended = await deps.teamForm.editTeam(anchor(from), {
       team: { ...team, description: String((item && item.spec && item.spec.description) || "") },
       path: pathOfTeam(team),
       access,
       link: hashOf({ team: team.id, tab: "access" }),
-    });
-    if (saved) {
-      deps.teamForm.saved(anchor(from), team.name);
-      await load();
+      doubt: doubted.has(team.id),
+      done: () => (section.hidden ? null : load()),
+    }).finally(() => state.busy.delete("team"));
+    doubted.delete(team.id);
+    if (ended.doubt) {
+      doubted.add(team.id);
+    }
+    focusLeft(team.id, ids, from);
+    // The browser's back, pressed while it saved, may have left Teams: the page's heading, never the body.
+    if (doc.activeElement === doc.body) {
+      const title = [...doc.querySelectorAll("h1")].find((each) => each.getClientRects().length);
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      }
     }
   }
   // Delete team (#3697), on its row and on the chosen team: the dialog asks the API what stops with it, or what holds it,
@@ -2828,7 +2847,7 @@ export function teamsScreen(deps) {
   // next one, else the filter. Focus somewhere else stays there.
   function focusLeft(id, ids, from = null) {
     const now = doc.activeElement;
-    if (section.hidden || (from && from.isConnected) || (now && now !== doc.body && now.isConnected)) {
+    if (section.hidden || (from && from.isConnected && from.getClientRects().length) || (now && now !== doc.body && now.isConnected)) {
       return;
     }
     const rowOf = (each) => each && rows.querySelector(`[data-kind="team"][data-id="${CSS.escape(each)}"]`);

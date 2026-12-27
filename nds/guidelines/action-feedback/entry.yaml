@@ -1,17 +1,19 @@
 # The NDS's action-feedback guideline (#3508): how a control that sends a write answers the press, proposed for the owner's
 # approval on the published /nds/ page. Its rules are cited by id (NDS AF1) in code comments, allowlist reasons and issues.
+# 0.2.0 (#4461): AF5 asks for the outcome after a create, an edit or a delete (owner, 2026-12-26, #4456), and AF6 joins; the
+# screens that still end one in a snack move to it one at a time.
 name: action-feedback
 title: Action feedback
 kind: guideline
 maturity: Alpha
-version: 0.1.0
+version: 0.2.0
 proposed:
-  by: wanda
-  date: 2026-12-20
+  by: ellie
+  date: 2026-12-26
 summary: >-
   A control that sends a write (create, change, delete, bind) answers the press at once, holds still while the write
   runs, comes back when it ends and says what happened. The kit's busy button (actions.js's busy and busyClick) does the
-  first three; the screen says the outcome.
+  first three; the kit's outcome (outcome.js) or a snack says the last.
 rules:
   - id: AF1
     rule: A control that sends a write goes through the kit's busy button.
@@ -26,5 +28,12 @@ rules:
     rule: When the write ends, with success or failure, the control comes back and can be pressed again.
     check: controllers/nereus-portal/test_actions.mjs
   - id: AF5
-    rule: The outcome is said where the person looks, a snack on success and the refusal's words on failure.
+    rule: >-
+      The outcome is said where the person looks: a create, an edit or a delete fills its form with the outcome, green or
+      red, from the pressed button; a small or repeated action says it in a snack, and its refusal in the refusal's words.
     judgement: whether the words say what happened is read by a person; no check reads their meaning
+  - id: AF6
+    rule: >-
+      The green shows only after the API answered; red says "was not saved" only when the API said so, and "may not be
+      saved" when no answer came; a write that an approval holds is neither: the form says that it waits.
+    check: docs/presentations/tests/test_save_outcome_browser.py

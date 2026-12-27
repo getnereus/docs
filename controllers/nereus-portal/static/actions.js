@@ -4,6 +4,7 @@
 // Material 3 Expressive's groups, the destructive entries last, in red, in a group of their own. kit.css draws both
 // (.nk-fab-menu, .nk-menu); this file decides what they hold and how the menu behaves.
 import { icon } from "./icons.js";
+import { outcome, sayAgain } from "./outcome.js";
 
 const LABEL_MOST = 40;
 const ID_MOST = 64;
@@ -810,7 +811,7 @@ export function codeButtons(doc, { command, yaml = null, words = {} }) {
 const modals = [];
 
 // What Tab stops on inside a node, drawn and enabled, in the document's order.
-const focusables = (node) => [...node.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && each.getClientRects().length);
+const focusables = (node) => [...node.querySelectorAll("button, input, select, textarea, summary, [href], [tabindex]:not([tabindex='-1'])")].filter((each) => !each.disabled && !each.closest("[inert]") && each.getClientRects().length);
 
 // The least height a modal shrinks to, in px.
 const VIEW_LEAST = 300;
@@ -1172,7 +1173,12 @@ const sheetWords = (doc) => SHEET_WORDS[String((doc.documentElement && doc.docum
 // given, may return false to keep the sheet open (a required field is empty), or a promise of it (a write the API may
 // refuse, said in the sheet): while it runs the verb is busy, the sheet's buttons and Escape wait, one write at a time. On a
 // desktop it slides in at the right; on a phone it takes the whole window. Resolves true once saved, false when closed.
-export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save } = {}) {
+// feedback, { saved, failed, unknown } (#4461, NDS AF5): save()'s promise ends in the outcome that fills the sheet
+// (outcome.js), green with the title saved, or red when it resolves { why, next }, with failed, or with unknown when no
+// answer of the API says whether it was saved (known: false). A title is its parts, [before, name, after]. false still
+// keeps the form, with what it says itself (an approval that holds the write). The browser's back closes no sheet whose
+// write runs.
+export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save, feedback } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
   const said = { ...sheetWords(doc), ...words };
@@ -1241,6 +1247,17 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
         node.disabled = false;
       }
       ok.removeAttribute("aria-busy");
+      if (feedback) {
+        const host = box.parentNode;
+        const end = await outcome(box, ok, { answer: kept, feedback, send: async () => save(body), busy });
+        if (end === "landed") {
+          close(true);
+          sayAgain(host, feedback.saved.join(""));
+        } else if (end === "form" && !box.contains(box.getRootNode().activeElement)) {
+          ok.focus();
+        }
+        return;
+      }
       if (kept !== false && box.isConnected) {
         close(true);
       } else if (box.isConnected && !box.contains(box.getRootNode().activeElement)) {

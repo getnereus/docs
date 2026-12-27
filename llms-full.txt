@@ -617,7 +617,7 @@ Usage: nereus whoami [OPTIONS]
 
 - It runs in the cluster as `core` in `nereus-system`, installed by `nereus init` with core; its public name is `api.<domain>`.
 - It alone validates the token: the issuer and keys come from the authentication Reef's default Mandate, the audience is `core` (`nereus-api`, the one before #2439, still accepted for one release), and the Kubernetes apiserver never sees a person's token.
-- It acts with its own identity, and decides what the person may do before acting ([Tenancy and access](https://docs.getnereus.dev/concepts/tenancy-and-access/)).
+- It acts with its own identity, and decides what the person may do before acting ([Tenancy and access](https://docs.getnereus.dev/concepts/tenancy-and-access/)). `GET /v1/me` only informs: its teams, Organizations and administrator may be a moment old, and every other route decides on its own exact reads.
 - It speaks of Reefs and their kinds, never of tools, and reads what the Nereids publish in `status`; what it did not read, it says it did not.
 - Command groups move behind it one at a time; the rest keep the kubeconfig as a stand-in, and the check `kubeconfig-ban` refuses any new use outside `nereus init` and the bootstrap.
 
@@ -7117,7 +7117,7 @@ Every command of the board Reef: the journeys, their steps and the order a perso
 - [`nereus reef apply board`](https://docs.getnereus.dev/specs/cli/reefs/board.html#reef-apply) The board Reef: two kinds, Journey and Item
 - [`nereus board journey list`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-list) The journeys come in the order a person gave them
 - [`nereus board journey get 9101`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-get) One journey says what is next and who leads it
-- [`nereus board journey apply`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-apply) [planned #4438] One file holds the whole order, so there are no ties
+- [`nereus board journey apply`](https://docs.getnereus.dev/specs/cli/reefs/board.html#journey-apply) One file holds the whole order, so there are no ties
 - [`nereus board item list`](https://docs.getnereus.dev/specs/cli/reefs/board.html#item-list) The steps of a journey, with their pull requests
 
 ## Examples
@@ -7148,11 +7148,11 @@ nereus board journey list
 ```
 
 ``` { .text .output title="output" }
-PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST               TITLE
-1         9101     4/9    not known  2         too early to forecast  Backups restore themselves in a rehearsal every night
-2         9131     5/7    not known  1         too early to forecast  Rate limits hold across every replica
-3         9141     3/6    not known  1         too early to forecast  Secrets rotate with no caller noticing
-5         9121     1/8    not known  1         too early to forecast  A new Reef installs with one command and no restart
+PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                           TITLE
+1         9101     4/9    not known  2         50% by Wed · 85% by Fri next week  Backups restore themselves in a rehearsal every night
+2         9131     5/7    not known  1         50% by Sun · 85% by Tue            Rate limits hold across every replica
+3         9141     3/6    not known  1         50% by Mon · 85% by Wed            Secrets rotate with no caller noticing
+5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
 ```
 
 ### journey-get
@@ -7167,15 +7167,39 @@ nereus board journey get 9101
 Journey:   9101
 Title:     Backups restore themselves in a rehearsal every night
 Priority:  1
-State:     open
+State:     open, quiet
 Steps:     4/9
 Next:      9107 Compare the copy with the original
 Owner:     halia
 Agents:    not known
 Open PRs:  2
-Forecast:  too early to forecast
+Forecast:  50% by Wed · 85% by Fri next week
 Read:      3m ago
 URL:       https://git.example.com/example/api/issues/9101
+```
+
+The same once the agents send their events: who works, since when, and the last report.
+
+```bash
+nereus board journey get 9101
+```
+
+``` { .text .output title="output" }
+Journey:      9101
+Title:        Backups restore themselves in a rehearsal every night
+Priority:     1
+State:        open, moving
+Steps:        4/9
+Next:         9107 Compare the copy with the original
+Owner:        halia
+Agents:       2
+At work:      halia on 9106 since 14m ago
+At work:      halia step-9106 on 9106 since 3m ago
+Last report:  3m ago, halia step-9106 on 9106: the tests pass
+Open PRs:     2
+Forecast:     50% by Wed · 85% by Fri next week
+Read:         3m ago
+URL:          https://git.example.com/example/api/issues/9101
 ```
 
 ### journey-apply
@@ -7189,6 +7213,7 @@ nereus board journey apply \
 
 ``` { .text .output title="output" }
 ✓ board/journeys order configured: 9141, 9101, 9131, 9121
+It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 
 Next steps:
 
@@ -8027,6 +8052,18 @@ nereus data event list nereus-checks \
 TIME                  EVENT     SUITE                             BY            STATUS
 2026-12-24T03:41:02Z  started   test-contract                     wanda         running
 2026-12-24T04:03:10Z  finished  test-contract                     wanda         pass
+```
+
+What the agents do on the journeys: another product, on its own Topic.
+
+```bash
+nereus data event list nereus-board
+```
+
+``` { .text .output title="output" }
+TIME                  EVENT          ITEM              BY               LINE
+2026-12-26T19:02:11Z  item.claimed   example/api#9106  halia            -
+2026-12-26T19:13:40Z  item.reported  example/api#9106  halia step-9106  the tests pass
 ```
 
 What they add up to: the runs going on now.
@@ -13269,6 +13306,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
+| Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). Drawn by `sheet(anchor, options)` when given `feedback` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
@@ -13760,6 +13798,34 @@ const saved = await sheet(more, {
   save: () => owner.value.trim() !== "",
 });
 ```
+
+A sheet given `feedback` ends in the outcome (#4461, NDS AF5): a panel that grows from Save over the whole sheet. `save(body)`'s promise says which, and Try again calls it again:
+
+```js
+const saved = await sheet(edit, {
+  title: "Edit team payments",
+  body: fields,
+  save: async () => {
+    const answer = await send();                       // the API's answer, never before it
+    if (answer.held) { return false; }                 // the form stays, and says itself that it waits
+    if (answer.late) {                                 // nobody knows: read the item again before the form is back
+      return { known: false, why: "The API did not answer in time.", next: "Check the team before you save again.", check: readAgain };
+    }
+    return answer.ok ? true : { why: "The API failed.", next: "What you typed is still in the form. Try again in a moment." };
+  },
+  feedback: { saved: ["Team ", "payments", " saved"], failed: ["Team ", "payments", " was not saved"], unknown: ["Team ", "payments", " may not be saved"] },
+});
+```
+
+- **Green**, on `true`: it stays about 1.9 s, or until a tap or a key, then the sheet closes and resolves `true`. Read the screen again as soon as the API answered, so the green goes onto the saved item.
+- **Red**, on `{ why, next }`: it stays until Try again or Back to the form, which keeps what was typed.
+- **Neither**, on `false`: the form stays. A `save` that returns `true` with no promise sent nothing, and just closes.
+- **Unknown**, on `known: false`: a red titled `unknown`, for an answer that never came. `check()` runs before the form is back, and may resolve to a function, called once it is, that says what it read. `save` then compares with it.
+- **The browser's back** keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.
+
+A title is its parts, before the name, the name and after it, so a name never breaks in two lines. A long reason scrolls, the two buttons stay in view.
+
+A small or repeated action keeps `snack`.
 
 A sheet that applies a YAML passes it too, and gets "Show YAML" beside the command's button (#3409); `words` holds the texts in the screen's language:
 
@@ -15422,7 +15488,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](https://docs.getnereus.dev/adr/0024-scm-reef/) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
-| board | `nereus board journey list`, `journey get` and `item list`, through the Nereus API and MCP, over the invented journeys of the reference Nereid. No Nereid reads a board tool yet ([#4433](https://github.com/getnereus/nereus/issues/4433)), and no command writes the priority ([#4438](https://github.com/getnereus/nereus/issues/4438)). [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
+| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, over the invented journeys of the reference Nereid. No Nereid reads a board tool yet ([#4433](https://github.com/getnereus/nereus/issues/4433)), and a change of the order is audited, not yet announced as an event. [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

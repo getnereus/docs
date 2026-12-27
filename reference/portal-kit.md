@@ -31,6 +31,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
+| Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). Drawn by `sheet(anchor, options)` when given `feedback` |
 | Snackbar | `.nk-snack` (#3153): `.nk-snack-text` in the action's own verb, an optional `.nk-snack-action` (Undo) and `.nk-snack-close`, above the status bar. Drawn by `snack(anchor, words, options)` |
 | Refusal | `.nk-snack[data-refused]` (#3516, NDS M2): `.nk-snack-what`, `.nk-snack-why` and either a `.nk-snack-next` sentence or the step's `.nk-snack-action`, and `.nk-snack-close`; it stays until closed or taken. Drawn by `refused(anchor, { what, why, next })` |
 | Picker, multi mode | `.nk-sheet[data-for="many"]` (#3296): the popover above with a box to tick per row (`role="checkbox"`), a `.nk-pick-subs` under a Project with children ("Select with sub-projects · N", which ticks it and those under it now, by name, or clears them) and Done in `.nk-picker-foot`; a tick keeps it open. `.nk-picker-scope` on top, no Organization and no All Projects; the active Project stays as it was. Drawn by the context panel's `chooseMany(anchor, {values, pick})` (`context.js`), for the Serves card of New environment and Edit Environment, the one way a form takes a Project: `make project-field` refuses a text box for one |
@@ -522,6 +523,34 @@ const saved = await sheet(more, {
   save: () => owner.value.trim() !== "",
 });
 ```
+
+A sheet given `feedback` ends in the outcome (#4461, NDS AF5): a panel that grows from Save over the whole sheet. `save(body)`'s promise says which, and Try again calls it again:
+
+```js
+const saved = await sheet(edit, {
+  title: "Edit team payments",
+  body: fields,
+  save: async () => {
+    const answer = await send();                       // the API's answer, never before it
+    if (answer.held) { return false; }                 // the form stays, and says itself that it waits
+    if (answer.late) {                                 // nobody knows: read the item again before the form is back
+      return { known: false, why: "The API did not answer in time.", next: "Check the team before you save again.", check: readAgain };
+    }
+    return answer.ok ? true : { why: "The API failed.", next: "What you typed is still in the form. Try again in a moment." };
+  },
+  feedback: { saved: ["Team ", "payments", " saved"], failed: ["Team ", "payments", " was not saved"], unknown: ["Team ", "payments", " may not be saved"] },
+});
+```
+
+- **Green**, on `true`: it stays about 1.9 s, or until a tap or a key, then the sheet closes and resolves `true`. Read the screen again as soon as the API answered, so the green goes onto the saved item.
+- **Red**, on `{ why, next }`: it stays until Try again or Back to the form, which keeps what was typed.
+- **Neither**, on `false`: the form stays. A `save` that returns `true` with no promise sent nothing, and just closes.
+- **Unknown**, on `known: false`: a red titled `unknown`, for an answer that never came. `check()` runs before the form is back, and may resolve to a function, called once it is, that says what it read. `save` then compares with it.
+- **The browser's back** keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.
+
+A title is its parts, before the name, the name and after it, so a name never breaks in two lines. A long reason scrolls, the two buttons stay in view.
+
+A small or repeated action keeps `snack`.
 
 A sheet that applies a YAML passes it too, and gets "Show YAML" beside the command's button (#3409); `words` holds the texts in the screen's language:
 

@@ -429,8 +429,9 @@ def test_edit_team_locks_name_and_owner_shows_access_and_saves_the_description(s
     baseline.matches(page, baseline.split_name("teams-edit-team", size, "light"))
   form.locator('input[name="description"]').fill("Pays the bills")
   form.locator('[data-act="ok"]').click()
+  # Its end, green or red, is test_save_outcome_browser.py's (#4461).
+  expect(form.locator('.nk-outcome[data-kind="saved"]')).to_be_visible()
   expect(form).to_have_count(0)
-  expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Team payments saved")
   # The owner it has, never another: only the description changes.
   assert sent_until(page, stand, "PUT", f"/v1/teams/teams/{teams.PAYMENTS}") == [
     {"spec": {"owner": {"kind": "Project", "id": PAY}, "description": "Pays the bills"}, "mustNotExist": False}]
@@ -448,7 +449,7 @@ def test_no_edit_team_when_can_i_refuses_or_fails(still_page, answer):
   expect(page.locator('#teams-one [data-role="edit"]')).to_have_count(0)
 
 
-def test_a_refused_save_stays_in_the_edit_sheet_in_the_api_s_words(still_page):
+def test_a_refused_save_says_so_over_the_edit_sheet_in_the_api_s_words(still_page):
   opened, expect = still_page
   stand = Stand()
   stand.answers[("PUT", f"/v1/teams/teams/{teams.PAYMENTS}")] = (403, {"error": {"code": "Forbidden", "message": "you may not update teams on project/payments"}})
@@ -458,7 +459,7 @@ def test_a_refused_save_stays_in_the_edit_sheet_in_the_api_s_words(still_page):
   form = edit_sheet(page)
   form.locator('input[name="description"]').fill("Pays the bills")
   form.locator('[data-act="ok"]').click()
-  expect(form.locator(".nk-notice[role=alert]")).to_have_text("you may not update teams on project/payments")
+  expect(form.locator(".nk-outcome-why p").first).to_have_text("you may not update teams on project/payments")
   expect(form).to_be_visible()
 
 
