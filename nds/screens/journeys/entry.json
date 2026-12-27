@@ -4,12 +4,18 @@
  "kind": "screen",
  "maturity": "Alpha",
  "version": "0.1.0",
- "proposed": {
-  "by": "ellie",
+ "approved": {
+  "by": "owner",
   "date": "2026-12-26"
  },
  "mockup": "docs/specs/board-journeys/journeys.html",
  "modules": [
+  "controllers/reference/ui/journeys.js",
+  "controllers/reference/ui/journeys-model.js",
+  "controllers/reference/ui/journeys-view.js",
+  "controllers/reference/ui/journeys-one-model.js",
+  "controllers/reference/ui/journeys-one-view.js",
+  "controllers/nereus-portal/static/back.js",
   "controllers/nereus-portal/static/card.js",
   "controllers/nereus-portal/static/kit.css"
  ],

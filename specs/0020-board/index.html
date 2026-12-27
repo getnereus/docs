@@ -20,7 +20,7 @@
         <link rel="prev" href="../0019-sign-ins/">
       
       
-        <link rel="next" href="../../project/research/">
+        <link rel="next" href="../nds-index/material-map/">
       
       
         
@@ -6560,6 +6560,8 @@
       
         
       
+        
+      
     
     
     
@@ -7165,6 +7167,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The screen
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The screen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-journey" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One journey
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -7223,6 +7253,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nds-index/material-map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NDS and Material 3
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -8754,6 +8811,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The screen
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The screen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-journey" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One journey
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8842,20 +8927,21 @@ PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                         
 5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
 
 $ nereus board journey get 9101
-Journey:   9101
-Title:     Backups restore themselves in a rehearsal every night
-Priority:  1
-State:     open, quiet
-Steps:     4/9
-Next:      9107 Compare the copy with the original
-Owner:     halia
-Agents:    not known
-Open PRs:  2
-Forecast:  50% by Wed · 85% by Fri next week
-Read:      3m ago
-URL:       https://git.example.com/example/api/issues/9101
+Journey:     9101
+Title:       Backups restore themselves in a rehearsal every night
+Priority:    1
+State:       open, quiet
+Steps:       4/9
+Next:        9107 Compare the copy with the original
+Owner:       halia
+Agents:      not known
+Open PRs:    2
+Red rounds:  not known
+Forecast:    50% by Wed · 85% by Fri next week
+Read:        3m ago
+URL:         https://git.example.com/example/api/issues/9101
 
-# with the agents' events, two at work on a step:
+# with the events of the agents and of the merge queue, two at work on a step:
 $ nereus board journey get 9101
 ...
 State:        open, moving
@@ -8864,6 +8950,8 @@ Agents:       2
 At work:      halia on 9106 since 14m ago
 At work:      halia step-9106 on 9106 since 3m ago
 Last report:  3m ago, halia step-9106 on 9106: the tests pass
+Open PRs:     2
+Red rounds:   1 in the last 24h
 ...
 
 $ nereus board item list --journey 9101
@@ -8871,7 +8959,7 @@ ORDER  ITEM  STATE       PULL REQUESTS  TITLE
 4      9105  closed      -              Start an empty copy each night
 5      9106  inProgress  9202 open      Restore the last backup into the copy
 6      9107  todo        -              Compare the copy with the original
-7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+7      9108  inProgress  9203 queued    Show the last rehearsal in the portal
 
 $ nereus board journey apply --from-file priority.yaml --dry-run
 board/journeys order configured: 9141, 9101, 9131, 9121 (dry run)
@@ -8881,28 +8969,6 @@ $ nereus board journey apply --from-file priority.yaml
 ✓ board/journeys order configured: 9141, 9101, 9131, 9121
 It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </code></pre></div>
-<p>What comes later, in the same places:</p>
-<table>
-<thead>
-<tr>
-<th>Where</th>
-<th>What it will say</th>
-<th>Issue</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>PULL REQUESTS</code></td>
-<td>the merge queue's word, such as <code>9202 queued</code></td>
-<td>#4435 (merge queue rounds as events)</td>
-</tr>
-<tr>
-<td><code>Red rounds</code>, a new line of <code>get</code></td>
-<td>how many rounds were red, such as <code>1</code></td>
-<td>#4435</td>
-</tr>
-</tbody>
-</table>
 <p><code>priority.yaml</code> holds the whole order, the first one first, and may say which order it was made from:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7c1e90ab42d3</span><span class="w">   </span><span class="c1"># optional: the version of the order it was made from</span>
 <span class="nt">journeys</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">9141</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">9101</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">9131</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">9121</span><span class="p p-Indicator">]</span>
@@ -9098,12 +9164,12 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </tr>
 <tr>
 <td><code>queue</code>, on an Item</td>
-<td><code>[{number, state}]</code>: its open pull requests whose last queue event says <code>queued</code> or <code>red</code></td>
+<td><code>[{number, state, at}]</code>: its open pull requests whose last round says <code>queued</code> or <code>red</code>, and when; absent when none does</td>
 <td>#4435 (merge queue rounds as events)</td>
 </tr>
 <tr>
 <td><code>redRounds</code></td>
-<td>how many of the queue's events said <code>red</code>, over every pull request of the journey</td>
+<td><code>{count, hours}</code>: how many rounds were red in the last <code>hours</code> (24), over every pull request of the journey; <code>count</code> is <code>not known</code> when it could not be read</td>
 <td>#4435</td>
 </tr>
 <tr>
@@ -9123,7 +9189,18 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </tr>
 </tbody>
 </table>
-<p><strong>One source for the queue.</strong> <code>queue</code> and <code>redRounds</code> read the same events, and the tool's reading has no word on either. In <code>9202 queued</code> the CLI and the screen show the word of <code>queue</code> when there is one, else the tool's. A pull request the tool says is merged has none.</p>
+<p><strong>One source for the queue.</strong> <code>queue</code> and <code>redRounds</code> read the same events, and the tool's reading has no word on either. In <code>9203 queued</code> the CLI and the screen show the word of <code>queue</code> when there is one, else the tool's. A pull request the tool says is merged has none.</p>
+<p><strong>The queue's rounds</strong> (#4435). The merge queue sends <code>queued</code> when a round takes a pull request, <code>red</code> when a suite failed in a round that had it, and <code>merged</code> when it merges it; nobody else sends these three. Each names the pull request, the round's id and, on a red, the suite. An event is still only its sender's word, so a reader trusts this much:</p>
+<ul>
+<li><strong>A red round is counted once, by its id,</strong> whoever says it, however often, and however many of the journey's pull requests it had. The count is of rounds, not of faults: a round is red for every pull request in it.</li>
+<li><strong>The pull requests are the tool's.</strong> An event counts for the journey whose Items have its pull request, matched by repository and number, whatever item and journey it names. One on any other counts for nothing.</li>
+<li><strong>Nobody makes another's count fall.</strong> No event takes a red back. The word of a pull request is <code>red</code> while the last round of any sender is: a sender's next round, or its merge, ends that sender's own red alone. Which of its rounds is the next one goes by its own clock, since an event sent again may arrive late. But whoever may send may add a red that never was.</li>
+<li><strong>The count covers the last 24 hours,</strong> the longer read below. When that read did not fit, or the Topic dropped or does not keep a part of the day, or there is no Topic, or the product's contract is older than these types, the count is <code>not known</code>, never <code>0</code>. Who is at work comes from the short read and never waits for it.</li>
+<li><strong>With the short read alone,</strong> <code>queue</code> and the rung <code>red</code> go by the last 35 minutes.</li>
+<li><strong><code>red</code> comes once the queue has looked for the culprit:</strong> a round that ends with no verdict or by a stop, that search included, sends none. One run again after a lost network is the same round.</li>
+<li><strong><code>queued</code> is said for 3 hours at most,</strong> for the rounds that send nothing more.</li>
+<li><strong><code>queued</code> and <code>red</code> say nothing of an agent,</strong> so they never turn <code>not known</code> into <code>0</code>.</li>
+</ul>
 <p><strong>Who is at work</strong> (#4434). The API reads the last day of the events of the product <code>nereus-board</code> and stores nothing. A read has 2 seconds in all, and what it said serves every reader for 3 seconds more, a failure too. It takes the last 35 minutes first, which say who is at work, and then the rest of the day, if that fits: a sender with many old events hides nobody. In the 35 minutes a sender has at most 700 events for each replica of the API, by the pace below:</p>
 <ul>
 <li><strong>A worker</strong> is the sender, the agent and its subagent's label together. Its claim, report, question or opened pull request on an item is a sign of work there. One on two items is one agent of the journey, and two senders with one agent's name are two.</li>
@@ -9164,7 +9241,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <tr>
 <td><code>red</code></td>
 <td>an Item's <code>queue</code> holds a <code>red</code> of the last hour</td>
-<td>#4435</td>
+<td>#4435 (merge queue rounds as events)</td>
 </tr>
 <tr>
 <td><code>moving</code></td>
@@ -9179,6 +9256,24 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 </tbody>
 </table>
 <p>A closed journey has no <code>state</code>. A rung whose events do not come yet never holds. When the agents are <code>not known</code>, <code>quiet</code> says only that nothing was heard, and <code>activity</code> says so. How long a red stays on the main shot is the screen's.</p>
+<h2 id="the-screen">The screen<a class="headerlink" href="#the-screen" title="Permanent link">&para;</a></h2>
+<p>The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef (<a href="../../adr/0022-reef-screens-in-the-portal/">ADR 0022</a>); the approved mockup is <code>board-journeys/journeys.html</code>. It reads <code>GET /v1/board/journeys</code> when it opens and every 30 seconds with Live on, and writes nothing.</p>
+<ul>
+<li><strong>The main shot</strong> is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there while it is open, and so does a pinned one.</li>
+<li><strong>A <code>state</code> the API does not send yet is not <code>quiet</code>:</strong> the journey keeps its row, with no tag, and never folds behind the quiet ones.</li>
+<li><strong>A figure the API does not send is not drawn:</strong> no zero stands for "not known".</li>
+<li><strong>What the API says is <code>not known</code> is said in those words.</strong> The main shot also holds the last report, with who, on which step and how long ago; with no report, who came to work last.</li>
+<li><strong>A person who may not read</strong> gets "Try again" only with Live off, when nothing else reads again.</li>
+</ul>
+<h3 id="one-journey">One journey<a class="headerlink" href="#one-journey" title="Permanent link">&para;</a></h3>
+<p>The title on the main shot opens one journey (#4431 (one journey's screen with five cards)), at <code>#/board/journeys/&lt;name&gt;</code>. A number works too, when one repository has it.</p>
+<ul>
+<li><strong>What it reads besides:</strong> <code>GET /v1/board/items?journey=&lt;name&gt;</code>, and <code>GET /v1/board/journeys/&lt;name&gt;</code> only when the list does not hold it, as a closed one.</li>
+<li><strong>Five cards</strong> fold and reorder: Now, Steps, Forecast, Pace and Events. On a phone only Now starts open. The layout is the person's, the same on every journey, kept in the browser as <code>nereus.cards.journey.phone</code>; what no longer fits in it is left out.</li>
+<li><strong>Events holds what the answers date:</strong> a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The agents' whole history comes with #4436 (the live Journeys screen).</li>
+<li><strong>A dot on a folded card</strong> says that what it holds changed since the last reading; time that passed is no news.</li>
+<li><strong>A link</strong> opens an address of the tool only when it is <code>https</code>.</li>
+</ul>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Broken access control (OWASP A01), who reads:</strong> <code>list</code> and <code>get</code> on <code>board/journeys</code> and <code>board/items</code>, asked on the whole instance. Titles may come from a private repository, so being signed in is not enough. An administrator of the instance has it. Anyone else gets it from a role bound at the instance. Without it, a journey that exists and one that does not get the same answer.</li>
@@ -9186,6 +9281,7 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 <li><strong>One view for all:</strong> who may read one journey reads every one. An installation that reads repositories for different audiences needs a finer rule first.</li>
 <li><strong>The owner's name:</strong> <code>status.owner</code> is the name of an agent's session, shown to whoever may read the journey. The schema takes a short lowercase word or nothing, so no address or full name fits. It grants nothing.</li>
 <li><strong>The agents' words:</strong> <code>activity</code> shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product <code>nereus-board</code>. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (<code>scripts/board/outgoing.py</code>).</li>
+<li><strong>The queue's words:</strong> a round's event names a pull request, a round's id and a suite, never a log's text or a path (<code>scripts/board/rounds.py</code>). The count informs a person; no gate, merge or priority may go by it.</li>
 <li><strong>The order's event is the API's own:</strong> a sender's <code>dev.getnereus.board.journey.*</code> is refused, whatever the contract an installation keeps.</li>
 <li><strong>Injection (OWASP A03):</strong> titles, comments and links come from people outside Nereus. The Nereid cleans them, and the schema is the second wall: 256 characters, one line, no control character and none that turns the direction of the text; links are <code>https</code> only, with no quote, space or user part. Markup passes, so the portal writes a title as text, never as HTML or Markdown, and the CLI prints it as it is.</li>
 <li><strong>A comment is not proof:</strong> anyone who may comment can write "Owner session:". The Nereid takes it only from who may write to the repository.</li>
@@ -9267,13 +9363,13 @@ It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
         
         
           
-          <a href="../../project/research/" class="md-footer__link md-footer__link--next" aria-label="Next: Research">
+          <a href="../nds-index/material-map/" class="md-footer__link md-footer__link--next" aria-label="Next: NDS and Material 3">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Research
+                NDS and Material 3
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -430,6 +430,27 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
 
+### A sheet of its own and the phone's back
+
+A screen that opens a sheet of its own (a `<dialog class="nk-sheet">`, as the picker of Journeys, #4430) gives it a step of the browser's history. A phone's back then closes the sheet and leaves the screen where it is.
+
+`layer` comes from `element.backKit` (`back.js`):
+
+```js
+const { layer } = await import(this.backKit);
+dialog.showModal();
+const leave = layer(window, () => dialog.close());
+```
+
+The function given runs once, when the step is left by the browser's back or by `leave()`. Every other way to close the sheet (Escape, the scrim, a choice) calls `leave()`, never `dialog.close()`, so no step is left behind.
+
+### An item at an address of its own
+
+A screen that opens an item in its place (one journey, #4431) gives it an address under its own, `#/<reef>/<tab>/<item>`, and reads it from the hash.
+
+- **To open:** `location.hash = "#/<reef>/<tab>/<item>"`, once the list's own address is the one shown.
+- **To return:** `this.trail.up("#/<reef>/<tab>")` (`back.js`, NDS NV2 to NV4). The browser's back walks the same step.
+
 ### The cards: collapse and reorder
 
 A screen of cards takes the NDS card (`nds/components/card`, #3631) from `element.cardKit` (`card.js`). It draws each card with its id, inside a `.nk-card-column`:

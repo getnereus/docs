@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Journeys · Nereus Design System</title>
-  <!-- The Journeys screen (#4429), proposed before it is built: each state is the approved mockup itself
+  <!-- The Journeys screen (#4429), approved before it is built: each state is the approved mockup itself
        (docs/specs/board-journeys/journeys.html), in a frame brought to that state, never a copy of it. The screen's own module
        takes the mockup's place here when it exists (#4430 to #4432). Opened with ?theme=<id> it shows each state; with no theme
        it shows them once per theme of the portal's list, at 390 px and on a desktop. -->
@@ -36,9 +36,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Journeys, what moves and what comes first"), h("p", "", "Screen · Alpha · 0.1.0 · proposed by ellie on 2026-12-26"),
-      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"),
-      h("p", "nds-unproven", "Each state is the approved mockup, on made-up journeys: the screen is not built yet. The mockup does not draw: no journey at all, the first load, a read that fails or a lost stream, the screen of who may not change the priority, and the words in pt-BR."));
+    head.append(h("h1", "", "Journeys, what moves and what comes first"), h("p", "", "Screen · Alpha · 0.1.0 · approved by the owner on 2026-12-26"),
+      h("p", "nds-unproven", "Each state is the approved mockup, on made-up journeys: the screen is built for a phone, not yet for a computer. The mockup does not draw: no journey at all, the first load, a read that fails or a lost stream, the screen of who may not change the priority, and the words in pt-BR."));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));

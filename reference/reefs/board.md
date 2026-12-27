@@ -54,21 +54,22 @@ nereus board journey get 9101
 ```
 
 ``` { .text .output title="output" }
-Journey:   9101
-Title:     Backups restore themselves in a rehearsal every night
-Priority:  1
-State:     open, quiet
-Steps:     4/9
-Next:      9107 Compare the copy with the original
-Owner:     halia
-Agents:    not known
-Open PRs:  2
-Forecast:  50% by Wed · 85% by Fri next week
-Read:      3m ago
-URL:       https://git.example.com/example/api/issues/9101
+Journey:     9101
+Title:       Backups restore themselves in a rehearsal every night
+Priority:    1
+State:       open, quiet
+Steps:       4/9
+Next:        9107 Compare the copy with the original
+Owner:       halia
+Agents:      not known
+Open PRs:    2
+Red rounds:  not known
+Forecast:    50% by Wed · 85% by Fri next week
+Read:        3m ago
+URL:         https://git.example.com/example/api/issues/9101
 ```
 
-The same once the agents send their events: who works, since when, and the last report.
+The same once the agents and the merge queue send their events.
 
 ```bash
 nereus board journey get 9101
@@ -87,6 +88,7 @@ At work:      halia on 9106 since 14m ago
 At work:      halia step-9106 on 9106 since 3m ago
 Last report:  3m ago, halia step-9106 on 9106: the tests pass
 Open PRs:     2
+Red rounds:   1 in the last 24h
 Forecast:     50% by Wed · 85% by Fri next week
 Read:         3m ago
 URL:          https://git.example.com/example/api/issues/9101
@@ -124,5 +126,5 @@ ORDER  ITEM  STATE       PULL REQUESTS  TITLE
 4      9105  closed      -              Start an empty copy each night
 5      9106  inProgress  9202 open      Restore the last backup into the copy
 6      9107  todo        -              Compare the copy with the original
-7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+7      9108  inProgress  9203 queued    Show the last rehearsal in the portal
 ```

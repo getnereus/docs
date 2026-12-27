@@ -152,7 +152,7 @@ SHOWS = {
 @pytest.mark.parametrize("size", [(390, 844), (1280, 860)])
 def test_the_journeys_page_shows_each_state_the_entry_names_on_the_mockup(opened, size):
   page, expect = opened("screens/journeys/index.html?theme=light", *size)
-  expect(page.locator(".nds-head")).to_contain_text("Proposed: awaiting the owner's approval")
+  expect(page.locator(".nds-head")).to_contain_text("approved by the owner on 2026-12-26")
   entry = yaml.safe_load((REPO / "nds" / "screens" / "journeys" / "entry.yaml").read_text())
   assert [state.split(":")[0] for state in entry["usage"]["states"]] == list(SHOWS)
   length = page.evaluate("history.length")

@@ -19,20 +19,21 @@ PRIORITY  JOURNEY  STEPS  AGENTS     OPEN PRS  FORECAST                         
 5         9121     1/8    not known  1         too early to forecast              A new Reef installs with one command and no restart
 
 $ nereus board journey get 9101
-Journey:   9101
-Title:     Backups restore themselves in a rehearsal every night
-Priority:  1
-State:     open, quiet
-Steps:     4/9
-Next:      9107 Compare the copy with the original
-Owner:     halia
-Agents:    not known
-Open PRs:  2
-Forecast:  50% by Wed · 85% by Fri next week
-Read:      3m ago
-URL:       https://git.example.com/example/api/issues/9101
+Journey:     9101
+Title:       Backups restore themselves in a rehearsal every night
+Priority:    1
+State:       open, quiet
+Steps:       4/9
+Next:        9107 Compare the copy with the original
+Owner:       halia
+Agents:      not known
+Open PRs:    2
+Red rounds:  not known
+Forecast:    50% by Wed · 85% by Fri next week
+Read:        3m ago
+URL:         https://git.example.com/example/api/issues/9101
 
-# with the agents' events, two at work on a step:
+# with the events of the agents and of the merge queue, two at work on a step:
 $ nereus board journey get 9101
 ...
 State:        open, moving
@@ -41,6 +42,8 @@ Agents:       2
 At work:      halia on 9106 since 14m ago
 At work:      halia step-9106 on 9106 since 3m ago
 Last report:  3m ago, halia step-9106 on 9106: the tests pass
+Open PRs:     2
+Red rounds:   1 in the last 24h
 ...
 
 $ nereus board item list --journey 9101
@@ -48,7 +51,7 @@ ORDER  ITEM  STATE       PULL REQUESTS  TITLE
 4      9105  closed      -              Start an empty copy each night
 5      9106  inProgress  9202 open      Restore the last backup into the copy
 6      9107  todo        -              Compare the copy with the original
-7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+7      9108  inProgress  9203 queued    Show the last rehearsal in the portal
 
 $ nereus board journey apply --from-file priority.yaml --dry-run
 board/journeys order configured: 9141, 9101, 9131, 9121 (dry run)
@@ -58,13 +61,6 @@ $ nereus board journey apply --from-file priority.yaml
 ✓ board/journeys order configured: 9141, 9101, 9131, 9121
 It replaced version 7c1e90ab42d3: 9101, 9131, 9141, 9121
 ```
-
-What comes later, in the same places:
-
-| Where | What it will say | Issue |
-|---|---|---|
-| `PULL REQUESTS` | the merge queue's word, such as `9202 queued` | #4435 (merge queue rounds as events) |
-| `Red rounds`, a new line of `get` | how many rounds were red, such as `1` | #4435 |
 
 `priority.yaml` holds the whole order, the first one first, and may say which order it was made from:
 
@@ -169,13 +165,24 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 | Field | What it is | Filled by |
 |---|---|---|
 | `activity`, on an Item too | `{agents, working, last}`: how many are on it now, or `not known`; who, on which item and since when; and the last report | #4434 (the agents' activity as events) |
-| `queue`, on an Item | `[{number, state}]`: its open pull requests whose last queue event says `queued` or `red` | #4435 (merge queue rounds as events) |
-| `redRounds` | how many of the queue's events said `red`, over every pull request of the journey | #4435 |
+| `queue`, on an Item | `[{number, state, at}]`: its open pull requests whose last round says `queued` or `red`, and when; absent when none does | #4435 (merge queue rounds as events) |
+| `redRounds` | `{count, hours}`: how many rounds were red in the last `hours` (24), over every pull request of the journey; `count` is `not known` when it could not be read | #4435 |
 | `pace` | `{mergedPerHour, mergedPerDay, stepsClosedByDay}`: the last is 7 numbers, today last | #4437 (pace and forecast behind the API) |
 | `forecast` | `{p50, p85, histogram, beyond?}`, `{tooEarly: true}`, or `{noneLeft: true}`; with `words`, always | #4437 |
 | `state` | `waits`, `red`, `moving` or `quiet`: where it is on the ladder below | each step its own rung |
 
-**One source for the queue.** `queue` and `redRounds` read the same events, and the tool's reading has no word on either. In `9202 queued` the CLI and the screen show the word of `queue` when there is one, else the tool's. A pull request the tool says is merged has none.
+**One source for the queue.** `queue` and `redRounds` read the same events, and the tool's reading has no word on either. In `9203 queued` the CLI and the screen show the word of `queue` when there is one, else the tool's. A pull request the tool says is merged has none.
+
+**The queue's rounds** (#4435). The merge queue sends `queued` when a round takes a pull request, `red` when a suite failed in a round that had it, and `merged` when it merges it; nobody else sends these three. Each names the pull request, the round's id and, on a red, the suite. An event is still only its sender's word, so a reader trusts this much:
+
+- **A red round is counted once, by its id,** whoever says it, however often, and however many of the journey's pull requests it had. The count is of rounds, not of faults: a round is red for every pull request in it.
+- **The pull requests are the tool's.** An event counts for the journey whose Items have its pull request, matched by repository and number, whatever item and journey it names. One on any other counts for nothing.
+- **Nobody makes another's count fall.** No event takes a red back. The word of a pull request is `red` while the last round of any sender is: a sender's next round, or its merge, ends that sender's own red alone. Which of its rounds is the next one goes by its own clock, since an event sent again may arrive late. But whoever may send may add a red that never was.
+- **The count covers the last 24 hours,** the longer read below. When that read did not fit, or the Topic dropped or does not keep a part of the day, or there is no Topic, or the product's contract is older than these types, the count is `not known`, never `0`. Who is at work comes from the short read and never waits for it.
+- **With the short read alone,** `queue` and the rung `red` go by the last 35 minutes.
+- **`red` comes once the queue has looked for the culprit:** a round that ends with no verdict or by a stop, that search included, sends none. One run again after a lost network is the same round.
+- **`queued` is said for 3 hours at most,** for the rounds that send nothing more.
+- **`queued` and `red` say nothing of an agent,** so they never turn `not known` into `0`.
 
 **Who is at work** (#4434). The API reads the last day of the events of the product `nereus-board` and stores nothing. A read has 2 seconds in all, and what it said serves every reader for 3 seconds more, a failure too. It takes the last 35 minutes first, which say who is at work, and then the rest of the day, if that fits: a sender with many old events hides nobody. In the 35 minutes a sender has at most 700 events for each replica of the API, by the pace below:
 
@@ -206,11 +213,31 @@ The API adds these to a Journey's answer, beside `spec` and `status`. No Nereid 
 | State | When | Filled by |
 |---|---|---|
 | `waits` | an agent's newest event on one of its Items asks the owner something | #4436 (the live Journeys screen), which adds the event |
-| `red` | an Item's `queue` holds a `red` of the last hour | #4435 |
+| `red` | an Item's `queue` holds a `red` of the last hour | #4435 (merge queue rounds as events) |
 | `moving` | `activity.agents` is 1 or more | #4434 |
 | `quiet` | none of the above | #4434 |
 
 A closed journey has no `state`. A rung whose events do not come yet never holds. When the agents are `not known`, `quiet` says only that nothing was heard, and `activity` says so. How long a red stays on the main shot is the screen's.
+
+## The screen
+
+The portal's Journeys screen (#4430 (the Journeys list on a phone)) comes with the Nereid that serves the Reef ([ADR 0022](../adr/0022-reef-screens-in-the-portal.md)); the approved mockup is `board-journeys/journeys.html`. It reads `GET /v1/board/journeys` when it opens and every 30 seconds with Live on, and writes nothing.
+
+- **The main shot** is the first journey of the ladder above, the higher priority first on one rung. A journey the person goes to stays there while it is open, and so does a pinned one.
+- **A `state` the API does not send yet is not `quiet`:** the journey keeps its row, with no tag, and never folds behind the quiet ones.
+- **A figure the API does not send is not drawn:** no zero stands for "not known".
+- **What the API says is `not known` is said in those words.** The main shot also holds the last report, with who, on which step and how long ago; with no report, who came to work last.
+- **A person who may not read** gets "Try again" only with Live off, when nothing else reads again.
+
+### One journey
+
+The title on the main shot opens one journey (#4431 (one journey's screen with five cards)), at `#/board/journeys/<name>`. A number works too, when one repository has it.
+
+- **What it reads besides:** `GET /v1/board/items?journey=<name>`, and `GET /v1/board/journeys/<name>` only when the list does not hold it, as a closed one.
+- **Five cards** fold and reorder: Now, Steps, Forecast, Pace and Events. On a phone only Now starts open. The layout is the person's, the same on every journey, kept in the browser as `nereus.cards.journey.phone`; what no longer fits in it is left out.
+- **Events holds what the answers date:** a step closed, a pull request merged, a round of the queue, who came to work and each step's last report. The agents' whole history comes with #4436 (the live Journeys screen).
+- **A dot on a folded card** says that what it holds changed since the last reading; time that passed is no news.
+- **A link** opens an address of the tool only when it is `https`.
 
 ## Security
 
@@ -219,6 +246,7 @@ A closed journey has no `state`. A rung whose events do not come yet never holds
 - **One view for all:** who may read one journey reads every one. An installation that reads repositories for different audiences needs a finer rule first.
 - **The owner's name:** `status.owner` is the name of an agent's session, shown to whoever may read the journey. The schema takes a short lowercase word or nothing, so no address or full name fits. It grants nothing.
 - **The agents' words:** `activity` shows the names of the agents' sessions and their last line to whoever may read the journey, with no Access to the product `nereus-board`. It never shows who sent them. The API refuses a line over 140 characters or with a control character; that it names nobody is its sender's care (`scripts/board/outgoing.py`).
+- **The queue's words:** a round's event names a pull request, a round's id and a suite, never a log's text or a path (`scripts/board/rounds.py`). The count informs a person; no gate, merge or priority may go by it.
 - **The order's event is the API's own:** a sender's `dev.getnereus.board.journey.*` is refused, whatever the contract an installation keeps.
 - **Injection (OWASP A03):** titles, comments and links come from people outside Nereus. The Nereid cleans them, and the schema is the second wall: 256 characters, one line, no control character and none that turns the direction of the text; links are `https` only, with no quote, space or user part. Markup passes, so the portal writes a title as text, never as HTML or Markdown, and the CLI prints it as it is.
 - **A comment is not proof:** anyone who may comment can write "Owner session:". The Nereid takes it only from who may write to the repository.

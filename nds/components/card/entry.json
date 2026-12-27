@@ -4,8 +4,8 @@
  "kind": "component",
  "maturity": "Alpha",
  "version": "0.3.0",
- "proposed": {
-  "by": "ellie",
+ "approved": {
+  "by": "owner",
   "date": "2026-12-26"
  },
  "mockup": "docs/specs/0015-usage-m3/cards.html",

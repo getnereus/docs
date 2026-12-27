@@ -1,16 +1,14 @@
 # The NDS's card (#3631): a screen's cards collapse to their header and reorder, the layout kept for the person; approved by
 # the owner (2026-12-21) with the mockup docs/specs/0015-usage-m3/cards.html (C1 to C7). 0.2.0 adds the plain card and the pair
-# of an opened item (#4012), approved by the owner (2026-12-25). 0.3.0 is proposed (#4429): the cards of an opened item may
-# fold and reorder too, as docs/specs/board-journeys/journeys.html draws them (the owner decided the rule's change on
-# 2026-12-26, not yet this entry). Until the owner approves it, 0.2.0 is the approved version. An approval swaps proposed: for
-# approved: here and drops the banner of index.html.
+# of an opened item (#4012), approved by the owner (2026-12-25). 0.3.0 (#4429): the cards of an opened item may fold
+# and reorder too, as docs/specs/board-journeys/journeys.html draws them; approved by the owner (2026-12-26).
 name: card
 title: Card
 kind: component
 maturity: Alpha
 version: 0.3.0
-proposed:
-  by: ellie
+approved:
+  by: owner
   date: 2026-12-26
 mockup: docs/specs/0015-usage-m3/cards.html
 modules:

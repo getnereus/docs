@@ -304,13 +304,13 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
   };
   // The focus back on the control that had it. When it went (a move that reached an end disables its button, a read took its
   // card) the card's handle or toggle takes it, else the first card's, else the board: never the page's body.
-  const focus = (had) => {
+  const focus = (had, options) => {
     if (!had) {
       return;
     }
     const near = [had.id, ...layout().order].filter((id) => cards.has(id));
     const found = near.flatMap((id) => [had.control, "handle", "toggle"].map((control) => cards.get(id).head.querySelector(`[data-card-control="${control}"]:not([disabled])`)));
-    (found.find((node) => node && node.getClientRects().length) || box).focus();
+    (found.find((node) => node && node.getClientRects().length) || box).focus(options);
   };
 
   const place = (id, to, control) => {
@@ -460,7 +460,8 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
       redraw();
       cards = new Map([...box.querySelectorAll("[data-card]")].filter((section) => own.includes(section.dataset.card)).map((section) => [section.dataset.card, take(section)]));
       settle();
-      focus(had);
+      // The person did nothing here: the page stays where they scrolled it.
+      focus(had, { preventScroll: true });
     },
     arrange(what, { quiet = false } = {}) {
       const words = wordsOf(lang);

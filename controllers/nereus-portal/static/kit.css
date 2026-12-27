@@ -5519,9 +5519,9 @@ button.nk-tree-fold:active:not(:disabled) {
 [data-arranging] .nk-icon-action.nk-card-handle {
   position: static;
   display: grid;
-  width: 36px;
-  height: 36px;
-  margin: -6px 0 -6px -8px;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0 -10px -12px;
   border-radius: var(--nk-full);
   opacity: 1;
 }
@@ -5531,12 +5531,14 @@ button.nk-tree-fold:active:not(:disabled) {
   height: 20px;
 }
 
-.nk-card-move {
-  margin: -6px 0;
+.nk-icon-action.nk-card-move {
+  width: 44px;
+  height: 44px;
+  margin: -10px 0;
 }
 
-.nk-card-move:last-child {
-  margin-right: -8px;
+.nk-icon-action.nk-card-move:last-child {
+  margin-right: -12px;
 }
 
 .nk-card-move:disabled {

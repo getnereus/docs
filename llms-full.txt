@@ -7164,21 +7164,22 @@ nereus board journey get 9101
 ```
 
 ``` { .text .output title="output" }
-Journey:   9101
-Title:     Backups restore themselves in a rehearsal every night
-Priority:  1
-State:     open, quiet
-Steps:     4/9
-Next:      9107 Compare the copy with the original
-Owner:     halia
-Agents:    not known
-Open PRs:  2
-Forecast:  50% by Wed · 85% by Fri next week
-Read:      3m ago
-URL:       https://git.example.com/example/api/issues/9101
+Journey:     9101
+Title:       Backups restore themselves in a rehearsal every night
+Priority:    1
+State:       open, quiet
+Steps:       4/9
+Next:        9107 Compare the copy with the original
+Owner:       halia
+Agents:      not known
+Open PRs:    2
+Red rounds:  not known
+Forecast:    50% by Wed · 85% by Fri next week
+Read:        3m ago
+URL:         https://git.example.com/example/api/issues/9101
 ```
 
-The same once the agents send their events: who works, since when, and the last report.
+The same once the agents and the merge queue send their events.
 
 ```bash
 nereus board journey get 9101
@@ -7197,6 +7198,7 @@ At work:      halia on 9106 since 14m ago
 At work:      halia step-9106 on 9106 since 3m ago
 Last report:  3m ago, halia step-9106 on 9106: the tests pass
 Open PRs:     2
+Red rounds:   1 in the last 24h
 Forecast:     50% by Wed · 85% by Fri next week
 Read:         3m ago
 URL:          https://git.example.com/example/api/issues/9101
@@ -7234,7 +7236,7 @@ ORDER  ITEM  STATE       PULL REQUESTS  TITLE
 4      9105  closed      -              Start an empty copy each night
 5      9106  inProgress  9202 open      Restore the last backup into the copy
 6      9107  todo        -              Compare the copy with the original
-7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+7      9108  inProgress  9203 queued    Show the last rehearsal in the portal
 ```
 
 # build
@@ -13705,6 +13707,27 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
 
+### A sheet of its own and the phone's back
+
+A screen that opens a sheet of its own (a `<dialog class="nk-sheet">`, as the picker of Journeys, #4430) gives it a step of the browser's history. A phone's back then closes the sheet and leaves the screen where it is.
+
+`layer` comes from `element.backKit` (`back.js`):
+
+```js
+const { layer } = await import(this.backKit);
+dialog.showModal();
+const leave = layer(window, () => dialog.close());
+```
+
+The function given runs once, when the step is left by the browser's back or by `leave()`. Every other way to close the sheet (Escape, the scrim, a choice) calls `leave()`, never `dialog.close()`, so no step is left behind.
+
+### An item at an address of its own
+
+A screen that opens an item in its place (one journey, #4431) gives it an address under its own, `#/<reef>/<tab>/<item>`, and reads it from the hash.
+
+- **To open:** `location.hash = "#/<reef>/<tab>/<item>"`, once the list's own address is the one shown.
+- **To return:** `this.trail.up("#/<reef>/<tab>")` (`back.js`, NDS NV2 to NV4). The browser's back walks the same step.
+
 ### The cards: collapse and reorder
 
 A screen of cards takes the NDS card (`nds/components/card`, #3631) from `element.cardKit` (`card.js`). It draws each card with its id, inside a `.nk-card-column`:
@@ -15488,7 +15511,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | build | Builds of a Workload's source and Triggers on new commits. [spec 0009](https://docs.getnereus.dev/specs/0009-build-security/) | [built] |
 | scm | A GitHub App Mandate, a Forgejo `Mirror` and a one-hour `Token`. [ADR 0024](https://docs.getnereus.dev/adr/0024-scm-reef/) | [built] |
 | metrics | The `victoriametrics` Nereid. [#742](https://github.com/getnereus/nereus/issues/742) | [built] |
-| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, over the invented journeys of the reference Nereid. No Nereid reads a board tool yet ([#4433](https://github.com/getnereus/nereus/issues/4433)), and a change of the order is audited, not yet announced as an event. [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
+| board | `nereus board journey list`, `journey get`, `journey apply` (the order of the journeys, [#4438](https://github.com/getnereus/nereus/issues/4438)) and `item list`, through the Nereus API and MCP, and the portal's Journeys screen on a phone ([#4430](https://github.com/getnereus/nereus/issues/4430)), with one journey's five cards ([#4431](https://github.com/getnereus/nereus/issues/4431)), over the invented journeys of the reference Nereid, or GitHub's through `github-issues` ([#4433](https://github.com/getnereus/nereus/issues/4433)), tried against a stand-in of GitHub only. A change of the order is audited, not yet announced as an event. [spec 0020](https://docs.getnereus.dev/specs/0020-board/) | [built] |
 | ideas | The `doris` Nereid and Tide, its portal tab. [#1106](https://github.com/getnereus/nereus/issues/1106) | [built] |
 | portal | A PWA that says who you are. [spec 0008](https://docs.getnereus.dev/specs/0008-portal-first-slice/) | [built] |
 | usage | A coding agent's quota window and its forecast. [#1590](https://github.com/getnereus/nereus/issues/1590) | [built] |

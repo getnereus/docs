@@ -1025,6 +1025,11 @@
       "md": "specs/0020-board.md",
       "title": "Board reef"
     },
+    "specs/nds-index/material-map/": {
+      "goal": "Each entry of the Nereus Design System (NDS) and each group of the portal's tokens, beside its counterpart in Material D",
+      "md": "specs/nds-index/material-map.md",
+      "title": "NDS and Material 3"
+    },
     "start/clean-up/": {
       "goal": "Delete the Nereid and the cluster",
       "md": "start/clean-up.md",

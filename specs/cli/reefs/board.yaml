@@ -107,19 +107,20 @@ slides:
         - comment: "By its number in the board tool"
           run: "nereus board journey get 9101"
           output: |-
-            Journey:   9101
-            Title:     Backups restore themselves in a rehearsal every night
-            Priority:  1
-            State:     open, quiet
-            Steps:     4/9
-            Next:      9107 Compare the copy with the original
-            Owner:     halia
-            Agents:    not known
-            Open PRs:  2
-            Forecast:  50% by Wed · 85% by Fri next week
-            Read:      3m ago
-            URL:       https://git.example.com/example/api/issues/9101
-        - comment: "The same once the agents send their events: who works, since when, and the last report"
+            Journey:     9101
+            Title:       Backups restore themselves in a rehearsal every night
+            Priority:    1
+            State:       open, quiet
+            Steps:       4/9
+            Next:        9107 Compare the copy with the original
+            Owner:       halia
+            Agents:      not known
+            Open PRs:    2
+            Red rounds:  not known
+            Forecast:    50% by Wed · 85% by Fri next week
+            Read:        3m ago
+            URL:         https://git.example.com/example/api/issues/9101
+        - comment: "The same once the agents and the merge queue send their events"
           run: "nereus board journey get 9101"
           reference: true
           output: |-
@@ -135,12 +136,15 @@ slides:
             At work:      halia step-9106 on 9106 since 3m ago
             Last report:  3m ago, halia step-9106 on 9106: the tests pass
             Open PRs:     2
+            Red rounds:   1 in the last 24h
             Forecast:     50% by Wed · 85% by Fri next week
             Read:         3m ago
             URL:          https://git.example.com/example/api/issues/9101
     dependsOn: [journey-list]
     notes: |-
       **Who works comes from events** (#4434 (the agents' activity as events)): the agents send them to the data product `nereus-board`, and the API computes the rest on each read. An agent leaves when it releases the item, or 15 minutes after its last event. With nothing heard of a step in progress, `Agents` reads `not known`.
+
+      **`Red rounds` counts the rounds of the merge queue** that were red in the last 24 hours with a pull request of the journey, each once (#4435 (merge queue rounds as events)). It reads `not known` when the events could not be read, never `0`.
 
       **`Owner` is a session's name,** an agent's and never a person's. `Read` is when the Nereid last read the tool. When two repositories have the number, the command is refused and lists the names to type.
     pt:
@@ -149,6 +153,8 @@ slides:
       accent: "o que vem a seguir"
       notes: |-
         **Quem trabalha vem de eventos** (#4434 (a atividade dos agentes como eventos)): os agentes os enviam ao produto de dados `nereus-board`, e a API calcula o resto a cada leitura. Um agente sai quando devolve o item, ou 15 minutos depois do seu último evento. Sem nada ouvido de um passo em andamento, `Agents` diz `not known`.
+
+        **`Red rounds` conta as rodadas da fila de merge** que ficaram vermelhas nas últimas 24 horas com um pull request da jornada, cada uma uma vez (#4435 (as rodadas da fila de merge como eventos)). Diz `not known` quando os eventos não puderam ser lidos, nunca `0`.
 
         **`Owner` é o nome de uma sessão,** de um agente e nunca de uma pessoa. `Read` é quando a Nereid leu a ferramenta pela última vez. Quando dois repositórios têm o número, o comando é recusado e lista os nomes a digitar.
 
@@ -216,13 +222,13 @@ slides:
             4      9105  closed      -              Start an empty copy each night
             5      9106  inProgress  9202 open      Restore the last backup into the copy
             6      9107  todo        -              Compare the copy with the original
-            7      9108  inProgress  9203 open      Show the last rehearsal in the portal
+            7      9108  inProgress  9203 queued    Show the last rehearsal in the portal
     dependsOn: [journey-list]
     notes: |-
-      **A step is `todo`, `inProgress` or `closed`;** a pull request `open` or `merged`, as the tool says, later also `queued` or `red`, from the merge queue's events (#4435, merge queue rounds as events). The example shows four rows of nine.
+      **A step is `todo`, `inProgress` or `closed`;** a pull request `open` or `merged`, as the tool says, or `queued` or `red`, the merge queue's last word on it, from its events (#4435 (merge queue rounds as events)). The example shows four rows of nine.
     pt:
       topic: "item list"
       message: "Os passos de uma jornada, com os seus pull requests"
       accent: "com os seus pull requests"
       notes: |-
-        **Um passo está `todo`, `inProgress` ou `closed`;** um pull request `open` ou `merged`, como a ferramenta diz, e mais tarde também `queued` ou `red`, dos eventos da fila de merge (#4435, as rodadas da fila de merge como eventos). O exemplo mostra quatro linhas de nove.
+        **Um passo está `todo`, `inProgress` ou `closed`;** um pull request `open` ou `merged`, como a ferramenta diz, ou `queued` ou `red`, a última palavra da fila de merge sobre ele, dos seus eventos (#4435 (as rodadas da fila de merge como eventos)). O exemplo mostra quatro linhas de nove.
