@@ -123,6 +123,22 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 
 **Tide is the first consumer**: the `ideas` Reef's Nereid `doris` serves `tide.js`, which defines `<nereus-tide>`, and reads its notes from `GET /v1/ideas/notes` (#1107). It proves the extension point against a real screen, not an abstract one.
 
+## Amendment (2026-12-27): a form asks for an Environment and a Workload, never a namespace
+
+**Status of this amendment:** Proposed (2026-12-27, #4585). The owner approved the mockup `docs/specs/portal-pattern/workload-secrets.html` on that day; this text is not yet accepted.
+
+- **A kind whose objects belong to an Environment says `in: environment`.** The portal draws the Environment as it draws the owner: nothing declares a field for a namespace.
+- **Its list and item:** each row starts with the Environment, and the list filters by it. The item says it as a fact that leads to the Environment.
+- **Its form asks once,** and Edit shows it fixed. Each Environment the person may list is a choice, with its state on the line under its name.
+- **A kind given to a Workload also declares a `reference` field `to: catalog/workloads`** (#4589). The form asks the Workload first, then one Environment it is delivered to.
+- **A choice that cannot be taken shows, disabled,** with its reason: an Environment still being made, being deleted, or unable to receive secrets yet.
+- **With nothing to choose,** the form says so in one sentence.
+- **A Token also offers "The platform",** chosen from the start.
+
+Open: how a contract says that a kind offers "The platform".
+
+*Rewritten 2026-12-27 from #4585 (a form asks for an Environment and a Workload); raw data in `gdrive:#pontos/raw/2026-12-27/`.*
+
 ## Prior art
 
 - **Custom Elements and Shadow DOM** ([WHATWG HTML Standard, custom elements](https://html.spec.whatwg.org/multipage/custom-elements.html)): the browser's own component model, with no library; the contract is one tag name and one module.
