@@ -86,7 +86,7 @@ This server is local and serves an agent on its machine; the API's `/mcp` below 
 
 **The internal door.** Triton serves HTTP only in the cluster (a ClusterIP Service and a NetworkPolicy). The API calls it with its own ServiceAccount token, which Triton checks by TokenReview and admits only for the API's ServiceAccount. The API passes the person (`sub`, `groups`), whose their agents are, and the agent the bridge names (`Nereus-Agent`) in headers, and Triton keeps its `peer_call` check: the agent is a Peer of the person's.
 
-**The API alone decides whose a login's agents are** (owner, 2026-12-27, #3935): the name of the person's User, found by the login's issuer and `sub`. Triton is told, in the door's headers and in the API's answer about who joins the rooms, and keeps no rule of its own but one: until the last slice of #3935, a member of `nereus-admins` is filed under the installation's owner. An owner name in a token's claims (`nereus_owner`) decides nothing.
+**The API alone decides whose a login's agents are** (owner, 2026-12-27, #3935): the name of the person's User, found by the login's issuer and `sub`, an administrator's too. The installation's owner is the break-glass login's alone, by its subject. Triton is told, in the door's headers and in the API's answer about who joins the rooms, and keeps no rule of its own; it never takes the installation's owner from a header. An owner name in a token's claims (`nereus_owner`) decides nothing.
 
 **The API's `Principal` gains `agent`**, read from `Nereus-Agent`, so the audit log says "person X, agent Y, via mcp" or "via cli". No token goes on to Triton (no passthrough) and none is exchanged: the API checked the person, and Triton trusts the API.
 

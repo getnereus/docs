@@ -4524,7 +4524,7 @@ nereus rooms follow \
 21:30:02  bob/doto    release  k3d-nereus
 ```
 
-[`nereus rooms peer list`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-list) shows your agent as a Peer under your username, and [`nereus rooms post`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) says something to the room with no agent.
+[`nereus rooms peer list`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#peer-list) shows your agent as a Peer under your User's name, and [`nereus rooms post`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) says something to the room with no agent.
 
 ## Next
 
