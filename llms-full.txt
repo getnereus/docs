@@ -10811,7 +10811,9 @@ The Nereus API says who made a Release in `status.madeBy`, worked out at each re
 
 The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may.
 
-The **+** creates a Release, a Source or a Repository, and **Edit** changes one: another source, target, repository, chart or address asks for its name first. A Target, a chart's values and a Repository's secret stay with the CLI.
+The **+** creates a Release, a Source, a Repository or a Target, and **Edit** changes one: another source, target, repository, chart, address or environment asks for its name first.
+
+A new Target takes its name and its Environment, and its releases go to a namespace with the Target's name. A chart's values and a Repository's secret stay with the CLI.
 
 ### release-delete
 

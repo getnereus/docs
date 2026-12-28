@@ -1,6 +1,6 @@
 """Create and Edit of the release Reef's kinds in the real portal (#3729, #3786), from the forms this repository ships
-(cli/src/nereus/interfaces/release/screen.yaml): a Release, a Source and a Repository are made from the + and changed by Edit, what the
-form does not ask for stays, and what takes away what runs, or sends a secret elsewhere, asks for the name first. A Target has no form.
+(cli/src/nereus/interfaces/release/screen.yaml): a Release, a Source, a Repository and a Target are made from the + and changed by Edit, what the
+form does not ask for stays, and what takes away what runs, or sends a secret elsewhere, asks for the name first. A Target asks for no namespace.
 The stand-in API is the forms' own (test_reef_screen_form_browser.py), which also holds what a form does for any Reef; the objects are
 those of test_reef_release_screen_browser.py. test_reef_catalog_screen_form_browser.py takes its helpers from here. In English and in
 Portuguese, at 390 x 844, 412 x 640 and 1440 x 900. NEREUS_SHOTS=<folder> keeps a picture of each form. Skips when there is no browser."""
@@ -39,7 +39,10 @@ JOINED = {
   "releases": {"source": TEXT, "target": TEXT},
   "sources": {"repository": TEXT, "chart": TEXT, "version": TEXT},
   "repositories": {"type": {**TEXT, "enum": ["http", "oci", "git"]}, "url": TEXT},
+  "targets": {"environment": {"type": "string", "required": False}},
 }
+ENVIRONMENTS = [{"apiVersion": "environment.getnereus.dev/v1alpha1", "kind": "Environment", "metadata": {"name": name, "uid": f"uid-{name}", "creationTimestamp": "2026-12-01T10:00:00Z"},
+                 "spec": {"owner": {"kind": "Team", "id": "payers"}}, "status": {"conditions": [{"type": "Ready", "status": "True", "reason": "Ready", "message": ""}]}} for name in ("dev", "staging")]
 VALUES = {"replicas": 2, "admin": {"user": "ops"}}
 # A form's kind: its words by language, what a new one is given, and a change with what it asks before it is sent.
 CASES = {
@@ -65,6 +68,13 @@ CASES = {
                "command": "nereus release repository create team-charts --type oci --url oci://registry.example.com/team"},
     "edit": {"name": "nereus-charts", "stored": {}, "fill": {"url": "oci://other.example.com/charts"}, "spec": {"url": "oci://other.example.com/charts"},
              "says": {"en": ["Its secret, when it has one, is sent to the new address."], "pt-BR": ["O secret dele, quando há um, é enviado ao novo endereço."]}},
+  },
+  "targets": {
+    "one": {"en": "target", "pt-BR": "target"}, "labels": {"en": ["Name", "Environment"], "pt-BR": ["Nome", "Ambiente"]},
+    "helps": {"en": ["With none, releases go to this cluster."], "pt-BR": ["Sem nenhum, os releases vão para este cluster."]},
+    "create": {"name": "shop", "pick": {1: "dev"}, "spec": {"environmentRef": {"name": "dev"}}, "command": "nereus release target create shop --environment dev"},
+    "edit": {"name": "dev-tools", "stored": {}, "pick": {1: "staging"}, "spec": {"environmentRef": {"name": "staging"}},
+             "says": {"en": ["What its releases run is uninstalled from where it is now."], "pt-BR": ["O que os releases dele rodam é desinstalado de onde está agora."]}},
   },
 }
 
@@ -113,7 +123,9 @@ def opened_on(opened, size, entry, items, start, lang="en", may=("create", "appl
 
 
 def opened_at(opened, size, start, lang="en", **api):
-  return opened_on(opened, size, with_forms(release.ENTRY, JOINED, mandate=("releases",)), release.OBJECTS, start, lang, **api)
+  page, stand = opened_on(opened, size, with_forms(release.ENTRY, JOINED, mandate=("releases",)), release.OBJECTS, start, lang, **api)
+  page.route(re.compile(r"/v1/environment/environments(\?.*)?$"), lambda route: route.fulfill(json={"items": ENVIRONMENTS}))
+  return page, stand
 
 
 def given(sheet, labels, asked):
@@ -263,13 +275,15 @@ def test_the_type_of_a_repository_alone_asks_nothing(lists_page):
   assert stand.sent == [("repositories/example-charts", {"spec": {"type": "oci", "url": "https://charts.example.com"}, "mustNotExist": False})]
 
 
-def test_a_target_has_no_create_and_no_edit_whoever_asks(lists_page):
-  """Its one required field is a namespace (#4084)."""
+def test_a_target_of_no_environment_is_this_cluster_s_and_names_no_namespace(lists_page):
+  """The API writes the namespace (#4585)."""
   opened, expect = lists_page
-  page, stand = opened_at(opened, DESKTOP, "targets/identity")
-  expect(page.locator(".nk-fab:visible")).to_have_count(0)
-  expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
-  assert not {"create", "apply"} & {each["verb"] for each in stand.asked if each["kinds"] == "targets"}
+  page, stand = opened_at(opened, PHONE, "targets")
+  sheet = forms.create(page)
+  sheet.locator('[name="name"]').fill("tools")
+  forms.save(sheet)
+  expect(sheet).to_have_count(0)
+  assert stand.sent == [("targets/tools", {"spec": {}, "mustNotExist": True})]
 
 
 @pytest.mark.parametrize("may, creates, edits", [((), 0, 0), (("create",), 1, 0), (("apply",), 0, 1), ((503, {}), 0, 0)])

@@ -535,6 +535,8 @@ slides:
               nereus release create <name> --source <source> --target dev-identity
     dependsOn: [apply-reference]
     notes: |-
+      **`--namespace` is optional:** with none, releases go to a namespace with the target's name.
+
       **`--environment` is optional:** with none, the target is the cluster Nereus runs in. With one, the flux Nereid installs into that environment's cluster, and a target whose environment is missing or not Ready is not Ready and never falls back to the cluster Nereus runs in.
     pt:
       topic: "create"
@@ -899,7 +901,9 @@ slides:
 
       The portal shows them under **Release**, with the Sources, Repositories and Targets: each list, the chosen item with why it is not Ready, and **Delete** for who may.
 
-      The **+** creates a Release, a Source or a Repository, and **Edit** changes one: another source, target, repository, chart or address asks for its name first. A Target, a chart's values and a Repository's secret stay with the CLI.
+      The **+** creates a Release, a Source, a Repository or a Target, and **Edit** changes one: another source, target, repository, chart, address or environment asks for its name first.
+
+      A new Target takes its name and its Environment, and its releases go to a namespace with the Target's name. A chart's values and a Repository's secret stay with the CLI.
     notes: |-
       **`--watch` prints a line each time the release changes**, until it is `Ready` or `Failed` ([`nereus release create`](#release-create) shows it).
     pt:
