@@ -70,12 +70,15 @@ def test_link_goes_to_the_sign_in_with_the_parameters_the_api_gave(card):
   assert asked["ui_locales"] == "en" and asked["extraQueryParams"] == LINK["parameters"] and asked["state"]["route"] == "#/profile/sign-in"
 
 
-def unlinking(page, box, name="Microsoft"):
-  """Unlink confirmed; answers its question's dialog, which the outcome fills (#4472)."""
+def unlinking(page, box, name="Microsoft", then=None):
+  """Unlink confirmed; answers its question's dialog, which the outcome fills (#4472). then: the ways the API lists from the
+  unlink on, given before it is confirmed, since the card reads them once, as soon as the unlink is answered (#4632)."""
   box.get_by_role("button", name=f"Unlink {name}").click()
   dialog = page.get_by_role("alertdialog", name=f"Unlink {name}?")
   dialog.wait_for()
   dialog = page.locator(".nk-dialog")
+  if then:
+    page.stand.api.update(then)
   dialog.locator('[data-act="ok"]').click()
   return dialog
 
@@ -225,8 +228,7 @@ def test_sessions_that_could_not_be_ended_are_told_and_try_again_ends_them(card)
 def test_a_question_cancelled_keeps_the_notice_of_the_sessions_still_open(card):
   apple = {**MICROSOFT, "provider": "apple", "name": "Apple", "account": "ana@third.example.com"}
   page, box, expect = card({**ways(GOOGLE, MICROSOFT, apple), UNLINK: (200, {"name": "microsoft", "result": "deleted", "sessions": "left"})})
-  unlinking(page, box)
-  page.stand.api.update(ways(GOOGLE, NOT_LINKED, apple))
+  unlinking(page, box, then=ways(GOOGLE, NOT_LINKED, apple))
   notice = box.get_by_role("alert")
   expect(notice).to_have_text("Microsoft was unlinked, but your other sessions could not be ended. Try again.")
   box.get_by_role("button", name="Unlink Apple").click()
@@ -246,8 +248,7 @@ def test_an_unlink_that_fails_keeps_the_notice_of_the_sessions_still_open(card):
   apple = {**MICROSOFT, "provider": "apple", "name": "Apple", "account": "ana@third.example.com"}
   page, box, expect = card({**ways(GOOGLE, MICROSOFT, apple), UNLINK: (200, {"name": "microsoft", "result": "deleted", "sessions": "left"}),
                             f"DELETE {PATH}/apple": (500, {"error": {"code": "Internal", "message": "..."}})})
-  unlinking(page, box)
-  page.stand.api.update(ways(GOOGLE, NOT_LINKED, apple))
+  unlinking(page, box, then=ways(GOOGLE, NOT_LINKED, apple))
   notice = box.get_by_role("alert")
   expect(notice).to_contain_text("Microsoft was unlinked")
   box.get_by_role("button", name="Unlink Apple").click()
@@ -276,9 +277,7 @@ def test_try_again_never_unlinks_a_way_linked_again_meanwhile(card):
 def test_an_unlink_refused_as_the_last_way_says_so_and_reads_the_list_again(card):
   refused = (409, {"error": {"code": "LastSignIn", "message": "it is your only way to sign in"}})
   page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/google": refused})
-  with page.expect_response(lambda answer: answer.request.method == "DELETE"):
-    dialog = unlinking(page, box, "Google")
-    page.stand.api.update(ways(GOOGLE, NOT_LINKED))
+  dialog = unlinking(page, box, "Google", then=ways(GOOGLE, NOT_LINKED))
   red = told(dialog, expect, "Google was not unlinked", ["Google is now your only way in, so it stays linked."], ["Try again", "Back"])
   red.locator('[data-act="form"]').click()
   dialog.get_by_role("button", name="Cancel").click()
