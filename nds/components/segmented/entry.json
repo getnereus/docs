@@ -6,9 +6,9 @@
  "drawing": "<span class=\"nk-segmented\"><span>Light</span><span data-on>Dark</span><span>Auto</span></span>",
  "maturity": "Alpha",
  "version": "0.1.0",
- "proposed": {
-  "by": "aruru",
-  "date": "2026-12-26"
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-28"
  },
  "mockup": "docs/specs/portal-pattern/your-profile.html",
  "modules": [

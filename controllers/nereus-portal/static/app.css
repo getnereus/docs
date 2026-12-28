@@ -6209,6 +6209,113 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   padding: 8px 12px 8px 14px;
 }
 
+/* One that shows and cannot be chosen (#4599): its line says why. */
+.reef-form-picks .nk-pick-choose[aria-disabled="true"] {
+  background: none;
+  cursor: not-allowed;
+}
+
+.reef-form-picks .nk-pick-choose[aria-disabled="true"] :is(.nk-pick-title, .nk-pick-radio) {
+  opacity: 0.45;
+}
+
+/* Several of a list: a box to tick, as the kit's sheet of many. */
+.reef-form-ticks .nk-pick-radio {
+  border-radius: 4px;
+}
+
+.reef-form-ticks .nk-pick-choose[aria-checked="true"] .nk-pick-radio {
+  border-color: var(--nk-primary);
+  background: var(--nk-primary);
+}
+
+.reef-form-ticks .nk-pick-choose[aria-checked="true"] .nk-pick-radio::after {
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--nk-on-primary);
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  background: none;
+  transform: rotate(45deg);
+}
+
+.reef-form-ticks > .nk-field-help {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+/* The paths a Workload's code reads its secret at (reef-secrets.js). */
+.reef-paths {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reef-paths code {
+  display: block;
+  padding: 8px 12px;
+  border-radius: var(--nk-small);
+  background: var(--nk-container-high);
+  color: var(--nk-on-surface);
+  font: 400 13px/18px ui-monospace, "Roboto Mono", monospace;
+  overflow-wrap: anywhere;
+}
+
+/* The names of its variables, closed until the person asks (#4612). */
+.reef-variables {
+  margin: 0 0 16px;
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.reef-variables summary {
+  padding: 14px 0;
+  border-radius: var(--nk-small);
+  color: var(--nk-on-surface);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.reef-variables summary:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+/* Still 44 px for a finger; the sheet's buttons under it are then at most 32 px from its words (NDS PS1). */
+@media (max-width: 599px) {
+  .reef-variables summary {
+    padding-bottom: 10px;
+  }
+}
+
+.reef-variables > .nk-field-help {
+  margin: 0 0 12px;
+}
+
+.reef-variables :is(.nk-field-label, .nk-field-error) {
+  overflow-wrap: anywhere;
+}
+
+.reef-given-act {
+  margin: 12px 0 0;
+}
+
+.reef-given-act[hidden],
+.reef-form .nk-field[hidden],
+.reef-given > .nk-list[hidden] {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .reef-given-act .nk-button {
+    min-height: 44px;
+  }
+}
+
 .reef-form-picks .nk-pick-title,
 .reef-form-picks .nk-pick-line {
   overflow: visible;

@@ -5201,6 +5201,8 @@
       
         
       
+        
+      
     
     
     
@@ -6534,6 +6536,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -8976,6 +9005,7 @@
 <li><strong>One machine:</strong> the fonts are the distribution's <code>system-ui</code>, never one the person installed (<code>tests/fonts.conf</code>, #3990) (the portal loads no web font, and the stand aborts any request to another origin), so a baseline written on another machine or Chrome version can differ: write and compare them on the same machine.</li>
 <li><strong>None left behind</strong> (#4014): a whole run that passes fails when <code>baselines/</code> holds a picture no test compared, and names it (<code>tests/compared.py</code>). Remove the picture with the test that compared it. A run of one file or with a filter does not judge.</li>
 <li><strong>Each frame drawn whole</strong> (#3277): the browser of the baselines starts with <code>--disable-partial-raster</code> (<code>chromium</code> in <code>tests/test_portal_navigation_browser.py</code>). Without it Chrome repaints only the piece of a tile that changed, and the edge pixels of a shape beside it follow the machine's load: a picture that differs by a few pixels on a busy machine is this, never a reason to raise the tolerance.</li>
+<li><strong>WCAG 2.2 AA is asked of the same page</strong> (#4596, the ADR "The portal follows WCAG 2.2 AA"): <code>matches</code> asks axe-core (<code>tests/wcag.py</code>) after the picture. A failure names the screen, the rule, the element and how to fix it. What failed before the check is in <code>scripts/checks/wcag-allowlist</code>, one line per rule and kind of element (an id, or a component's classes, with the two colors for a contrast): such an element passes on any picture, any other failure is fixed, never listed. A whole run also refuses a line nothing fails any more; a run of one file says nothing of it. The last lines of the run count what axe-core is unsure of, which fails nothing. A run of a file alone needs axe-core in its cache: <code>scripts/checks/axe-core</code> fetches the pinned one once. <code>NEREUS_WCAG_RECORD=&lt;folder&gt;</code> records without refusing, and <code>uv run --with pytest python docs/presentations/tests/wcag.py &lt;folder&gt;</code> prints the lines and the count by rule.</li>
 </ol>
 <h2 id="waiting-in-a-browser-test">Waiting in a browser test<a class="headerlink" href="#waiting-in-a-browser-test" title="Permanent link">&para;</a></h2>
 <p>A browser test waits for the page with Playwright's <code>expect()</code> (<code>to_have_count</code>, <code>to_have_text</code>, <code>to_be_visible</code>...) or <code>wait_for_function</code> on the value it expects, and never asserts on a one-shot read (<code>assert page.locator(x).count() == 2</code>), which fails under load when the page has not got there yet (#2263).</p>

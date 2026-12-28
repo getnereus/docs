@@ -1,0 +1,65 @@
+{
+ "name": "accessibility",
+ "title": "Accessibility",
+ "kind": "guideline",
+ "line": "Every screen follows WCAG 2.2, level AA.",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "aruru",
+  "date": "2026-12-27"
+ },
+ "summary": "A screen works for a person who uses a keyboard, a screen reader, a magnifier or larger text. The browser tests ask axe-core of every screen they take a picture of. axe-core finds a part of the failures, and is unsure of the contrast of some text on half of the pictures, so a person looks at the rest. Material 3 stays the base, and asks for more in places, such as a 48 px target.",
+ "rules": [
+  {
+   "id": "AC1",
+   "rule": "A text stands out from what is behind it by 4.5 to 1, or by 3 to 1 from 24 px on, or from 19 px in bold.",
+   "check": "docs/presentations/tests/test_wcag_browser.py"
+  },
+  {
+   "id": "AC2",
+   "rule": "Every control has a name a screen reader says, also one that shows only an icon.",
+   "check": "docs/presentations/tests/test_wcag_browser.py"
+  },
+  {
+   "id": "AC3",
+   "rule": "A target is at least 24 x 24 px, or has that much room around it; on a phone, Material's 48 px is the aim.",
+   "check": "docs/presentations/tests/test_wcag_browser.py"
+  },
+  {
+   "id": "AC4",
+   "rule": "The edge of a field, an icon that says something and the focus ring stand out from what is around them by 3 to 1.",
+   "judgement": "axe-core measures the contrast of texts alone"
+  },
+  {
+   "id": "AC5",
+   "rule": "Everything a pointer does, a drag included, the keyboard does too, and a drag has a way of single taps.",
+   "judgement": "no check knows all that a screen does; the main journeys are walked with the keyboard"
+  },
+  {
+   "id": "AC6",
+   "rule": "The focus is always seen, and a bar, a sheet or a snack never hides the whole control that has it.",
+   "judgement": "test_focus_ring_browser.py holds the ring check, but only the journeys walked with the keyboard are asked"
+  },
+  {
+   "id": "AC7",
+   "rule": "Color never says something alone; a word, an icon or a shape says it too.",
+   "judgement": "no check knows what a color means"
+  },
+  {
+   "id": "AC8",
+   "rule": "At 320 px of width, and with the text at 200%, nothing is lost and nobody scrolls sideways to read; a table or a log may scroll in its own box.",
+   "judgement": "the browser tests hold it at 390 px; 320 px and larger text are looked at by a person"
+  },
+  {
+   "id": "AC9",
+   "rule": "What moves on its own can be paused, and a person who asked for reduced motion gets none that is not needed.",
+   "judgement": "the second half is past level AA, a choice of ours; a person looks at the screen with reduced motion on"
+  },
+  {
+   "id": "AC10",
+   "rule": "An error says in text which field is wrong and how to fix it, and a screen reader says it without the focus moving.",
+   "judgement": "whether the words help is read by a person (NDS M2)"
+  }
+ ]
+}

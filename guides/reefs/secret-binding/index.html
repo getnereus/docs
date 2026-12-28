@@ -5355,6 +5355,8 @@
       
         
       
+        
+      
     
     
     
@@ -6688,6 +6690,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -8817,7 +8846,8 @@
 
 
 <h1 id="use-a-secret-in-a-namespace">Use a secret in a namespace<a class="headerlink" href="#use-a-secret-in-a-namespace" title="Permanent link">&para;</a></h1>
-<p>Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may.</p>
+<p>Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may. A Workload reads one as files instead, with no namespace: <a href="../../../specs/cli/reefs/secrets.html#binding-create-workload"><code>nereus secrets binding create --workload</code></a>.</p>
+<p>In the portal, a Workload's page has <strong>Add a secret</strong>, and a Secret's page has <strong>Give to a Workload</strong>.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A secret <code>google-oauth</code> in the vault <code>default</code>, from <a href="../secrets/">Keep a secret</a>.</li>
@@ -8851,12 +8881,12 @@ Next steps:
 </code></pre></div>
 <p>A chart asks the same way, with a SecretBinding among its templates, as <code>test/charts/binding-demo</code> does; <code>helm uninstall</code> removes it and its Kubernetes Secret. A <a href="../release/">release</a> asks with <code>--secret</code>.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
-<p><a href="../../../specs/cli/reefs/secrets.html#binding-list"><code>nereus secrets binding list</code></a> shows each binding with <code>FOR</code>, who asked: a release, a chart from its Helm labels, or the CLI user.</p>
+<p><a href="../../../specs/cli/reefs/secrets.html#binding-list"><code>nereus secrets binding list</code></a> shows each binding with <code>FOR</code>, who asked: a release, a chart from its Helm labels, or the CLI user. <code>--namespace</code> shows the namespace of each.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>secrets<span class="w"> </span>binding<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME             SECRET                NAMESPACE  FOR                 STATUS  AGE
-keycloak-google  default/google-oauth  identity   system:admin        Ready   12s
-binding-demo     default/google-oauth  tools      chart binding-demo  Ready   4s
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME             SECRET                WORKLOAD  ENVIRONMENT            FOR                 STATUS  AGE
+binding-demo     default/google-oauth  -         Not in an Environment  chart binding-demo  Ready   4s
+keycloak-google  default/google-oauth  -         Not in an Environment  system:admin        Ready   12s
 </code></pre></div>
 <p>A secret is not deleted while bindings use it: <a href="../../../specs/cli/reefs/secrets.html#binding-used"><code>nereus secrets get</code></a> lists them.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>

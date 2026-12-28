@@ -144,6 +144,14 @@ stateless: true
 
 `nereus reef apply` refuses it on a kind that declares `states`, reasons or phases, or whose CRD has a printer column over `.status.conditions` or `.status.phase`.
 
+A kind whose objects sit in an Environment says so, as a secret's Bindings do. The portal shows each as `dev/app`, filters by the Environment and gives the fact `environment`:
+
+```yaml
+in: environment
+```
+
+`nereus reef apply` refuses it on a kind the API does not list by Environment, and refuses such a kind without it. The kind has no `form` and no `name`, and of the pieces below it takes `give` alone.
+
 A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
 
 What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
@@ -151,6 +159,9 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `purge`: a Registry's button, and the card of what a purge deletes.
 - `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
+- `secrets`: a Workload's card of the secrets it receives, by Environment, and the form that adds one.
+- `used-by`: a Secret's card of the Workloads that receive it, and the form that gives it to one.
+- `give`: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.
 - `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
 
 ```yaml
@@ -188,6 +199,7 @@ A name is a guess: mark a secret's field with `format: password` in the CRD, whi
 A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
 
 - an authentication Token: two namespaces may share its name.
+- a secret's Binding: two Environments may share its name.
 - the Installation: its route never makes one.
 
 A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.

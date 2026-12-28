@@ -37,8 +37,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Logs"), h("p", "", "Component · Alpha · 0.1.0 · proposed by aruru on 2026-12-25"),
-      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Logs"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-28"));
 
     // A log as the API streams it: what it already printed, then act(controller, add), which goes on, ends or breaks it.
     const PRINTED = ["listening on :8080", "ready", "GET / 200 4ms", "GET /static/app.css 200 1ms", "GET /health 200 0ms", "POST /orders 201 18ms", "GET /orders/42 200 6ms", "GET /health 200 0ms"];

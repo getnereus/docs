@@ -5203,6 +5203,8 @@
       
         
       
+        
+      
     
     
     
@@ -6640,6 +6642,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -8767,7 +8796,7 @@
 <li><strong>What this costs:</strong> <code>--dry-run</code> shows the tag, not the digest, and a tag that does not exist fails after <code>deploy</code> printed <code>created</code> or <code>configured</code>, with the reason in <code>status</code>. <code>--wait</code> brings that reason to the terminal.</li>
 </ul>
 <p><strong>The Nereid writes the release Reef's objects.</strong> It writes a <code>Release</code> with the curated chart <code>app-template</code>, or the chart the Workload names in <code>spec.chart</code> (ADR 0016), and the <code>Source</code> and the <code>Target</code> that <code>Release</code> needs, so a developer configures nothing of the release Reef. The namespace is the Delivery's name. The <code>keycloak</code> and <code>vcluster</code> Nereids already write their own <code>Release</code>. The <code>flux</code> Nereid still does the installing, with #828 (a Release reaches its Target's Environment) taking it into the Environment.</p>
-<p><strong>The port comes from the image's <code>ExposedPorts</code>, overridden in the Workload,</strong> with a clear error when both lack it. Secrets, databases and health checks go in the Workload; Score waits.</p>
+<p><strong>The port comes from the image's <code>ExposedPorts</code>, overridden in the Workload,</strong> with a clear error when both lack it. Databases and health checks go in the Workload; Score waits. A secret goes in a SecretBinding of its own, which names the Workload and the Environment (amended 2026-12-27, #4589: a secret is given to one Workload, the same way on any runtime), so the Delivery's fields stay as they are.</p>
 <p><strong>One Nereid per platform it delivers to, with no new noun.</strong> The kind <code>Target</code> and <code>init --target</code> already use the other word. The first Nereid is <code>kubernetes</code>: it delivers to a Kubernetes Environment through <code>Release</code>. A destination that is not Kubernetes is another Nereid, behind another Mandate, with the same <code>nereus workload deploy</code> and no <code>Release</code>.</p>
 <p><strong>A Delivery's name is generated once and never changes:</strong> <code>&lt;workload&gt;-&lt;environment&gt;</code>. When that name belongs to another pair (<code>hello</code> in <code>dev-x</code> and <code>hello-dev</code> in <code>x</code>), it takes a short suffix from the hash of the pair (<code>hello-dev-x-3f9a</code>); the same hash shortens a name that is too long. The limit is 53 characters, a Helm release's, since the Release takes the Delivery's name; the CRD checks it with CEL.</p>
 <p><strong>How the CLI reads the argument:</strong></p>

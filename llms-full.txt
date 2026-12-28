@@ -3088,7 +3088,9 @@ nereus secrets delete github-app
 
 Source: https://docs.getnereus.dev/guides/reefs/secret-binding.md
 
-Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may.
+Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may. A Workload reads one as files instead, with no namespace: [`nereus secrets binding create --workload`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-create-workload).
+
+In the portal, a Workload's page has **Add a secret**, and a Secret's page has **Give to a Workload**.
 
 ## Before you start
 
@@ -3140,16 +3142,16 @@ A chart asks the same way, with a SecretBinding among its templates, as `test/ch
 
 ## Check it worked
 
-[`nereus secrets binding list`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-list) shows each binding with `FOR`, who asked: a release, a chart from its Helm labels, or the CLI user.
+[`nereus secrets binding list`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-list) shows each binding with `FOR`, who asked: a release, a chart from its Helm labels, or the CLI user. `--namespace` shows the namespace of each.
 
 ```bash
 nereus secrets binding list
 ```
 
 ``` { .text .output title="output" }
-NAME             SECRET                NAMESPACE  FOR                 STATUS  AGE
-keycloak-google  default/google-oauth  identity   system:admin        Ready   12s
-binding-demo     default/google-oauth  tools      chart binding-demo  Ready   4s
+NAME             SECRET                WORKLOAD  ENVIRONMENT            FOR                 STATUS  AGE
+binding-demo     default/google-oauth  -         Not in an Environment  chart binding-demo  Ready   4s
+keycloak-google  default/google-oauth  -         Not in an Environment  system:admin        Ready   12s
 ```
 
 A secret is not deleted while bindings use it: [`nereus secrets get`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-used) lists them.
@@ -4664,17 +4666,17 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 ✓ rooms/rooms/ops note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 ```
 
+A script adds `--app <name>`, shown before your login; started from a terminal without it, it still reads as you.
+
 ### 4. Watch it live in the portal
 
-Open the room in the portal, under **Rooms**, and touch **Watch live**. It opens with the latest messages and shows each new one; **Earlier messages** goes back. It only reads.
+Open the room in the portal, under **Rooms**, and touch **Watch live**. It opens with the latest messages and shows each new one; **Earlier messages** goes back.
 
 - **What waits for an answer** is counted; a touch goes to the ask.
 - **The agents:** a touch on their marks lists them. Tick some to see only theirs, or open one.
 - **The search**, at the top, finds a word and lands on each message.
 - **A message** opens whole by a touch, with its answers.
-- **Full screen** gives them the whole window; back leaves it.
 - **Pause** holds what comes; scrolled up, "3 new messages" waits.
-- **A lost connection** comes back by itself.
 
 Who may not read the messages sees no Watch live. The same in the terminal:
 
@@ -11583,9 +11585,12 @@ Every command of the secrets Reef: vaults, and the secrets in them, encrypted be
 - [`nereus secrets vault delete default`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#vault-delete-held) A vault that holds secrets is refused, with what to delete first
 - [`nereus secrets delete default/google-oauth`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#delete) A secret goes by its full name, or by its name in the vault default
 - [`nereus secrets vault delete team-a`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#vault-delete) An empty vault goes
+- [`nereus secrets binding create db`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-create-workload) One Workload reads a secret, as files its code finds by one variable
+- [`nereus secrets binding create db`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-create-variable) Code that reads only variables gets the ones it asks for, and a new value restarts that Workload alone
 - [`nereus secrets binding create keycloak-google`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-create) A binding makes a Kubernetes Secret from a secret, in a namespace the vault allows
 - [`nereus secrets binding create payments`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-refused) A namespace the vault does not allow, or a key the secret does not have, is refused before anything is written
 - [`cat test/charts/binding-demo/templates/secretbinding.yaml`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-chart) A chart asks for its secret with a SecretBinding among its templates
+- [`nereus secrets binding create db`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-refused-workload) An Environment that does not offer it yet is refused, and nothing is written
 - [`nereus secrets binding list`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-list) Every binding, with who asked for it
 - [`nereus secrets get default/google-oauth`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-used) A secret says where it is used, and is not deleted while it is
 - [`nereus secrets binding delete keycloak-google`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-delete) A binding goes, and its Kubernetes Secret with it
@@ -11715,9 +11720,13 @@ Status    Ready
 Age       10s
 ```
 
-The portal lists Vaults and Secrets under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may.
+The portal lists Vaults, Secrets and Bindings under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may.
 
-The **+** creates a Vault by its name. Where it delivers, values and bindings stay with the CLI.
+The **+** creates a Vault by its name. Where it delivers, and values, stay with the CLI.
+
+The **Bindings** tab lists each binding by its Environment, as `dev/app`, with a filter by it and **Delete** for who may. The CLI creates and changes them.
+
+A binding in no Environment is listed as **Not in an Environment**, with no Delete: `nereus secrets binding list --output yaml` says where it is.
 
 ### get-yaml
 
@@ -11824,6 +11833,51 @@ Next steps:
   nereus secrets vault list
 ```
 
+### binding-create-workload
+
+The Workload hello, in the Environment dev, reads the database's user and password.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment dev \
+  --secret payments/db
+```
+
+``` { .text .output title="output" }
+✓ secrets/vaults/payments/secrets/db/bindings/hello@dev/db created
+  hello@dev reads 2 files: $SERVICE_BINDING_ROOT/db/password, $SERVICE_BINDING_ROOT/db/username
+  hello@dev restarts once to get the files.
+  A new value replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus secrets binding get db --workload hello --environment dev
+```
+
+### binding-create-variable
+
+The Workload hello, in the Environment dev, reads the database's password as a variable.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment dev \
+  --secret payments/db \
+  --variable DATABASE_PASSWORD=password
+```
+
+``` { .text .output title="output" }
+✓ secrets/vaults/payments/secrets/db/bindings/hello@dev/db created
+  hello@dev reads 1 variable: DATABASE_PASSWORD
+  hello@dev restarts once to get the variable.
+  A new value restarts hello@dev.
+
+Next steps:
+
+  nereus secrets binding get db --workload hello --environment dev
+```
+
 ### binding-create
 
 Keycloak, in the namespace identity, reads the Google client under its own key names.
@@ -11882,18 +11936,34 @@ spec:
   secret: {{ required "secret is <vault>/<secret>" .Values.secret | quote }}
 ```
 
+### binding-refused-workload
+
+staging runs in a cluster of its own.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment staging \
+  --secret payments/db
+```
+
+``` { .text .output title="output" }
+✗ A secret for a Workload is not offered yet in environment staging.
+```
+
 ### binding-list
 
-In every namespace.
+Every one, with its Workload and its Environment.
 
 ```bash
 nereus secrets binding list
 ```
 
 ``` { .text .output title="output" }
-NAME             SECRET                NAMESPACE  FOR                 STATUS  AGE
-keycloak-google  default/google-oauth  identity   system:admin        Ready   12s
-binding-demo     default/google-oauth  tools      chart binding-demo  Ready   4s
+NAME             SECRET                WORKLOAD  ENVIRONMENT            FOR                 STATUS  AGE
+binding-demo     default/google-oauth  -         Not in an Environment  chart binding-demo  Ready   4s
+db               payments/db           hello     dev                    system:admin        Ready   9s
+keycloak-google  default/google-oauth  -         Not in an Environment  system:admin        Ready   12s
 ```
 
 ### binding-used
@@ -13402,6 +13472,14 @@ stateless: true
 
 `nereus reef apply` refuses it on a kind that declares `states`, reasons or phases, or whose CRD has a printer column over `.status.conditions` or `.status.phase`.
 
+A kind whose objects sit in an Environment says so, as a secret's Bindings do. The portal shows each as `dev/app`, filters by the Environment and gives the fact `environment`:
+
+```yaml
+in: environment
+```
+
+`nereus reef apply` refuses it on a kind the API does not list by Environment, and refuses such a kind without it. The kind has no `form` and no `name`, and of the pieces below it takes `give` alone.
+
 A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
 
 What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:
@@ -13409,6 +13487,9 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `purge`: a Registry's button, and the card of what a purge deletes.
 - `deploy`: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.
 - `logs`: a Delivery's button, which opens what it prints.
+- `secrets`: a Workload's card of the secrets it receives, by Environment, and the form that adds one.
+- `used-by`: a Secret's card of the Workloads that receive it, and the form that gives it to one.
+- `give`: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.
 - `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
 
 ```yaml
@@ -13446,6 +13527,7 @@ A name is a guess: mark a secret's field with `format: password` in the CRD, whi
 A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
 
 - an authentication Token: two namespaces may share its name.
+- a secret's Binding: two Environments may share its name.
 - the Installation: its route never makes one.
 
 A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.

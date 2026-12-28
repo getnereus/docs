@@ -6,9 +6,9 @@
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-dot\"></span><span class=\"nds-grow\">Live, every 5 s</span>{icon:refresh}</span> </span>",
  "maturity": "Beta",
  "version": "0.1.1",
- "proposed": {
-  "by": "carol",
-  "date": "2026-12-22"
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-28"
  },
  "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
  "modules": [

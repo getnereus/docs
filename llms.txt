@@ -176,6 +176,7 @@
 - [The packages Reef](https://docs.getnereus.dev/adr/0045-packages-reef.md): Status: Proposed (2026-12-24)
 - [The docs engine](https://docs.getnereus.dev/adr/0046-docs-engine.md): Status: Accepted (2026-12-25, by the owner)
 - [The feedback Reef](https://docs.getnereus.dev/adr/0047-feedback-reef.md): Status: Proposed (2026-12-25)
+- [The portal follows WCAG 2.2 AA](https://docs.getnereus.dev/adr/0048-the-portal-follows-wcag-2-2-aa.md): Status: Accepted (owner, 2026-12-28).
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)

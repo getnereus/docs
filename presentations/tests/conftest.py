@@ -27,13 +27,21 @@ from here.
 
 A merge round runs one case of each browser test function (#4626): one_case.py, whose hook pytest reads from here.
 
-A test on still_page that fails says what its page was at (#4411): page_state.py, whose hook pytest reads from here."""
+A test on still_page that fails says what its page was at (#4411): page_state.py, whose hook pytest reads from here.
+
+Every screen a test takes a picture of is asked WCAG 2.2 AA (#4596): wcag.py, a plugin for the lines at the end of a run."""
 import os
 import pathlib
 
+import wcag
 from compared import pytest_sessionfinish, pytest_terminal_summary, pytest_testnodedown  # noqa: F401
 from one_case import pytest_collection_modifyitems  # noqa: F401
 from page_state import pytest_runtest_makereport  # noqa: F401
+
+
+def pytest_configure(config):
+  config.pluginmanager.register(wcag, "wcag")
+
 
 # Refused at once (ECONNREFUSED), with no daemon to wait for.
 NO_BUS = "unix:path=/dev/null"

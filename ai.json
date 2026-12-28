@@ -240,6 +240,11 @@
       "md": "adr/0047-feedback-reef.md",
       "title": "The feedback Reef"
     },
+    "adr/0048-the-portal-follows-wcag-2-2-aa/": {
+      "goal": "Status: Accepted (owner, 2026-12-28).",
+      "md": "adr/0048-the-portal-follows-wcag-2-2-aa.md",
+      "title": "The portal follows WCAG 2.2 AA"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

@@ -485,7 +485,8 @@ export function boxes(doc, kit, words, lang) {
 
   // One of several, exactly: a value of the contract, or one of a list of the API, which may still be on its way, not be read or be
   // refused; each is said, and the value the object has stays chosen. load() reads the list, null when there is none to read;
-  // chosen() hears of each choice of the person's.
+  // chosen() hears of each choice of the person's. An option with `off` shows, its line saying why, and cannot be chosen; entry.empty
+  // is what a list with nothing in it says.
   const pick = (entry, value, load, chosen = () => {}) => {
     const { element, group, say } = frame(entry, "radiogroup");
     group.className = "reef-form-picks";
@@ -514,21 +515,25 @@ export function boxes(doc, kit, words, lang) {
       const far = found.slice(OPTIONS_MOST).filter((each) => [now, first].includes(each.value));
       const shown = [...far, ...found.slice(0, OPTIONS_MOST)];
       const had = group.contains(doc.activeElement) ? doc.activeElement.dataset.value : null;
-      const stop = shown.some((each) => each.value === now) ? now : shown[0]?.value;
+      const stop = (shown.find((each) => each.value === now) || shown.find((each) => !each.off) || shown[0])?.value;
       group.replaceChildren(...shown.map((option) => {
         const row = h("button", "nk-pick-choose", h("span", "nk-pick-radio"), h("span", "nk-pick-text", h("span", "nk-pick-title", option.title), option.line ? h("span", "nk-pick-line", option.line) : null));
         row.dataset.value = option.value;
         row.setAttribute("role", "radio");
         row.setAttribute("aria-checked", String(option.value === now));
         row.tabIndex = option.value === stop ? 0 : -1;
-        row.addEventListener("click", () => choose(option.value));
+        if (option.off) {
+          row.setAttribute("aria-disabled", "true");
+        } else {
+          row.addEventListener("click", () => choose(option.value));
+        }
         return h("div", "nk-pick", row);
       }));
       group.hidden = !shown.length;
       if (had !== null) {
         rowOf(had)?.focus();
       }
-      const line = { reading: words.reading, failed: words.unread, refused: words.refusedList }[state] || (!listed.length ? words.empty : !found.length ? words.noMatch : found.length > shown.length ? words.more(found.length - shown.length) : "");
+      const line = { reading: words.reading, failed: words.unread, refused: words.refusedList }[state] || (!listed.length ? entry.empty || words.empty : !found.length ? words.noMatch : found.length > shown.length ? words.more(found.length - shown.length) : "");
       const again = state === "failed" ? h("button", "nk-button", words.retry) : null;
       again?.addEventListener("click", () => read());
       status.replaceChildren(...(line ? [h("span", "", line)] : []), ...(again ? [again] : []));
@@ -559,7 +564,10 @@ export function boxes(doc, kit, words, lang) {
       const at = rows.indexOf(doc.activeElement);
       if (step && at >= 0) {
         event.preventDefault();
-        choose(rows[(at + step + rows.length) % rows.length].dataset.value);
+        const next = rows.map((_, turn) => rows[(at + step * (turn + 1) + rows.length * 2) % rows.length]).find((each) => each.getAttribute("aria-disabled") !== "true");
+        if (next) {
+          choose(next.dataset.value);
+        }
       }
     });
     if (load) {

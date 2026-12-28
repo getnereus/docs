@@ -172,7 +172,7 @@ nereus config set check_interval 24h
 
 | Letter | Long options |
 | --- | --- |
-| `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
+| `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--app`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--access-expires`, `--approve-access`, `--arg` |
 | `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
 | `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--create-cluster`, `--cursor`, `--secret-value` |
@@ -205,9 +205,10 @@ nereus config set check_interval 24h
 | `-T` | `--talk`, `--target`, `--tmux`, `--to`, `--type` |
 | `-u` | `--public-url`, `--url`, `--used`, `--user` |
 | `-U` | `--unpublish` |
-| `-v` | `--show-requests`, `--value`, `--values-file`, `--vault`, `--venue`, `--verbs`, `--version` |
+| `-v` | `--show-requests`, `--value`, `--values-file`, `--variable`, `--vault`, `--venue`, `--verbs`, `--version` |
 | `-V` | `--values`, `--versioning`, `--with-version` |
-| `-w` | `--owner`, `--wait`, `--waiting`, `--watch`, `--workload` |
+| `-w` | `--owner`, `--wait`, `--waiting`, `--watch` |
+| `-W` | `--workload` |
 | `-x` | `--max-bytes`, `--text` |
 | `-y` | `--yellow`, `--yes` |
 

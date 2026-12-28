@@ -1,5 +1,5 @@
 # The NDS's refresh (#3510): the line over a list, and over an item alone, that says how old its data is and holds the
-# control that reads it again, with the pull on a phone. Proposed for the owner's approval on the published /nds/ page.
+# control that reads it again, with the pull on a phone. Approved by the owner on 2026-12-28.
 name: refresh
 title: Refresh
 kind: component
@@ -10,9 +10,9 @@ drawing: >-
   </span>
 maturity: Beta
 version: 0.1.1
-proposed:
-  by: carol
-  date: 2026-12-22
+approved:
+  by: owner
+  date: 2026-12-28
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 modules:
   - controllers/nereus-portal/static/refresh.js

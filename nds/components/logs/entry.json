@@ -6,9 +6,9 @@
  "drawing": "<span class=\"nds-print\">pull image<br>build step 3 of 5<br><i>done in 42 s</i></span>",
  "maturity": "Alpha",
  "version": "0.1.0",
- "proposed": {
-  "by": "aruru",
-  "date": "2026-12-25"
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-28"
  },
  "mockup": "docs/specs/portal-pattern/ship-reefs.html",
  "modules": [

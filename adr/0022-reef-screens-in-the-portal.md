@@ -27,7 +27,7 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 **The declaration is `spec.screen` of the `Reef` object**, shipped as a `Reef` document in the contract's folder (`screen.yaml`), which may hold nothing else. `nereus reef apply` checks it against the Reef's kinds, and `GET /v1/screens` gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and `required` of a form's fields, from the CRD.
 
 - **The Reef:** `title`, `area` (its place in the menu) and `kinds`, a tab each.
-- **A kind:** `kind`, `title`, `one`, `command`, `empty`, `name`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `fixed`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.
+- **A kind:** `kind`, `in`, `title`, `one`, `command`, `empty`, `name`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `fixed`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.
 - **A field:** `id`, `path`, `label`, `as`, `none`, `options`, and for a reference `to`, `line`, `used` and `linkOnly`. It is declared once, and the row, the facts, the form and the texts name it by its `id`.
 - **A path is plain keys** from `.spec`, `.status` or `.metadata.name`, with no index, filter or function. **The sorts are six:** text, reference, digest, link, time and list. A seventh needs a second Reef that asks for it.
 - **A text is an object of languages**, `en` required. Only the texts of `row`, `delete` and `fixed` may hold `{id}`. A line whose field has no value is not drawn. There is no other condition.
@@ -55,6 +55,13 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 
 - **`stateless: true` on a kind:** its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. `nereus reef apply` refuses the clause on a kind that declares `states`, reasons or phases of its own, or whose CRD has a printer column over `.status.conditions` or `.status.phase`. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.
 - **A reason is a code, so it stays in Show YAML.** The notice of an item that is not Ready says the word the contract declares in `states`, when there is one, then the Nereid's sentence. Fields does not repeat the state, which the chip says.
+
+**A kind whose objects sit in an Environment says `in: environment`** (amended 2026-12-27, #4584), since no screen shows a namespace and two Environments may each have an object of one name.
+
+- **The Environment is part of the object's name:** the portal lists the kind from `GET /v1/<reef>/<route>?environment=*`, shows `dev/app`, opens it at `#/<reef>/<route>/dev/app`, filters by the Environment, and deletes with `DELETE /v1/<reef>/<route>/app?environment=dev`. `environment` is a fact the portal gives, as `owner` is.
+- **The API works out the namespace from the Environment's name**, and no answer of that view names it. An object in no Environment is listed as such and opened by its uid, with no action: the CLI looks after it.
+- **Which kinds the API gives so, and by which route, are tables of the CLI** (`reef_screen.BY_ENVIRONMENT`, `ROUTES`), held against its routes. `nereus reef apply` refuses `in` on any other kind, and one of these without it. The portal draws the tab only when the contract and `GET /v1/screens` both say it.
+- **Such a kind has no form of its contract**, and takes only a piece that knows its objects by their Environment: `give`, which creates and changes a Workload's binding (amended 2026-12-27, #4599). What the piece has no form for is changed with the CLI.
 
 **A new object's owner is the place chosen in the portal's bar** (amended 2026-12-25, #3786), the active Project or else the Organization: a form that names `owner` shows it fixed and sends it, and the portal asks can-i there before it draws Create. A form that does not name it leaves the owner to the API.
 

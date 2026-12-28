@@ -188,6 +188,23 @@ Under #1812, with the names above: #1895 (the internal door, the API's `/v1/room
 - The audience `nereus-mcp` stays: it names the token `/mcp` accepts.
 - Until v1.0.0 this ADR is rewritten in place when the decision changes (ADR 0001).
 
+## Amendment (2026-12-28): a message says which program wrote it, and by which channel
+
+**Status of this amendment:** Accepted (2026-12-28, #4627).
+
+The CLI and an agent's session sign in with the same client, so a script's post read as the person's whose login it ran with. A message has three more fields, each optional:
+
+| Field | What it says |
+|---|---|
+| `via` | the channel: `cli`, `mcp` or `api` |
+| `app` | the program that wrote it, like `merge-queue`: a name by the rule of an agent's |
+| `unattended` | `true` when `nereus rooms post` ran with no terminal and gave no `app` |
+
+- **The sender declares them, and nobody proves them.** Nothing is allowed or refused because of what they say, and the login Triton checked stays beside them.
+- **A value out of the rule is refused** with a sentence, never cut.
+- **What an agent reads** puts the program's name in quotes and says it is a program, so a name that spells a person or an agent reads as neither.
+- **No version waits for another:** a message, a CLI or a Triton of before them works as it did.
+
 ## Origin
 
 Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the Nereus API's `/mcp`) one question at a time: the door, the bridge, the tools. Decided again on 2026-11-21, evaluating the messaging Reef one question at a time: the two Reefs, the name `rooms`, Triton on the Reef's contract, the `Peer` kind, the orders' code, and one journey for all of it (#2067). Decided again on 2026-11-22, the flow as a person lives it, one question at a time: the measure of the feature, who may create a Room, `nereus rooms join` and `leave`, the room sessions and what they keep, and the CLI's MCP server. Narrowed on 2026-11-23 (#2100, #2079, the owner's word): a room session keeps no file on Drive.

@@ -14,6 +14,7 @@ import time
 import compared
 import page_state
 import pytest
+import wcag
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -575,13 +576,8 @@ FOLDS = """() => {
 
 
 def matches(page, name):
-  """Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on any channel (more than
-  PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,
-  faded) are written next to it. NEREUS_UPDATE_BASELINES=1 writes the baseline instead."""
-  import io
-
-  from PIL import Image
-
+  """The screen of baselines/<name>.png, once it settled: its picture (pictured) and WCAG 2.2 AA (wcag.py, #4596). A change
+  that breaks both says both, since a text that loses its contrast changes the picture too."""
   # Settle: every stylesheet a screen links in its shadow root (a picture taken before one loads shows the bare markup,
   # #2954), the web fonts (none today, system-ui), then two frames so the last render is painted.
   page.evaluate(SHEETS)
@@ -596,6 +592,19 @@ def matches(page, name):
     assert_no_overflow(page)
   assert_no_raw_time(page)
   compared.note(name)
+  said = [each for each in (pictured(page, name), wcag.broken(page, name)) if each]
+  if said:
+    pytest.fail("\n".join(said))
+
+
+def pictured(page, name):
+  """What differs, "" for nothing. Compares the screen with baselines/<name>.png: the same size, and no pixel past CHANNEL on
+  any channel (more than PIXELS of them fails). On a failure, <name>.actual.png and <name>.diff.png (the changed pixels in red over the baseline,
+  faded) are written next to it. NEREUS_UPDATE_BASELINES=1 writes the baseline instead."""
+  import io
+
+  from PIL import Image
+
   baseline = BASELINES / f"{name}.png"
   actual_path, diff_path = BASELINES / f"{name}.actual.png", BASELINES / f"{name}.diff.png"
   deadline = time.monotonic() + SETTLE_SECONDS
@@ -607,7 +616,7 @@ def matches(page, name):
     Image.open(io.BytesIO(data)).convert("RGB").save(baseline, optimize=True)
     actual_path.unlink(missing_ok=True)
     diff_path.unlink(missing_ok=True)
-    return
+    return ""
   assert baseline.is_file(), f"no baseline {baseline}: run with NEREUS_UPDATE_BASELINES=1 to write it (docs/agent/decks.md)"
   expected = Image.open(baseline).convert("RGB")
   # Two frames are enough on an idle machine, not beside an end-to-end test (#2263): a bottom bar drawn late, a pill laid out a pixel
@@ -623,22 +632,22 @@ def matches(page, name):
       if count <= PIXELS:
         actual_path.unlink(missing_ok=True)
         diff_path.unlink(missing_ok=True)
-        return
+        return ""
     if time.monotonic() >= deadline:
       break
   settled = f"settled after {shots} shots" if shots else f"never settled in {SETTLE_SECONDS}s"
   if count is None:
     actual.save(actual_path)
-    pytest.fail(f"{name}: the screen is {actual.size}, the baseline {expected.size} ({settled}); actual: {actual_path}")
+    return f"{name}: the screen is {actual.size}, the baseline {expected.size} ({settled}); actual: {actual_path}"
   actual.save(actual_path)
   faded = Image.blend(expected, Image.new("RGB", expected.size, "white"), 0.7)
   faded.paste(Image.new("RGB", expected.size, (255, 0, 0)), mask=changed)
   faded.save(diff_path)
   box = changed.getbbox()
-  pytest.fail(f"{name}: {count} pixels differ from the baseline (more than {CHANNEL}/255 on a channel), within {box}, "
-              f"{settled}.\n"
-              f"  baseline: {baseline}\n  actual:   {actual_path}\n  diff:     {diff_path}\n"
-              "An intended change: NEREUS_UPDATE_BASELINES=1 make deck-test, and say so in the PR (docs/agent/decks.md).")
+  return (f"{name}: {count} pixels differ from the baseline (more than {CHANNEL}/255 on a channel), within {box}, "
+          f"{settled}.\n"
+          f"  baseline: {baseline}\n  actual:   {actual_path}\n  diff:     {diff_path}\n"
+          "An intended change: NEREUS_UPDATE_BASELINES=1 make deck-test, and say so in the PR (docs/agent/decks.md).")
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

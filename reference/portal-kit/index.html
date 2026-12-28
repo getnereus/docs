@@ -5434,6 +5434,8 @@
       
         
       
+        
+      
     
     
     
@@ -6767,6 +6769,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -9202,12 +9231,19 @@
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">stateless</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
 <p><code>nereus reef apply</code> refuses it on a kind that declares <code>states</code>, reasons or phases, or whose CRD has a printer column over <code>.status.conditions</code> or <code>.status.phase</code>.</p>
+<p>A kind whose objects sit in an Environment says so, as a secret's Bindings do. The portal shows each as <code>dev/app</code>, filters by the Environment and gives the fact <code>environment</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">in</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">environment</span>
+</code></pre></div>
+<p><code>nereus reef apply</code> refuses it on a kind the API does not list by Environment, and refuses such a kind without it. The kind has no <code>form</code> and no <code>name</code>, and of the pieces below it takes <code>give</code> alone.</p>
 <p>A reason is a code: a screen shows the <code>word</code> its <code>states</code> give it, never the code, which is in Show YAML.</p>
 <p>What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:</p>
 <ul>
 <li><code>purge</code>: a Registry's button, and the card of what a purge deletes.</li>
 <li><code>deploy</code>: a Delivery's Create and Edit, a sheet that says what the API's dry run answers and asks before it deploys.</li>
 <li><code>logs</code>: a Delivery's button, which opens what it prints.</li>
+<li><code>secrets</code>: a Workload's card of the secrets it receives, by Environment, and the form that adds one.</li>
+<li><code>used-by</code>: a Secret's card of the Workloads that receive it, and the form that gives it to one.</li>
+<li><code>give</code>: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.</li>
 <li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (<code>room-sheet.js</code>, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (<code>room-search.js</code>) opens from the bar's.</li>
 </ul>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
@@ -9238,6 +9274,7 @@
 <p>A kind with a <code>name</code> of parts has no form, nor one whose name alone is no address to write at. <code>nereus reef apply</code> says why:</p>
 <ul>
 <li>an authentication Token: two namespaces may share its name.</li>
+<li>a secret's Binding: two Environments may share its name.</li>
 <li>the Installation: its route never makes one.</li>
 </ul>
 <p>A Namespaced kind may have one. The form writes <code>PUT /v1/&lt;reef&gt;/&lt;plural&gt;/&lt;name&gt;</code>, where the API keeps the object, and a Create never replaces one that exists.</p>

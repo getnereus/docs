@@ -1,5 +1,5 @@
 # The NDS's segmented choice (#4373): one of a few short options, picked and applied at once, as Preferences draws the theme, the
-# density, the language, the clock and the menu. Proposed for the owner's approval on the published /nds/ page.
+# density, the language, the clock and the menu. Approved by the owner on 2026-12-28.
 name: segmented
 title: Segmented choice
 kind: component
@@ -8,9 +8,9 @@ drawing: >-
   <span class="nk-segmented"><span>Light</span><span data-on>Dark</span><span>Auto</span></span>
 maturity: Alpha
 version: 0.1.0
-proposed:
-  by: aruru
-  date: 2026-12-26
+approved:
+  by: owner
+  date: 2026-12-28
 mockup: docs/specs/portal-pattern/your-profile.html
 modules:
   - controllers/nereus-portal/static/kit.css

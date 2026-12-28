@@ -5203,6 +5203,8 @@
       
         
       
+        
+      
     
     
     
@@ -6662,6 +6664,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -8796,7 +8825,7 @@
 <p><strong>The declaration is <code>spec.screen</code> of the <code>Reef</code> object</strong>, shipped as a <code>Reef</code> document in the contract's folder (<code>screen.yaml</code>), which may hold nothing else. <code>nereus reef apply</code> checks it against the Reef's kinds, and <code>GET /v1/screens</code> gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and <code>required</code> of a form's fields, from the CRD.</p>
 <ul>
 <li><strong>The Reef:</strong> <code>title</code>, <code>area</code> (its place in the menu) and <code>kinds</code>, a tab each.</li>
-<li><strong>A kind:</strong> <code>kind</code>, <code>title</code>, <code>one</code>, <code>command</code>, <code>empty</code>, <code>name</code>, <code>fields</code>, <code>row</code>, <code>facts</code>, <code>states</code>, <code>form</code>, <code>createWith</code>, <code>fixed</code>, <code>delete</code> and <code>pieces</code>. No <code>form</code>, no Create; <code>fixed</code>, no Edit; no <code>delete</code>, no Delete.</li>
+<li><strong>A kind:</strong> <code>kind</code>, <code>in</code>, <code>title</code>, <code>one</code>, <code>command</code>, <code>empty</code>, <code>name</code>, <code>fields</code>, <code>row</code>, <code>facts</code>, <code>states</code>, <code>form</code>, <code>createWith</code>, <code>fixed</code>, <code>delete</code> and <code>pieces</code>. No <code>form</code>, no Create; <code>fixed</code>, no Edit; no <code>delete</code>, no Delete.</li>
 <li><strong>A field:</strong> <code>id</code>, <code>path</code>, <code>label</code>, <code>as</code>, <code>none</code>, <code>options</code>, and for a reference <code>to</code>, <code>line</code>, <code>used</code> and <code>linkOnly</code>. It is declared once, and the row, the facts, the form and the texts name it by its <code>id</code>.</li>
 <li><strong>A path is plain keys</strong> from <code>.spec</code>, <code>.status</code> or <code>.metadata.name</code>, with no index, filter or function. <strong>The sorts are six:</strong> text, reference, digest, link, time and list. A seventh needs a second Reef that asks for it.</li>
 <li><strong>A text is an object of languages</strong>, <code>en</code> required. Only the texts of <code>row</code>, <code>delete</code> and <code>fixed</code> may hold <code>{id}</code>. A line whose field has no value is not drawn. There is no other condition.</li>
@@ -8824,6 +8853,13 @@
 <ul>
 <li><strong><code>stateless: true</code> on a kind:</strong> its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. <code>nereus reef apply</code> refuses the clause on a kind that declares <code>states</code>, reasons or phases of its own, or whose CRD has a printer column over <code>.status.conditions</code> or <code>.status.phase</code>. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.</li>
 <li><strong>A reason is a code, so it stays in Show YAML.</strong> The notice of an item that is not Ready says the word the contract declares in <code>states</code>, when there is one, then the Nereid's sentence. Fields does not repeat the state, which the chip says.</li>
+</ul>
+<p><strong>A kind whose objects sit in an Environment says <code>in: environment</code></strong> (amended 2026-12-27, #4584), since no screen shows a namespace and two Environments may each have an object of one name.</p>
+<ul>
+<li><strong>The Environment is part of the object's name:</strong> the portal lists the kind from <code>GET /v1/&lt;reef&gt;/&lt;route&gt;?environment=*</code>, shows <code>dev/app</code>, opens it at <code>#/&lt;reef&gt;/&lt;route&gt;/dev/app</code>, filters by the Environment, and deletes with <code>DELETE /v1/&lt;reef&gt;/&lt;route&gt;/app?environment=dev</code>. <code>environment</code> is a fact the portal gives, as <code>owner</code> is.</li>
+<li><strong>The API works out the namespace from the Environment's name</strong>, and no answer of that view names it. An object in no Environment is listed as such and opened by its uid, with no action: the CLI looks after it.</li>
+<li><strong>Which kinds the API gives so, and by which route, are tables of the CLI</strong> (<code>reef_screen.BY_ENVIRONMENT</code>, <code>ROUTES</code>), held against its routes. <code>nereus reef apply</code> refuses <code>in</code> on any other kind, and one of these without it. The portal draws the tab only when the contract and <code>GET /v1/screens</code> both say it.</li>
+<li><strong>Such a kind has no form of its contract</strong>, and takes only a piece that knows its objects by their Environment: <code>give</code>, which creates and changes a Workload's binding (amended 2026-12-27, #4599). What the piece has no form for is changed with the CLI.</li>
 </ul>
 <p><strong>A new object's owner is the place chosen in the portal's bar</strong> (amended 2026-12-25, #3786), the active Project or else the Organization: a form that names <code>owner</code> shows it fixed and sends it, and the portal asks can-i there before it draws Create. A form that does not name it leaves the owner to the API.</p>
 <ul>

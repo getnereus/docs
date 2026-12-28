@@ -1,4 +1,4 @@
-"""The secrets Reef's Vaults and Secrets in the real portal (#3743), drawn by static/reef-screen.js from the declaration this
+"""The secrets Reef's Vaults, Secrets and Bindings (#4584) in the real portal (#3743), drawn by static/reef-screen.js from the declaration this
 repository ships (cli/src/nereus/interfaces/secrets/screen.yaml), on a stand-in API: each kind's list with its states, an opened
 item with its facts, why it is not Ready, what it points at and what is in it, and Delete, a Secret's by its vault and name; who
 may not delete sees none of it; a read that fails and a delete that is refused say why. No list, item or dialog draws an envelope.
@@ -88,10 +88,32 @@ SECRETS = [
   secret("old", "webhook", "2026-12-18T11:45:00Z", ["signing-key"], reason="VaultMissing", message=NO_VAULT),
   secret("team-a", "smtp", "2026-12-01T09:30:00Z", ["username", "password"], reason="KeyMismatch", message=MISMATCH),
 ]
+
+
+def binding(name, environment, secret_, created="2026-12-20T09:00:00Z", version=None, reason="Delivered", message="", **metadata):
+  """A SecretBinding as the API answers it by its Environment (nereus.environment_view): status.environment, none in no Environment, and no namespace."""
+  item = thing("SecretBinding", name, created, {"secret": secret_})
+  item["metadata"] = {**{key: value for key, value in item["metadata"].items() if key != "namespace"}, "uid": f"uid-binding-{environment}-{name}", **metadata}
+  placed = {"nereid": "openbao", "mandate": "openbao", **({"environment": environment} if environment else {})}
+  if not version:
+    return ready(item, {**placed, "phase": "Failed"}, False, reason, message)
+  return ready(item, {**placed, "phase": "Ready", "version": version, "lastDeliveredAt": "2026-12-20T16:03:00Z"}, True, "Delivered", f"Delivered version {version}.")
+
+
+NOT_ALLOWED = "Its vault does not allow environment staging: an administrator allows it."
+# As the API gives them: by name, then by Environment.
+BINDINGS = [
+  binding("app", "dev", "default/google-oauth", version="3"),
+  binding("app", "staging", "default/google-oauth", reason="NamespaceNotAllowed", message=NOT_ALLOWED),
+  binding("app", "", "default/github-app", version="1"),
+  binding("mailer", "dev", "team-a/smtp", reason="SecretMissing", message="Secret team-a/smtp does not exist: create it in vault team-a, or bind another secret."),
+]
+BINDING_NAMES = ["dev/app", "staging/app", "app", "dev/mailer"]
+NO_ENVIRONMENT = "Not in an Environment"
 VAULT_NAMES = [each["metadata"]["name"] for each in VAULTS]
 SECRET_NAMES = ["default/github-app", "default/google-oauth", "old/webhook", "team-a/smtp"]
 SERVED = {"owner": False, "served": True, "mandates": [{"name": "openbao", "nereid": "openbao", "default": True}]}
-ENTRY = {"name": "secrets", "icon": "shield", "screen": SCREEN, "kinds": {"vaults": {"kind": "Vault", **SERVED}, "secrets": {"kind": "Secret", **SERVED}, "secretbindings": {"kind": "SecretBinding", **SERVED}}}
+ENTRY = {"name": "secrets", "icon": "shield", "screen": SCREEN, "kinds": {"vaults": {"kind": "Vault", **SERVED}, "secrets": {"kind": "Secret", **SERVED}, "secretbindings": {"kind": "SecretBinding", "route": "bindings", "in": "environment", **SERVED}}}
 # What the API answers of a delete it refuses (nereus.secrets_service, vault_delete and refuse_used).
 HOLDS = (409, {"error": {"code": "InUse", "message": "secrets/vaults/default holds secrets github-app, google-oauth. Delete them first:\n  nereus secrets delete default/github-app\n  nereus secrets delete default/google-oauth"}})
 USED = (409, {"error": {"code": "InUse", "message": "secrets/vaults/default/secrets/google-oauth is used by 1 binding: identity/keycloak-google. Delete it first:\n  nereus secrets binding delete keycloak-google --namespace identity"}})
@@ -101,10 +123,11 @@ class Api(deletes.Api):
   """The secrets Reef's own routes on the stand-in of the delete's tests; reads is what a list answers when it is no list."""
 
   def __init__(self, page, may, held=None, stays=False):
-    self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({"vaults": VAULTS, "secrets": SECRETS}), may, held, stays, None
+    self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({"vaults": VAULTS, "secrets": SECRETS, "bindings": BINDINGS}), may, held, stays, None
     self.asked, self.sent, self.waiting, self.hold = [], [], [], False
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/secrets/(vaults|secrets)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/secrets/bindings"), self.by_environment)
 
   def can_i(self, route):
     """may: yes or no to all, or the one verb the person has."""
@@ -123,10 +146,26 @@ class Api(deletes.Api):
     else:
       route.fulfill(status=200, json={"items": self.items[plural]})
 
+  def by_environment(self, route):
+    """The Bindings, asked by their Environment alone: any other address is one the portal never sends."""
+    found = re.search(r"/v1/secrets/bindings(?:/([a-z0-9-]+))?\?environment=([a-z0-9-]+|\*)$", route.request.url.replace("%2A", "*"))
+    assert found, route.request.url
+    name, environment = found.groups()
+    if route.request.method != "DELETE":
+      assert (name, environment) == (None, "*"), route.request.url
+      route.fulfill(status=self.reads[0], json=self.reads[1]) if self.reads else route.fulfill(status=200, json={"items": self.items["bindings"]})
+      return
+    self.sent.append(f"bindings/{name}?environment={environment}")
+    if self.held:
+      route.fulfill(status=self.held[0], json=self.held[1])
+      return
+    self.items["bindings"] = [each for each in self.items["bindings"] if (each["metadata"]["name"], each["status"].get("environment")) != (name, environment)]
+    route.fulfill(status=200, json={"result": "deleted"})
+
 
 def opened_at(opened, size, at="vaults", may=True, scheme="light", reads=None, **api):
   """at: a kind, or <kind>/<object name>."""
-  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/secrets/vaults": (200, {"items": VAULTS}), "/v1/secrets/secrets": (200, {"items": SECRETS})})
+  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/secrets/vaults": (200, {"items": VAULTS}), "/v1/secrets/secrets": (200, {"items": SECRETS}), "/v1/secrets/bindings": (200, {"items": BINDINGS})})
   page.locator('#tabs [data-tab="secrets"]').wait_for(state="attached")
   stand = Api(page, may, **api)
   stand.reads = reads
@@ -149,16 +188,16 @@ def colour(chip):
   return chip.evaluate("(node) => getComputedStyle(node).color")
 
 
-def test_the_menu_has_vaults_and_secrets_in_the_area_security_and_no_bindings(lists_page):
+def test_the_menu_has_vaults_and_secrets_and_bindings_in_the_area_security(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP)
   page.evaluate("() => { location.hash = '#/status'; }")
   # The Reef's own area is expanded already (#4374).
   expect(page.locator('#tabs button[data-area="security"]')).to_have_attribute("aria-expanded", "true")
   kinds = page.locator("#menu-panel-security .menu-kinds", has=page.get_by_role("heading", name="Secrets", exact=True))
-  expect(kinds.locator(".menu-row .label")).to_have_text(["Vaults", "Secrets"])
+  expect(kinds.locator(".menu-row .label")).to_have_text(["Vaults", "Secrets", "Bindings"])
   deletes.shot(page, "menu", DESKTOP)
-  kinds.locator(".menu-row").last.click()
+  kinds.locator(".menu-row").nth(1).click()
   expect(page).to_have_url(re.compile("#/secrets/secrets"))
   expect(deletes.rows(page)).to_have_text(SECRET_NAMES)
 
@@ -503,9 +542,128 @@ def test_a_vault_in_portuguese(lists_page, size):
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Um vault guarda os secrets de um time, criptografados.")
 
 
+# ---- The Bindings, each by its Environment (#4584).
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_bindings_are_listed_by_their_environment_and_filtered_by_it(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "bindings")
+  screen = page.locator(SCREEN_AT)
+  expect(deletes.rows(page)).to_have_text(BINDING_NAMES)
+  expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Ready", "Not allowed", "Ready", "No secret"])
+  expect(screen.locator(".nk-pane-row-meta")).to_have_text([
+    "dev · default/google-oauth", "staging · default/google-oauth", f"{NO_ENVIRONMENT} · default/github-app", "dev · team-a/smtp"])
+  chips = screen.locator('.nk-chip[data-id^="environment-"]:visible')
+  expect(chips).to_have_text(["All", "dev", "staging", NO_ENVIRONMENT])
+  deletes.shot(page, "bindings", size)
+  for chip, names in (("dev", ["dev/app", "dev/mailer"]), (NO_ENVIRONMENT, ["app"]), ("All", BINDING_NAMES)):
+    chips.get_by_text(chip, exact=True).click()
+    expect(screen.locator('.nk-chip[aria-pressed="true"]')).to_have_text(chip)
+    expect(deletes.rows(page)).to_have_text(names)
+  # Who may only delete makes none (#4599, test_workload_secrets_browser.py).
+  expect(page.locator(".nk-fab:visible")).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_binding_opens_with_its_environment_and_its_secret(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "bindings")
+  screen = page.locator(SCREEN_AT)
+  deletes.rows(page).nth(1).click()
+  expect(page).to_have_url(re.compile("#/secrets/bindings/staging/app$"))
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Environment", "Version"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["staging", "None yet"])
+  expect(screen.get_by_text(NOT_ALLOWED)).to_be_visible()
+  expect(screen.locator("a.nk-row", has_text="What it gives")).to_have_attribute("href", "#/secrets/secrets/default.google-oauth")
+  expect(screen.locator(".nk-row", has_text="Where it runs")).to_contain_text("staging")
+  deletes.shot(page, "binding", size)
+  page.evaluate("() => { location.hash = '#/secrets/bindings/dev/app'; }")
+  expect(screen.locator(".nk-facts dd")).to_have_text(["dev", "3"])
+  # The portal has no form for one of a namespace, and says so to who may change it.
+  expect(screen.locator('[data-act="edit"], [data-act="give"]')).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_delete_a_binding_asks_for_its_environment_and_name_and_touches_no_other(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "bindings/dev/app")
+  assert {"verb": "delete", "reef": "secrets", "kinds": "bindings"} in stand.asked
+  deletes.press(page)
+  box = deletes.dialog_in(page, expect)
+  expect(box.locator("h2")).to_have_text("Delete dev/app?")
+  # The CLI has no command that names an Environment, so the dialog shows none.
+  expect(box.locator('[data-act="cli"]')).to_have_count(0)
+  for wrong in ("app", "staging/app"):
+    box.locator("input").fill(wrong)
+    expect(box.locator('[data-act="ok"]')).to_be_disabled()
+  deletes.fits(page, expect, box)
+  deletes.shot(page, "delete-binding", size)
+  deletes.confirm(page, "dev/app")
+  expect(box).to_have_count(0)
+  expect(page.locator(".nk-outcome-said")).to_have_text("dev/app deleted")
+  expect(deletes.rows(page)).to_have_text([each for each in BINDING_NAMES if each != "dev/app"])
+  assert stand.sent == ["bindings/app?environment=dev"]
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+def test_a_delete_of_a_binding_that_is_refused_says_why(lists_page, size):
+  opened, expect = lists_page
+  why = "environment dev is being deleted, and what it holds goes with it: nothing was changed."
+  page, stand = opened_at(opened, size, "bindings/dev/app", held=(409, {"error": {"code": "EnvironmentNotReady", "message": why}}))
+  deletes.press(page)
+  deletes.confirm(page, "dev/app")
+  expect(deletes.dialog_in(page, expect)).to_contain_text("nvironment dev is being deleted, and what it holds goes with it")
+  deletes.shot(page, "binding-refused", size)
+  expect(deletes.rows(page)).to_have_text(BINDING_NAMES)
+  assert stand.sent == ["bindings/app?environment=dev"]
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+def test_who_may_not_delete_a_binding_sees_no_action(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "bindings/dev/app", may=False)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-facts dd").first).to_have_text("dev")
+  for act in ("delete", "edit"):
+    expect(screen.locator(f'[data-act="{act}"]')).to_have_count(0)
+  expect(page.locator(".nk-fab:visible")).to_have_count(0)
+  assert stand.asked and stand.sent == []
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+def test_a_binding_in_no_environment_opens_with_no_action_and_names_the_command(lists_page, size):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, "bindings")
+  screen = page.locator(SCREEN_AT)
+  deletes.rows(page).nth(2).click()
+  expect(page).to_have_url(re.compile("#/secrets/bindings/uid-binding--app$"))
+  expect(screen.locator(".nk-facts dd").first).to_have_text(NO_ENVIRONMENT)
+  expect(screen.locator('[data-act="delete"]')).to_have_count(0)
+  expect(screen.locator(".nk-card-foot")).to_have_text("The CLI looks after it: nereus secrets binding list.")
+  deletes.shot(page, "binding-nowhere", size)
+  # Nobody is asked whether the person may delete it: the portal has no address to delete it at.
+  assert stand.sent == []
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_the_bindings_in_portuguese(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "bindings/dev/app")
+  in_portuguese(page)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Ambiente", "Versão"])
+  expect(screen.locator(".nk-row", has_text="Onde ele roda")).to_have_count(1)
+  expect(screen.locator('.nk-chip[data-id^="environment-"]')).to_have_text(["Todas", "dev", "staging", "Fora de um Ambiente"])
+  deletes.press(page)
+  box = deletes.dialog_in(page, expect)
+  expect(box.locator(".project-delete-text")).to_have_text("O segredo continua no seu vault. O que ele entregou no Ambiente é apagado junto.")
+  deletes.fits(page, expect, box)
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])
-@pytest.mark.parametrize("at, name", [("vaults", "reef-secrets"), ("vaults/default", "reef-secrets-vault"), ("secrets/default.google-oauth", "reef-secrets-item"), ("secrets/old.webhook", "reef-secrets-failed")])
+@pytest.mark.parametrize("at, name", [("vaults", "reef-secrets"), ("vaults/default", "reef-secrets-vault"), ("secrets/default.google-oauth", "reef-secrets-item"), ("secrets/old.webhook", "reef-secrets-failed"),
+                                      ("bindings", "reef-secrets-bindings"), ("bindings/dev/app", "reef-secrets-binding")])
 def test_the_screen_matches_its_baseline(lists_page, at, name, size, scheme):
   opened, _ = lists_page
   page, _ = opened_at(opened, size, at, scheme=scheme)

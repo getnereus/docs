@@ -17,9 +17,12 @@ Every command of the secrets Reef: vaults, and the secrets in them, encrypted be
 - [`nereus secrets vault delete default`](../../specs/cli/reefs/secrets.html#vault-delete-held) A vault that holds secrets is refused, with what to delete first
 - [`nereus secrets delete default/google-oauth`](../../specs/cli/reefs/secrets.html#delete) A secret goes by its full name, or by its name in the vault default
 - [`nereus secrets vault delete team-a`](../../specs/cli/reefs/secrets.html#vault-delete) An empty vault goes
+- [`nereus secrets binding create db`](../../specs/cli/reefs/secrets.html#binding-create-workload) One Workload reads a secret, as files its code finds by one variable
+- [`nereus secrets binding create db`](../../specs/cli/reefs/secrets.html#binding-create-variable) Code that reads only variables gets the ones it asks for, and a new value restarts that Workload alone
 - [`nereus secrets binding create keycloak-google`](../../specs/cli/reefs/secrets.html#binding-create) A binding makes a Kubernetes Secret from a secret, in a namespace the vault allows
 - [`nereus secrets binding create payments`](../../specs/cli/reefs/secrets.html#binding-refused) A namespace the vault does not allow, or a key the secret does not have, is refused before anything is written
 - [`cat test/charts/binding-demo/templates/secretbinding.yaml`](../../specs/cli/reefs/secrets.html#binding-chart) A chart asks for its secret with a SecretBinding among its templates
+- [`nereus secrets binding create db`](../../specs/cli/reefs/secrets.html#binding-refused-workload) An Environment that does not offer it yet is refused, and nothing is written
 - [`nereus secrets binding list`](../../specs/cli/reefs/secrets.html#binding-list) Every binding, with who asked for it
 - [`nereus secrets get default/google-oauth`](../../specs/cli/reefs/secrets.html#binding-used) A secret says where it is used, and is not deleted while it is
 - [`nereus secrets binding delete keycloak-google`](../../specs/cli/reefs/secrets.html#binding-delete) A binding goes, and its Kubernetes Secret with it
@@ -149,9 +152,13 @@ Status    Ready
 Age       10s
 ```
 
-The portal lists Vaults and Secrets under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may.
+The portal lists Vaults, Secrets and Bindings under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may.
 
-The **+** creates a Vault by its name. Where it delivers, values and bindings stay with the CLI.
+The **+** creates a Vault by its name. Where it delivers, and values, stay with the CLI.
+
+The **Bindings** tab lists each binding by its Environment, as `dev/app`, with a filter by it and **Delete** for who may. The CLI creates and changes them.
+
+A binding in no Environment is listed as **Not in an Environment**, with no Delete: `nereus secrets binding list --output yaml` says where it is.
 
 ### get-yaml
 
@@ -258,6 +265,51 @@ Next steps:
   nereus secrets vault list
 ```
 
+### binding-create-workload
+
+The Workload hello, in the Environment dev, reads the database's user and password.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment dev \
+  --secret payments/db
+```
+
+``` { .text .output title="output" }
+✓ secrets/vaults/payments/secrets/db/bindings/hello@dev/db created
+  hello@dev reads 2 files: $SERVICE_BINDING_ROOT/db/password, $SERVICE_BINDING_ROOT/db/username
+  hello@dev restarts once to get the files.
+  A new value replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus secrets binding get db --workload hello --environment dev
+```
+
+### binding-create-variable
+
+The Workload hello, in the Environment dev, reads the database's password as a variable.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment dev \
+  --secret payments/db \
+  --variable DATABASE_PASSWORD=password
+```
+
+``` { .text .output title="output" }
+✓ secrets/vaults/payments/secrets/db/bindings/hello@dev/db created
+  hello@dev reads 1 variable: DATABASE_PASSWORD
+  hello@dev restarts once to get the variable.
+  A new value restarts hello@dev.
+
+Next steps:
+
+  nereus secrets binding get db --workload hello --environment dev
+```
+
 ### binding-create
 
 Keycloak, in the namespace identity, reads the Google client under its own key names.
@@ -316,18 +368,34 @@ spec:
   secret: {{ required "secret is <vault>/<secret>" .Values.secret | quote }}
 ```
 
+### binding-refused-workload
+
+staging runs in a cluster of its own.
+
+```bash
+nereus secrets binding create db \
+  --workload hello \
+  --environment staging \
+  --secret payments/db
+```
+
+``` { .text .output title="output" }
+✗ A secret for a Workload is not offered yet in environment staging.
+```
+
 ### binding-list
 
-In every namespace.
+Every one, with its Workload and its Environment.
 
 ```bash
 nereus secrets binding list
 ```
 
 ``` { .text .output title="output" }
-NAME             SECRET                NAMESPACE  FOR                 STATUS  AGE
-keycloak-google  default/google-oauth  identity   system:admin        Ready   12s
-binding-demo     default/google-oauth  tools      chart binding-demo  Ready   4s
+NAME             SECRET                WORKLOAD  ENVIRONMENT            FOR                 STATUS  AGE
+binding-demo     default/google-oauth  -         Not in an Environment  chart binding-demo  Ready   4s
+db               payments/db           hello     dev                    system:admin        Ready   9s
+keycloak-google  default/google-oauth  -         Not in an Environment  system:admin        Ready   12s
 ```
 
 ### binding-used

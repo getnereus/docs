@@ -567,8 +567,9 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       typed.autocomplete = "off";
       typed.spellcheck = false;
       typed.setAttribute("autocapitalize", "none");
-      const shows = kit.commandButton(doc, command, { words: cli });
-      middle.append(shows, ...(named ? [field] : []));
+      // None for what no command deletes by the name the person reads.
+      const shows = command ? [kit.commandButton(doc, command, { words: cli })] : [];
+      middle.append(...shows, ...(named ? [field] : []));
       const cancel = cancelOf(words.cancel);
       const ok = button("ok", "filled", "error");
       ok.textContent = words.remove;
@@ -585,7 +586,7 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
         }
         refusal.hidden = true;
         if (feedback) {
-          write(ok, [cancel, shows, typed]);
+          write(ok, [cancel, ...shows, typed]);
           return;
         }
         // Nothing leaves the dialog while the delete runs: its answer is said here.

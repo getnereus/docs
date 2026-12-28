@@ -45,7 +45,7 @@ status:                                 # written by the Nereid
 
 **The Nereid writes the release Reef's objects.** It writes a `Release` with the curated chart `app-template`, or the chart the Workload names in `spec.chart` (ADR 0016), and the `Source` and the `Target` that `Release` needs, so a developer configures nothing of the release Reef. The namespace is the Delivery's name. The `keycloak` and `vcluster` Nereids already write their own `Release`. The `flux` Nereid still does the installing, with #828 (a Release reaches its Target's Environment) taking it into the Environment.
 
-**The port comes from the image's `ExposedPorts`, overridden in the Workload,** with a clear error when both lack it. Secrets, databases and health checks go in the Workload; Score waits.
+**The port comes from the image's `ExposedPorts`, overridden in the Workload,** with a clear error when both lack it. Databases and health checks go in the Workload; Score waits. A secret goes in a SecretBinding of its own, which names the Workload and the Environment (amended 2026-12-27, #4589: a secret is given to one Workload, the same way on any runtime), so the Delivery's fields stay as they are.
 
 **One Nereid per platform it delivers to, with no new noun.** The kind `Target` and `init --target` already use the other word. The first Nereid is `kubernetes`: it delivers to a Kubernetes Environment through `Release`. A destination that is not Kubernetes is another Nereid, behind another Mandate, with the same `nereus workload deploy` and no `Release`.
 

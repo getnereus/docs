@@ -5203,6 +5203,8 @@
       
         
       
+        
+      
     
     
     
@@ -6629,6 +6631,33 @@
     
   
   The feedback Reef
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0048-the-portal-follows-wcag-2-2-aa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  The portal follows WCAG 2.2 AA
 
     
   </span>
@@ -9004,6 +9033,37 @@ ana.doto  ops    Ready  10:02:11
 <li>The old streams <code>rooms.&lt;room&gt;</code> of the account <code>AGENTS</code> are not migrated: a room's messages are short-lived coordination.</li>
 <li>The audience <code>nereus-mcp</code> stays: it names the token <code>/mcp</code> accepts.</li>
 <li>Until v1.0.0 this ADR is rewritten in place when the decision changes (ADR 0001).</li>
+</ul>
+<h2 id="amendment-2026-12-28-a-message-says-which-program-wrote-it-and-by-which-channel">Amendment (2026-12-28): a message says which program wrote it, and by which channel<a class="headerlink" href="#amendment-2026-12-28-a-message-says-which-program-wrote-it-and-by-which-channel" title="Permanent link">&para;</a></h2>
+<p><strong>Status of this amendment:</strong> Accepted (2026-12-28, #4627).</p>
+<p>The CLI and an agent's session sign in with the same client, so a script's post read as the person's whose login it ran with. A message has three more fields, each optional:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>via</code></td>
+<td>the channel: <code>cli</code>, <code>mcp</code> or <code>api</code></td>
+</tr>
+<tr>
+<td><code>app</code></td>
+<td>the program that wrote it, like <code>merge-queue</code>: a name by the rule of an agent's</td>
+</tr>
+<tr>
+<td><code>unattended</code></td>
+<td><code>true</code> when <code>nereus rooms post</code> ran with no terminal and gave no <code>app</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The sender declares them, and nobody proves them.</strong> Nothing is allowed or refused because of what they say, and the login Triton checked stays beside them.</li>
+<li><strong>A value out of the rule is refused</strong> with a sentence, never cut.</li>
+<li><strong>What an agent reads</strong> puts the program's name in quotes and says it is a program, so a name that spells a person or an agent reads as neither.</li>
+<li><strong>No version waits for another:</strong> a message, a CLI or a Triton of before them works as it did.</li>
 </ul>
 <h2 id="origin">Origin<a class="headerlink" href="#origin" title="Permanent link">&para;</a></h2>
 <p>Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the Nereus API's <code>/mcp</code>) one question at a time: the door, the bridge, the tools. Decided again on 2026-11-21, evaluating the messaging Reef one question at a time: the two Reefs, the name <code>rooms</code>, Triton on the Reef's contract, the <code>Peer</code> kind, the orders' code, and one journey for all of it (#2067). Decided again on 2026-11-22, the flow as a person lives it, one question at a time: the measure of the feature, who may create a Room, <code>nereus rooms join</code> and <code>leave</code>, the room sessions and what they keep, and the CLI's MCP server. Narrowed on 2026-11-23 (#2100, #2079, the owner's word): a room session keeps no file on Drive.</p>

@@ -1,6 +1,8 @@
 # Use a secret in a namespace
 
-Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may.
+Give a namespace a Kubernetes Secret made from a secret of the installation, under the key names its app expects: a binding asks for it, and the vault says which namespaces may. A Workload reads one as files instead, with no namespace: [`nereus secrets binding create --workload`](../../specs/cli/reefs/secrets.html#binding-create-workload).
+
+In the portal, a Workload's page has **Add a secret**, and a Secret's page has **Give to a Workload**.
 
 ## Before you start
 
@@ -52,16 +54,16 @@ A chart asks the same way, with a SecretBinding among its templates, as `test/ch
 
 ## Check it worked
 
-[`nereus secrets binding list`](../../specs/cli/reefs/secrets.html#binding-list) shows each binding with `FOR`, who asked: a release, a chart from its Helm labels, or the CLI user.
+[`nereus secrets binding list`](../../specs/cli/reefs/secrets.html#binding-list) shows each binding with `FOR`, who asked: a release, a chart from its Helm labels, or the CLI user. `--namespace` shows the namespace of each.
 
 ```bash
 nereus secrets binding list
 ```
 
 ``` { .text .output title="output" }
-NAME             SECRET                NAMESPACE  FOR                 STATUS  AGE
-keycloak-google  default/google-oauth  identity   system:admin        Ready   12s
-binding-demo     default/google-oauth  tools      chart binding-demo  Ready   4s
+NAME             SECRET                WORKLOAD  ENVIRONMENT            FOR                 STATUS  AGE
+binding-demo     default/google-oauth  -         Not in an Environment  chart binding-demo  Ready   4s
+keycloak-google  default/google-oauth  -         Not in an Environment  system:admin        Ready   12s
 ```
 
 A secret is not deleted while bindings use it: [`nereus secrets get`](../../specs/cli/reefs/secrets.html#binding-used) lists them.

@@ -124,12 +124,12 @@ export function destinations(items) {
 // The route of a reef's screen (#2222): #/<reef>/<tab>/... opens the screen of that reef whose tab, lowercased with every run of
 // other characters as a dash, is <tab> (#/authorization/approvals/<name> opens the Approvals tab); what follows is the screen's
 // own, which it reads from the hash. A declared screen's <tab> is a kind's plural,
-// and none, #/<reef>, opens its first kind; any address of a Reef with no screen is its page. Past the plural comes an object's name alone. The item, or null for any other hash.
+// and none, #/<reef>, opens its first kind; any address of a Reef with no screen is its page. Past the plural comes an object's name alone, after its Environment for a kind in one (#4584). The item, or null for any other hash.
 export const tabSlug = (tab) => String(tab).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 export function screenRoute(hash, items) {
   const found = /^#\/([a-z0-9-]+)(?:\/?$|\/([a-z0-9-]+)(?:\/|$))/.exec(typeof hash === "string" ? hash : "");
-  const kindOf = ({ kinds }) => !found[2] || !kinds.length || (kinds.some((kind) => kind.plural === found[2]) && /^(\/|\/[^/]+\/?)?$/.test(hash.slice(`#/${found[1]}/${found[2]}`.length)));
+  const kindOf = ({ kinds }) => !found[2] || !kinds.length || kinds.some((kind) => kind.plural === found[2] && (kind.scoped ? /^(\/|(\/[^/]+){1,2}\/?)?$/ : /^(\/|\/[^/]+\/?)?$/).test(hash.slice(`#/${found[1]}/${found[2]}`.length)));
   const names = (item) => (item.declared ? kindOf(item.declared) : tabSlug(item.tab) === found[2]);
   return (found && (Array.isArray(items) ? items : []).find((item) => item.reef === found[1] && names(item))) || null;
 }

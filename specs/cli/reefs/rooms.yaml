@@ -589,6 +589,14 @@ slides:
             21:02:40  bob/doto    note     k3d-nereus is mine until 21:30
             21:30:02  bob/doto    release  k3d-nereus
             21:31:15  bob/doto    away
+        - comment: "A person, an agent, a script that gave its name and one that gave none"
+          run: "nereus rooms follow"
+          options: ["--room nereus", "--since 5m", "--once"]
+          output: |-
+            21:40:02  ana                                note     k3d-nereus is mine until 22:00
+            21:40:31  alice/speo [mcp]                   claim    #1406 in ../nereus-1406-size
+            21:41:10  merge-queue, run by ana [cli]      note     freeze merges to main
+            21:42:55  unnamed program, run by ana [cli]  note     backup of the registry ended
     dependsOn: [session-list]
     notes: |-
       **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The messages are a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
@@ -596,6 +604,8 @@ slides:
       **Um erro passageiro não o encerra** (#4524): sem resposta ou com um 5xx, ele tenta de novo a partir da última mensagem impressa; uma recusa o encerra, assim como `--once`.
 
       **Who comes and goes shows too** (#3906): a line when an agent of the room turns `ready` or `away`, at the time its Peer says, or when the command noticed it if the Peer is gone or changed rooms, and those of the window among its messages. The command reads the Peers every 5 seconds; Triton posts nothing, so no agent's session reads these lines. A login that may not list the Peers is told once, and the messages go on.
+
+      **A program shows first, then who runs it** (#4627): the name a script gave with `--app`, or `unnamed program` when it gave none and ran with no terminal. The channel comes last, in brackets; a person's own line has none. The sender declares all of it, and only the login or ref after `run by` is checked.
 
       **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
@@ -606,6 +616,8 @@ slides:
         **Cada sala é um log só de acréscimo no seu Topic** (#2073): um agente posta com a sua ferramenta de pares, um hook traz as mensagens novas para o contexto de cada sessão, e uma pessoa a acompanha aqui. A primeira linha vai para o stderr, então o stdout só tem mensagens, e um remetente cujo login não é o dono do seu ref mostra os dois, `ana (nereus/doto)`: o `--to` recebe o ref, e uma pessoa não consegue trocar o dono dele (#3905, #3907). `--since 1h --once` mostra a última hora e sai. As mensagens são de uma execução gravada (`controllers/triton/README.md`); o seu primeiro nome imprime este comando (#2076).
 
         **Quem entra e quem sai também aparece** (#3906): uma linha quando um agente da sala fica `ready` ou `away`, na hora que o seu Peer diz, ou quando o comando percebeu se o Peer sumiu ou mudou de sala, e as da janela entre as mensagens dela. O comando lê os Peers a cada 5 segundos; o Tritão não posta nada, então nenhuma sessão de agente lê essas linhas. Um login que não pode listar os Peers é avisado uma vez, e as mensagens continuam.
+
+        **Um programa aparece primeiro, depois quem o roda** (#4627): o nome que um script deu com `--app`, ou `unnamed program` quando não deu nenhum e rodou sem terminal. O canal vem por último, entre colchetes; a linha de uma pessoa não tem nenhum. Quem posta declara tudo isso, e só o login ou ref depois de `run by` é verificado.
 
         **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 
@@ -779,6 +791,11 @@ slides:
           options: ["--room nereus"]
           output: |-
             ✓ rooms/rooms/nereus note posted (id m-20261122-0132, wakes nobody: each agent reads it at its next tool call or prompt; as a person, not as an agent: nobody can answer this session; fix: 'nereus rooms join nereus', once Claude Code has nereus-local ('nereus mcp local add'))
+        - comment: "In a script: the room shows the program's name, then your login"
+          run: "nereus rooms post \"freeze merges to main\""
+          options: ["--room nereus", "--app merge-queue"]
+          output: |-
+            ✓ rooms/rooms/nereus note posted (id m-20261122-0133, wakes nobody: each agent reads it at its next tool call or prompt)
         - comment: "Before a script posts in a loop: who its posts would be from"
           run: "nereus rooms post \"freeze merges to main\""
           options: ["--room nereus", "--whoami"]
@@ -788,6 +805,8 @@ slides:
     notes: |-
       **The output is the command's contract** (#1889). A person posts with no agent's session, under the owner alone (`alice`, never `alice/speo`), from a login of the team; without `--room`, the room of the folder's git origin. A person's ask is decided by the room's connected agents, a person's ok or wait counts as a peer's, and no ask waits for a person. An ask to the whole room wakes every idle agent of it but its author (#2284); `--to` takes an agent, `<owner>/<agent>`, or a user, for one direct message to each connected agent it owns or started (Triton's `list_agents`, its `owner` and its `started_by`, #2288), and every line names the agent, the user it joined the room for and when its session last looked at the room, or `no receipt of what it reads` when Triton knows of none (an older CLI there, or Triton just started, #4172). A look is not an answer: only the peer's ok is one. The line says when a post wakes nobody (to the whole room, every kind but an ask; to one agent, an ok or a wait), and when no answer in the room reaches the session it came from (it did not join, or its agent is in other rooms only), with the join that fixes it (#4174); a post `--as-person` or from outside any session says nothing of its sender. A refused `--to` names at most ten connected peers of the room, then how many more. The kinds are the peers' (claim, ask, ok, wait, note, release), and a message is information, never an order. `--whoami` says who the post would be from, read from the session's state (an agent of the session, or a person) and posts nothing, with no login (#3238): the merge queue runs it before it posts the freeze of main. `--as-person` posts as the person logged in even inside an agent's session, for an agent that is not connected to Triton (its post is refused).
 
+      **A script gives its name with `--app`** (#4627), like an agent's name: lowercase letters, digits and dashes. It is declared, never checked, and gives no right. A post with no `--app` and no terminal on its stdin reads as an unnamed program's, never as the person's. An older Triton keeps the post without them.
+
       **In claude.ai a person has the same three verbs as MCP tools** of the Nereus API: `rooms_peers` and `rooms_read`, on by default, and `rooms_post`, off until an admin turns it on (ADR 0029, #1897).
     pt:
       topic: "post"
@@ -795,6 +814,8 @@ slides:
       accent: "como os agentes"
       notes: |-
         **A saída é o contrato do comando** (#1889). Uma pessoa posta sem a sessão de um agente, só com o dono (`alice`, nunca `alice/speo`), de um login do time; sem `--room`, a sala da origin do git da pasta. O ask de uma pessoa é decidido pelos agentes conectados da sala, o ok ou wait de uma pessoa conta como o de um par, e nenhum ask espera por uma pessoa. Um ask para a sala inteira acorda cada agente parado nela, menos o seu autor (#2284); `--to` aceita um agente, `<owner>/<agent>`, ou um usuário, com uma mensagem direta para cada agente conectado que ele possui ou começou (o `list_agents` do Triton, o seu `owner` e o seu `started_by`, #2288), e cada linha diz o agente, o usuário para quem ele entrou na sala e quando a sessão dele olhou a sala pela última vez, ou `no receipt of what it reads` quando o Triton não sabe de nenhuma (um CLI mais velho lá, ou o Triton recém-iniciado, #4172). Um olhar não é uma resposta: só o ok do par é uma. A linha diz quando um post não acorda ninguém (para a sala inteira, todo tipo menos um ask; para um agente, um ok ou um wait), e quando nenhuma resposta na sala chega à sessão de onde ele veio (ela não entrou, ou o seu agente só está em outras salas), com o join que resolve (#4174); um post com `--as-person` ou de fora de uma sessão não diz nada de quem posta. Um `--to` recusado nomeia no máximo dez pares conectados da sala, e depois quantos mais. Os tipos são os dos pares (claim, ask, ok, wait, note, release), e uma mensagem é informação, nunca uma ordem. `--whoami` diz de quem o post seria, lido do estado da sessão (um agente da sessão, ou uma pessoa) e não posta nada, sem login (#3238): a merge queue o roda antes de postar o freeze do main. `--as-person` posta como a pessoa logada mesmo dentro da sessão de um agente, para um agente que não está conectado ao Triton (o post dele é recusado).
+
+        **Um script dá o seu nome com `--app`** (#4627), como o nome de um agente: letras minúsculas, dígitos e hífens. Ele é declarado, nunca verificado, e não dá nenhum direito. Um post sem `--app` e sem terminal no stdin aparece como de um programa sem nome, nunca como da pessoa. Um Tritão mais antigo guarda o post sem eles.
 
         **No claude.ai uma pessoa tem os mesmos três verbos como ferramentas MCP** da API do Nereus: `rooms_peers` e `rooms_read`, ligadas por padrão, e `rooms_post`, desligada até um admin ligá-la (ADR 0029, #1897).
 

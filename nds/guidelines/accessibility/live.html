@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessibility · Nereus Design System</title>
+  <!-- The NDS's accessibility guideline (#4596): its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't. The
+       don'ts break the rule on purpose, so no picture is taken of this page. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; max-width: 1100px; padding: 16px 16px 160px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 6px; align-content: start; justify-items: start; margin: 0; padding: 10px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: 600 13px/18px system-ui, sans-serif; }
+    .nds-pair p { margin: 0; font-size: 13px; }
+    .nds-faint { opacity: .35; }
+    .nds-tiny { display: flex; gap: 0; }
+    .nds-tiny button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 7px; background: var(--md-sys-color-primary, #80d5d2); }
+    .nds-near { display: flex; gap: 8px; }
+    .nds-field { padding: 8px; border: 1px solid var(--md-sys-color-outline, #899392); border-radius: 8px; }
+    .nds-field.nds-edgeless { border-color: transparent; background: var(--md-sys-color-surface-container-low, #171d1c); }
+    .nds-ring { outline: 3px solid var(--md-sys-color-primary, #80d5d2); outline-offset: 2px; }
+    .nds-dot { display: inline-block; width: 12px; height: 12px; border-radius: 6px; background: var(--md-sys-color-error, #ffb4ab); }
+    .nds-wide { max-width: 100%; overflow: hidden; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const button = (label, cls = "nk-button") => {
+      const node = h("button", cls, label);
+      node.type = "button";
+      return node;
+    };
+    const glyph = (name, label = "") => {
+      const node = button("", "nk-icon-action");
+      if (label) {
+        node.title = label;
+        node.setAttribute("aria-label", label);
+      }
+      node.append(icon(doc, name));
+      return node;
+    };
+    const box = (cls, ...nodes) => {
+      const node = h("div", cls);
+      node.append(...nodes);
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Accessibility"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by aruru on 2026-12-27"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    const side = (name, ...nodes) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), ...nodes);
+      return figure;
+    };
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(side("do", ...good), side("dont", ...bad));
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const said = (text) => h("p", "", text);
+      const tiny = ["Older", "Newer"].map((label) => {
+        const node = button("", "");
+        node.setAttribute("aria-label", label);
+        return node;
+      });
+      const alert = said("Name: use at most 40 characters. This one has 52.");
+      alert.setAttribute("role", "alert");
+      demo.append(
+        block("AC1", [said("Expires in 3 days")], [h("p", "nds-faint", "Expires in 3 days")]),
+        block("AC2", [glyph("refresh", "Refresh")], [glyph("refresh")]),
+        block("AC3", [box("nds-near", glyph("arrow-upward", "Previous message"), glyph("arrow-downward", "Next message"))], [box("nds-tiny", ...tiny)]),
+        block("AC4", [h("div", "nds-field", "shop-dev")], [h("div", "nds-field nds-edgeless", "shop-dev")]),
+        block("AC5", [said("Drag a card, or open its menu: Move up, Move down")], [said("Drag a card")]),
+        block("AC6", [button("Save", "nk-button nds-ring")], [button("Save"), said("It has the focus, and nothing shows it.")]),
+        block("AC7", [box("", h("span", "nds-dot"), " Failed")], [box("", h("span", "nds-dot"))]),
+        block("AC8", [said("The Environment shop-dev is waiting for an approval of the team platform")], [h("p", "nds-wide", "The Environment shop-dev is waiting for an approval of the team platform")]),
+        block("AC9", [said("Live, with a Pause button")], [said("A list that moves while it is read, with no way to stop it")]),
+        block("AC10", [alert], [said("Invalid value")]),
+      );
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>
