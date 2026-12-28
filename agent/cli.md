@@ -124,6 +124,8 @@ nereus rooms list|get <room>
 nereus rooms delete <room> --yes [--dry-run]
 nereus rooms peer list|get <owner>.<agent>
 nereus rooms peer delete <owner>.<agent> [--dry-run]
+nereus rooms order create --room <room> --to <owner>/<agent> [--expires <duration>] <text> [--dry-run]
+nereus rooms order list|get <order>
 
 # The installation reef (#3748): who this installation is, and its installed Profile, read only
 nereus installation list|get <installation>

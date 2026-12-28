@@ -34,8 +34,8 @@ acts:
     pt: {title: "Conversa", question: "Como uma mensagem chega a uma sala, e sai dela?"}
   - name: orders
     title: "Orders"
-    question: "What about an order to one agent?"
-    pt: {title: "Ordens", question: "E uma ordem para um agente?"}
+    question: "How do I order one of my own agents?"
+    pt: {title: "Ordens", question: "Como dou uma ordem a um dos meus agentes?"}
 
 slides:
   - name: cover
@@ -45,13 +45,13 @@ slides:
     notes: |-
       **The source of truth for the commands of the rooms Reef** (#483, ADR 0030, Triton is the rooms Reef's Nereid). Every command, built or only imagined, is here first; the tag after each label says whether it is built, planned (with the issue that builds it) or an idea.
 
-      **Every command here is built but the orders** (the journey #2067): the Reef and Triton (#2072), the rooms (#1491), the peers (#2074), a session's rooms (#2075), the room sessions (#2100) and the conversation (#2076, #1889). The first names are hidden and print the new one (`docs/agent/cli.md`, "Legacy commands").
+      **Every command here is built** (the journey #2067): the Reef and Triton (#2072), the rooms (#1491), the peers (#2074), a session's rooms (#2075), the room sessions (#2100) the conversation (#2076, #1889) and the orders (#4676). The first names are hidden and print the new one (`docs/agent/cli.md`, "Legacy commands").
     pt:
       message: "O Reef rooms"
       notes: |-
         **A fonte da verdade dos comandos do Reef rooms** (#483, ADR 0030, o Tritão é a Nereid do Reef rooms). Todo comando, pronto ou só imaginado, está aqui primeiro; a etiqueta depois de cada rótulo diz se ele está pronto, planejado (com a issue que o constrói) ou se é uma ideia.
 
-        **Todo comando aqui está pronto, menos as ordens** (a jornada #2067): o Reef e o Tritão (#2072), as salas (#1491), os pares (#2074), as salas de uma sessão (#2075), as sessões de sala (#2100) e a conversa (#2076, #1889). Os primeiros nomes ficam escondidos e imprimem o novo (`docs/agent/cli.md`, "Legacy commands").
+        **Todo comando aqui está pronto** (a jornada #2067): o Reef e o Tritão (#2072), as salas (#1491), os pares (#2074), as salas de uma sessão (#2075), as sessões de sala (#2100) a conversa (#2076, #1889) e as ordens (#4676). Os primeiros nomes ficam escondidos e imprimem o novo (`docs/agent/cli.md`, "Legacy commands").
 
   - name: two-reefs
     act: opening
@@ -89,7 +89,7 @@ slides:
         - comment: "Apply the rooms Reef"
           run: "nereus reef apply rooms"
           output: |-
-            ✓ core/reefs/rooms 0.1.0 created (rooms.getnereus.dev/v1alpha1: peers, rooms, roomsessions)
+            ✓ core/reefs/rooms 0.1.0 created (rooms.getnereus.dev/v1alpha1: orders, peers, rooms, roomsessions)
 
             Next steps:
 
@@ -212,7 +212,7 @@ slides:
 
       A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
     notes: |-
-      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy` and `spec.unreadAsk`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
+      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk` and `spec.orders`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 
       **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
     pt:
@@ -220,7 +220,7 @@ slides:
       message: "Uma sala mostra de quem é e os pares nela"
       accent: "os pares nela"
       notes: |-
-        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy` e `spec.unreadAsk`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
+        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk` e `spec.orders`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
 
         **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
 
@@ -819,34 +819,70 @@ slides:
 
         **No claude.ai uma pessoa tem os mesmos três verbos como ferramentas MCP** da API do Nereus: `rooms_peers` e `rooms_read`, ligadas por padrão, e `rooms_post`, desligada até um admin ligá-la (ADR 0029, #1897).
 
-  - name: orders
+  - name: order-create
     act: orders
-    topic: "orders"
-    status: idea
-    message: "An order goes to one idle agent, and the list follows it"
-    accent: "one idle agent"
+    topic: "create"
+    status: built
+    issue: 4676
+    message: "An order waits until you approve it in the portal"
+    accent: "you approve it"
     terminal:
       steps:
-        - comment: "Send an order to agent m15"
-          run: "nereus order create \"run make checks\""
-          options: ["--agent m15"]
+        - comment: "Tell one of your own agents what to do, in a room that takes orders"
+          run: "nereus rooms order create \"Pause the work on the invoices\""
+          options: ["--room payments", "--to ana/andy", "--expires 30m"]
           output: |-
-            ✓ order/20261030-142549-4dae created, sent to m15
-        - comment: "The orders and their state"
-          run: "nereus order list"
-          output: |-
-            ID                    AGENT  STATUS       TEXT
-            20261030-142549-4dae  m15    in_progress  run make checks
-    dependsOn: [follow]
+            ✓ order-7f3a91c2 waits for your approval in the portal, until 16:40
+
+            Next steps:
+
+              nereus rooms order list --room payments
+    dependsOn: [room-apply, join]
     notes: |-
-      **Orders are not of the rooms Reef:** they have been off since #1440, and their code leaves Triton (#2077, ADR 0030). The commands are an idea, shown as their contract; the outputs are illustrative.
+      **A room takes orders only when its file says `spec.orders: Accepted`** (ADR 0049); one that says nothing takes none. The order goes to one of your own agents, in that room, and to nobody else's. With no `--expires` it is valid for 30 minutes, and for one day at most.
 
-      **How an order reaches an agent if orders come back** is #2068: through the Nereus API, with no NATS on any machine. An order was accepted only for a `ready`, idle agent and went `sent`, `received`, `in_progress`, `done`, `failed` or `cancelled` (#592).
+      **Every order is held, an administrator's too, with no Gate.** Only who gave it approves it, before it expires, and only signed in to the portal: the CLI, `/mcp`, a machine and any other client are refused. `approval reject` works from any of them, since it only stops. An order never changes: another text is another order. A text with a character no screen shows, more than two line breaks or more than 8 spaces in a row is refused, saying where.
+
+      **Not built yet:** the portal's screen of an order (#4677), until which `approval list --decidable` leaves orders out, and its delivery by Triton (#4678).
     pt:
-      topic: "ordens"
-      message: "Uma ordem vai a um agente livre, e a lista a acompanha"
-      accent: "um agente livre"
+      topic: "create"
+      message: "Uma ordem espera até você aprovar no portal"
+      accent: "você aprovar"
       notes: |-
-        **As ordens não são do Reef rooms:** estão desligadas desde a #1440, e o seu código sai do Tritão (#2077, ADR 0030). Os comandos são uma ideia, mostrada como o seu contrato; as saídas são ilustrativas.
+        **Uma sala aceita ordens só quando o arquivo dela diz `spec.orders: Accepted`** (ADR 0049); a que não diz nada não aceita nenhuma. A ordem vai para um dos seus próprios agentes, naquela sala, e para o de mais ninguém. Sem `--expires` ela vale 30 minutos, e no máximo um dia.
 
-        **Como uma ordem chega a um agente, se as ordens voltarem,** é a #2068: pela API do Nereus, sem NATS em nenhuma máquina. Uma ordem só era aceita para um agente `ready` e livre, e passava por `sent`, `received`, `in_progress`, `done`, `failed` ou `cancelled` (#592).
+        **Toda ordem fica retida, a de um administrador também, sem Gate.** Só quem a deu a aprova, antes de expirar, e só com o login do portal: a CLI, o `/mcp`, uma máquina e qualquer outro cliente são recusados. O `approval reject` funciona de qualquer um deles, pois só interrompe. Uma ordem nunca muda: outro texto é outra ordem. Um texto com um caractere que nenhuma tela mostra, mais de duas quebras de linha ou mais de 8 espaços seguidos é recusado, dizendo onde.
+
+        **Ainda não construído:** a tela de uma ordem no portal (#4677), até a qual o `approval list --decidable` deixa as ordens de fora, e a entrega pelo Tritão (#4678).
+
+  - name: order-list
+    act: orders
+    topic: "list and get"
+    status: built
+    issue: 4676
+    message: "Only you read the orders you gave"
+    accent: "Only you"
+    terminal:
+      steps:
+        - comment: "Your orders in a room, the newest first. Through the API only you read them; Triton, the gate Nereid and whoever holds the cluster's kubeconfig can read the object"
+          run: "nereus rooms order list"
+          options: ["--room payments"]
+          output: |-
+            NAME            TO        PHASE    EXPIRES
+            order-7f3a91c2  ana/andy  Pending  16:40
+        - comment: "One order and its text"
+          run: "nereus rooms order get order-7f3a91c2"
+          output: |-
+            NAME            ROOM      TO        PHASE    EXPIRES
+            order-7f3a91c2  payments  ana/andy  Pending  16:40
+
+            TEXT: Pause the work on the invoices
+    dependsOn: [order-create]
+    notes: |-
+      **`PHASE` is `Pending`, `Approved`, `Rejected` or `Expired`.** Another person's order answers as one that does not exist, to an administrator too. Whoever may read `rooms/orders` sees its Approval, which names the order and who gave it, never its text. That holds through the API: Triton, the gate Nereid and whoever holds the cluster's kubeconfig can read the object. You are your User, not its name: a User made again under the name reads and decides nothing of yours.
+    pt:
+      topic: "list e get"
+      message: "Só você lê as ordens que deu"
+      accent: "Só você"
+      notes: |-
+        **`PHASE` é `Pending`, `Approved`, `Rejected` ou `Expired`.** A ordem de outra pessoa responde como uma que não existe, para um administrador também. Quem pode ler `rooms/orders` vê o Approval dela, que nomeia a ordem e quem a deu, nunca o texto. Isso vale pela API: o Tritão, a Nereid do gate e quem tem o kubeconfig do cluster podem ler o objeto. Você é o seu User, não o nome dele: um User refeito com o mesmo nome não lê nem decide nada seu.

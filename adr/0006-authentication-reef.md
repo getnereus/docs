@@ -21,6 +21,8 @@ The first one, the local `keycloak` Nereid (#407), writes them in its Mandate's 
 
 Two optional fields name the client a coding agent logs in to `/mcp` with (#1880): `mcpClientId` (`claude-code`, PKCE S256, `aud: nereus-mcp`) and `mcpCallbackPort` (`33418`), the one loopback port its redirect `http://localhost:<port>/callback` allows. The Nereus API publishes them at `/.well-known/nereus-configuration` beside `cliClientId`, and `nereus mcp client add claude-code` passes them to `claude mcp add`; a Nereid that leaves them out serves no coding agent.
 
+One more names the client the portal signs in with (#4676): `portalClientId` (`nereus-portal`). The Nereus API takes the approval of a rooms Order only with a token of it (ADR 0049), and approves none while it is not published, or while another door has the same client.
+
 **The protocol with the person's origin belongs to the Nereid.** Google, a corporate SAML IdP or GitHub are sources the Nereid brokers: a SAML IdP is an identity provider in a Keycloak realm or an enterprise connection in Auth0. There is no "SAML Nereid"; a lighter broker (Dex) would be another Nereid that still issues OIDC.
 
 **Several Nereids at once, one default** (owner, 2026-11-10, #1311). The Reef takes keycloak, auth0, an Entra ID one and github side by side. Each Mandate binds the Reef to one Nereid with its parameters, and a request picks its Mandate by ADR 0017's selection rule (the Nereids that serve the request, then `match` on the nearest `owner`, then the default, then the only one). The credentials a Nereid needs are secrets, named in a parameter (`credentials=secret:google-sso`):

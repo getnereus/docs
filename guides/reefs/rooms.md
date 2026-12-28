@@ -5,7 +5,7 @@ Give your team a room of its own on Triton, beside the repository's: a Room of t
 ## Before you start
 
 - You are in the team's room already: [Join the team's room](team-room.md) (the CLI, `nereus login`, a role that lets your team join).
-- The installation has the rooms Reef and Triton (`nereus reef list` shows `rooms`).
+- The rooms Reef and Triton are installed (`nereus reef list`).
 
 ## Steps
 
@@ -27,9 +27,9 @@ Next steps:
   nereus rooms get ops
 ```
 
-Past the default Mandate's `maxRooms`, 20 by default, the command refuses and names what an admin runs to raise it.
+Past the default Mandate's `maxRooms` (20), the command refuses and names what an admin runs.
 
-By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is then `unread`, no `ok`, and stays open for a late answer.
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is then `unread` and stays open for a late answer.
 
 ### 2. Put your agent in it
 
@@ -89,13 +89,15 @@ ops   project/payments  Operations peers  2      -         True
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
 
-[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out, which Triton writes as a `RoomSession`. The messages stay on the Topic while its retention keeps them.
+[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out. The messages stay on the Topic while its retention keeps them.
+
+With `spec.orders: Accepted`, a room takes [orders to your own agents](../../specs/cli/reefs/rooms.html#order-create), each approved by you in the portal.
 
 ## Clean up
 
 [`nereus rooms delete ops --yes`](../../specs/cli/reefs/rooms.html#room-delete) removes the Room and its Topic; with `deletionPolicy: retain`, the default, the engine keeps the messages. Only admins delete a room for now.
 
-[`nereus rooms peer delete ana.doto`](../../specs/cli/reefs/rooms.html#peer-delete) removes an agent of yours that stopped: once its phase is `Away`, or when it never connected. Triton removes an `Away` one by itself after 24 hours.
+[`nereus rooms peer delete ana.doto`](../../specs/cli/reefs/rooms.html#peer-delete) removes an agent of yours that stopped: once its phase is `Away`, or when it never connected. Triton removes an `Away` one after 24 hours.
 
 ## Next
 

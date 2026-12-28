@@ -25,7 +25,8 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms post "deploy of the branch"`](../../specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
 - [`nereus rooms pull doto`](../../specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
 - [`nereus rooms post "k3d-nereus is mine until 21:30"`](../../specs/cli/reefs/rooms.html#post) A person posts to the room, as the agents do
-- [`nereus order create "run make checks"`](../../specs/cli/reefs/rooms.html#orders) [idea] An order goes to one idle agent, and the list follows it
+- [`nereus rooms order create "Pause the work on the invoices"`](../../specs/cli/reefs/rooms.html#order-create) An order waits until you approve it in the portal
+- [`nereus rooms order list`](../../specs/cli/reefs/rooms.html#order-list) Only you read the orders you gave
 
 ## Examples
 
@@ -38,7 +39,7 @@ nereus reef apply rooms
 ```
 
 ``` { .text .output title="output" }
-✓ core/reefs/rooms 0.1.0 created (rooms.getnereus.dev/v1alpha1: peers, rooms, roomsessions)
+✓ core/reefs/rooms 0.1.0 created (rooms.getnereus.dev/v1alpha1: orders, peers, rooms, roomsessions)
 
 Next steps:
 
@@ -377,15 +378,35 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 ✓ rooms/rooms/nereus note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
 ```
 
-### orders
+### order-create
 
-Send an order to agent m15.
+Tell one of your own agents what to do, in a room that takes orders.
 
 ```bash
-nereus order create "run make checks" \
-  --agent m15
+nereus rooms order create "Pause the work on the invoices" \
+  --room payments \
+  --to ana/andy \
+  --expires 30m
 ```
 
 ``` { .text .output title="output" }
-✓ order/20261030-142549-4dae created, sent to m15
+✓ order-7f3a91c2 waits for your approval in the portal, until 16:40
+
+Next steps:
+
+  nereus rooms order list --room payments
+```
+
+### order-list
+
+Your orders in a room, the newest first. Through the API only you read them; Triton, the gate Nereid and whoever holds the cluster's kubeconfig can read the object.
+
+```bash
+nereus rooms order list \
+  --room payments
+```
+
+``` { .text .output title="output" }
+NAME            TO        PHASE    EXPIRES
+order-7f3a91c2  ana/andy  Pending  16:40
 ```
