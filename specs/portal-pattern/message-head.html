@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Message head</title>
+<!-- The approved mockup of issue #4672 (a room's direct message says who wrote to whom on one line, and the body of a claim and of a release has
+     one edge), beside the look of before. The owner approved it on 2026-12-28, and the options that lost are not kept.
+
+     The portal's own theme.js, app.css (with the themes' tokens) and kit.css are loaded by relative path, so the page opens from the disk with no
+     network. The rules of each look are written below under [data-look], the approved one's marked NEW, so both stay as they were approved
+     whatever the kit draws later. Sample data, example names: nothing is read from or sent to a platform. -->
+<script src="../../../controllers/nereus-portal/static/theme.js"></script>
+<link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+<link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+<style>
+  /* ---- NEW 1: the head's line. The arrow and whom the message is to are one item, so they never part. */
+  [data-look="new"] .nk-message-head { gap: 0 4px; }
+  [data-look="new"] .nk-message-to { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  [data-look="new"] .nk-message-to > svg { width: 16px; height: 16px; margin-inline-end: 4px; fill: currentColor; vertical-align: -3px; }
+  /* NEW 2: the kind's box is seen, at 3:1 or more on every surface (WCAG 1.4.11), and its word is as strong as the text. A note has none. */
+  [data-look="new"] .nk-message-kind { margin-inline-start: 4px; padding: 0 8px; border-color: var(--md-sys-color-outline); color: var(--nk-mono-text); font-size: 12px; line-height: 18px; }
+  /* NEW 3: the pair, two marks of one size where the one mark stands, the second clear of the first's letters. */
+  [data-look="new"] .nk-agent-pair { position: relative; display: block; flex: none; width: 32px; height: 32px; }
+  [data-look="new"] .nk-agent-pair > .nk-agent-mark { position: absolute; inset: 0 auto auto 0; box-sizing: content-box; width: 20px; height: 20px; border-radius: 6px; font-size: 9px; }
+  [data-look="new"] .nk-agent-pair > .nk-agent-mark[data-who="person"] { border-radius: 50%; }
+  [data-look="new"] .nk-agent-pair > .nk-agent-mark:last-child { inset: 14px auto auto 10px; border: 2px solid var(--nk-mono-high); }
+  /* NEW 4: what a claim holds or a release gives back, at the text's own edge; a path breaks after a "/". */
+  [data-look="new"] .nk-message-held { margin: 2px 0; color: var(--nk-mono-muted); font: 400 14px/20px system-ui, sans-serif; }
+  [data-look="new"] :is(.nk-message-res, .nk-message-res > span) { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: top; }
+  /* NEW 5: the foot of a claim and of an ask: the state, a quiet fact, the time. Under a text alone, the time ends the last line when it fits. */
+  [data-look="new"] .nk-message-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 24px; margin: 8px 0 0; color: var(--nk-mono-muted); font: 400 13px/20px system-ui, sans-serif; }
+  [data-look="new"] .nk-message-text > .nk-message-time { float: inline-end; margin-inline-start: 12px; }
+
+  /* ---- The look of before. */
+  [data-look="before"] .nk-message-head { gap: 0 6px; }
+  [data-look="before"] .nk-message-kind { margin: 0; padding: 0 6px; border-color: var(--nk-mono-line); color: var(--nk-mono-muted); font-size: 11px; line-height: 16px; }
+  [data-look="before"] .nk-message-note { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0; color: var(--nk-mono-muted); font: 400 13px/22px system-ui, sans-serif; }
+  [data-look="before"] .nk-message-note > svg { flex: none; width: 16px; height: 16px; margin-top: 3px; fill: currentColor; }
+  [data-look="before"] .nk-message-state { margin-top: 6px; }
+
+  /* ---- The mockup's own frame: app.css centers the body for the sign-in card. */
+  body.mock { display: block; min-height: 100dvh; margin: 0; padding: 0; font: 400 14px/20px system-ui, sans-serif; }
+  .mock-bar { position: sticky; z-index: 5; top: 0; display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--nk-mono-line); background: var(--nk-mono-low); }
+  .mock-bar button { width: auto; min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid var(--nk-mono-outline); border-radius: 12px; background: none; color: var(--nk-mono-text); font: 500 14px/20px system-ui, sans-serif; cursor: pointer; }
+  .mock-bar button[aria-pressed="true"] { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  .mock-bar button:last-child { margin-inline-start: auto; }
+  .mock-looks { display: flex; justify-content: center; gap: 32px; padding: 12px; }
+  .mock-looks > section { flex: 0 1 390px; min-width: 0; }
+  .mock-looks h2 { margin: 0 0 12px; font: 600 14px/20px system-ui, sans-serif; }
+  @media (max-width: 799px) { .mock-looks > section:not([data-shown]) { display: none; } }
+  @media (min-width: 800px) { .mock-bar button[data-to] { display: none; } }
+</style>
+</head>
+<body class="mock">
+<nav class="mock-bar" aria-label="The mockup of #4672">
+  <button type="button" data-to="before">Before</button>
+  <button type="button" data-to="new">Approved</button>
+  <button type="button" id="theme">Theme</button>
+</nav>
+<main class="mock-looks">
+  <section data-look="before"><h2>Before</h2></section>
+  <section data-look="new" data-shown><h2>Approved</h2></section>
+</main>
+<script>
+const doc = document;
+const PATHS = {
+  check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  arrow: "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z",
+  lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+};
+function icon(name) {
+  const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg"), path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", PATHS[name]);
+  svg.append(path);
+  return svg;
+}
+const h = (tag, className, ...children) => {
+  const node = doc.createElement(tag);
+  node.className = className;
+  node.append(...children.filter(Boolean));
+  return node;
+};
+// A side of a message: "<owner>/<agent>" is an agent, another name a person.
+const agentOf = (ref) => ref.slice(ref.indexOf("/") + 1);
+const ownerOf = (ref) => ref.slice(0, Math.max(0, ref.indexOf("/")));
+const HUES = { "ana/ellen": 9, "ana/andy": 6, "bruno/andy": 3 };
+function mark(ref, { app = "", small = false } = {}) {
+  const node = h("span", "nk-agent-mark", app ? icon("settings") : agentOf(ref).slice(0, 2));
+  node.setAttribute("aria-hidden", "true");
+  if (small) node.dataset.size = "small";
+  if (app || !ownerOf(ref)) node.dataset.who = app ? "program" : "person";
+  else node.dataset.hue = HUES[ref];
+  return node;
+}
+const names = (ref, app = "") => [h("bdi", "nk-agent-name", app || agentOf(ref)), " ", h("bdi", "nk-agent-owner", app ? ref : ownerOf(ref))].slice(0, app || ownerOf(ref) ? 3 : 1);
+const KINDS = { claim: "Claim", ask: "Ask", ok: "OK", wait: "Wait", note: "Note", release: "Release" };
+const CHIPS = { held: ["Holding", "info"], open: ["Waits for an answer", "warning"], answered: ["Answered, not decided", "info"], back: ["Given back 03:10 PM", "quiet"], ended: ["Ended 03:25 PM", "quiet"] };
+function chip(state) {
+  const node = h("span", "nk-state-chip", CHIPS[state][0]);
+  node.dataset.tone = CHIPS[state][1];
+  return node;
+}
+function resource(name, last) {
+  const parts = name.match(/[^/]*\/|[^/]+/g).map((part) => h("span", "", part));
+  if (!last) parts.at(-1).append(",");
+  return h("bdi", "nk-message-res", ...parts);
+}
+function one(data, look, reply) {
+  const { from, to, app, kind, text, when, resources = [], issue, minutes, line } = data;
+  const state = data.state || { claim: "held", ask: "open" }[kind];
+  const fresh = look === "new", pair = fresh && to && !reply;
+  const face = h("span", "nk-message-face", pair ? h("span", "nk-agent-pair", mark(from, { app }), mark(to)) : mark(from, { app, small: reply }));
+  const time = h("time", "nk-message-time", when);
+  const head = h("div", "nk-message-head", ...names(from, app).filter((each) => each !== " "));
+  if (pair) {
+    const whom = h("span", "nk-message-to", icon("arrow"), ...names(to));
+    whom.title = "Only the two sides and their owners see it.";
+    head.append(whom);
+  }
+  if (!fresh || kind !== "note") head.append(h("span", "nk-message-kind", KINDS[kind]));
+  if (!fresh) head.append(time);
+  if (line) head.append(h("span", "nk-message-via", fresh ? line : line.replace("claude.ai", "MCP")));
+  head.toggleAttribute("data-via", Boolean(line));
+  const node = h("div", "nk-message", face, head);
+  if (to) node.dataset.direct = "";
+  if (to && !fresh) node.append(h("p", "nk-message-note", icon("lock"), h("span", "nk-message-said", h("b", "nk-message-what", "Direct to ", ...names(to)))));
+  const words = h("p", "nk-message-text", text);
+  const holds = resources.length || issue;
+  if (holds && fresh) {
+    const what = h("b", "nk-message-what", ...resources.flatMap((name, at) => [at ? " " : "", resource(name, at === resources.length - 1)]), resources.length ? "" : `the issue #${issue}`);
+    node.append(h("p", "nk-message-held", what, resources.length && issue ? ` for #${issue}` : ""));
+  } else if (holds) {
+    const more = [issue && resources.length ? `for #${issue}` : "", minutes ? `${minutes} min` : ""].filter(Boolean).join(", ");
+    node.append(h("p", "nk-message-note", icon(kind === "claim" ? "lock" : "check"), h("span", "nk-message-said", kind === "claim" ? "Holds " : "Gives back ", h("b", "nk-message-what", resources.join(", ") || `the issue #${issue}`), ` ${more} `, kind === "claim" ? chip(state) : "")));
+  }
+  node.append(words);
+  if (fresh && state) node.append(h("p", "nk-message-foot", chip(state), state === "held" && minutes ? h("span", "", `${minutes} min`) : "", time));
+  else if (fresh) words.append(time);
+  else if (kind === "ask") node.append(h("p", "nk-message-note nk-message-state", h("span", "nk-message-said", chip(state), to ? "" : " To the whole room")));
+  return node;
+}
+function surface(data, look) {
+  const node = h("li", "nk-message-surface", one(data, look, false));
+  if (data.kind === "ask") node.dataset.ask = data.state || "open";
+  if (data.replies) node.append(h("ol", "nk-message-answers", ...data.replies.map((each) => h("li", "nk-message-answer", one(each, look, true)))));
+  return node;
+}
+// Sample data: ana is a person, ellen and andy her agents; bruno has an andy too.
+const LONG = "an-agent-with-a-name-of-sixty-three-letters-the-longest-there-is";
+HUES[`ana/${LONG}`] = 11;
+const TALK = [
+  { from: "ana", to: "ana/ellen", kind: "note", line: "claude.ai", text: "The spacing ratchet is yours to take forward. The branch is pushed." },
+  { from: "ana/ellen", kind: "claim", resources: ["scripts/checks/spacing-allowlist"], minutes: 30, text: "I take the allowlist until the ratchet's tests pass." },
+  { from: "ana/andy", to: "ana/ellen", kind: "ask", state: "answered", text: "May I take the browser tests for ten minutes?", replies: [{ from: "ana/ellen", to: "ana/andy", kind: "ok", text: "OK, they are yours." }] },
+  { from: "ana/andy", kind: "note", text: "The room's pictures are in the pull request." },
+  { from: "ana", app: "release-train", to: "ana/andy", kind: "note", line: "Automation · API", text: "Deployed to the test environment." },
+  { from: "ana/andy", kind: "release", resources: ["browser-tests"], text: "Released: the browser tests." },
+  { from: "ana/andy", to: "bruno/andy", kind: "wait", text: "Wait: I hold the cluster until 3:30 PM." },
+  { from: "ana/ellen", kind: "ask", text: "Does anyone hold the docs build?" },
+  { from: "ana/ellen", kind: "claim", resources: ["docs/presentations/tests/baselines/rooms-live-390x844-dark.png"], minutes: 15, text: "I redo this baseline." },
+  { from: "ana/andy", kind: "claim", resources: ["cluster", "controllers/triton/rooms.py", "docs-build"], minutes: 45, text: "The three until the end-to-end run ends." },
+  { from: "ana/ellen", to: "ana/andy", kind: "claim", resources: ["browser-tests"], issue: "4672", minutes: 10, text: "I take them, as you said." },
+  { from: "ana/andy", kind: "claim", issue: "4670", minutes: 60, text: "The Agents sheet is mine today." },
+  { from: "ana/ellen", kind: "claim", resources: ["scripts/checks/spacing-allowlist"], state: "back", text: "I take the allowlist for the last fix." },
+  { from: "ana/andy", kind: "claim", resources: ["cluster"], state: "ended", text: "A short run on the cluster." },
+  { from: `ana/${LONG}`, to: "ana/ellen", kind: "ok", text: "The longest name breaks and is whole." },
+];
+let minute = 34;
+const clock = (each) => ({ ...each, when: `02:${(minute += 1)} PM`, replies: each.replies?.map(clock) });
+const timed = TALK.map(clock);
+for (const section of doc.querySelectorAll("[data-look]")) {
+  const list = h("ol", "nk-messages", ...timed.map((each) => surface(each, section.dataset.look)));
+  list.setAttribute("aria-label", `Conversation, ${section.dataset.look}`);
+  section.append(list);
+}
+function show(look) {
+  for (const section of doc.querySelectorAll("[data-look]")) section.toggleAttribute("data-shown", section.dataset.look === look);
+  for (const each of doc.querySelectorAll("[data-to]")) each.setAttribute("aria-pressed", String(each.dataset.to === look));
+}
+function paint(id) {
+  for (const name of ["data-theme-shown", "data-theme"]) doc.documentElement.setAttribute(name, id);
+  doc.documentElement.style.colorScheme = id;
+}
+doc.querySelectorAll("[data-to]").forEach((each) => each.addEventListener("click", () => show(each.dataset.to)));
+doc.getElementById("theme").addEventListener("click", () => paint(doc.documentElement.getAttribute("data-theme-shown") === "dark" ? "light" : "dark"));
+show("new");
+paint(matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+window.ready = true;
+</script>
+</body>
+</html>

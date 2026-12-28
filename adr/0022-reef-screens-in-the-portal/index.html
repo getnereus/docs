@@ -5205,6 +5205,8 @@
       
         
       
+        
+      
     
     
     
@@ -6691,6 +6693,33 @@
     
   
   The portal follows WCAG 2.2 AA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0049-orders-by-voice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Orders by voice
 
     
   </span>
@@ -8859,6 +8888,7 @@
 <li><strong>The Environment is part of the object's name:</strong> the portal lists the kind from <code>GET /v1/&lt;reef&gt;/&lt;route&gt;?environment=*</code>, shows <code>dev/app</code>, opens it at <code>#/&lt;reef&gt;/&lt;route&gt;/dev/app</code>, filters by the Environment, and deletes with <code>DELETE /v1/&lt;reef&gt;/&lt;route&gt;/app?environment=dev</code>. <code>environment</code> is a fact the portal gives, as <code>owner</code> is.</li>
 <li><strong>The API works out the namespace from the Environment's name</strong>, and no answer of that view names it. An object in no Environment is listed as such and opened by its uid, with no action: the CLI looks after it.</li>
 <li><strong>Which kinds the API gives so, and by which route, are tables of the CLI</strong> (<code>reef_screen.BY_ENVIRONMENT</code>, <code>ROUTES</code>), held against its routes. <code>nereus reef apply</code> refuses <code>in</code> on any other kind, and one of these without it. The portal draws the tab only when the contract and <code>GET /v1/screens</code> both say it.</li>
+<li><strong>One with no owner of its own that is asked at another's says it in <code>status.owner</code></strong> (amended 2026-12-28, #3741): a Reader is asked at its Topic's owner and a Writer at its Queue's, so the API gives that owner in this view alone, and the portal asks can-i there before it draws Delete.</li>
 <li><strong>Such a kind has no form of its contract</strong>, and takes only a piece that knows its objects by their Environment: <code>give</code>, which creates and changes a Workload's binding (amended 2026-12-27, #4599). What the piece has no form for is changed with the CLI.</li>
 </ul>
 <p><strong>A new object's owner is the place chosen in the portal's bar</strong> (amended 2026-12-25, #3786), the active Project or else the Organization: a form that names <code>owner</code> shows it fixed and sends it, and the portal asks can-i there before it draws Create. A form that does not name it leaves the owner to the API.</p>

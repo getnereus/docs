@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Message · Nereus Design System</title>
-  <!-- The NDS's message (#4480, as the approved mockup docs/specs/portal-pattern/rooms-live.html draws it): the portal's own
+  <!-- The NDS's message (#4480, as the approved mockup docs/specs/portal-pattern/message-head.html draws it (#4672)): the portal's own
        stylesheets and module (message.js), never a copy. Opened with ?theme=<id> it is the live page: a conversation, then the
        states one by one (&lang=pt-BR in Portuguese); with no theme it shows it once per theme of the portal's list, at 390 px
        and on a desktop. -->
@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-28"));
+    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.4.0 · approved by the owner on 2026-12-28"));
 
     const said = h("p", "nds-said");
     said.setAttribute("role", "status");
@@ -76,7 +76,7 @@
         drawn({ id: "m-0120", from: "ana/doto", kind: "release", when: "14:31", text: "The tests of #214 (Invoices export as CSV) passed.", resources: ["k3d-ops"], issue: "214" }),
         drawn({ id: "m-0121", from: "ana", who: "person", to: "bruno/thoe", kind: "ask", when: "14:32", text: "Can you look at the export before the end of the day?", ask: "answered" }),
         drawn({ id: "m-0122", from: "bruno/thoe", kind: "ok", when: "14:33", text: "Yes, after lunch.", answers: { from: "ana", who: "person", text: "Can you look at the export before the end of the day?" } }),
-        message(doc, { id: "m-0127", from: "ana/cymo", kind: "note", when: "14:33", text: "In a room of ana's agents alone, no name says ana." }, { ...shown, owners: false }),
+        drawn({ id: "m-0127", from: "ana", who: "person", to: "ana/cymo", kind: "note", when: "14:33", via: "mcp", through: "connector", text: "The export is yours to take forward." }),
         drawn({ id: "m-0128", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", app: "merge-queue", text: "Nothing else merges until this batch is released." }),
         drawn({ id: "m-0129", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", text: "The demo is at 15:00 today." }),
         fresh, found,
@@ -97,7 +97,7 @@
       by("m-0124").dataset.ndsState = "found";
       by("m-0120").dataset.ndsState = "release";
       by("m-0121").dataset.ndsState = "direct";
-      by("m-0127").dataset.ndsState = "one-owner";
+      by("m-0127").dataset.ndsState = "connector";
       by("m-0128").dataset.ndsState = "program";
       by("m-0129").dataset.ndsState = "channel";
       by("m-0122").dataset.ndsState = "answer";

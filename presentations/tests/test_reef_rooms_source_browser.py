@@ -71,34 +71,35 @@ def test_each_of_the_five_kinds_says_who_wrote_it_and_by_which_channel(lists_pag
 def test_the_name_of_a_message_s_head_says_the_words_drawn_in_their_order(lists_page, lang, size):
   words = WORDS[lang]
   room = opened(lists_page, size=size, lang=lang)
-  for id, first, last in (("m-0201", "merge-queue ana", f"{words['what']} · CLI "), ("m-0202", "ana", "CLI "), ("m-0203", "coral ana", "MCP "),
+  for id, first, last in (("m-0201", "merge-queue ana", f"{words['what']} · CLI "), ("m-0202", "ana", "CLI "), ("m-0203", {"en": "coral ana to pearl ana Only the two agents and their owners see it.", "pt-BR": "coral ana para pearl ana Só os dois agentes e os donos deles a veem."}[lang], "MCP "),
                           ("m-0204", "ana", f"{words['what']} · CLI "), ("m-0205", "ana", "")):
-    room.expect(head(room, id)).to_have_accessible_name(re.compile(rf"^{first} Note \d\d:\d\d( [AP]M)? {last}{words['open']}$"))
+    room.expect(head(room, id)).to_have_accessible_name(re.compile(rf"^{first} {last}{words['open']}$"))
 
 
 def test_the_line_stands_under_the_name_and_over_the_text(lists_page):
   room = opened(lists_page)
   for id in ("m-0201", "m-0202", "m-0203", "m-0204"):
-    name, via, text = [room.stream.locator(f'.nk-message[data-id="{id}"] {at}').bounding_box() for at in (".nk-agent-name", ".nk-message-via", ".nk-message-text")]
+    name, via, text = [room.stream.locator(f'.nk-message[data-id="{id}"] {at}').bounding_box() for at in (".nk-message-head > .nk-agent-name", ".nk-message-via", ".nk-message-text")]
     assert abs(name["x"] - via["x"]) <= 1 and abs(text["x"] - via["x"]) <= 1, id
     assert name["y"] < via["y"] and via["y"] + via["height"] <= text["y"], id
 
 
-def test_a_program_s_login_shows_where_no_agent_says_its_owner(lists_page):
+def test_a_program_s_login_and_an_agent_s_owner_show_in_a_room_of_one_owner(lists_page):
   room = live.opened_room(lists_page)
   sheets.Facts(room.page).kept = KINDS
   room.watch(KINDS, ("ana/coral", "ana/pearl"))
-  assert said(room, "m-0203")[3] is None
+  assert said(room, "m-0203")[2:4] == ["coral", "ana"]
   assert said(room, "m-0201")[2:4] == ["merge-queue", "ana"]
 
 
-def test_a_program_s_login_is_said_once_when_a_second_owner_comes(lists_page):
-  room = live.opened_room(lists_page)
-  sheets.Facts(room.page).kept = KINDS
-  room.watch(KINDS, ("ana/coral", "ana/pearl"))
-  room.say(live.p("bruno/thoe", "ready"))
-  room.expect(room.stream.locator('.nk-message[data-id="m-0203"] .nk-message-head > .nk-agent-owner')).to_have_text("ana")
-  room.expect(head(room, "m-0201").locator(".nk-agent-name, .nk-agent-owner")).to_have_text(["merge-queue", "ana"])
+@pytest.mark.parametrize("lang, size", BOTH)
+def test_a_person_who_wrote_in_claude_ai_says_so_and_its_details_too(lists_page, lang, size):
+  """What Triton found (#4668) reaches the head from the API's answer, in the place of the channel."""
+  room = opened(lists_page, [m(206, "14:10", "ana", "note", "Hello.", to="ana/coral", via="mcp", through="connector"), m(207, "14:11", "ana", "note", "Hello.", via="mcp")], size=size, lang=lang)
+  assert said(room, "m-0206") == ["person", False, "ana", "ana", "claude.ai"]
+  assert said(room, "m-0207") == ["person", False, "ana", None, "MCP"]
+  head(room, "m-0206").click()
+  room.expect(room.page.locator("dialog.nk-room-sheet .nk-room-read > .nk-room-open .nk-room-open-line")).to_have_text("claude.ai")
 
 
 def test_no_name_of_a_program_passes_for_an_agent_a_person_or_triton(lists_page):
@@ -139,8 +140,9 @@ def test_the_longest_name_is_whole_on_a_narrow_phone(lists_page, lang):
     if scale != 1:
       room.page.evaluate(live.GROW, scale)
     live.whole(room.page, f"a long name at {scale}")
-  parts = [room.stream.locator(f'.nk-message[data-id="m-0250"] {at}').bounding_box() for at in (".nk-message-kind", ".nk-message-time", ".nk-message-via")]
-  assert all(part["y"] + part["height"] <= parts[2]["y"] + 0.5 for part in parts[:2]), parts
+  # Whom it ran as stands over the line of the channel, and the time under it, at the end of the text.
+  parts = [room.stream.locator(f'.nk-message[data-id="m-0250"] {at}').bounding_box() for at in (".nk-agent-owner", ".nk-message-via", ".nk-message-time")]
+  assert all(over["y"] + over["height"] <= under["y"] + 0.5 for over, under in zip(parts, parts[1:])), parts
 
 
 @pytest.mark.parametrize("lang, size", BOTH)

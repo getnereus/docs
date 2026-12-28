@@ -27,7 +27,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { HUES, agentMark, agentName, hueOf } from "../../../controllers/nereus-portal/static/agent-mark.js";
+    import { HUES, agentMark, agentName, agentPair, hueOf } from "../../../controllers/nereus-portal/static/agent-mark.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -38,7 +38,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Agent's mark"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-28"));
+    head.append(h("h1", "", "Agent's mark"), h("p", "", "Component · Beta · 0.4.0 · approved by the owner on 2026-12-28"));
 
     // A mark with its name beside it, the way every screen draws it.
     const named = (ref, options = {}) => {
@@ -60,6 +60,10 @@
       main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
+      const pair = h("li"), sides = h("span");
+      pair.append(agentPair(doc, { ref: "ana", kind: "person" }, { ref: "bruno/thoe" }), sides);
+      sides.append(agentName(doc, "ana", { kind: "person" }), " → ", agentName(doc, "bruno/thoe"));
+      pair.firstChild.dataset.ndsState = "pair";
       // One invented agent per hue, looked for by its name: the hue is the name's, never given.
       const names = ["halia", "thoe", "ione", "doto", "clio", "eione", "cymo", "speio", "thalia", "nesaea", "galene", "pherusa", "ianira", "melite", "actaea", "amatheia"];
       const crowd = ["ana", "bruno", "carla", "dora"].flatMap((owner) => names.map((name) => `${owner}/${name}`));
@@ -69,6 +73,7 @@
           named("ana/halia"), named("ana", { kind: "person" }), named("", { kind: "triton" }), named("ana", { kind: "program", app: "merge-queue" }), named(null)]),
         block("nds-sizes", "Three sizes: 24, 32 and 56 px", [
           named("bruno/thoe", { size: "small" }), named("bruno/thoe"), named("bruno/thoe", { size: "large" })]),
+        block("nds-pair", "Who wrote a direct message and whom it is to", [pair]),
         block("nds-hues", "The 12 hues", hues.map((ref) => named(ref))),
       );
       // The states its usage names (#3508).

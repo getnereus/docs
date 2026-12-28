@@ -102,7 +102,11 @@ Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, su
 
 The portal lists the Topics and the Queues under **Messaging**. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with **Delete** for who may.
 
-One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.
+One that a Reader or a Writer still names is not deleted, and the portal names what uses it.
+
+The Readers and the Writers have their tabs, by their Environment. An opened one says its Topic or its Queue and its Secret, with **Delete** for who may. The CLI creates one.
+
+One in no Environment, as the platform's own Writers, is listed with no action: the CLI looks after it.
 
 The **+** creates a Topic or a Queue at the place chosen in the bar.
 

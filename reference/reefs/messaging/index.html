@@ -5476,6 +5476,8 @@
       
         
       
+        
+      
     
     
     
@@ -6836,6 +6838,33 @@
     
   
   The portal follows WCAG 2.2 AA
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/0049-orders-by-voice/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Orders by voice
 
     
   </span>
@@ -9180,7 +9209,9 @@ Ready:            True
 Connection:       secret nereus-system/tpc-7k3m9q2x4p-topic (host, port, uri, subject)
 </code></pre></div>
 <p>The portal lists the Topics and the Queues under <strong>Messaging</strong>. An opened one says who may use it, its limits, what a delete does to its messages and why it is not Ready, with <strong>Delete</strong> for who may.</p>
-<p>One that a Reader or a Writer still names is not deleted, and the portal names what uses it. The Readers and the Writers stay with the CLI.</p>
+<p>One that a Reader or a Writer still names is not deleted, and the portal names what uses it.</p>
+<p>The Readers and the Writers have their tabs, by their Environment. An opened one says its Topic or its Queue and its Secret, with <strong>Delete</strong> for who may. The CLI creates one.</p>
+<p>One in no Environment, as the platform's own Writers, is listed with no action: the CLI looks after it.</p>
 <p>The <strong>+</strong> creates a Topic or a Queue at the place chosen in the bar.</p>
 <p><strong>Edit</strong> changes how long and how much a Topic keeps, once its name is typed, and what a delete of a Topic or a Queue does to its messages.</p>
 <p>Two owners may each have a Topic of one name: the owner beside it tells them apart.</p>

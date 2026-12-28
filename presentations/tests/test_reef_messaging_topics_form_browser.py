@@ -110,7 +110,7 @@ class Api(deletes.Api):
 def opened_at(opened, size, name="", project=None, may=("create", "apply", "delete"), places=(ORG["id"], SHOP["id"], BILLING["id"]), items=(), held=None, lang="en"):
   entry = copy.deepcopy(messaging.ENTRY)
   entry["kinds"]["topics"].update(copy.deepcopy(JOINED))
-  page = opened(size, "light", api={**rooms.reefs.api(more=(entry,)), **rooms.TENANCY, "/v1/messaging/queues": (200, {"items": []})}, person=rooms.PERSON)
+  page = opened(size, "light", api={**rooms.reefs.api(more=(entry,)), **rooms.TENANCY, **{f"/v1/messaging/{plural}": (200, {"items": []}) for plural in ("queues", "readers", "writers")}}, person=rooms.PERSON)
   page.locator('#tabs [data-tab="messaging"]').wait_for(state="attached")
   stand = Api(page, may, places, items, held)
   go(page, name)

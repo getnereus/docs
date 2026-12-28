@@ -2,6 +2,7 @@
 # fifth version of the Live mockup draws it. 0.2.0 (#4551, decided by the owner on 2026-12-27): when a name says its owner.
 # 0.2.1 (#4597, decided by the owner on 2026-12-28): the letters of an agent that is away do not fade.
 # 0.3.0 (#4627, chosen by the owner on 2026-12-28): a program wears the gear.
+# 0.4.0 (#4672, approved by the owner on 2026-12-28): the pair of a direct message.
 name: agent-mark
 title: Agent's mark
 kind: component
@@ -15,13 +16,14 @@ since:
   small: 0.1.0
   medium: 0.1.0
   large: 0.1.0
+  pair: 0.4.0
 drawing: >-
   <span class="nds-pad">
   <span class="nds-row"><span class="nk-agent-mark" data-hue="6">ha</span><b>halia</b></span>
   <span class="nds-row"><span class="nk-agent-mark" data-hue="9">th</span><b>thoe</b></span>
   </span>
 maturity: Beta
-version: 0.3.0
+version: 0.4.0
 approved:
   by: owner
   date: 2026-12-28
@@ -48,12 +50,13 @@ usage:
     - "small: 24 px, in a line of text."
     - "medium: 32 px, beside a message or in a row."
     - "large: 56 px, over what is known of one agent."
+    - "pair: who wrote a direct message and whom it is to (agentPair), two marks of 20 px in the place of one of 32, the letters of both in sight."
   content:
     - The first two letters of the agent's name, never the owner's.
   do:
     - Put the name beside it (agentName), the agent's in bold and its owner's quieter.
-    - Leave the owner out of a room's messages while its agents have one owner (manyOwners, then agentName's owner false).
-    - Say the owner always where a person opens a thing to read it, a message's details and the list of the room's agents.
+    - Say the owner always in a room's messages and where a person opens a thing to read it.
+    - Leave the owner out of a list of agents that all have one (manyOwners, then agentName's owner false).
     - "Follow a program's name with the login it ran with (agentName's app): the name is its own word, the login was checked."
     - "Say the kind (agent, person, program or triton) from what the API answers, never from the name: anyone may be called triton."
     - Give the whole <owner>/<agent>, so the hue is the same on every screen.

@@ -379,7 +379,8 @@ function builtIn(object, kind, id, context) {
 
 function named(object, kind, id, context) {
   const field = kind.fields.find((each) => each.id === id);
-  return field ? valueOf(object, field, context) : builtInOf(kind.scoped).includes(id) ? builtIn(object, kind, id, context) : null;
+  const value = field ? valueOf(object, field, context) : null;
+  return field ? (field.to && value !== null && context.called?.(field, value)) || value : builtInOf(kind.scoped).includes(id) ? builtIn(object, kind, id, context) : null;
 }
 
 // A text with its {id}s filled in, null when one has no value: the line is not drawn.
@@ -496,6 +497,13 @@ const targetOf = ({ to }, reefs) => {
   return kind ? { reef, kind } : null;
 };
 
+// The NAME of what a reference points at by its id (ADR 0039), null for one that has none or was not read.
+export function calledBy(field, value, around) {
+  const target = targetOf(field, around.reefs);
+  const found = target?.kind.identified && (around.items(target.reef.name, target.kind.plural) || []).find((each) => metaName(each) === value);
+  return found ? nameShown(found, target.kind) : null;
+}
+
 // Whether a reference's value names an object: by its own name or by the one shown, unless several may show that one.
 const names = (value, object, kind) => typeof value === "string" && value !== "" && (kind.scoped ? value === idOf(object, kind) : value === metaName(object) || (!kind.identified && value === nameShown(object, kind)));
 // What an object of a kind may point at: the references its contract declares, and its Environment.
@@ -563,14 +571,16 @@ export const fixedOf = (object, kind, context) => (kind.fixed ? filled(kind.fixe
 // ---- Delete: who may, what it says, and what the API answers.
 
 // The can-i question of a verb on an object, at its owner, or at the instance when it has none; null when there is none to
-// ask: it is being deleted already, its name makes no address, or its owner is none that can be read. One of a person is no place's
+// ask: it is being deleted already, its name makes no address, or its owner is none that can be read. One in an Environment with no owner of
+// its own may be asked at another's, which the API says in its status (a Reader, at its Topic's). One of a person is no place's
 // (a Peer): the API is asked about it by its name, and tells whose it is.
 function questionOf(verb, reef, kind, object) {
   if (valueAt(object, ".metadata.deletionTimestamp") || !matches(PART, metaName(object)) || nowhere(object, kind)) {
     return null;
   }
   const question = { verb, reef: reef.name, kinds: kind.plural };
-  const owner = valueAt(object, ".spec.owner");
+  const its = valueAt(object, ".spec.owner");
+  const owner = its === undefined && kind.scoped ? valueAt(object, ".status.owner") : its;
   if (owner === undefined) {
     return question;
   }
@@ -1000,7 +1010,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   }
 
   #context() {
-    return { lang: this.lang, clock: this.clock ? this.clock() : {}, owners: this.owners ? this.owners() : {} };
+    return { lang: this.lang, clock: this.clock ? this.clock() : {}, owners: this.owners ? this.owners() : {}, called: (field, value) => calledBy(field, value, this.#around()) };
   }
 
   // The paths of the owners for a sheet that says whose an object is: by a tree read now, since a Project may have been renamed and
@@ -1498,8 +1508,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
     cards.fixed = nowhere(object, kind) ? words.away(kind.command) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
     const acts = [mayEdit ? "edit" : "", ...pieces.map((each) => each.id), may ? "delete" : ""].join();
-    // The owner as shown, not every path there is.
-    const by = { lang: context.lang, clock: context.clock, owner: builtIn(object, kind, "owner", context) };
+    // The owner as shown, not every path there is; and the facts, where a name may come after the object.
+    const facts = factsOf(object, kind, context);
+    const by = { lang: context.lang, clock: context.clock, owner: builtIn(object, kind, "owner", context), facts };
     const now = { head: JSON.stringify([kind.plural, by, object]), acts, cards: JSON.stringify([kind.plural, by, idOf(object, kind), cards]) };
     const was = this.#drawn;
     this.#drawn = now;
@@ -1525,7 +1536,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     };
     this.#drawBar(kind, object, { mayEdit, may, pieces });
     const pair = (label, value) => [this.#h("dt", "", label), this.#h("dd", "", value)];
-    head.facts.replaceChildren(...factsOf(object, kind, context).map(([label, value]) => this.#h("div", "", ...pair(label, value))));
+    head.facts.replaceChildren(...facts.map(([label, value]) => this.#h("div", "", ...pair(label, value))));
     // Again with the facts in: folded, it says their names.
     fold.set(!frame.two());
     // Why it is not Ready, in its Nereid's sentence, after the contract's word; of one being deleted, only what is wrong with it.

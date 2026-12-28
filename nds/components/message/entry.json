@@ -10,9 +10,9 @@
   "claim": "0.1.0",
   "release": "0.1.0",
   "direct": "0.1.0",
-  "one-owner": "0.2.0",
   "program": "0.3.0",
   "channel": "0.3.0",
+  "connector": "0.4.0",
   "long": "0.1.0",
   "new": "0.1.0",
   "answer": "0.1.0",
@@ -22,19 +22,19 @@
  },
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nk-agent-mark\" data-hue=\"6\">ha</span><b>halia</b><span class=\"nds-quiet\">14:24</span></span> <span class=\"nds-bar nds-long\"></span> <span class=\"nds-row\"><span class=\"nk-state-chip\" data-tone=\"warning\">Waits</span></span> </span>",
  "maturity": "Beta",
- "version": "0.3.0",
+ "version": "0.4.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-28"
  },
- "mockup": "docs/specs/portal-pattern/rooms-live.html",
+ "mockup": "docs/specs/portal-pattern/message-head.html",
  "modules": [
   "controllers/nereus-portal/static/message.js",
   "controllers/nereus-portal/static/agent-mark.js",
   "controllers/nereus-portal/static/state.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "One message of a room, or an ask with its answers, on a surface of its own (message.js): the sender's mark on the line of the name, the kind, the time, what a claim holds, the text and the state of an ask. It is open as it arrives; a text of more than seven lines is cut, with Show more. A touch says which message was touched, and the screen opens it whole.",
+ "summary": "One message of a room, or an ask with its answers, on a surface of its own (message.js): the sender's mark on the line of the name, or the pair of who wrote it and whom it is to, the kind, what a claim holds, the text, the state of an ask or a claim, and the time. It is open as it arrives; a text of more than seven lines is cut, with Show more. A touch says which message was touched, and the screen opens it whole.",
  "usage": {
   "when": [
    "The conversation of a room, live or not, and the answers of one message in its sheet."
@@ -49,10 +49,10 @@
    "thread: an ask with its answers, a hairline between two.",
    "claim: what it holds, for how long, and whether it still does.",
    "release: what it gives back.",
-   "direct: the lock and whom it is to, on a stronger surface; the lock's title says who sees it.",
-   "one-owner: every agent of the room has the same owner, so no name says it.",
+   "direct: the marks of who wrote it and of whom it is to, and an arrow between their names, on a stronger surface; the title of whom it is to says who sees it.",
    "program: a program wrote it: the gear, its name before the login it ran with, and Automation under them.",
    "channel: the way it came (CLI, MCP or API), under the name of a person or an agent.",
+   "connector: a person wrote it in claude.ai, found by Triton: claude.ai in the channel's place.",
    "long: over seven lines, cut, with Show more.",
    "new: it has just come, with the primary's edge and a tint; with reduced motion, the word New.",
    "answer: a message whose ask is not on the same surface says whom it answers.",
@@ -61,20 +61,23 @@
    "found: the result the search stands on, its word marked."
   ],
   "content": [
-   "The mark, the name, the kind, the time; then what it holds, the text, the state.",
-   "The owner beside the name only while the room's agents have more than one owner, to the eye and to a screen reader alike.",
-   "So do the other names: whom a direct message is to, whom one answers, and who came or left.",
-   "Who sees a direct message (seenBy) is said once: in its details, and as the title and the name of its lock.",
+   "The mark, the name, whom it is to, the kind; then what it holds, the text, the state and the time.",
+   "An agent's owner always stands beside its name: who wrote it, whom it is to, whom it answers, who came or left. A person shows the name alone.",
+   "An answer on the surface of what it answers says no \"to\", unless it is to somebody else.",
+   "Who sees a direct message (seenBy) is not drawn: it is a title, a screen reader hears it in the head, and the details say it.",
+   "The time is the last thing, at the lower corner: on the text's last line when it fits there, in the foot of an ask or a claim, or beside Show more.",
+   "A claim and a release: the names in bold, the issue after them, then the text. A path breaks after a \"/\", inside a part only when the part alone is longer than the line.",
+   "A note has no box, for it is what a message is with no kind; every other kind has one, its border at 3:1 or more.",
    "Under the name, only what the sender declared: Automation for a program, then the channel. A message that declares nothing has no such line.",
    "The kinds in English in both languages: Claim, Ask, OK, Wait, Note, Release, Decided."
   ],
   "do": [
    "Say who the sender is by its kind (who: agent, person or triton), never by its name.",
    "Put the messages in messageList, call watchMessages on it once, and fitMessages before reading its height.",
-   "Give owners false while the agents have one owner (manyOwners), and call showOwners on each surface once a second one comes; it never goes back.",
    "Change an ask's or a claim's state in place (setAsk, setClaim), so the focus stays.",
    "Call arrive once a message is in the list, with burst when many come at once, and settle once it was seen.",
-   "Give via, app and unattended as the API answers them (writerOf): they are declared, never proven, and only ever text."
+   "Give via, app and unattended as the API answers them (writerOf): they are declared, never proven, and only ever text.",
+   "Give through as the API answers it too: Triton alone writes it."
   ],
   "dont": [
    "Tell a program by its gear alone, or show its name with no login after it.",

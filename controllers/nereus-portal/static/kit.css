@@ -6099,6 +6099,36 @@ button.nk-tree-fold:active:not(:disabled) {
   color: var(--nk-mono-muted);
 }
 
+/* Who wrote a direct message and whom it is to (agentPair, #4672): two marks of one size in the place of one, the second over the first's
+   corner and clear of its letters, with a ring of the surface under them (--nk-agent-under, which that surface sets). */
+.nk-agent-pair {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.nk-agent-mark[data-size="pair"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+
+.nk-agent-mark[data-size="pair"]:not([data-who="person"]) {
+  border-radius: 6px;
+}
+
+.nk-agent-mark[data-size="pair"]:last-child {
+  inset-block-start: 14px;
+  inset-inline-start: 10px;
+  border: 2px solid var(--nk-agent-under, var(--nk-mono-low));
+}
+
 .nk-agent-mark svg {
   width: 56%;
   height: 56%;
@@ -6329,6 +6359,7 @@ svg.nk-fact-end {
   grid-template-columns: var(--nk-message-mark) minmax(0, 1fr);
   gap: 0 10px;
   padding: 10px 12px;
+  background: var(--nk-agent-under, transparent);
 }
 
 .nk-message > * {
@@ -6346,13 +6377,19 @@ svg.nk-fact-end {
   padding: 8px 12px 8px 10px;
 }
 
+/* Each surface says its colour once, for itself and for the ring of the pair on it. */
 .nk-message[data-direct] {
-  background: var(--nk-mono-high);
+  --nk-agent-under: var(--nk-mono-high);
 }
 
 .nk-message[data-new] {
-  background: var(--nk-mono-pick);
-  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--nk-mono-low));
+  --nk-agent-under: var(--nk-mono-pick);
+}
+
+@supports (color: color-mix(in srgb, red, red)) {
+  .nk-message[data-new] {
+    --nk-agent-under: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--nk-mono-low));
+  }
 }
 
 .nk-message[data-opens] {
@@ -6360,19 +6397,19 @@ svg.nk-fact-end {
 }
 
 .nk-message[data-opens]:hover {
-  background: var(--nk-mono-container);
+  --nk-agent-under: var(--nk-mono-container);
 }
 
 .nk-message[data-opens]:is([data-direct], [data-new]):hover {
-  background: var(--nk-mono-highest);
+  --nk-agent-under: var(--nk-mono-highest);
 }
 
 .nk-message[data-opens]:active {
-  background: var(--nk-mono-highest);
+  --nk-agent-under: var(--nk-mono-highest);
 }
 
 .nk-message[data-opens]:is([data-direct], [data-new]):active {
-  background: var(--nk-mono-container);
+  --nk-agent-under: var(--nk-mono-container);
 }
 
 /* An agent that comes or leaves: a line among the surfaces, with none of its own. */
@@ -6451,11 +6488,12 @@ svg.nk-fact-end {
   inset: calc((var(--nk-message-mark) - 44px) / 2);
 }
 
-.nk-message-agent:hover .nk-agent-mark {
+/* The mark of who wrote it, the one it opens. */
+.nk-message-agent:hover .nk-agent-mark:first-child {
   box-shadow: 0 0 0 2px var(--nk-mono-outline);
 }
 
-.nk-message-agent:active .nk-agent-mark {
+.nk-message-agent:active .nk-agent-mark:first-child {
   box-shadow: 0 0 0 3px var(--nk-mono-text);
 }
 
@@ -6463,7 +6501,7 @@ svg.nk-fact-end {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 6px;
+  gap: 0 4px;
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
@@ -6503,25 +6541,43 @@ button.nk-message-head,
   unicode-bidi: isolate;
 }
 
+/* Whom a direct message is to: the arrow and the name are one item of the line, so they never part. The arrow points the way the words run. */
+.nk-message-to {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.nk-message-to > svg {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 4px;
+  fill: currentColor;
+  vertical-align: -3px;
+}
+
+[dir="rtl"] .nk-message-to > svg {
+  transform: scaleX(-1);
+}
+
+/* The kind's box is seen on every surface of a message, at 3:1 or more (WCAG 1.4.11, NDS AC4). */
 .nk-message-kind {
   max-width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  padding: 0 6px;
-  border: 1px solid var(--nk-mono-line);
+  margin-inline-start: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--md-sys-color-outline);
   border-radius: 6px;
-  color: var(--nk-mono-muted);
-  font: 600 11px/16px system-ui, sans-serif;
+  color: var(--nk-mono-text);
+  font: 600 12px/18px system-ui, sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.nk-message-kind:empty {
-  display: none;
-}
-
 .nk-message-new {
   display: none;
+  margin-inline-start: 4px;
   padding: 0 6px;
   border-radius: 6px;
   background: var(--md-sys-color-primary);
@@ -6556,7 +6612,7 @@ button.nk-message-head,
   overflow-wrap: anywhere;
 }
 
-.nk-message[data-direct] .nk-agent-mark[data-who="program"] {
+.nk-message[data-direct] .nk-agent-mark:is([data-who="program"], [data-who="triton"]) {
   background: var(--nk-mono-highest);
 }
 
@@ -6569,26 +6625,20 @@ button.nk-message-head,
   white-space: nowrap;
 }
 
-.nk-message-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
+/* What a claim holds or a release gives back, at the text's own edge: the names lead, and what follows them is quieter. */
+.nk-message-held {
   margin: 2px 0;
   color: var(--nk-mono-muted);
-  font: 400 13px/22px system-ui, sans-serif;
+  font: 400 14px/20px system-ui, sans-serif;
 }
 
-.nk-message-lock {
-  display: flex;
-  flex: none;
-}
-
-:is(.nk-message-note, .nk-message-lock) > svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
-  fill: currentColor;
+/* A resource's name goes to the next line whole when it fits there, and so does each part of a path, which ends with its "/". */
+.nk-message-res,
+.nk-message-res > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  vertical-align: top;
 }
 
 .nk-message-said {
@@ -6599,14 +6649,6 @@ button.nk-message-head,
 .nk-message-what {
   color: var(--nk-mono-text);
   font-weight: 600;
-}
-
-.nk-message-state {
-  margin-top: 6px;
-}
-
-.nk-message-state .nk-state-chip {
-  margin-inline-end: 4px;
 }
 
 .nk-message-text {
@@ -6624,6 +6666,55 @@ button.nk-message-head,
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 7;
+}
+
+/* The whole text is in sight and the time stands at the end of its last line: the text keeps that room with the time's own words, not drawn,
+   so the time goes to a line of its own when it does not fit. */
+.nk-message-text[data-beside] {
+  display: block;
+  overflow: visible;
+}
+
+.nk-message-text[data-beside]::after {
+  content: attr(data-when);
+  display: inline-block;
+  margin-inline-start: 12px;
+  visibility: hidden;
+  font: 400 12px/20px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+/* The foot: a state at the text's edge, a quiet fact after it, and the time at the end; under a text alone, Show more and the time. */
+.nk-message-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 24px;
+  margin-top: 8px;
+  color: var(--nk-mono-muted);
+  font: 400 13px/20px system-ui, sans-serif;
+}
+
+.nk-message-foot > [hidden] {
+  display: none;
+}
+
+.nk-message-text + .nk-message-foot {
+  min-height: 0;
+  margin-top: 0;
+}
+
+/* One row for both, after every other, so the time is on the last line at any text size. */
+.nk-message-text[data-beside],
+.nk-message-text[data-beside] + .nk-message-foot {
+  grid-row: 9;
+}
+
+.nk-message-text[data-beside] + .nk-message-foot {
+  place-self: end;
 }
 
 mark.nk-message-hit {
@@ -6663,6 +6754,10 @@ mark.nk-message-hit {
 @media (prefers-reduced-motion: no-preference) {
   :is(.nk-message, .nk-message-event) {
     transition: background-color var(--md-sys-motion-duration-short4, 200ms) linear;
+  }
+
+  .nk-message .nk-agent-pair > :last-child {
+    transition: border-color var(--md-sys-motion-duration-short4, 200ms) linear;
   }
 
   :is(.nk-message-surface, .nk-message-answer, .nk-message-event)[data-arrive="rise"] {

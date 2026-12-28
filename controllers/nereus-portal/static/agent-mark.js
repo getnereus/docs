@@ -33,7 +33,7 @@ export function hueOf(ref) {
 
 // The mark of `ref`: "<owner>/<agent>", or a person's name with `kind` "person"; with `kind` "triton" it is the hexagon, and with
 // "program" the gear, whatever its name and its login.
-// `size` is "small" (24 px), "large" (56 px) or none (32 px). With no name it is the neutral mark.
+// `size` is "small" (24 px), "large" (56 px), "pair" (20 px, agentPair's) or none (32 px). With no name it is the neutral mark.
 export function agentMark(doc, ref, { kind = "agent", size = "" } = {}) {
   const mark = doc.createElement("span");
   mark.className = "nk-agent-mark";
@@ -64,6 +64,16 @@ export function agentMark(doc, ref, { kind = "agent", size = "" } = {}) {
   }
   mark.textContent = [...name].slice(0, 2).join("");
   return mark;
+}
+
+// The marks of who wrote a direct message and of whom it is to (#4672): one size, one over the other's corner, in the place of one mark of
+// 32 px. Each side is { ref, kind }.
+export function agentPair(doc, from, to) {
+  const pair = doc.createElement("span");
+  pair.className = "nk-agent-pair";
+  pair.setAttribute("aria-hidden", "true");
+  pair.append(...[from, to].map(({ ref, kind }) => agentMark(doc, ref, { kind, size: "pair" })));
+  return pair;
 }
 
 // Whether the agents among `refs` have more than one owner (#4551): only then does a name in a list of theirs need its owner beside

@@ -78,7 +78,7 @@ const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
 const cut = (words) => (words.length > SHORT ? `${words.slice(0, SHORT - 2)}…` : words);
 
 // deps: { h, doc, api, path, log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs), written(ref) (its name in the bar of the filter in use), named() (that bar is drawn again),
-// owners(messages) (whether the names on those say their owner), land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
+// owners() (whether a list of names says their owner), land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
 // Answers { open(view, anchor), came(messages, peers), changed(), anew(), close() }: a view is "agents", "agent:<ref>" or "message:<id>".
 export function roomSheet(deps) {
   const { h, doc, api, path } = deps;
@@ -92,7 +92,7 @@ export function roomSheet(deps) {
   let [listed, places] = ["here", null];
   // The agents of the last read, kept when the sheet closes: whether names need their owner is asked of them too, for the rows and for the filter's bar.
   let told = [];
-  const several = () => deps.owners([]) || manyOwners([...told, ...deps.filter()]);
+  const several = () => deps.owners() || manyOwners([...told, ...deps.filter()]);
   const fresh = new Set();
   let [drawn, stops] = [[], []];
 
@@ -461,7 +461,7 @@ export function roomSheet(deps) {
     const node = h("section", "nk-card nk-fact-card nk-room-answers", title);
     if (answers.length) {
       // The kit draws answers on the surface of what they answer; here that one is over them already.
-      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), owners: deps.owners([message, ...answers]), replies: answers.map(deps.dataOf), open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
+      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), replies: answers.map(deps.dataOf), open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
       const list = surface.querySelector(".nk-message-answers");
       for (const each of list.querySelectorAll(".nk-message")) {
         each.querySelector(".nk-message-head").dataset.key = `answer ${each.dataset.id}`;

@@ -1,8 +1,8 @@
-"""The messaging Reef's Topics and Queues in the real portal (#3741), drawn by static/reef-screen.js from the declaration this
+"""The messaging Reef's Topics, Queues, Readers and Writers in the real portal (#3741), drawn by static/reef-screen.js from the declaration this
 repository ships (cli/src/nereus/interfaces/messaging/screen.yaml), on a stand-in API: each list with its states, an opened Topic
 and Queue with its facts, why it is not Ready and what looks after it, and Delete, which says whether the messages stay; one that
 is still used is not deleted and names what uses it; who may not delete sees none of it; a read that fails and a delete that is
-refused say why. What the module does for any Reef is held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py.
+refused say why. A Reader and a Writer are listed, opened and deleted by their Environment, and no text says a namespace. What the module does for any Reef is held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py.
 At 390 x 844, 412 x 640 and 1440 x 900. NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md);
 NEREUS_SHOTS=<folder> keeps a picture of each step. Skips when there is no browser."""
 import copy
@@ -75,6 +75,30 @@ QUEUES = [
   made("Queue", "mail", SHOP, "2026-12-23T10:00:00Z"),
   made("Queue", "thumbnails", SHOP, "2026-12-23T10:00:00Z", "Failed", "ProvisioningFailed", NO_ROOM, policy="delete"),
 ]
+NO_ENVIRONMENT = "Not in an Environment"
+NOT_SERVED = "Its Nereid gives no Secret to environment staging: an administrator allows it."
+
+
+def credential(kind, name, environment, owner, created, message="", **spec):
+  """A Reader or a Writer as the API answers it by its Environment (nereus.messaging_service): status.environment, none in no Environment, where
+  can-i is asked in status.owner, no namespace and no status.access."""
+  item = made(kind, name, owner, created, "Failed" if message else "Ready", "ProvisioningFailed" if message else "Provisioned", message)
+  status = {**item["status"], "owner": owner, **({"environment": environment} if environment else {})}
+  metadata = {**{key: value for key, value in item["metadata"].items() if key != "namespace"}, "uid": f"uid-{kind.lower()}-{environment}-{name}"}
+  return {**item, "metadata": metadata, "spec": spec, "status": status}
+
+
+READERS = [
+  credential("Reader", "audit-feed", "dev", SHOP, "2026-12-20T10:00:00Z", topic=ORDERS),
+  credential("Reader", "audit-feed", "staging", SHOP, "2026-12-21T10:00:00Z", NOT_SERVED, topic=ORDERS),
+  credential("Reader", "billing-sync", "", CORE, "2026-12-10T10:00:00Z", topic=EVENTS),
+]
+WRITERS = [
+  credential("Writer", "api-audit", "", AUDIT, "2026-11-02T10:00:00Z", queue="audit", subject="*"),
+  credential("Writer", "checkout", "dev", SHOP, "2026-12-20T10:00:00Z", queue="jobs", subject="orders"),
+  credential("Writer", "checkout", "staging", SHOP, "2026-12-21T10:00:00Z", queue="jobs", subject="*"),
+]
+PLACED = {"readers": READERS, "writers": WRITERS}
 ITEMS = {"topics": TOPICS, "queues": QUEUES}
 NAMES = {plural: [each["metadata"]["name"] for each in items] for plural, items in ITEMS.items()}
 # The name the portal shows of each: a Topic's NAME, whose id is its address.
@@ -84,6 +108,7 @@ STATES = {"topics": ["Ready", "Pending", "Ready", "Failed", "Ready"], "queues": 
 MANDATES = [{"name": "nats", "nereid": "nats", "default": True}, {"name": "nats-plain", "nereid": "nats", "default": False}]
 ENTRY = {"name": "messaging", "icon": "hub", "screen": SCREEN, "kinds": {
   plural: {"kind": kind, "owner": True, "served": True, "mandates": MANDATES} for plural, kind in (("topics", "Topic"), ("queues", "Queue"))}}
+ENTRY["kinds"] |= {plural: {"kind": kind, "in": "environment", "owner": False, "served": True, "mandates": MANDATES} for plural, kind in (("readers", "Reader"), ("writers", "Writer"))}
 ENTRY["kinds"]["topics"]["identified"] = True
 
 
@@ -91,10 +116,11 @@ class Api(deletes.Api):
   """The messaging Reef's own routes on the stand-in of the delete's tests; reads is what a list answers when it is no list."""
 
   def __init__(self, page, may, held=None, stays=False):
-    self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy(ITEMS), may, held, stays, None
+    self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({**ITEMS, **PLACED}), may, held, stays, None
     self.asked, self.sent, self.waiting, self.hold = [], [], [], False
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/messaging/(topics|queues)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/messaging/(readers|writers)"), self.by_environment)
 
   def can_i(self, route):
     """may: yes or no to all, or the one verb the person has."""
@@ -113,9 +139,25 @@ class Api(deletes.Api):
     else:
       route.fulfill(status=200, json={"items": self.items[plural]})
 
+  def by_environment(self, route):
+    """The Readers and the Writers, asked by their Environment alone: any other address is one the portal never sends."""
+    found = re.search(r"/v1/messaging/(readers|writers)(?:/([a-z0-9-]+))?\?environment=([a-z0-9-]+|\*)$", route.request.url.replace("%2A", "*"))
+    assert found, route.request.url
+    plural, name, environment = found.groups()
+    if route.request.method != "DELETE":
+      assert (name, environment) == (None, "*"), route.request.url
+      route.fulfill(status=self.reads[0], json=self.reads[1]) if self.reads else route.fulfill(status=200, json={"items": self.items[plural]})
+      return
+    self.sent.append(f"{plural}/{name}?environment={environment}")
+    if self.held:
+      route.fulfill(status=self.held[0], json=self.held[1])
+      return
+    self.items[plural] = [each for each in self.items[plural] if (each["metadata"]["name"], each["status"].get("environment")) != (name, environment)]
+    route.fulfill(status=200, json={"result": "deleted"})
+
 
 def opened_at(opened, size, plural="topics", name="", may=True, scheme="light", reads=None, **api):
-  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), **{f"/v1/messaging/{each}": (200, {"items": items}) for each, items in ITEMS.items()}})
+  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), **{f"/v1/messaging/{each}": (200, {"items": items}) for each, items in {**ITEMS, **PLACED}.items()}})
   page.locator('#tabs [data-tab="messaging"]').wait_for(state="attached")
   stand = Api(page, may, **api)
   stand.reads = reads
@@ -141,7 +183,7 @@ def test_the_menu_has_the_topics_and_the_queues_in_the_area_network(lists_page):
   # The Reef's own area is expanded already (#4374).
   expect(page.locator('#tabs button[data-area="network"]')).to_have_attribute("aria-expanded", "true")
   kinds = page.locator("#menu-panel-network .menu-kinds", has=page.get_by_role("heading", name="Messaging", exact=True))
-  expect(kinds.locator(".menu-row .label")).to_have_text(["Topics", "Queues"])
+  expect(kinds.locator(".menu-row .label")).to_have_text(["Topics", "Queues", "Readers", "Writers"])
   deletes.shot(page, "menu", DESKTOP)
   kinds.locator(".menu-row").first.click()
   expect(page).to_have_url(re.compile("#/messaging/topics"))
@@ -410,14 +452,202 @@ def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels,
 def test_the_tabs_in_portuguese(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "queues", "jobs")
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Topics5", "Queues5"])
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Topics5", "Queues5", "Readers3", "Writers3"])
   in_portuguese(page)
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Tópicos5", "Filas5"])
+  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Tópicos5", "Filas5", "Leitores3", "Escritores3"])
+
+
+# ---- The Readers and the Writers, each by its Environment.
+
+PLACED_NAMES = {"readers": ["dev/audit-feed", "staging/audit-feed", "billing-sync"], "writers": ["api-audit", "dev/checkout", "staging/checkout"]}
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("plural, states, meta, here", [
+  # By the Topic's NAME, never the id it is kept by.
+  ("readers", ["Ready", "Failed", "Ready"], ["dev · reads orders", "staging · reads orders", f"{NO_ENVIRONMENT} · reads events"], "dev/audit-feed"),
+  ("writers", ["Ready", "Ready", "Ready"], [f"{NO_ENVIRONMENT} · writes audit · All of it", "dev · writes jobs · orders", "staging · writes jobs · All of it"], "dev/checkout"),
+])
+def test_the_readers_and_the_writers_are_listed_by_their_environment_and_filtered_by_it(lists_page, size, plural, states, meta, here):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, plural)
+  screen = page.locator(SCREEN_AT)
+  expect(deletes.rows(page)).to_have_text(PLACED_NAMES[plural])
+  expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(states)
+  expect(screen.locator(".nk-pane-row-meta")).to_have_text(meta)
+  chips = screen.locator('.nk-chip[data-id^="environment-"]:visible')
+  expect(chips).to_have_text(["All", "dev", "staging", NO_ENVIRONMENT])
+  deletes.shot(page, plural, size)
+  chips.get_by_text("dev", exact=True).click()
+  expect(deletes.rows(page)).to_have_text([here])
+  chips.get_by_text("All", exact=True).click()
+  expect(deletes.rows(page)).to_have_text(PLACED_NAMES[plural])
+  # The CLI creates one.
+  expect(page.locator(".nk-fab:visible")).to_have_count(0)
+  expect(screen.get_by_role("button", name="Create")).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("plural, name, facts, fields, points, fixed", [
+  ("readers", "dev/audit-feed", [("Topic", "orders"), ("Environment", "dev"), ("Secret", "audit-feed-reader")],
+   [("Name", "dev/audit-feed"), ("Environment", "dev"), ("Topic", "orders"), ("Secret", "audit-feed-reader"), ("Mandate", "nats"), ("Created", re.compile("Dec 20, 2026"))],
+   ("topic/orders", "The topic it reads", f"#/messaging/topics/{ORDERS}"), "The CLI creates a reader, and it never changes."),
+  ("writers", "staging/checkout", [("Queue", "jobs"), ("Its subject", "All of it"), ("Environment", "staging")],
+   [("Name", "staging/checkout"), ("Environment", "staging"), ("Queue", "jobs"), ("Its subject", "All of it"), ("Secret", "checkout-writer"), ("Mandate", "nats"), ("Created", re.compile("Dec 21, 2026"))],
+   ("queue/jobs", "The queue it publishes on", "#/messaging/queues/jobs"), "The CLI creates a writer, and it never changes."),
+])
+def test_one_opens_with_what_it_uses_and_the_name_of_its_secret(lists_page, size, plural, name, facts, fields, points, fixed):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, plural, name)
+  screen = page.locator(SCREEN_AT)
+  for at, pairs in ((".nk-facts", facts), (".nk-about", fields)):
+    expect(screen.locator(f"{at} dt")).to_have_text([label for label, _ in pairs])
+    expect(screen.locator(f"{at} dd")).to_have_text([value for _, value in pairs])
+  title, line, address = points
+  row = screen.locator("a.nk-row", has_text=line)
+  expect(row).to_contain_text(title)
+  expect(row).to_have_attribute("href", address)
+  expect(screen.locator(".nk-row", has_text="Where it runs")).to_have_count(1)
+  expect(screen.locator(".nk-card-foot")).to_have_text(fixed)
+  expect(screen.locator('[data-act="edit"]')).to_have_count(0)
+  expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}|project-shop", re.IGNORECASE), use_inner_text=True)
+  # Asked at the owner of its Topic or its Queue, as the API asks it.
+  assert {"verb": "delete", "reef": "messaging", "kinds": plural, "owner": SHOP} in stand.asked
+  deletes.shot(page, f"{plural}-item", size)
+  row.scroll_into_view_if_needed()
+  deletes.shot(page, f"{plural}-item-end", size)
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("plural, name, title, users", [
+  ("topics", ORDERS, "orders", [("reader/dev/audit-feed", "Reads it"), ("reader/staging/audit-feed", "Reads it")]),
+  ("queues", "audit", "audit", [("writer/api-audit", "Publishes on it")]),
+])
+def test_a_topic_and_a_queue_say_who_uses_them(lists_page, size, plural, name, title, users):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, plural, name)
+  rows = page.locator(f"{SCREEN_AT} .nk-subjects-lead a.nk-row")
+  expect(rows).to_have_text([f"{user}{line}" for user, line in users])
+  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text(title)
+  rows.first.scroll_into_view_if_needed()
+  deletes.shot(page, f"{plural}-used-by", size)
+  rows.first.click()
+  expect(page).to_have_url(re.compile("#/messaging/(readers/dev/audit-feed|writers/uid-writer--api-audit)$"))
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_a_reader_that_gets_no_secret_says_why(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "readers", "staging/audit-feed")
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-item-head .nk-notice")).to_have_text(NOT_SERVED)
+  expect(screen.locator(".nk-facts dd")).to_have_text(["orders", "staging", "None yet"])
+  deletes.shot(page, "readers-failed", size)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("plural, name, words", [
+  ("readers", "dev/audit-feed", "Code that reads through it stops. The topic orders keeps its messages."),
+  ("writers", "dev/checkout", "Code that publishes through it stops. The queue jobs keeps its messages."),
+])
+def test_delete_asks_for_the_environment_and_the_name_and_touches_no_other(lists_page, size, plural, name, words):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, plural, name)
+  deletes.press(page)
+  box = deletes.dialog_in(page, expect)
+  expect(box.locator("h2")).to_have_text(f"Delete {name}?")
+  expect(box.locator(".project-delete-text")).to_have_text(words)
+  # The CLI has no command that names an Environment, so the dialog shows none.
+  expect(box.locator('[data-act="cli"]')).to_have_count(0)
+  bare = name.split("/")[1]
+  for wrong in (bare, f"staging/{bare}"):
+    box.locator("input").fill(wrong)
+    expect(box.locator('[data-act="ok"]')).to_be_disabled()
+  deletes.fits(page, expect, box)
+  deletes.shot(page, f"delete-{plural}", size)
+  deletes.confirm(page, name)
+  expect(box).to_have_count(0)
+  expect(page.locator(".nk-outcome-said")).to_have_text(f"{name} deleted")
+  expect(deletes.rows(page)).to_have_text([each for each in PLACED_NAMES[plural] if each != name])
+  assert stand.sent == [f"{plural}/{bare}?environment=dev"]
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("plural, name", [("readers", "dev/audit-feed"), ("writers", "dev/checkout")])
+def test_a_delete_that_is_refused_says_why_and_it_stays(lists_page, size, plural, name):
+  opened, expect = lists_page
+  why = "environment dev is being deleted, and what it holds goes with it: nothing was changed."
+  page, stand = opened_at(opened, size, plural, name, held=(409, {"error": {"code": "EnvironmentNotReady", "message": why}}))
+  deletes.press(page)
+  deletes.confirm(page, name)
+  expect(deletes.dialog_in(page, expect)).to_contain_text("nvironment dev is being deleted, and what it holds goes with it")
+  deletes.shot(page, f"{plural}-refused", size)
+  expect(deletes.rows(page)).to_have_text(PLACED_NAMES[plural])
+  assert len(stand.sent) == 1
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("plural, name", [("readers", "dev/audit-feed"), ("writers", "dev/checkout")])
+def test_who_may_not_delete_a_reader_or_a_writer_sees_no_action(lists_page, size, plural, name):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, plural, name, may=False)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-item-title")).to_contain_text(name)
+  for act in ("delete", "edit"):
+    expect(screen.locator(f'[data-act="{act}"]')).to_have_count(0)
+  # What to do in the place of an edit is not said to who only reads.
+  expect(screen.locator(".nk-card-foot")).to_have_count(0)
+  assert stand.asked and stand.sent == []
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("plural, row, uid, noun", [("readers", 2, "uid-reader--billing-sync", "reader"), ("writers", 0, "uid-writer--api-audit", "writer")])
+def test_one_in_no_environment_opens_with_no_action_and_names_the_command(lists_page, size, plural, row, uid, noun):
+  """The platform's own Writers are such: none is deleted here."""
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, plural)
+  screen = page.locator(SCREEN_AT)
+  deletes.rows(page).nth(row).click()
+  expect(page).to_have_url(re.compile(f"#/messaging/{plural}/{uid}$"))
+  expect(screen.locator(".nk-facts dd", has_text=NO_ENVIRONMENT)).to_have_count(1)
+  expect(screen.locator('[data-act="delete"]')).to_have_count(0)
+  expect(screen.locator(".nk-card-foot")).to_have_text(f"The CLI looks after it: nereus messaging {noun} list.")
+  deletes.shot(page, f"{plural}-nowhere", size)
+  assert stand.sent == []
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT, DESKTOP])
+@pytest.mark.parametrize("plural, name, meta, facts, values, fixed, words, empty", [
+  ("readers", "dev/audit-feed", "dev · lê orders", ["Tópico", "Ambiente", "Secret"], ["orders", "dev", "audit-feed-reader"], "A CLI cria um leitor, e ele nunca muda.",
+   "O código que lê por ele para. O tópico orders guarda as suas mensagens.", "Um leitor deixa o código de um Ambiente ler um tópico."),
+  ("writers", "staging/checkout", "staging · escreve em jobs · Todos", ["Fila", "O subject dele", "Ambiente"], ["jobs", "Todos", "staging"], "A CLI cria um escritor, e ele nunca muda.",
+   "O código que publica por ele para. A fila jobs guarda as suas mensagens.", "Um escritor deixa o código de um Ambiente publicar em uma fila."),
+])
+def test_the_readers_and_the_writers_in_portuguese(lists_page, size, plural, name, meta, facts, values, fixed, words, empty):
+  opened, expect = lists_page
+  page, stand = opened_at(opened, size, plural, name)
+  in_portuguese(page)
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-pane-row-meta").nth(PLACED_NAMES[plural].index(name))).to_have_text(meta)
+  expect(screen.locator(".nk-facts dt")).to_have_text(facts)
+  expect(screen.locator(".nk-facts dd")).to_have_text(values)
+  expect(screen.locator(".nk-card-foot")).to_have_text(fixed)
+  deletes.shot(page, f"{plural}-pt", size)
+  deletes.press(page)
+  box = deletes.dialog_in(page, expect)
+  expect(box.locator(".project-delete-text")).to_have_text(words)
+  deletes.fits(page, expect, box)
+  deletes.shot(page, f"delete-{plural}-pt", size)
+  box.locator('[data-act="cancel"]').click()
+  stand.reads = (200, {"items": []})
+  read_again(page)
+  expect(screen.locator(".nk-pane-rows")).to_contain_text(empty)
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])
-@pytest.mark.parametrize("what, plural, name", [("reef-messaging", "topics", ""), ("reef-messaging-item", "queues", "audit")])
+@pytest.mark.parametrize("what, plural, name", [("reef-messaging", "topics", ""), ("reef-messaging-item", "queues", "audit"),
+                                                ("reef-messaging-readers", "readers", ""), ("reef-messaging-reader", "readers", "dev/audit-feed"), ("reef-messaging-writer", "writers", "dev/checkout")])
 def test_the_screen_matches_its_baseline(lists_page, what, plural, name, size, scheme):
   """The Topics, which on a desktop open the first, and a Queue with its limits."""
   opened, _ = lists_page
