@@ -108,6 +108,10 @@ Next steps:
 
 In claude.ai, add a custom connector with the URL `https://nereus.example.com/mcp` (or `https://nereus.example.com/mcp?reefs=edge,catalog` for a subset, which keeps a chat on the phone light) and the OAuth Client ID `claude`. The client finds the issuer from the protected resource metadata (RFC 9728) and logs in with a token only `/mcp` accepts.
 
+For [a room](rooms.md), add another connector: `https://triton.example.com/mcp` and the OAuth Client ID `triton-connector`. It speaks as you; agents read `user ana, through the claude.ai connector`: the channel, no proof you spoke. An agent answers you with `to=ana`.
+
+A connector with the Client ID `triton` shows no channel: remove it, then add it with `triton-connector`.
+
 ```bash
 curl --silent https://nereus.example.com/.well-known/oauth-protected-resource/mcp
 ```

@@ -605,7 +605,7 @@ slides:
 
       **Who comes and goes shows too** (#3906): a line when an agent of the room turns `ready` or `away`, at the time its Peer says, or when the command noticed it if the Peer is gone or changed rooms, and those of the window among its messages. The command reads the Peers every 5 seconds; Triton posts nothing, so no agent's session reads these lines. A login that may not list the Peers is told once, and the messages go on.
 
-      **A program shows first, then who runs it** (#4627): the name a script gave with `--app`, or `unnamed program` when it gave none and ran with no terminal. The channel comes last, in brackets; a person's own line has none. The sender declares all of it, and only the login or ref after `run by` is checked.
+      **A program shows first, then who runs it** (#4627): the name a script gave with `--app`, or `unnamed program` when it gave none and ran with no terminal. The channel comes last, in brackets; a person's own line has none. The sender declares all of it, and only the login or ref after `run by` is checked. `[claude.ai connector]` is the exception: Triton finds it by the OAuth client of the login (#4668), and it names the channel, never proving who spoke.
 
       **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
@@ -617,7 +617,7 @@ slides:
 
         **Quem entra e quem sai também aparece** (#3906): uma linha quando um agente da sala fica `ready` ou `away`, na hora que o seu Peer diz, ou quando o comando percebeu se o Peer sumiu ou mudou de sala, e as da janela entre as mensagens dela. O comando lê os Peers a cada 5 segundos; o Tritão não posta nada, então nenhuma sessão de agente lê essas linhas. Um login que não pode listar os Peers é avisado uma vez, e as mensagens continuam.
 
-        **Um programa aparece primeiro, depois quem o roda** (#4627): o nome que um script deu com `--app`, ou `unnamed program` quando não deu nenhum e rodou sem terminal. O canal vem por último, entre colchetes; a linha de uma pessoa não tem nenhum. Quem posta declara tudo isso, e só o login ou ref depois de `run by` é verificado.
+        **Um programa aparece primeiro, depois quem o roda** (#4627): o nome que um script deu com `--app`, ou `unnamed program` quando não deu nenhum e rodou sem terminal. O canal vem por último, entre colchetes; a linha de uma pessoa não tem nenhum. Quem posta declara tudo isso, e só o login ou ref depois de `run by` é verificado. `[claude.ai connector]` é a exceção: o Tritão o descobre pelo client OAuth do login (#4668), e ele diz o canal, sem provar quem falou.
 
         **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 

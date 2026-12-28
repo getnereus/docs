@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layout and hierarchy · Nereus Design System</title>
+  <!-- The NDS's layout and hierarchy guideline: its rules are drawn from entry.yaml (nds.js's about, from the entry.json the
+       docs build writes); opened with ?theme=<id> it is the live page, one block per rule, the do beside the don't. The
+       don'ts break the rule on purpose, so no picture is taken of this page. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; max-width: 1100px; padding: 16px 16px 160px; }
+    .nds-demo section { display: grid; gap: 8px; }
+    .nds-demo h2 { margin: 0; font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif); }
+    .nds-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .nds-pair figure { display: grid; gap: 8px; align-content: start; justify-items: start; margin: 0; padding: 12px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); border-radius: 12px; }
+    .nds-pair figcaption { font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif); }
+    .nds-pair figure > :not(figcaption) { width: 100%; box-sizing: border-box; }
+    .nds-pair p { margin: 0; font: var(--nereus-body-medium, 400 14px/20px system-ui, sans-serif); }
+    .nds-pair .lh-quiet { color: var(--md-sys-color-on-surface-variant, #bec9c8); }
+    .nds-pair .lh-lead { font: var(--nereus-title-large, 400 22px/28px system-ui, sans-serif); }
+    .nds-pair .lh-strong { font-weight: 600; }
+    .nds-pair .lh-faint { opacity: .35; }
+    .nds-pair .lh-title { font: var(--nereus-label-large, 500 14px/20px system-ui, sans-serif); color: var(--md-sys-color-primary, #80d5d2); }
+    .lh-stack { display: grid; }
+    .lh-bars { display: grid; justify-items: start; }
+    .lh-bars span { height: 16px; border-radius: 4px; background: var(--md-sys-color-primary, #80d5d2); }
+    .lh-input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px; border: 1px solid var(--md-sys-color-outline, #899392); border-radius: 8px; font: var(--nereus-body-medium, 400 14px/20px system-ui, sans-serif); }
+    .lh-centered { text-align: center; justify-items: center; }
+    .lh-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lh-outer { box-sizing: border-box; padding: 8px; border-radius: 16px; background: var(--md-sys-color-surface-container-highest, #2f3636); }
+    .lh-inner { height: 56px; border-radius: 8px; background: var(--md-sys-color-primary, #80d5d2); }
+    .lh-inner.lh-same { border-radius: 16px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, entryOf, framedTheme, gallery } from "../../nds.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const button = (label, cls = "nk-button") => {
+      const node = h("button", cls, label);
+      node.type = "button";
+      return node;
+    };
+    const box = (cls, ...nodes) => {
+      const node = h("div", cls);
+      node.append(...nodes);
+      return node;
+    };
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Layout and hierarchy"), h("p", "", "Guideline · Alpha · 0.1.0 · approved by the owner on 2026-12-28"));
+
+    const side = (name, ...nodes) => {
+      const figure = h("figure");
+      figure.dataset.ndsSide = name;
+      figure.append(h("figcaption", "", name === "do" ? "Do" : "Don't"), ...nodes);
+      return figure;
+    };
+    // A rule's block: its id and its words, read from entry.json (never written again here), the do beside the don't.
+    const words = Object.fromEntries(((await entryOf(doc)) || { rules: [] }).rules.map((rule) => [rule.id, rule.rule]));
+    const block = (id, good, bad) => {
+      const section = h("section");
+      section.dataset.ndsRule = id;
+      const pair = h("div", "nds-pair");
+      pair.append(side("do", ...good), side("dont", ...bad));
+      section.append(h("h2", "", words[id] ? `${id} · ${words[id]}` : id), pair);
+      return section;
+    };
+
+    if (!theme) {
+      // The rules, then the gallery: a frame per theme of the portal's list, on a phone and on a desktop, and the picker.
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const said = (text, cls = "") => h("p", cls, text);
+      const stack = (gap, ...nodes) => {
+        const node = box("lh-stack", ...nodes);
+        node.style.gap = `${gap}px`;
+        return node;
+      };
+      const bars = (gaps) => {
+        const node = box("lh-bars", ...gaps.map((gap) => {
+          const bar = h("span");
+          bar.style.width = `${gap * 3}px`;
+          return bar;
+        }));
+        node.style.gap = "4px";
+        return node;
+      };
+      const field = (gap, label) => stack(gap, said(label, "lh-strong"), h("div", "lh-input"));
+      const group = (title, ...names) => stack(4, said(title, "lh-title"), ...names.map((name) => said(name)));
+      const filled = (label) => {
+        const node = button(label);
+        node.dataset.variant = "filled";
+        return node;
+      };
+      const corner = (cls) => box("lh-outer", h("div", cls));
+      const settings = ["Theme", "Language", "Clock", "Passkeys", "Sessions", "Tokens", "Phone", "E-mail"];
+      demo.append(
+        block("LH1", [bars([8, 16, 24, 32]), said("8, 16, 24, 32", "lh-quiet")], [bars([7, 13, 22, 29]), said("7, 13, 22, 29", "lh-quiet")]),
+        block("LH2", [stack(24, stack(4, said("payments", "lh-strong"), said("3 Environments")), stack(4, said("orders", "lh-strong"), said("1 Environment")))],
+          [stack(8, said("payments", "lh-strong"), said("3 Environments"), said("orders", "lh-strong"), said("1 Environment"))]),
+        block("LH3", [stack(16, field(4, "Name"), field(4, "Region"))], [stack(8, h("div", "lh-input lh-quiet", "Name"), h("div", "lh-input lh-quiet", "Region")), said("Typing takes the label away.", "lh-quiet")]),
+        block("LH4", [stack(16, group("Appearance", ...settings.slice(0, 3)), group("Security", ...settings.slice(3, 6)), group("Notifications", ...settings.slice(6)))],
+          [stack(4, ...settings.map((name) => said(name)))]),
+        block("LH5", [stack(8, said("New environment", "lh-strong"), said("It is ready in about two minutes."), box("lh-buttons", button("Create")))],
+          [box("lh-stack lh-centered", said("New environment", "lh-strong"), said("It is ready in about two minutes.")), box("lh-buttons", button("Create"))]),
+        block("LH6", [box("lh-buttons", filled("Save"), button("Cancel"))], [box("lh-buttons", filled("Save"), filled("Cancel"))]),
+        block("LH7", [corner("lh-inner"), said("16 outside, 8 of space, 8 inside", "lh-quiet")], [corner("lh-inner lh-same"), said("16 outside, 8 of space, 16 inside", "lh-quiet")]),
+        block("LH8", [stack(4, said("shop-dev", "lh-lead"), said("Ready", "lh-strong"), said("Created 3 days ago", "lh-quiet"))],
+          [stack(4, said("shop-dev", "lh-strong"), said("Ready", "lh-strong"), said("Created 3 days ago", "lh-strong"), said("vcluster", "lh-faint"))]),
+      );
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

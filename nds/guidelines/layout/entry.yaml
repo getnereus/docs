@@ -1,0 +1,41 @@
+# The NDS's layout and hierarchy guideline: how the space, the order and the weight of what a screen draws say what belongs
+# together and what matters most, approved by the owner on 2026-12-28. Its rules are cited by id (NDS
+# LH1) in code comments, allowlist reasons and issues.
+name: layout
+title: Layout and hierarchy
+kind: guideline
+line: Space says what belongs together; weight says what matters.
+maturity: Alpha
+version: 0.1.0
+approved:
+  by: owner
+  date: 2026-12-28
+summary: >-
+  A person sees what goes together and what matters most before reading a word. Space groups, one edge aligns, and one thing
+  leads. The sizes come from Material 3's scales, so two screens made on different days look like one. No check holds these
+  rules yet: the sizes (LH1, LH7) can be counted by a ratchet, as the colors are.
+rules:
+  - id: LH1
+    rule: "A gap, a padding or a margin is a multiple of 4 px; 2 px is only for the inside of a small piece, such as a chip."
+    judgement: "no check counts them yet; a ratchet with an allowlist of today's breaches can, as color-ratchet does"
+  - id: LH2
+    rule: "The space between two groups is at least twice the space between the things inside one."
+    judgement: no check knows which things are one group
+  - id: LH3
+    rule: "A field's label is always in sight, over the field and nearer to it than to the field before; a placeholder is only an example."
+    judgement: "the kit's field does it; no check finds a field drawn without it"
+  - id: LH4
+    rule: "A list of more than seven destinations or settings is cut into named groups, by what the person wants to do; a list of items of one kind is not."
+    judgement: whether the groups make sense is read by a person
+  - id: LH5
+    rule: "Texts, fields and rows of a block start at the same edge; only an empty state or a short outcome is centered."
+    judgement: no check knows which things are one block
+  - id: LH6
+    rule: "A form, a dialog or an item has at most one filled button, the step most people take next; the others are tonal, outlined or text."
+    judgement: no check knows which step comes next
+  - id: LH7
+    rule: "The size of a text and a corner come from the portal's scale, never a number; a corner inside another is the outer one less the space between them."
+    judgement: "no check counts them yet; a ratchet can, once the four sizes missing from the type scale are defined"
+  - id: LH8
+    rule: "One thing leads each card or item, by size or weight; the rest is quieter with the on-surface-variant color, never with opacity, and still passes NDS AC1."
+    judgement: what matters most is known by a person; the contrast is held by AC1's check
