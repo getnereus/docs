@@ -510,6 +510,11 @@
       "md": "guides/operate/deploy-live.md",
       "title": "Deploy to the live cluster"
     },
+    "guides/operate/edge-domains/": {
+      "goal": "Update a cluster whose edge Reef still has the kind Zone, or a registrar's Domain",
+      "md": "guides/operate/edge-domains.md",
+      "title": "Update a cluster that has Zones"
+    },
     "guides/operate/edge/": {
       "goal": "Publish a Reef's endpoint at a hostname of your own domain, through a Cloudflare tunnel",
       "md": "guides/operate/edge.md",

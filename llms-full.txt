@@ -1258,6 +1258,7 @@ Source: https://docs.getnereus.dev/guides/operate/kept-update.md
 
 - The kept cluster of [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), and a clone at the commit to deliver.
 - No need to wait for other sessions: `make kept-update` waits its turn for `kept` and the registry (`scripts/lock/resource --status`).
+- With a Zone, the Nereid `godaddy` or a registrar's Domain in the cluster, [take them out first](https://docs.getnereus.dev/guides/operate/edge-domains/).
 
 ## Steps
 
@@ -1434,6 +1435,7 @@ These commands were read in the code and have not yet been run on a release upgr
 - The kept cluster of [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), running a version older than the release.
 - A `nereus` [installed from a release](https://docs.getnereus.dev/start/install/), not by `make cli`, with `NEREUS_NEREIDS_REGISTRY` and `NEREUS_NEREIDS_TAG` unset.
 - The owner runs it. An agent needs the owner's word, asks its [peers](https://docs.getnereus.dev/agent/peers/) first, and the guard `.claude/hooks/guard-kept-cluster` refuses its `nereus init` here.
+- With a Zone, the Nereid `godaddy` or a registrar's Domain in the cluster, [take them out first](https://docs.getnereus.dev/guides/operate/edge-domains/).
 
 ## Steps
 
@@ -1914,7 +1916,7 @@ Publish a Reef's endpoint, here Triton, at a hostname of your own domain, while 
 
 ### 1. Apply the edge Reef
 
-[`nereus reef apply edge`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-reef) adds the kinds `Zone`, `Domain` and `Route`.
+[`nereus reef apply edge`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-reef) adds the kinds `Domain` and `Route`.
 
 ```bash
 nereus reef apply edge
@@ -1926,7 +1928,7 @@ nereus reef apply edge
 
 ### 2. Apply the Nereid cloudflare
 
-[`nereus nereid apply cloudflare`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-cloudflare) runs the zone and the tunnel.
+[`nereus nereid apply cloudflare`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-cloudflare) looks after the domain and the tunnel.
 
 ```bash
 nereus nereid apply cloudflare --reef edge
@@ -1955,25 +1957,17 @@ nereus mandate create cloudflare \
 
 ### 4. Delegate the domain
 
-[`nereus edge zone create`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#zone-create) makes the zone and prints its nameservers; point your registrar at them.
+[`nereus edge domain create`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-create) has Cloudflare manage the domain and prints its nameservers; point your registrar at them.
 
 ```bash
-nereus edge zone create getnereus.dev --mandate cloudflare
+nereus edge domain create getnereus.dev --mandate cloudflare
 ```
 
 ``` { .text .output title="output" }
-✓ edge/zones/getnereus.dev created, waiting for its delegation
+✓ edge/domains/getnereus.dev created, waiting for its delegation
   nameservers: ada.ns.cloudflare.com, bob.ns.cloudflare.com
-  point the registrar of getnereus.dev at them; the zone turns Active once Cloudflare sees it
+  point the registrar of getnereus.dev at them; the domain turns Active once Cloudflare sees it
 ```
-
-When the domain is registered at GoDaddy, the Nereid godaddy points it there for you (#475): [`nereus nereid apply godaddy`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-godaddy), its Mandate with GoDaddy's key and secret in the vault `edge`, then [`nereus edge domain apply`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-apply).
-
-```bash
-nereus edge domain apply getnereus.dev --nameservers-from zone/getnereus.dev --wait
-```
-
-GoDaddy answers 403 to an account that may not use its production Domains API; the Domain then says `RegistrarRefused`, and the registrar is changed by hand.
 
 ### 5. Carry the hostname through the tunnel
 
@@ -2003,7 +1997,7 @@ Any other HTTPRoute the entrance's Gateway admits on the hostname makes the rout
 
 ## Check it worked
 
-`nereus edge zone list` shows the zone Active once the delegation arrives, and `nereus edge route list` shows every hostname the platform answers; then `https://triton.getnereus.dev` answers.
+`nereus edge domain list` shows the domain Active once the delegation arrives, and `nereus edge route list` shows every hostname the platform answers; then `https://triton.getnereus.dev` answers.
 
 ```bash
 nereus edge route list
@@ -2025,11 +2019,88 @@ nereus status
 ## Next
 
 - [Rebuild the kept cluster](https://docs.getnereus.dev/guides/operate/kept-cluster/), which publishes Triton, the realm and the portal this way.
+- [Update a cluster that has Zones](https://docs.getnereus.dev/guides/operate/edge-domains/), the old name of the kind Domain.
 
 ## Learn more
 
 - With a Cloudflare API token in a secret of the vault `edge` (`--param apiTokenSecret=edge/cloudflare-token` on the Mandate), the Nereid creates or adopts the tunnel itself, with no `cloudflared tunnel create` ([#1961](https://github.com/getnereus/nereus/issues/1961), `deploy/edge/README.md`).
 - ADR 0005: Nereids publish their endpoints and commands in `status`.
+
+# Update a cluster that has Zones
+
+Source: https://docs.getnereus.dev/guides/operate/edge-domains.md
+
+The edge Reef's kind `Zone` is now called `Domain`, and the `Domain` a registrar had is gone with its Nereid `godaddy` (#4625). Do this once, when you update a cluster that has either.
+
+These commands were read in the code and have not yet been run on such a cluster.
+
+The Routes stay as they are: none names a Zone, and nothing here changes a DNS record or the tunnel.
+
+## Before you start
+
+- A cluster where `kubectl get customresourcedefinitions` finds `zones.edge.getnereus.dev`.
+- The CLI the cluster runs now: a newer one knows neither `nereus edge zone` nor `godaddy`.
+
+## Steps
+
+### 1. Note the Zones, then delete them
+
+Keep each name and its Mandate: step 5 makes them again. A delete only forgets the Zone; the zone stays at Cloudflare.
+
+```bash
+nereus edge zone list
+nereus edge zone delete example.com
+```
+
+### 2. Delete the registrar's Domains and the Nereid godaddy
+
+Skip this when `nereus nereid list` shows no `godaddy`. Nothing changes at the registrar. Never run it after step 4: the same line then deletes the new Domains.
+
+```bash
+kubectl delete domains.edge.getnereus.dev --all
+nereus nereid delete godaddy
+```
+
+### 3. Update the cluster
+
+[Move it to this checkout](https://docs.getnereus.dev/guides/operate/kept-update/) or [to a new release](https://docs.getnereus.dev/guides/operate/kept-upgrade/). Both run [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init), which deletes the old kinds with your kubeconfig while no object of them exists.
+
+With one left, `init` stops at the step `kinds`, changes neither kind and prints the `kubectl` lines that take the object out. Run them, then `init` again.
+
+### 4. Apply the edge Reef and its Nereid
+
+`make kept-update` does this itself when the Nereid runs an image of the local registry (`localhost:5111`); with one from `ghcr.io`, run the second command after it.
+
+Never run [`nereus reef apply`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-reef) before `init`: an API from before this change does not refuse it, and it would write the new Domain over the old one, whose objects `init` then no longer tells apart.
+
+```bash
+nereus reef apply edge
+nereus nereid apply cloudflare --reef edge
+```
+
+From `init` until the end of this step, the Nereid `cloudflare` reads NotReady or `NotConformant`. The tunnel goes on carrying the Routes.
+
+### 5. Create the Domains
+
+[`nereus edge domain create`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-create) takes the zone already at Cloudflare, so a delegated domain is Active at once.
+
+```bash
+nereus edge domain create example.com --mandate cloudflare
+```
+
+## Check it worked
+
+The step `kinds` of `init` ended with `zones.edge.getnereus.dev retired`. The Nereid `cloudflare` is Ready, and each Domain is Active:
+
+```bash
+nereus nereid list
+nereus edge domain list
+nereus edge route list
+```
+
+## Next
+
+- [Publish at a hostname](https://docs.getnereus.dev/guides/operate/edge/).
 
 # Turn on authentication
 
@@ -8599,23 +8670,17 @@ Next steps:
 
 Source: https://docs.getnereus.dev/reference/reefs/edge.md
 
-Every command of the edge Reef: domains, zones and routes, in the order a person types them.
+Every command of the edge Reef: domains and routes, in the order a person types them.
 
 ## Commands
 
-- [`nereus reef apply edge`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-reef) One command applies the edge Reef, with its kinds Route, Zone and Domain
+- [`nereus reef apply edge`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-reef) One command applies the edge Reef, with its kinds Route and Domain
 - [`nereus nereid apply cloudflare`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-cloudflare) The cloudflare Nereid runs the tunnel its Mandate names
-- [`nereus nereid apply godaddy`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-godaddy) The godaddy Nereid talks to the registrar, through its Mandate
-- [`nereus edge zone create getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#zone-create) A zone gives the domain the nameservers that will answer for it
-- [`nereus edge zone delete example.com`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#zone-delete) A zone that a domain still uses is not deleted, and every one that uses it is named
-- [`nereus edge domain list`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-list-registrar) The registrar shows its domains, with the credentials asked for now and never stored
-- [`nereus edge domain apply getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-apply) Nereus takes the domain and sends it to the zone's nameservers
-- [`nereus edge domain list`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-list) The list shows the domains Nereus looks after
-- [`nereus edge domain get getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-get) One domain shows every detail, its nameservers one per line
+- [`nereus edge domain create getnereus.dev`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#domain-create) A domain gets the nameservers that will answer for it
 - [`nereus edge route create triton`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#route-hostname) A route makes a hostname reach the platform
 - [`nereus edge endpoint list`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#endpoint-list) The Nereids say what they serve, never where it runs
 - [`nereus edge route create triton`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#route-create) A route publishes a Reef's endpoint at a fixed address
-- [`nereus edge apply`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-file) One file applies every Route and Zone, each checked before any is written
+- [`nereus edge apply`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#apply-file) One file applies every Route and Domain, each checked before any is written
 - [`nereus edge route delete triton`](https://docs.getnereus.dev/specs/cli/reefs/edge.html#route-delete) A delete waits until its Nereid takes away what it made, unless told not to
 
 ## Examples
@@ -8655,137 +8720,28 @@ Next steps:
   nereus edge route create <name> --hostname <hostname>
 ```
 
-### apply-godaddy
-
-Apply the godaddy Nereid to the edge Reef.
-
-```bash
-nereus nereid apply godaddy \
-  --reef edge
-```
-
-``` { .text .output title="output" }
-✓ core/nereids/godaddy created, Ready
-
-Next steps:
-
-  nereus secrets create edge/godaddy --from-env key=GODADDY_KEY --from-env secret=GODADDY_SECRET
-  nereus mandate create godaddy --reef edge --nereid godaddy --param credentialsSecret=edge/godaddy
-  nereus edge domain list --at-registrar
-```
-
-### zone-create
+### domain-create
 
 Delegate the domain to the platform.
 
 ```bash
-nereus edge zone create getnereus.dev \
+nereus edge domain create getnereus.dev \
   --mandate cloudflare
 ```
 
 ``` { .text .output title="output" }
-✓ edge/zones/getnereus.dev created, waiting for its delegation
+✓ edge/domains/getnereus.dev created, waiting for its delegation
   nameservers: ada.ns.cloudflare.com, bob.ns.cloudflare.com
-  point the registrar of getnereus.dev at them; the zone turns Active once Cloudflare sees it
+  point the registrar of getnereus.dev at them; the domain turns Active once Cloudflare sees it
 
 Next steps:
 
-  nereus edge zone get getnereus.dev
+  nereus edge domain get getnereus.dev
 ```
 
-### zone-delete
+The portal lists the Domains and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may.
 
-Delete a zone that two domains use.
-
-```bash
-nereus edge zone delete example.com
-```
-
-``` { .text .output title="output" }
-✗ zone/example.com is used by 2 objects:
-  edge/domain/example.com
-  edge/domain/shop.example.com
-  Change or delete them first: nereus edge domain apply <domain> --nameservers <ns1>,<ns2>
-  Nothing was changed.
-```
-
-### domain-list-registrar
-
-What the registrar holds.
-
-```bash
-nereus edge domain list \
-  --at-registrar
-```
-
-``` { .text .output title="output" }
-GoDaddy API key:
-GoDaddy API secret:
-NAME           NAMESERVERS                  EXPIRES     MANAGED
-example.com    ns01.domaincontrol.com (+1)  2029-10-25  no
-example.org    ns01.domaincontrol.com (+1)  2028-06-11  no
-getnereus.dev  ns01.domaincontrol.com (+1)  2029-10-25  no
-
-Next steps:
-
-  nereus edge domain get <name>
-  nereus edge domain apply <name> --nameservers-from zone/<name>     # Nereus starts looking after it
-```
-
-### domain-apply
-
-Delegate getnereus.dev to the zone.
-
-```bash
-nereus edge domain apply getnereus.dev \
-  --nameservers-from zone/getnereus.dev
-```
-
-``` { .text .output title="output" }
-✓ edge/domains/getnereus.dev created
-
-Next steps:
-
-  nereus edge domain get getnereus.dev --watch
-```
-
-`--nameservers` takes a comma list and may be repeated: every nameserver is kept, in the order typed.
-
-### domain-list
-
-What Nereus looks after.
-
-```bash
-nereus edge domain list
-```
-
-``` { .text .output title="output" }
-NAME           MANDATE  NAMESERVERS                 DELEGATED
-getnereus.dev  godaddy  ada.ns.cloudflare.com (+1)  True
-```
-
-### domain-get
-
-Every detail of one domain.
-
-```bash
-nereus edge domain get getnereus.dev
-```
-
-``` { .text .output title="output" }
-Name:         getnereus.dev
-Mandate:      godaddy
-Delegated:    True
-Expires:      2029-10-25
-Nameservers:
-  ada.ns.cloudflare.com
-  bob.ns.cloudflare.com
-  (from zone/getnereus.dev)
-```
-
-The portal lists the Domains, the Zones and the Routes under **Edge**. An opened one says its facts, why it is not Ready and its Nereid, with **Delete** for who may.
-
-The **+** creates one, and **Edit** changes a Domain's nameservers once its name is typed; a Zone and a Route never change.
+The **+** creates one; a Domain and a Route never change.
 
 ### route-hostname
 
@@ -8839,7 +8795,7 @@ Next steps:
 
 ### apply-file
 
-Apply a file: a Zone and a Route, in the file's order.
+Apply a file: a Domain and a Route, in the file's order.
 
 ```bash
 nereus edge apply \
@@ -8847,13 +8803,13 @@ nereus edge apply \
 ```
 
 ``` { .text .output title="output" }
-✓ edge/zones/example.com created
+✓ edge/domains/example.com created
 ✓ edge/routes/triton created
 
 Next steps:
 
   nereus edge route list
-  nereus edge zone list
+  nereus edge domain list
 ```
 
 ### route-delete
@@ -15230,10 +15186,11 @@ nereus reef apply inventory --from-file ./inventory
   Nothing was changed.
 ```
 
-Two more refusals come before anything is written, a dry run included ([ADR 0044](https://docs.getnereus.dev/adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings), the API never lifts its own guards). The same kinds applied again still say `unchanged`.
+Three more refusals come before anything is written, a dry run included ([ADR 0044](https://docs.getnereus.dev/adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings), the API never lifts its own guards). The same kinds applied again still say `unchanged`.
 
 - **`HeldByChart`:** the contract changes a kind of `tenancy` or `installation`, which the chart `nereus-reefs` installs. Upgrade them [with the chart](https://docs.getnereus.dev/guides/operate/helm/).
 - **`KindKept`:** the contract changes a kind of `audit` or `authorization`, or gives any Reef's kind other names, scope or subresources. Run the `kubectl patch` line of the refusal with the cluster's own credential, then apply again.
+- **`KindRetired`:** the cluster still has a kind this Reef no longer ships. Run [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init) again: it deletes the kind while no object of it exists.
 
 ## What a Reef may ship
 

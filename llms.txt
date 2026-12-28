@@ -40,6 +40,7 @@
 - [Prepare the undercloud](https://docs.getnereus.dev/guides/operate/undercloud.md): Create the undercloud, the local cluster whose public issuer a cloud trusts
 - [Connect to the cloud](https://docs.getnereus.dev/guides/operate/cloud.md): Let the Nereid azure reach the cloud with your own login, after you read and approve its plan
 - [Publish at a hostname](https://docs.getnereus.dev/guides/operate/edge.md): Publish a Reef's endpoint at a hostname of your own domain, through a Cloudflare tunnel
+- [Update a cluster that has Zones](https://docs.getnereus.dev/guides/operate/edge-domains.md): Update a cluster whose edge Reef still has the kind Zone, or a registrar's Domain
 - [Turn on authentication](https://docs.getnereus.dev/guides/access/authentication.md): Turn on sign-in, log in as the initial admin, and give the realm a public host
 - [Grant access](https://docs.getnereus.dev/guides/access/grant-access.md): Grant a Nereid the cloud roles it asks for, with your own login
 - [Say who may do what](https://docs.getnereus.dev/guides/access/authorization.md): Give a team a role on a Project, so its members may act there and others may not

@@ -38,7 +38,7 @@ slides:
     message: "Each Reef has its own deck, a section per kind"
     accent: "its own deck"
     screen:
-      - "**[{reef:edge}](reefs/edge.html):** domain, zone, route"
+      - "**[{reef:edge}](reefs/edge.html):** domain, route"
       - "**[core](core.html):** init, profile, reef, nereid, mandate, config, status, doctor"
       - "**[{reef:secrets}](reefs/secrets.html):** vault, secret"
       - "**[{reef:release}](reefs/release.html):** repository, source, target, release"
@@ -72,7 +72,7 @@ slides:
       message: "Cada Reef tem o seu deck, uma seção por kind"
       accent: "o seu deck"
       screen:
-        - "**[{reef:edge}](reefs/edge.html):** domain, zone, route"
+        - "**[{reef:edge}](reefs/edge.html):** domain, route"
         - "**[core](core.html):** init, profile, reef, nereid, mandate, config, status, doctor"
         - "**[{reef:secrets}](reefs/secrets.html):** vault, secret"
         - "**[{reef:release}](reefs/release.html):** repository, source, target, release"

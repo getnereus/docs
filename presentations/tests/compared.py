@@ -1,11 +1,12 @@
 """The screenshot baselines a run compared, and the check of the ones none did (#4014): a whole run that passes fails when
 baselines/ holds a picture no test compared, and names it. conftest.py takes the hooks from here.
 
-Only a whole run judges: this folder with no filter, every test passed. In a run of one file, with -k or with a red test,
+Only a whole run judges: this folder, every case (one_case.py), no filter, every test passed. In a run of one file, with -k or with a red test,
 a picture left out says nothing; nor does it in a run that compared none, on a machine with no browser. Under pytest-xdist
 each worker hands its names to the controller, which judges."""
 import pathlib
 
+import one_case
 import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ def note(name: str) -> None:
 
 def whole(config: pytest.Config) -> bool:
   """Whether the run is of this whole folder, by its arguments and options."""
-  if any(getattr(config.option, option, off) not in (off, [], "") for option, off in FILTERS.items()):
+  if one_case.one() or any(getattr(config.option, option, off) not in (off, [], "") for option, off in FILTERS.items()):
     return False
   asked = [(config.invocation_params.dir / argument).resolve() for argument in config.args if "::" not in argument]
   return any(HERE.is_relative_to(path) for path in asked)

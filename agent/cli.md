@@ -4,7 +4,7 @@ The target CLI, from the owner's voice session of 2026-10-25 (raw data in Drive 
 
 **Every command lives in a deck, one per Reef** (#477): `docs/specs/cli/reefs/<reef>.yaml`, with a section per kind and the index in `docs/specs/cli/index.yaml`. The YAML is the source of truth, an outline of the deck engine (`docs/presentations/render-outline`, [Decks](decks.md)); each command slide has a `status` (`built`, `planned` with its `issue`, or `idea`), shown as a tag after its label.
 
-A new command, or a change to one, goes into its Reef's deck first, and the issue that builds it points to the slide (`reefs/edge.html#domain-get`). The get-started, release and edge decks in `docs/walkthrough/decks/` link each step to its command's slide; the engine refuses a link to a slide that does not exist.
+A new command, or a change to one, goes into its Reef's deck first, and the issue that builds it points to the slide (`reefs/edge.html#domain-create`). The get-started, release and edge decks in `docs/walkthrough/decks/` link each step to its command's slide; the engine refuses a link to a slide that does not exist.
 
 `make decks` renders them all; `make test-integration-browser` (the old `make deck-test`) checks them and fails when an HTML is stale. The Reefs not ported yet keep their commands in this page and in the walkthroughs.
 

@@ -3,13 +3,13 @@
 # in reef-menu.html, since replaced by your-profile.html), and this entry on the published /nds/ page the same day.
 # Alpha: the portal draws it with one module, reef-screen.js (#3786), for the scm Reef's Connections and Mirrors, the
 # build Reef's Builds and Triggers (#3727), the registry Reef's Registries and Repositories (#3728), the delivery Reef's Deliveries (#3730), the storage Reef's Buckets (#3736), the catalog Reef's Workloads, Packages and their types (#3733),
-# the edge Reef's Domains, Zones and Routes (#3740), the database Reef's Databases (#3735), the rooms Reef's Rooms, Peers and Sessions (#3749), the release Reef's Releases, Sources,
+# the edge Reef's Domains and Routes (#3740), the database Reef's Databases (#3735), the rooms Reef's Rooms, Peers and Sessions (#3749), the release Reef's Releases, Sources,
 # Repositories and Targets (#3729), the secrets Reef's Vaults and Secrets (#3743),
 # the audit Reef's Trails, Holds and Exports (#3745), the messaging Reef's Topics and Queues (#3741)
 #, the authentication Reef's Tokens (#3746), the installation Reef's Profiles and Installations (#3748),
 # the data Reef's Data products and Accesses (#3737) and the tables Reef's Tables (#3738), with Delete, a Registry's Purge, a Delivery's Logs, a Room's Watch live, and
 # Create and Edit for the scm Reef's kinds and a Room, which alone declare a form. The page draws the states of a person who only reads through that module, and still by hand the others
-# (create, edit, delete), which need an API to write to. The menu's panels are the portal's own (#3787, menu.js).
+# (create, edit, delete), which need an API to write to. Its sample Reef keeps the Domains the edge Reef had before #4625. The menu's panels are the portal's own (#3787, menu.js).
 name: reef-screen
 title: Reef screen
 kind: pattern

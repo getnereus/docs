@@ -3749,7 +3749,7 @@ const other = (name, iconName, ...kinds) => ({ name, icon: iconName, others: kin
 const REEFS = {
   build: other("Build", "construction", "Builds", "Triggers"), registry: other("Registry", "inventory-2", "Registries", "Repositories"),
   release: other("Release", "rocket-launch", "Releases", "Sources", "Charts", "Targets"), delivery: other("Delivery", "local-shipping", "Deliveries"),
-  edge: other("Edge", "dns", "Domains", "Zones", "Routes"), database: { name: "Database", icon: "storage", kinds: DATABASE }, audit: other("Audit", "fingerprint", "Trails"),
+  edge: other("Edge", "dns", "Domains", "Routes"), database: { name: "Database", icon: "storage", kinds: DATABASE }, audit: other("Audit", "fingerprint", "Trails"),
   scm: other("SCM", "account-tree", "Connections", "Mirrors"), catalog: other("Catalog", "menu-book", "Workloads", "Packages", "Workload types", "Package types"),
   storage: { name: "Storage", icon: "inventory-2", kinds: STORAGE }, "data-products": { name: "Data products", icon: "lightbulb", kinds: DATA, group: "data" }, tables: { name: "Tables", icon: "grid", kinds: TABLES },
   messaging: other("Messaging", "hub", "Topics", "Queues", "Readers", "Writers"), secrets: other("Secrets", "lock", "Vaults", "Secrets", "Bindings"),

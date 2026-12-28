@@ -34,13 +34,13 @@ slides:
     notes: |-
       **You end with Triton answering at `https://triton.getnereus.dev`**, while Nereus runs on your machine behind a tunnel. For whoever runs Nereus and wants an agent or a person outside the machine to reach it.
 
-      **Status: planned**, #470 (the edge Reef publishes a Reef's endpoint at a hostname) and #475 (a godaddy Nereid that changes a domain at its registrar). Every step links to its command in the CLI reference.
+      **Status: planned**, #470 (the edge Reef publishes a Reef's endpoint at a hostname). Every step links to its command in the CLI reference.
     pt:
       message: "Publicar num hostname"
       notes: |-
         **Você termina com a porta do Tritão respondendo em `https://triton.getnereus.dev`**, enquanto o Nereus roda na sua máquina atrás de um túnel. Para quem roda o Nereus e quer que um agente ou uma pessoa fora da máquina o alcance.
 
-        **Status: planejado**, #470 (o Reef edge publica o endpoint de um Reef num hostname) e #475 (uma Nereid godaddy que muda um domínio na registradora). Cada passo aponta para o seu comando na referência do CLI.
+        **Status: planejado**, #470 (o Reef edge publica o endpoint de um Reef num hostname). Cada passo aponta para o seu comando na referência do CLI.
 
   - name: prerequisites
     act: before
@@ -63,46 +63,42 @@ slides:
   - name: setup
     act: steps
     topic: "the pieces"
-    message: "First the Reef, then the Nereids that look after it"
+    message: "First the Reef, then the Nereid that looks after it"
     accent: "First the Reef"
     screen:
       - "**1 · Apply the {reef:edge} Reef:** its kinds come first, with no tool behind them · [`nereus reef apply edge`](../../specs/cli/reefs/edge.html#apply-reef) · planned #470"
-      - "**2 · Apply {nereid:cloudflare} and its Mandate:** it runs the zone and the tunnel · [`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) · planned #470"
-      - "**3 · Apply {nereid:godaddy} and its Mandate:** it talks to the registrar · [`nereus nereid apply godaddy`](../../specs/cli/reefs/edge.html#apply-godaddy) · built #475"
+      - "**2 · Apply {nereid:cloudflare} and its Mandate:** it looks after the domain and the tunnel · [`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) · planned #470"
     notes: |-
-      **Each link opens the command's slide in the CLI reference**, with its options and what it prints. Another Nereid can take the place of cloudflare or godaddy by swapping the Mandate.
+      **Each link opens the command's slide in the CLI reference**, with its options and what it prints. Another Nereid can take the place of cloudflare by swapping the Mandate.
     pt:
       topic: "as peças"
-      message: "Primeiro o Reef, depois as Nereids que cuidam dele"
+      message: "Primeiro o Reef, depois a Nereid que cuida dele"
       accent: "Primeiro o Reef"
       screen:
         - "**1 · Aplicar o Reef {reef:edge}:** os seus kinds vêm primeiro, sem ferramenta por trás · [`nereus reef apply edge`](../../specs/cli/reefs/edge.html#apply-reef) · planejado #470"
-        - "**2 · Aplicar {nereid:cloudflare} e o seu Mandate:** cuida da zona e do túnel · [`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) · planejado #470"
-        - "**3 · Aplicar {nereid:godaddy} e o seu Mandate:** fala com a registradora · [`nereus nereid apply godaddy`](../../specs/cli/reefs/edge.html#apply-godaddy) · pronto #475"
+        - "**2 · Aplicar {nereid:cloudflare} e o seu Mandate:** cuida do domínio e do túnel · [`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) · planejado #470"
       notes: |-
-        **Cada link abre o slide do comando na referência do CLI**, com as suas opções e o que ele imprime. Outra Nereid pode tomar o lugar de cloudflare ou godaddy trocando o Mandate.
+        **Cada link abre o slide do comando na referência do CLI**, com as suas opções e o que ele imprime. Outra Nereid pode tomar o lugar de cloudflare trocando o Mandate.
 
   - name: delegate
     act: steps
     topic: "the domain"
-    message: "The zone gets nameservers, and the domain is sent to them"
-    accent: "sent to them"
+    message: "The domain gets nameservers, and the registrar points at them"
+    accent: "points at them"
     screen:
-      - "**4 · Create the zone:** it gives the domain the nameservers that will answer for it · [`nereus edge zone create`](../../specs/cli/reefs/edge.html#zone-create) · planned #470"
-      - "**5 · See the domains at the registrar:** pick the one to bring in · [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-list-registrar) · built #475"
-      - "**6 · Delegate the domain to the zone:** the registrar sends it to the zone's nameservers · [`nereus edge domain apply`](../../specs/cli/reefs/edge.html#domain-apply) · built #475"
+      - "**3 · Create the domain:** Cloudflare gives it the nameservers that will answer for it · [`nereus edge domain create`](../../specs/cli/reefs/edge.html#domain-create) · planned #470"
+      - "**4 · Point the registrar at them:** at the registrar's own page, by hand"
     notes: |-
-      **The zone comes before the domain**: its nameservers are what the domain is delegated to.
+      **The nameservers come first**: they are what the domain is delegated to, by hand at the registrar.
     pt:
       topic: "o domínio"
-      message: "A zona ganha nameservers, e o domínio é mandado para eles"
-      accent: "mandado para eles"
+      message: "O domínio ganha nameservers, e a registradora aponta para eles"
+      accent: "aponta para eles"
       screen:
-        - "**4 · Criar a zona:** ela dá ao domínio os nameservers que vão responder por ele · [`nereus edge zone create`](../../specs/cli/reefs/edge.html#zone-create) · planejado #470"
-        - "**5 · Ver os domínios na registradora:** escolher o que trazer · [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-list-registrar) · pronto #475"
-        - "**6 · Delegar o domínio para a zona:** a registradora o manda para os nameservers da zona · [`nereus edge domain apply`](../../specs/cli/reefs/edge.html#domain-apply) · pronto #475"
+        - "**3 · Criar o domínio:** o Cloudflare dá a ele os nameservers que vão responder por ele · [`nereus edge domain create`](../../specs/cli/reefs/edge.html#domain-create) · planejado #470"
+        - "**4 · Apontar a registradora para eles:** na página da própria registradora, à mão"
       notes: |-
-        **A zona vem antes do domínio**: os seus nameservers são para onde o domínio é delegado.
+        **Os nameservers vêm primeiro**: são para onde o domínio é delegado, à mão na registradora.
 
   - name: publish
     act: steps
@@ -110,8 +106,8 @@ slides:
     message: "A Reef's endpoint gets a name, never where it runs"
     accent: "never where it runs"
     screen:
-      - "**7 · See what the Reefs can publish:** an endpoint by its Reef and name, none published by default · [`nereus edge endpoint list`](../../specs/cli/reefs/edge.html#endpoint-list) · #1951"
-      - "**8 · Grant it, then publish it at a hostname:** `--publish mcp` on Triton's Nereid, then the route opens the tunnel to it · [`nereus edge route create`](../../specs/cli/reefs/edge.html#route-create) · #1951"
+      - "**5 · See what the Reefs can publish:** an endpoint by its Reef and name, none published by default · [`nereus edge endpoint list`](../../specs/cli/reefs/edge.html#endpoint-list) · #1951"
+      - "**6 · Grant it, then publish it at a hostname:** `--publish mcp` on Triton's Nereid, then the route opens the tunnel to it · [`nereus edge route create`](../../specs/cli/reefs/edge.html#route-create) · #1951"
     notes: |-
       **The route names `rooms/mcp`**, an endpoint the rooms Reef publishes, never a cluster, a namespace, a Service or a port (owner, 2026-10-29).
     pt:
@@ -119,28 +115,28 @@ slides:
       message: "O endpoint de um Reef ganha um nome, nunca onde roda"
       accent: "nunca onde roda"
       screen:
-        - "**7 · Ver o que os Reefs podem publicar:** um endpoint pelo seu Reef e nome, nenhum publicado por padrão · [`nereus edge endpoint list`](../../specs/cli/reefs/edge.html#endpoint-list) · #1951"
-        - "**8 · Autorizar e publicar num hostname:** `--publish mcp` na Nereid do Triton, depois a rota abre o túnel até ele · [`nereus edge route create`](../../specs/cli/reefs/edge.html#route-create) · #1951"
+        - "**5 · Ver o que os Reefs podem publicar:** um endpoint pelo seu Reef e nome, nenhum publicado por padrão · [`nereus edge endpoint list`](../../specs/cli/reefs/edge.html#endpoint-list) · #1951"
+        - "**6 · Autorizar e publicar num hostname:** `--publish mcp` na Nereid do Triton, depois a rota abre o túnel até ele · [`nereus edge route create`](../../specs/cli/reefs/edge.html#route-create) · #1951"
       notes: |-
         **A rota nomeia `rooms/mcp`**, um endpoint que o Reef rooms publica, nunca um cluster, um namespace, um Service ou uma porta (o dono, 2026-10-29).
 
   - name: check
     act: check
-    message: "The domain shows its new nameservers, and the address answers"
+    message: "The domain turns Active, and the address answers"
     accent: "the address answers"
     screen:
-      - "**The domain:** `Delegated: True` and the zone's nameservers · [`nereus edge domain get`](../../specs/cli/reefs/edge.html#domain-get) · built #475"
+      - "**The domain:** `Active` once Cloudflare sees the delegation · [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-create) · built #1960"
       - "**The address:** `https://triton.getnereus.dev` answers"
     notes: |-
-      **Delegation takes minutes to hours**, the time the registrar takes to publish the new nameservers; `--watch` waits for it.
+      **Delegation takes minutes to hours**, the time the registrar takes to publish the new nameservers.
     pt:
-      message: "O domínio mostra os seus novos nameservers, e o endereço responde"
+      message: "O domínio fica Active, e o endereço responde"
       accent: "o endereço responde"
       screen:
-        - "**O domínio:** `Delegated: True` e os nameservers da zona · [`nereus edge domain get`](../../specs/cli/reefs/edge.html#domain-get) · pronto #475"
+        - "**O domínio:** `Active` quando o Cloudflare vê a delegação · [`nereus edge domain list`](../../specs/cli/reefs/edge.html#domain-create) · pronto #1960"
         - "**O endereço:** `https://triton.getnereus.dev` responde"
       notes: |-
-        **A delegação leva de minutos a horas**, o tempo que a registradora leva para publicar os novos nameservers; `--watch` espera por ela.
+        **A delegação leva de minutos a horas**, o tempo que a registradora leva para publicar os novos nameservers.
 
   - name: next
     act: more
@@ -150,7 +146,7 @@ slides:
       - "**Next:** bring the agents to Triton (the Triton roadmap)"
       - "**[All the goals](index.html):** the other walkthroughs"
     notes: |-
-      **Learn more:** #470 (the edge Reef publishes a Reef's endpoint at a hostname), #475 (a godaddy Nereid that changes a domain at its registrar), ADR 0005 (Nereids publish endpoints and commands in status).
+      **Learn more:** #470 (the edge Reef publishes a Reef's endpoint at a hostname), ADR 0005 (Nereids publish endpoints and commands in status).
     pt:
       message: "Daqui em diante, os agentes alcançam o Tritão de fora da máquina"
       accent: "de fora da máquina"
@@ -158,4 +154,4 @@ slides:
         - "**Depois:** trazer os agentes para o servidor MCP do Tritão (o roadmap do Tritão)"
         - "**[Todos os objetivos](index.html):** os outros walkthroughs"
       notes: |-
-        **Para saber mais:** #470 (o Reef edge publica o endpoint de um Reef num hostname), #475 (uma Nereid godaddy que muda um domínio na registradora), ADR 0005 (as Nereids publicam endpoints e comandos no status).
+        **Para saber mais:** #470 (o Reef edge publica o endpoint de um Reef num hostname), ADR 0005 (as Nereids publicam endpoints e comandos no status).

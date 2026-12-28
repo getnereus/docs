@@ -197,7 +197,7 @@ slides:
             ✓ cluster ready in context k3d-nereus-local · config in ~/.config/nereus/config.yaml · values in ~/.config/nereus/values.yaml
     dependsOn: [init-dry-run]
     notes: |-
-      **`init` checks Docker, k3d and Helm first**, then creates or reuses the local registry and the k3d cluster, and runs two `helm upgrade --install`s: `kinds` (the chart `nereus-reefs`) and `nereus` (the Nereus API and the profile core, with the tenancy Reef). Between them, `images` checks that the registry holds every image the release names, and stops with `fix: make nereids` when one is missing, before anything changes (#2062). `installation` reads back the installation's identity.
+      **`init` checks Docker, k3d and Helm first**, then creates or reuses the local registry and the k3d cluster, and runs two `helm upgrade --install`s: `kinds` (the chart `nereus-reefs`) and `nereus` (the Nereus API and the profile core, with the tenancy Reef). Between them, `images` checks that the registry holds every image the release names, and stops with `fix: make nereids` when one is missing, before anything changes (#2062). `kinds` also deletes a kind a Reef no longer ships, only while no object of it exists (#4625). `installation` reads back the installation's identity.
 
       **Each step prints its time, and the total is measured against the SLO** (spec 0004): 11 minutes on k3d for now (8 again once #1969 brings init under it); this run on a reused cluster was after `nereus config slo set --local 4m` ([The time SLO](../../guides/operate/slo.md)). Missing it never stops `init`; `--check-slo` fails past the tolerance.
     pt:
@@ -205,7 +205,7 @@ slides:
       message: "O core em duas releases do Helm, cada passo com o seu tempo"
       accent: "cada passo com o seu tempo"
       notes: |-
-        **O `init` confere o Docker, o k3d e o Helm primeiro**, depois cria ou reusa o registry local e o cluster k3d, e roda dois `helm upgrade --install`: `kinds` (o chart `nereus-reefs`) e `nereus` (a API do Nereus e o profile core, com o Reef tenancy). Entre os dois, o `images` confere que o registry tem cada imagem que a release nomeia, e para com `fix: make nereids` quando falta uma, antes de mudar qualquer coisa (#2062). O `installation` lê de volta a identidade da instalação.
+        **O `init` confere o Docker, o k3d e o Helm primeiro**, depois cria ou reusa o registry local e o cluster k3d, e roda dois `helm upgrade --install`: `kinds` (o chart `nereus-reefs`) e `nereus` (a API do Nereus e o profile core, com o Reef tenancy). Entre os dois, o `images` confere que o registry tem cada imagem que a release nomeia, e para com `fix: make nereids` quando falta uma, antes de mudar qualquer coisa (#2062). O `kinds` também apaga um kind que um Reef não traz mais, só enquanto não existe nenhum objeto dele (#4625). O `installation` lê de volta a identidade da instalação.
 
         **Cada passo imprime o seu tempo, e o total é medido contra o SLO** (spec 0004): 11 minutos no k3d por enquanto (8 de novo quando a #1969 trouxer o init para baixo disso); esta execução num cluster reusado veio depois de `nereus config slo set --local 4m` ([O SLO de tempo](../../guides/operate/slo.md)). Perder o SLO nunca para o `init`; o `--check-slo` falha passada a tolerância.
 

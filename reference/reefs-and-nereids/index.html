@@ -356,6 +356,8 @@
       
         
       
+        
+      
     
     
     
@@ -1240,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1705,6 +1709,40 @@
     
   
   Publish at a hostname
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operate/edge-domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Update a cluster that has Zones
 
     
   </span>
@@ -8823,10 +8861,11 @@
     kubectl patch validatingadmissionpolicy item.inventory.example.com --type json --patch '[{"op": "replace", "path": "/spec", "value": {...}}]'
   Nothing was changed.
 </code></pre></div>
-<p>Two more refusals come before anything is written, a dry run included (<a href="../../adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings">ADR 0044</a>, the API never lifts its own guards). The same kinds applied again still say <code>unchanged</code>.</p>
+<p>Three more refusals come before anything is written, a dry run included (<a href="../../adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings">ADR 0044</a>, the API never lifts its own guards). The same kinds applied again still say <code>unchanged</code>.</p>
 <ul>
 <li><strong><code>HeldByChart</code>:</strong> the contract changes a kind of <code>tenancy</code> or <code>installation</code>, which the chart <code>nereus-reefs</code> installs. Upgrade them <a href="../../guides/operate/helm/">with the chart</a>.</li>
 <li><strong><code>KindKept</code>:</strong> the contract changes a kind of <code>audit</code> or <code>authorization</code>, or gives any Reef's kind other names, scope or subresources. Run the <code>kubectl patch</code> line of the refusal with the cluster's own credential, then apply again.</li>
+<li><strong><code>KindRetired</code>:</strong> the cluster still has a kind this Reef no longer ships. Run <a href="../../specs/cli/core.html#init"><code>nereus init</code></a> again: it deletes the kind while no object of it exists.</li>
 </ul>
 <h2 id="what-a-reef-may-ship">What a Reef may ship<a class="headerlink" href="#what-a-reef-may-ship" title="Permanent link">&para;</a></h2>
 <p>A Reef is a <code>Reef</code> object, and may ship kinds of its own: the <code>cloud</code> Reef ships <code>Cloud</code> with the CLI, never with a Nereid (<a href="../../specs/0005-cloud-reef/#the-objects">spec 0005</a>).</p>

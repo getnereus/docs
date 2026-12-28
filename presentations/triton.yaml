@@ -326,7 +326,7 @@ slides:
 
         Fonte: controllers/triton/README.md, seção "A named tunnel on getnereus.dev".
 
-  - name: step-1-zone
+  - name: step-1-domain
     act: roadmap
     topic: "Step 1 · A fixed address · 5/6"
     message: "The {reef:edge} Reef takes the domain, and the {nereid:cloudflare} Nereid does the work"
@@ -335,27 +335,27 @@ slides:
       cwd: "~/example"
       steps:
         - comment: "Delegate the domain to the platform"
-          run: "nereus edge zone create getnereus.dev"
+          run: "nereus edge domain create getnereus.dev"
           options: ["--mandate cloudflare"]
           output: |-
-            ✓ zone/getnereus.dev created, waiting for its nameservers
+            ✓ domain/getnereus.dev created, waiting for its nameservers
 
             Next steps:
 
               Set the nameservers at your registrar: ada.ns.cloudflare.com, bob.ns.cloudflare.com
     dependsOn: [step-1-tunnel]
     notes: |-
-      What we want to say: **the domain becomes part of the platform**, as #250 (an edge Interface: domains, DNS and certificates) proposes. Kinds Zone (the delegated domain, its nameservers in the status), Route (an endpoint at a hostname) and, later, Record (a CNAME or an A entry). These commands are the contract, not built yet; the idea is #470 (Refine publishing a Reef's endpoint at a hostname), a sub-issue of #250.
+      What we want to say: **the domain becomes part of the platform**, as #250 (an edge Interface: domains, DNS and certificates) proposes. Kinds Domain (the delegated domain, its nameservers in the status), Route (an endpoint at a hostname) and, later, Record (a CNAME or an A entry). These commands are the contract, not built yet; the idea is #470 (Refine publishing a Reef's endpoint at a hostname), a sub-issue of #250.
 
-      The {nereid:cloudflare} Nereid handles the zone, the records and the tunnel. A second Nereid, {nereid:azure-dns}, comes when environments run on Azure with a public IP: swapping one for the other is swapping the {mandate:cloudflare} Mandate, and Zone and Route stay the same.
+      The {nereid:cloudflare} Nereid handles the zone, the records and the tunnel. A second Nereid, {nereid:azure-dns}, comes when environments run on Azure with a public IP: swapping one for the other is swapping the {mandate:cloudflare} Mandate, and Domain and Route stay the same.
     pt:
       message: "O Reef {reef:edge} assume o domínio, e a Nereida {nereid:cloudflare} faz o trabalho"
       topic: "Etapa 1 · Endereço fixo · 5/6"
       accent: "assume o domínio"
       notes: |-
-        O que queremos dizer: **o domínio vira parte da plataforma**, como propõe a #250 (uma interface edge: domínios, DNS e certificados). Kinds Zone (o domínio delegado, com os nameservers no status), Route (um endpoint num hostname) e, depois, Record (uma entrada CNAME ou A). Estes comandos são o contrato, ainda não construído; a ideia é a #470 (refinar a publicação do endpoint de um Reef num hostname), sub-issue da #250.
+        O que queremos dizer: **o domínio vira parte da plataforma**, como propõe a #250 (uma interface edge: domínios, DNS e certificados). Kinds Domain (o domínio delegado, com os nameservers no status), Route (um endpoint num hostname) e, depois, Record (uma entrada CNAME ou A). Estes comandos são o contrato, ainda não construído; a ideia é a #470 (refinar a publicação do endpoint de um Reef num hostname), sub-issue da #250.
 
-        A Nereida {nereid:cloudflare} cuida da zona, dos registros e do túnel. Uma segunda Nereida, {nereid:azure-dns}, entra quando houver ambientes na Azure com IP público: trocar uma pela outra é trocar a Mandate {mandate:cloudflare}, e Zone e Route continuam iguais.
+        A Nereida {nereid:cloudflare} cuida da zona, dos registros e do túnel. Uma segunda Nereida, {nereid:azure-dns}, entra quando houver ambientes na Azure com IP público: trocar uma pela outra é trocar a Mandate {mandate:cloudflare}, e Domain e Route continuam iguais.
 
   - name: step-1-route
     act: roadmap
@@ -375,7 +375,7 @@ slides:
           options: ["--hostname triton.getnereus.dev", "--endpoint rooms/mcp"]
           output: |-
             ✓ route/triton created, Ready: https://triton.getnereus.dev
-    dependsOn: [step-1-zone]
+    dependsOn: [step-1-domain]
     notes: |-
       What we want to say: **the person names a Reef's endpoint, never a cluster, a namespace or a port**. Each Nereid publishes its endpoints in its status (ADR 0005, one writer per field: reading status is how the API and the CLI learn what a Nereid offers), and the API reads them without naming the Nereid (ADR 0002, the conceptual model).
 

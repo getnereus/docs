@@ -28,10 +28,11 @@ nereus reef apply inventory --from-file ./inventory
   Nothing was changed.
 ```
 
-Two more refusals come before anything is written, a dry run included ([ADR 0044](../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). The same kinds applied again still say `unchanged`.
+Three more refusals come before anything is written, a dry run included ([ADR 0044](../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). The same kinds applied again still say `unchanged`.
 
 - **`HeldByChart`:** the contract changes a kind of `tenancy` or `installation`, which the chart `nereus-reefs` installs. Upgrade them [with the chart](../guides/operate/helm.md).
 - **`KindKept`:** the contract changes a kind of `audit` or `authorization`, or gives any Reef's kind other names, scope or subresources. Run the `kubectl patch` line of the refusal with the cluster's own credential, then apply again.
+- **`KindRetired`:** the cluster still has a kind this Reef no longer ships. Run [`nereus init`](../specs/cli/core.html#init) again: it deletes the kind while no object of it exists.
 
 ## What a Reef may ship
 

@@ -25,11 +25,14 @@ test_host_fonts.py holds it.
 A whole run that passes fails when baselines/ holds a picture no test compared (#4014): compared.py, whose hooks pytest reads
 from here.
 
+A merge round runs one case of each browser test function (#4626): one_case.py, whose hook pytest reads from here.
+
 A test on still_page that fails says what its page was at (#4411): page_state.py, whose hook pytest reads from here."""
 import os
 import pathlib
 
 from compared import pytest_sessionfinish, pytest_terminal_summary, pytest_testnodedown  # noqa: F401
+from one_case import pytest_collection_modifyitems  # noqa: F401
 from page_state import pytest_runtest_makereport  # noqa: F401
 
 # Refused at once (ECONNREFUSED), with no daemon to wait for.

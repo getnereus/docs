@@ -1469,7 +1469,7 @@ def validate_references(outline):
 
 # ── Text ────────────────────────────────────────────────
 
-# `[text](href)` on a slide: a link to another deck's slide (`../specs/cli/reefs/edge.html#zone-create`) or a page.
+# `[text](href)` on a slide: a link to another deck's slide (`../specs/cli/reefs/edge.html#domain-create`) or a page.
 LINK = re.compile(r"\[([^\]]+)\]\(([^()\s']+)\)")
 CONCEPT = re.compile(r"\{(" + "|".join((*CONCEPTS, *ROLES)) + r"):([^{}]+)\}")
 URL = re.compile(r"https?://[^\s<>\"')`]+[^\s<>\"').,;:`]")

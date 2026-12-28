@@ -20,7 +20,7 @@
         <link rel="prev" href="../cloud/">
       
       
-        <link rel="next" href="../../access/authentication/">
+        <link rel="next" href="../edge-domains/">
       
       
         
@@ -333,6 +333,8 @@
   
     
       
+      
+        
       
         
       
@@ -1249,6 +1251,8 @@
       
         
       
+        
+      
     
     
     
@@ -1900,6 +1904,40 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../edge-domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Update a cluster that has Zones
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
     </li>
   
 
@@ -8832,13 +8870,13 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-apply-the-edge-reef">1. Apply the edge Reef<a class="headerlink" href="#1-apply-the-edge-reef" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/edge.html#apply-reef"><code>nereus reef apply edge</code></a> adds the kinds <code>Zone</code>, <code>Domain</code> and <code>Route</code>.</p>
+<p><a href="../../../specs/cli/reefs/edge.html#apply-reef"><code>nereus reef apply edge</code></a> adds the kinds <code>Domain</code> and <code>Route</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>reef<span class="w"> </span>apply<span class="w"> </span>edge
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/reefs/edge 0.1.0 created
 </code></pre></div>
 <h3 id="2-apply-the-nereid-cloudflare">2. Apply the Nereid cloudflare<a class="headerlink" href="#2-apply-the-nereid-cloudflare" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/edge.html#apply-cloudflare"><code>nereus nereid apply cloudflare</code></a> runs the zone and the tunnel.</p>
+<p><a href="../../../specs/cli/reefs/edge.html#apply-cloudflare"><code>nereus nereid apply cloudflare</code></a> looks after the domain and the tunnel.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>cloudflare<span class="w"> </span>--reef<span class="w"> </span>edge
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/nereids/cloudflare created, Ready
@@ -8855,17 +8893,13 @@
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/mandates/cloudflare created (reef: edge, nereid: cloudflare, default)
 </code></pre></div>
 <h3 id="4-delegate-the-domain">4. Delegate the domain<a class="headerlink" href="#4-delegate-the-domain" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/edge.html#zone-create"><code>nereus edge zone create</code></a> makes the zone and prints its nameservers; point your registrar at them.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>zone<span class="w"> </span>create<span class="w"> </span>getnereus.dev<span class="w"> </span>--mandate<span class="w"> </span>cloudflare
+<p><a href="../../../specs/cli/reefs/edge.html#domain-create"><code>nereus edge domain create</code></a> has Cloudflare manage the domain and prints its nameservers; point your registrar at them.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>domain<span class="w"> </span>create<span class="w"> </span>getnereus.dev<span class="w"> </span>--mandate<span class="w"> </span>cloudflare
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ edge/zones/getnereus.dev created, waiting for its delegation
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ edge/domains/getnereus.dev created, waiting for its delegation
   nameservers: ada.ns.cloudflare.com, bob.ns.cloudflare.com
-  point the registrar of getnereus.dev at them; the zone turns Active once Cloudflare sees it
+  point the registrar of getnereus.dev at them; the domain turns Active once Cloudflare sees it
 </code></pre></div>
-<p>When the domain is registered at GoDaddy, the Nereid godaddy points it there for you (#475): <a href="../../../specs/cli/reefs/edge.html#apply-godaddy"><code>nereus nereid apply godaddy</code></a>, its Mandate with GoDaddy's key and secret in the vault <code>edge</code>, then <a href="../../../specs/cli/reefs/edge.html#domain-apply"><code>nereus edge domain apply</code></a>.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>domain<span class="w"> </span>apply<span class="w"> </span>getnereus.dev<span class="w"> </span>--nameservers-from<span class="w"> </span>zone/getnereus.dev<span class="w"> </span>--wait
-</code></pre></div>
-<p>GoDaddy answers 403 to an account that may not use its production Domains API; the Domain then says <code>RegistrarRefused</code>, and the registrar is changed by hand.</p>
 <h3 id="5-carry-the-hostname-through-the-tunnel">5. Carry the hostname through the tunnel<a class="headerlink" href="#5-carry-the-hostname-through-the-tunnel" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/edge.html#route-hostname"><code>nereus edge route create</code></a> carries a hostname to the ingress gateway. Create the routes right after the Mandate: until one exists, the tunnel answers 404 for every hostname.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>triton<span class="w"> </span>--hostname<span class="w"> </span>triton.getnereus.dev
@@ -8881,7 +8915,7 @@ nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> 
 <p>Only a Nereid with an HTTPRoute of its own on the hostname counts for <code>Exposes</code>: what a Nereid says in its status alone never takes another Nereid's route off the air.</p>
 <p>Any other HTTPRoute the entrance's Gateway admits on the hostname makes the route <code>Exposes</code> too, naming it as <code>&lt;namespace&gt;/&lt;name&gt;</code>: one with no Nereid label (the chart's <code>core</code>, one a Release made), one of another namespace, or one whose Nereid publishes no granted endpoint there. Give such a host its own hostname, or publish its endpoint.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
-<p><code>nereus edge zone list</code> shows the zone Active once the delegation arrives, and <code>nereus edge route list</code> shows every hostname the platform answers; then <code>https://triton.getnereus.dev</code> answers.</p>
+<p><code>nereus edge domain list</code> shows the domain Active once the delegation arrives, and <code>nereus edge route list</code> shows every hostname the platform answers; then <code>https://triton.getnereus.dev</code> answers.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>list
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME     HOSTNAME               ENDPOINT  MANDATE     READY   URL
@@ -8895,6 +8929,7 @@ triton   triton.getnereus.dev   -         cloudflare  True    https://triton.get
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../kept-cluster/">Rebuild the kept cluster</a>, which publishes Triton, the realm and the portal this way.</li>
+<li><a href="../edge-domains/">Update a cluster that has Zones</a>, the old name of the kind Domain.</li>
 </ul>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8958,13 +8993,13 @@ triton   triton.getnereus.dev   -         cloudflare  True    https://triton.get
         
         
           
-          <a href="../../access/authentication/" class="md-footer__link md-footer__link--next" aria-label="Next: Turn on authentication">
+          <a href="../edge-domains/" class="md-footer__link md-footer__link--next" aria-label="Next: Update a cluster that has Zones">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Turn on authentication
+                Update a cluster that has Zones
               </div>
             </div>
             <div class="md-footer__button md-icon">

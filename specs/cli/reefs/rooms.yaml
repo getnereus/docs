@@ -593,6 +593,8 @@ slides:
     notes: |-
       **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The messages are a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
 
+      **Um erro passageiro não o encerra** (#4524): sem resposta ou com um 5xx, ele tenta de novo a partir da última mensagem impressa; uma recusa o encerra, assim como `--once`.
+
       **Who comes and goes shows too** (#3906): a line when an agent of the room turns `ready` or `away`, at the time its Peer says, or when the command noticed it if the Peer is gone or changed rooms, and those of the window among its messages. The command reads the Peers every 5 seconds; Triton posts nothing, so no agent's session reads these lines. A login that may not list the Peers is told once, and the messages go on.
 
       **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.

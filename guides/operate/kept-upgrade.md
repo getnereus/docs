@@ -9,6 +9,7 @@ These commands were read in the code and have not yet been run on a release upgr
 - The kept cluster of [Rebuild the kept cluster](kept-cluster.md), running a version older than the release.
 - A `nereus` [installed from a release](../../start/install.md), not by `make cli`, with `NEREUS_NEREIDS_REGISTRY` and `NEREUS_NEREIDS_TAG` unset.
 - The owner runs it. An agent needs the owner's word, asks its [peers](../../agent/peers.md) first, and the guard `.claude/hooks/guard-kept-cluster` refuses its `nereus init` here.
+- With a Zone, the Nereid `godaddy` or a registrar's Domain in the cluster, [take them out first](edge-domains.md).
 
 ## Steps
 

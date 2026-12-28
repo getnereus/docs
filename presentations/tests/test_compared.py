@@ -24,7 +24,9 @@ def suite(pytester, monkeypatch):
   """A suite with two pictures compared and one, old-home.png, that nothing compares."""
   monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
   tests = pytester.mkdir("tests")
+  monkeypatch.delenv("NEREUS_BROWSER_CASES", raising=False)
   shutil.copy(HERE / "compared.py", tests)
+  shutil.copy(HERE / "one_case.py", tests)
   (tests / "conftest.py").write_text(f"from compared import {', '.join(HOOKS)}  # noqa: F401\n")
   (tests / "test_home.py").write_text(SUITE)
   (tests / "test_more.py").write_text("def test_more():\n  pass\n")
@@ -76,3 +78,9 @@ def test_a_run_that_failed_or_had_no_browser_does_not_judge(suite):
   assert "FAIL:" not in suite.runpytest_subprocess("tests").stdout.str()
   home.write_text(SUITE.replace("compared.note(name)", "pytest.skip('no browser')"))
   assert suite.runpytest_subprocess("tests").ret == 0
+
+
+def test_a_run_of_one_case_of_each_function_does_not_judge(suite, monkeypatch):
+  monkeypatch.setenv("NEREUS_BROWSER_CASES", "one")
+  result = suite.runpytest_subprocess("tests")
+  assert result.ret == 0 and "old-home" not in result.stdout.str()

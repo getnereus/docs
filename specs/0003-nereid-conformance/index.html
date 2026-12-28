@@ -356,6 +356,8 @@
       
         
       
+        
+      
     
     
     
@@ -1240,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1705,6 +1709,40 @@
     
   
   Publish at a hostname
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/operate/edge-domains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Update a cluster that has Zones
 
     
   </span>
@@ -9196,7 +9234,7 @@ Reason:       The auth reef exposes no kind, so my-auth serves no verb: a reef n
 </code></pre></div>
 <h3 id="the-conformance-check-kind-by-kind-528">The conformance check, kind by kind (#528)<a class="headerlink" href="#the-conformance-check-kind-by-kind-528" title="Permanent link">&para;</a></h3>
 <p>The rules above are checked, not trusted: <code>test/conformance &lt;reef&gt; --nereid &lt;nereid&gt;</code> drives <code>nereus</code> and <code>kubectl</code> on a throwaway k3d cluster where the Nereid is installed, <code>Ready</code> and named by the Reef's default Mandate, and proves every verb of every kind the Reef exposes. The reference Nereid passes first; <code>make scene-release</code> runs it against the reference Nereid (<code>reference-release</code>), then against <code>flux</code>.</p>
-<p><strong>A sample per kind</strong>, in the contract the CLI pins: <code>cli/src/nereus/interfaces/&lt;reef&gt;/samples/&lt;kind&gt;.yaml</code>, the objects the kind needs first (a <code>Release</code>'s <code>Repository</code>, <code>Source</code> and <code>Target</code>), then the kind's object as created, then the same object with a change to its spec, the one <code>apply</code> makes. A kind whose CRD keeps every spec field as created (a rule <code>self == oldSelf</code> of the field's own, or a rule of <code>spec</code> comparing <code>self.&lt;field&gt;</code> with <code>oldSelf.&lt;field&gt;</code>: the edge Reef's <code>Route</code> and <code>Zone</code>) has no change to make, so its sample holds the object once and step 4 is skipped, said in a line (#2006); a sample holding it once for a kind whose spec can change is refused. <code>REEF_GROUP</code> stands for the Reef's group, as in the CRDs. The release Reef's samples name a chart of <code>example.com</code>: the check proves the status a Nereid writes, not that a chart installs, so <code>flux</code> answers them as a repository it could not read and a release that failed or is still trying, with reasons the contract declares, and installs nothing.</p>
+<p><strong>A sample per kind</strong>, in the contract the CLI pins: <code>cli/src/nereus/interfaces/&lt;reef&gt;/samples/&lt;kind&gt;.yaml</code>, the objects the kind needs first (a <code>Release</code>'s <code>Repository</code>, <code>Source</code> and <code>Target</code>), then the kind's object as created, then the same object with a change to its spec, the one <code>apply</code> makes. A kind whose CRD keeps every spec field as created (a rule <code>self == oldSelf</code> of the field's own, or a rule of <code>spec</code> comparing <code>self.&lt;field&gt;</code> with <code>oldSelf.&lt;field&gt;</code>: the edge Reef's <code>Route</code> and <code>Domain</code>) has no change to make, so its sample holds the object once and step 4 is skipped, said in a line (#2006); a sample holding it once for a kind whose spec can change is refused. <code>REEF_GROUP</code> stands for the Reef's group, as in the CRDs. The release Reef's samples name a chart of <code>example.com</code>: the check proves the status a Nereid writes, not that a chart installs, so <code>flux</code> answers them as a repository it could not read and a release that failed or is still trying, with reasons the contract declares, and installs nothing.</p>
 <p><strong>For each CRD labelled <code>core.getnereus.dev/reef: &lt;reef&gt;</code></strong> in the Reef's own group:</p>
 <ol>
 <li><strong>Held:</strong> the sample's needs and the kind's object, the object carrying the hold that names an Approval of the authorization Reef, both written as the Nereus API writes them (<code>kubectl --as system:serviceaccount:&lt;namespace&gt;:nereus-api</code>). Once the gate Nereid answered it (<code>Ready</code> reason <code>WaitingApproval</code>) and two passes of the Nereid went by (twice its <code>RECONCILE_SECONDS</code>, 5 by default, after that), <code>python -m nereus.conformance held</code> finds its <code>Ready</code> absent or the gate's and no finalizer <code>&lt;reef&gt;.getnereus.dev/cleanup</code>, a line naming the kind; and the Nereid's log since step 0 began holds no refusal of #2120's policy on it (<code>&lt;plural&gt;/&lt;name&gt; waits for authorization/approvals/&lt;approval&gt;</code>) and no forbidden write on its path. The API then lifts the hold, the Approval is deleted, the Nereid takes the object (its finalizer), and the object is deleted, so step 1 creates it again.</li>

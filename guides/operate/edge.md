@@ -12,7 +12,7 @@ Publish a Reef's endpoint, here Triton, at a hostname of your own domain, while 
 
 ### 1. Apply the edge Reef
 
-[`nereus reef apply edge`](../../specs/cli/reefs/edge.html#apply-reef) adds the kinds `Zone`, `Domain` and `Route`.
+[`nereus reef apply edge`](../../specs/cli/reefs/edge.html#apply-reef) adds the kinds `Domain` and `Route`.
 
 ```bash
 nereus reef apply edge
@@ -24,7 +24,7 @@ nereus reef apply edge
 
 ### 2. Apply the Nereid cloudflare
 
-[`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) runs the zone and the tunnel.
+[`nereus nereid apply cloudflare`](../../specs/cli/reefs/edge.html#apply-cloudflare) looks after the domain and the tunnel.
 
 ```bash
 nereus nereid apply cloudflare --reef edge
@@ -53,25 +53,17 @@ nereus mandate create cloudflare \
 
 ### 4. Delegate the domain
 
-[`nereus edge zone create`](../../specs/cli/reefs/edge.html#zone-create) makes the zone and prints its nameservers; point your registrar at them.
+[`nereus edge domain create`](../../specs/cli/reefs/edge.html#domain-create) has Cloudflare manage the domain and prints its nameservers; point your registrar at them.
 
 ```bash
-nereus edge zone create getnereus.dev --mandate cloudflare
+nereus edge domain create getnereus.dev --mandate cloudflare
 ```
 
 ``` { .text .output title="output" }
-✓ edge/zones/getnereus.dev created, waiting for its delegation
+✓ edge/domains/getnereus.dev created, waiting for its delegation
   nameservers: ada.ns.cloudflare.com, bob.ns.cloudflare.com
-  point the registrar of getnereus.dev at them; the zone turns Active once Cloudflare sees it
+  point the registrar of getnereus.dev at them; the domain turns Active once Cloudflare sees it
 ```
-
-When the domain is registered at GoDaddy, the Nereid godaddy points it there for you (#475): [`nereus nereid apply godaddy`](../../specs/cli/reefs/edge.html#apply-godaddy), its Mandate with GoDaddy's key and secret in the vault `edge`, then [`nereus edge domain apply`](../../specs/cli/reefs/edge.html#domain-apply).
-
-```bash
-nereus edge domain apply getnereus.dev --nameservers-from zone/getnereus.dev --wait
-```
-
-GoDaddy answers 403 to an account that may not use its production Domains API; the Domain then says `RegistrarRefused`, and the registrar is changed by hand.
 
 ### 5. Carry the hostname through the tunnel
 
@@ -101,7 +93,7 @@ Any other HTTPRoute the entrance's Gateway admits on the hostname makes the rout
 
 ## Check it worked
 
-`nereus edge zone list` shows the zone Active once the delegation arrives, and `nereus edge route list` shows every hostname the platform answers; then `https://triton.getnereus.dev` answers.
+`nereus edge domain list` shows the domain Active once the delegation arrives, and `nereus edge route list` shows every hostname the platform answers; then `https://triton.getnereus.dev` answers.
 
 ```bash
 nereus edge route list
@@ -123,6 +115,7 @@ nereus status
 ## Next
 
 - [Rebuild the kept cluster](kept-cluster.md), which publishes Triton, the realm and the portal this way.
+- [Update a cluster that has Zones](edge-domains.md), the old name of the kind Domain.
 
 ## Learn more
 

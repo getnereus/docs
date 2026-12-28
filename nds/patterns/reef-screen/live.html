@@ -72,7 +72,8 @@
     };
     const wait = (ms) => new Promise((then) => { setTimeout(then, ms); });
 
-    // ---- What a Reef's contract declares, as data: two kinds of the edge Reef, their words, fields and actions.
+    // ---- What a Reef's contract declares, as data: two sample kinds, one that names the other, their words, fields and actions.
+    // The edge Reef had them until #4625; its Domain of today is the zone here.
     const KINDS = {
       domains: {
         one: "domain", kind: "Domain", title: "Domains", icon: "web", cli: "edge domain", path: "edge/domains", verbs: { create: "apply", edit: "apply" },

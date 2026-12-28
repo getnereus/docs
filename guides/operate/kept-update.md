@@ -6,6 +6,7 @@
 
 - The kept cluster of [Rebuild the kept cluster](kept-cluster.md), and a clone at the commit to deliver.
 - No need to wait for other sessions: `make kept-update` waits its turn for `kept` and the registry (`scripts/lock/resource --status`).
+- With a Zone, the Nereid `godaddy` or a registrar's Domain in the cluster, [take them out first](edge-domains.md).
 
 ## Steps
 

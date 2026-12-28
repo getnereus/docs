@@ -3425,7 +3425,7 @@ const other = (name, iconName, ...kinds) => ({ name, icon: iconName, others: kin
 const REEFS = {
   build: other("Build", "construction", "Builds", "Triggers"), registry: other("Registry", "inventory-2", "Registries", "Repositories"),
   release: other("Release", "rocket-launch", "Releases", "Sources", "Charts", "Targets"), delivery: other("Delivery", "local-shipping", "Deliveries"),
-  edge: other("Edge", "dns", "Domains", "Zones", "Routes"), database: other("Database", "storage", "Databases"), audit: other("Audit", "fingerprint", "Trails"),
+  edge: other("Edge", "dns", "Domains", "Routes"), database: other("Database", "storage", "Databases"), audit: other("Audit", "fingerprint", "Trails"),
   scm: { name: "SCM", icon: "account-tree", kinds: SCM }, catalog: { name: "Catalog", icon: "menu-book", kinds: CATALOG },
   storage: other("Storage", "inventory-2", "Buckets"), "data-products": { ...other("Data products", "lightbulb", "Products", "Accesses"), group: "data" }, tables: other("Tables", "grid", "Tables"),
   messaging: other("Messaging", "hub", "Topics", "Queues", "Readers", "Writers"), secrets: other("Secrets", "lock", "Vaults", "Secrets", "Bindings"),
@@ -3445,7 +3445,7 @@ const PLACES = [
 ];
 
 // ---- What is shown now. `page` is one of today's screens, empty on a Reef's; `drill` is the place whose panel is open.
-// `nereids` says how many Nereids look after Edge's Domains, and `nereid` is the one the list is filtered by.
+// `nereids` says how many Nereids look after the kind on screen, and `nereid` is the one the list is filtered by.
 const ui = { nereids: "one", nereid: "", reef: "scm", tab: "connections", state: "ready", page: "", drill: "", theme: "dark", marks: true, chosen: null, query: "", sort: { key: "name", dir: "asc" }, refused: null, turn: 0 };
 const live = { on: true, every: 10, updated: Date.now(), reading: false, failed: "" };
 const reefNow = () => REEFS[ui.reef];

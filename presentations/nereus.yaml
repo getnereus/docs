@@ -404,7 +404,7 @@ slides:
       todo.edge:
         title: "{reef:edge} · {nereid:cloudflare} · proposed"
         tip: "Proposed: publishes an endpoint at a hostname"
-        body: "Not built. Domains, zones and routes: a `cloudflare` Nereid would publish a Reef's endpoint at a hostname (#577). [The commands](../specs/cli/reefs/edge.html)"
+        body: "Not built. Domains and routes: a `cloudflare` Nereid would publish a Reef's endpoint at a hostname (#577). [The commands](../specs/cli/reefs/edge.html)"
       todo.authorization:
         title: "{reef:authorization} · {nereid:openfga} · proposed"
         tip: "Proposed, still open: who may do what"
