@@ -3,7 +3,7 @@
 !!! note "In short"
     The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25).
 
-**Status:** Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)
+**Status:** Accepted (2026-11-08, amended 2026-12-22, 2026-12-24, 2026-12-25 and 2026-12-27)
 
 ## Context
 
@@ -125,7 +125,7 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 
 ## Amendment (2026-12-27): a form asks for an Environment and a Workload, never a namespace
 
-**Status of this amendment:** Proposed (2026-12-27, #4585). The owner approved the mockup `docs/specs/portal-pattern/workload-secrets.html` on that day; this text is not yet accepted.
+**Status of this amendment:** Accepted (2026-12-28; proposed 2026-12-27, #4585). The owner approved the mockup `docs/specs/portal-pattern/workload-secrets.html` on 2026-12-27.
 
 - **A kind whose objects belong to an Environment says `in: environment`.** The portal draws the Environment as it draws the owner: nothing declares a field for a namespace.
 - **Its list and item:** each row starts with the Environment, and the list filters by it. The item says it as a fact that leads to the Environment.

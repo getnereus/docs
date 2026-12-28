@@ -8778,7 +8778,7 @@
 <p class="admonition-title">In short</p>
 <p>The screen of a Reef's kinds belongs to the Reef: its contract declares it as data, the portal draws it, and it is the same with any Nereid. A screen of another sort is a Web Component a Nereid serves, loaded at runtime. Status: Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25).</p>
 </div>
-<p><strong>Status:</strong> Accepted (2026-11-08, amended 2026-12-22, 2026-12-24 and 2026-12-25)</p>
+<p><strong>Status:</strong> Accepted (2026-11-08, amended 2026-12-22, 2026-12-24, 2026-12-25 and 2026-12-27)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The portal (spec 0008, #729) is a PWA with no build and no framework: <code>static/index.html</code>, <code>app.js</code> and <code>app.css</code>, served by the <code>nereus-portal</code> Nereid on port 8081. It forwards <code>/v1/*</code> to the Nereus API (ADR 0018, the one door) and sends a Content Security Policy of <code>default-src 'self'</code>, <code>connect-src 'self' &lt;issuer origin&gt;</code> and <code>frame-ancestors 'none'</code>. Reefs and their Nereids extend the CLI with their own commands (ADR 0004), and Reefs are installed at runtime (ADR 0010); the portal has no such extension point, and #46 asks that "a new Controller adds screens without a portal release".</p>
 <p>The owner asked on 2026-11-06 "microfrontends? Module? How?" (#1102, Tide in the portal; this is its step 1, #1103). Tide, the idea timeline, is the first screen that belongs to a Reef that is not the portal: the <code>ideas</code> Reef. The tabs already planned as portal features (#740 status, #750 orders, #777 threads) show the platform's own state, not a Reef's.</p>
@@ -8924,7 +8924,7 @@
 <p><strong>The portal's built-in tabs (#740, #750, #777) stay modules of the portal</strong>: they are the platform's own, not a Reef's, and need no contract.</p>
 <p><strong>Tide is the first consumer</strong>: the <code>ideas</code> Reef's Nereid <code>doris</code> serves <code>tide.js</code>, which defines <code>&lt;nereus-tide&gt;</code>, and reads its notes from <code>GET /v1/ideas/notes</code> (#1107). It proves the extension point against a real screen, not an abstract one.</p>
 <h2 id="amendment-2026-12-27-a-form-asks-for-an-environment-and-a-workload-never-a-namespace">Amendment (2026-12-27): a form asks for an Environment and a Workload, never a namespace<a class="headerlink" href="#amendment-2026-12-27-a-form-asks-for-an-environment-and-a-workload-never-a-namespace" title="Permanent link">&para;</a></h2>
-<p><strong>Status of this amendment:</strong> Proposed (2026-12-27, #4585). The owner approved the mockup <code>docs/specs/portal-pattern/workload-secrets.html</code> on that day; this text is not yet accepted.</p>
+<p><strong>Status of this amendment:</strong> Accepted (2026-12-28; proposed 2026-12-27, #4585). The owner approved the mockup <code>docs/specs/portal-pattern/workload-secrets.html</code> on 2026-12-27.</p>
 <ul>
 <li><strong>A kind whose objects belong to an Environment says <code>in: environment</code>.</strong> The portal draws the Environment as it draws the owner: nothing declares a field for a namespace.</li>
 <li><strong>Its list and item:</strong> each row starts with the Environment, and the list filters by it. The item says it as a fact that leads to the Environment.</li>

@@ -396,16 +396,23 @@ def test_folded_and_then_a_closed_journey_s_address_shows_one_strip(journeys, wi
 def test_a_screen_out_of_the_page_draws_nothing_when_the_window_changes(journeys):
   opened, expect = journeys
   page, _ = shown(opened, expect)
+  page.wait_for_function("() => !document.querySelector('nereus-journeys').reading")
+  # A read on its way when the screen leaves ends in a render() of its own, so the stand holds one until after the change,
+  # and only what is drawn while a change event is told counts.
+  page.stand.free.clear()
   page.evaluate("""() => {
     const screen = document.querySelector('nereus-journeys');
+    screen.refresh().then(() => { window.ended = true; });
     screen.remove();
     window.drawn = 0;
-    screen.render = () => { window.drawn += 1; };
-    matchMedia('(min-width: 840px)').addEventListener('change', () => setTimeout(() => { window.changed = true; }, 100));
+    screen.render = () => { if (window.event?.type === 'change') window.drawn += 1; };
+    matchMedia('(min-width: 840px)').addEventListener('change', () => { window.changed = true; });
   }""")
   page.set_viewport_size({"width": 800, "height": 900})
   page.wait_for_function("() => window.changed")
-  page.wait_for_function("() => window.drawn === 0", timeout=2000)
+  page.stand.free.set()
+  page.wait_for_function("() => window.ended")
+  page.wait_for_function("() => window.drawn === 0", timeout=2000)  # the count only grows, so one draw fails here
 
 
 def test_the_main_shot_hatches_the_step_in_progress_and_names_the_pull_request_that_went_red(journeys):
