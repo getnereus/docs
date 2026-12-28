@@ -4820,6 +4820,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-what-the-last-pass-did" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read what the last pass did
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#describe-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8831,6 +8842,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-what-the-last-pass-did" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Read what the last pass did
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#describe-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8999,6 +9021,13 @@ content-length: 0
 <p><code>params</code> holds for a Mandate thetis creates: one already there keeps its own. The chart refuses a Mandate the profile does not have.</p>
 <p>It also refuses a param another value gives: <code>metrics.scrapeInterval</code> for <code>scrapeInterval</code> of <code>victoriametrics</code>, <code>audit.queueMaxBytes</code> for <code>storeSize</code> of <code>messaging-nats</code>.</p>
 <p>A profile also goes on a cluster that has core alone: run <code>nereus init --profile internal-developer-platform</code> again.</p>
+<h2 id="read-what-the-last-pass-did">Read what the last pass did<a class="headerlink" href="#read-what-the-last-pass-did" title="Permanent link">&para;</a></h2>
+<p>The <code>Profile</code> holds one line per step (<a href="https://github.com/getnereus/nereus/issues/3275">#3275</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>profiles.installation.getnereus.dev<span class="w"> </span>nereus<span class="w"> </span>--output<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'</span>
+</code></pre></div>
+<p>A line says what the last pass that ran the step did, so it keeps saying <code>created</code> until thetis runs that step again.</p>
+<p>thetis runs the steps when something changed, while its last pass did not settle (a step waits, an image is missing), and every 30 minutes.</p>
+<p>A second <code>nereus init</code> waits until the Profile is <code>Ready</code> for the spec it holds, not for a pass under way: right after it, some lines may say <code>unchanged</code> and others still <code>created</code>.</p>
 <h2 id="describe-a-profile">Describe a profile<a class="headerlink" href="#describe-a-profile" title="Permanent link">&para;</a></h2>
 <p><a href="../../specs/cli/core.html#profile-describe"><code>nereus profile describe internal-developer-platform</code></a> shows its ingress and each Nereid with its Reef, Mandate and who requires it, in order.</p>
 <p>The order comes from each Nereid's image label <code>core.getnereus.dev/requires</code> (<a href="https://github.com/getnereus/nereus/issues/1368">#1368</a>). With no registry answering, <code>describe</code> prints the order from the offline list <code>cli/src/nereus/requires.yaml</code>, and its last line says so.</p>

@@ -1457,6 +1457,8 @@ helm get values nereus \
 
 Copy only what you set, such as `installation.profile.nereids` with its `images`, into a file for [`--values`](https://docs.getnereus.dev/reference/profiles/#change-what-a-profile-installs). Leave out `image`, `thetis`, `ingress`, `audit`, and the `registry` and `tag` of `installation.profile` and of its `nereids`: they could hold the cluster at its old build.
 
+If you set NATS's `storeSize` yourself, check that it [has room for the board's events](https://github.com/getnereus/nereus/blob/main/controllers/nats/README.md#upgrading-with-a-small-store-4434-4475), 32M more.
+
 ### 3. Upgrade both charts
 
 [`nereus init`](https://docs.getnereus.dev/specs/cli/core.html#init) upgrades the cluster of the current kube context, whatever `--name` says, so select it first:
@@ -15168,6 +15170,20 @@ A Nereid taken out of `add` later stays installed: delete it with `nereus nereid
 It also refuses a param another value gives: `metrics.scrapeInterval` for `scrapeInterval` of `victoriametrics`, `audit.queueMaxBytes` for `storeSize` of `messaging-nats`.
 
 A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
+
+## Read what the last pass did
+
+The `Profile` holds one line per step ([#3275](https://github.com/getnereus/nereus/issues/3275)):
+
+```bash
+kubectl get profiles.installation.getnereus.dev nereus --output jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
+```
+
+A line says what the last pass that ran the step did, so it keeps saying `created` until thetis runs that step again.
+
+thetis runs the steps when something changed, while its last pass did not settle (a step waits, an image is missing), and every 30 minutes.
+
+A second `nereus init` waits until the Profile is `Ready` for the spec it holds, not for a pass under way: right after it, some lines may say `unchanged` and others still `created`.
 
 ## Describe a profile
 

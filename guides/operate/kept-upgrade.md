@@ -32,6 +32,8 @@ helm get values nereus \
 
 Copy only what you set, such as `installation.profile.nereids` with its `images`, into a file for [`--values`](../../reference/profiles.md#change-what-a-profile-installs). Leave out `image`, `thetis`, `ingress`, `audit`, and the `registry` and `tag` of `installation.profile` and of its `nereids`: they could hold the cluster at its old build.
 
+If you set NATS's `storeSize` yourself, check that it [has room for the board's events](https://github.com/getnereus/nereus/blob/main/controllers/nats/README.md#upgrading-with-a-small-store-4434-4475), 32M more.
+
 ### 3. Upgrade both charts
 
 [`nereus init`](../../specs/cli/core.html#init) upgrades the cluster of the current kube context, whatever `--name` says, so select it first:

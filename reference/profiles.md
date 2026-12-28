@@ -187,6 +187,20 @@ It also refuses a param another value gives: `metrics.scrapeInterval` for `scrap
 
 A profile also goes on a cluster that has core alone: run `nereus init --profile internal-developer-platform` again.
 
+## Read what the last pass did
+
+The `Profile` holds one line per step ([#3275](https://github.com/getnereus/nereus/issues/3275)):
+
+```bash
+kubectl get profiles.installation.getnereus.dev nereus --output jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
+```
+
+A line says what the last pass that ran the step did, so it keeps saying `created` until thetis runs that step again.
+
+thetis runs the steps when something changed, while its last pass did not settle (a step waits, an image is missing), and every 30 minutes.
+
+A second `nereus init` waits until the Profile is `Ready` for the spec it holds, not for a pass under way: right after it, some lines may say `unchanged` and others still `created`.
+
 ## Describe a profile
 
 [`nereus profile describe internal-developer-platform`](../specs/cli/core.html#profile-describe) shows its ingress and each Nereid with its Reef, Mandate and who requires it, in order.

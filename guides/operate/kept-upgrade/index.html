@@ -8843,6 +8843,7 @@
 <span class="w">  </span>--namespace<span class="w"> </span>nereus-system
 </code></pre></div>
 <p>Copy only what you set, such as <code>installation.profile.nereids</code> with its <code>images</code>, into a file for <a href="../../../reference/profiles/#change-what-a-profile-installs"><code>--values</code></a>. Leave out <code>image</code>, <code>thetis</code>, <code>ingress</code>, <code>audit</code>, and the <code>registry</code> and <code>tag</code> of <code>installation.profile</code> and of its <code>nereids</code>: they could hold the cluster at its old build.</p>
+<p>If you set NATS's <code>storeSize</code> yourself, check that it <a href="https://github.com/getnereus/nereus/blob/main/controllers/nats/README.md#upgrading-with-a-small-store-4434-4475">has room for the board's events</a>, 32M more.</p>
 <h3 id="3-upgrade-both-charts">3. Upgrade both charts<a class="headerlink" href="#3-upgrade-both-charts" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/core.html#init"><code>nereus init</code></a> upgrades the cluster of the current kube context, whatever <code>--name</code> says, so select it first:</p>
 <div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>config<span class="w"> </span>use-context<span class="w"> </span>k3d-nereus
