@@ -22,7 +22,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-button[data-variant="tonal"]` (the second of two actions, `data-tone="ok"` for the one that finishes), `data-size="large"` for one or two actions pressed without looking (`data-confirm="true"` while it asks for a second press, #4178; 96 px high, 72 px from a window of 840 px; #4012, `nds/components/button`), `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
-| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once |
+| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
@@ -162,7 +162,7 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `secrets`: a Workload's card of the secrets it receives, by Environment, and the form that adds one.
 - `used-by`: a Secret's card of the Workloads that receive it, and the form that gives it to one.
 - `give`: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.
-- `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents, with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
+- `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents (those here now, or those of the last 24 hours, for Triton deletes a Peer 24 hours after it leaves), with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
 
 ```yaml
 pieces: [purge]

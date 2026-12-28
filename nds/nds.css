@@ -94,7 +94,7 @@ body { display: block; min-height: 0; padding: 0; }
 .nds-drawing > * { box-sizing: border-box; max-width: 100%; }
 .nds-drawing .nk-fab { position: static; }
 .nds-drawing .nk-segmented > span { display: grid; place-items: center; min-width: 48px; min-height: 36px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; font: 500 14px/20px var(--nds-font); }
-.nds-drawing .nk-segmented > [data-on] { background: var(--nereus-secondary-container); color: var(--nereus-on-secondary-container); }
+.nds-drawing .nk-segmented > [data-on] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .nds-drawing .nk-chip[data-on], .nds-ids [data-on] { border-color: transparent; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .nds-drawing .nk-button { font-weight: 500; white-space: nowrap; }
 .nds-box { box-sizing: border-box; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }

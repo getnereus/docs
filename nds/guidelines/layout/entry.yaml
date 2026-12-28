@@ -6,18 +6,18 @@ title: Layout and hierarchy
 kind: guideline
 line: Space says what belongs together; weight says what matters.
 maturity: Alpha
-version: 0.1.0
+version: 0.1.1
 approved:
   by: owner
   date: 2026-12-28
 summary: >-
   A person sees what goes together and what matters most before reading a word. Space groups, one edge aligns, and one thing
-  leads. The sizes come from Material 3's scales, so two screens made on different days look like one. No check holds these
-  rules yet: the sizes (LH1, LH7) can be counted by a ratchet, as the colors are.
+  leads. The sizes come from Material 3's scales, so two screens made on different days look like one. A ratchet
+  holds the spaces (LH1); the sizes of texts and corners (LH7) can be counted the same way.
 rules:
   - id: LH1
     rule: "A gap, a padding or a margin is a multiple of 4 px; 2 px is only for the inside of a small piece, such as a chip."
-    judgement: "no check counts them yet; a ratchet with an allowlist of today's breaches can, as color-ratchet does"
+    check: spacing-ratchet off-scale
   - id: LH2
     rule: "The space between two groups is at least twice the space between the things inside one."
     judgement: no check knows which things are one group

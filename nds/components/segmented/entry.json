@@ -5,7 +5,7 @@
  "line": "Two to five short options; a pick applies at once.",
  "drawing": "<span class=\"nk-segmented\"><span>Light</span><span data-on>Dark</span><span>Auto</span></span>",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-28"
@@ -14,7 +14,7 @@
  "modules": [
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled. A pick applies at once, with no Save, and the choice is one group with a name for a screen reader.",
+ "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled with Material's secondary container, as a chosen chip. A pick applies at once, with no Save, and the choice is one group with a name for a screen reader.",
  "usage": {
   "when": [
    "One of two to five options, each a word or two, that the person sees all at once."

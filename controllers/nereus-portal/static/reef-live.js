@@ -12,7 +12,7 @@
 // comes, and a pill counts what came. On a result of the search nothing follows the end.
 //
 // The whole window (#4484, full.js) is the person's choice: the bar then holds the way back, the room's name and the search, which is in the shell's bar otherwise.
-import { agentMark, agentName, manyOwners, nameOf } from "./agent-mark.js";
+import { agentMark, agentName, manyOwners, nameOf, ownerOf } from "./agent-mark.js";
 import { fullButton } from "./full.js";
 import { icon } from "./icons.js";
 import { WORDS as BARS, filterBar, newDivider, newPill, news, searchBar, waitBar } from "./live-list.js";
@@ -252,13 +252,16 @@ export function liveView(deps) {
       deps.changed();
     }
   }
+  // An agent's name in the bar of the filter in use, the sheet's too: with its owner when the sheet's rows say theirs, for two may share a name.
+  const written = (ref) => (ownerOf(ref) && sheet.several() ? `${nameOf(ref)} (${ownerOf(ref)})` : nameOf(ref));
+  const drawFilter = () => parts?.filter.draw({ names: filter.map(written), others: log.others() });
   function drawSide() {
     const all = log.waiting();
     const count = all.length;
     const out = all.filter((each) => !log.shownMessage(each)).length;
     parts.wait.draw({ count, out });
     parts.sideWait.draw({ count, out });
-    parts.filter.draw({ names: filter.map((ref) => nameOf(ref)), others: log.others() });
+    drawFilter();
     parts.none.hidden = count > 0;
     parts.agents.replaceChildren(...[...log.peers].map(([ref, phase]) => {
       const row = press("", "", () => sheet.open(`agent:${ref}`, row));
@@ -1028,7 +1031,7 @@ export function liveView(deps) {
     },
   });
   const sheet = roomSheet({
-    h, doc, api, path, dataOf, whoOf, setFilter, owners: (messages) => owners || manyOwners([...log.present(), ...messages.flatMap((each) => [each.from, each.to])]), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
+    h, doc, api, path, dataOf, whoOf, setFilter, written, named: drawFilter, owners: (messages) => owners || manyOwners([...log.present(), ...messages.flatMap((each) => [each.from, each.to])]), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
     place: () => parts.stream,
     back(from) {
       // Drawn again meanwhile, it is found by what it opens; gone, or with no place on the screen, the conversation keeps the focus.

@@ -4,10 +4,11 @@
 // What the API says of an agent, a message and an ask is shown as it says it (#4482, #4483): null is "Not known", and a field it leaves out has no row.
 // Every name and text comes from outside: each is only ever a text node.
 import { modal } from "./actions.js";
-import { agentMark, nameOf, ownerOf } from "./agent-mark.js";
+import { agentMark, agentName, manyOwners, nameOf, ownerOf } from "./agent-mark.js";
 import { layer } from "./back.js";
 import { factCard, factPair, factRow, identity, watchFacts } from "./fact-rows.js";
 import { icon } from "./icons.js";
+import { filterBar } from "./live-list.js";
 import { KINDS, arrive, message as surfaceOf, seenBy, settle, watchMessages, writerOf } from "./message.js";
 import { asked, copy, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own } from "./reef-read.js";
@@ -17,7 +18,10 @@ import { isMessage } from "./room-stream.js";
 const TEXT = {
   en: {
     close: "Close", back: "Back", reading: "Reading.", again: "Try again", signin: "Sign in again", unknown: "Not known",
-    agents: "Agents", here: (n) => `${n} ${n === 1 ? "agent" : "agents"} here`, all: "All", allAgents: "All agents", nobody: "No agent is here now.", pick: (name) => `Show ${name}`, details: "Details",
+    agents: "Agents", allAgents: "All agents", pick: (name) => `Show ${name}`, details: "Details",
+    listed: "Which agents are listed", group: { here: "Here now", ticked: "Ticked, not here now", left: "Left", came: "Came while this list was open" }, recent: "Last 24 hours",
+    hint: "Tick agents to see only their messages in the conversation.", rule: "An agent that left stays on this list for 24 hours.", unknownLeft: "Who left shows when the agents are read.",
+    nobody: (left) => (left ? `No agent is here now. ${left === 1 ? "One" : left} left in the last 24 hours.` : "No agent is here now."), nobodyRecent: "No agent was here in the last 24 hours. An agent shows here when it joins the room.",
     line: { ready: (at) => `here since ${at}`, arriving: (at) => `arriving since ${at}`, away: (at) => (at ? `left at ${at}` : "not here") },
     agent: "Agent", agentOf: (owner) => `${owner}'s agent`, state: { ready: "Here now", arriving: "Arriving", away: "Away" }, only: "Only this one",
     presence: "Presence", since: { ready: "Here since", arriving: "Arriving since", away: "Left at" }, heard: "Last heard", readings: "Reading", read: "Read up to", looked: "Looked at the room",
@@ -35,7 +39,10 @@ const TEXT = {
   },
   "pt-BR": {
     close: "Fechar", back: "Voltar", reading: "Lendo.", again: "Tentar de novo", signin: "Entrar de novo", unknown: "Não se sabe",
-    agents: "Agentes", here: (n) => `${n} ${n === 1 ? "agente" : "agentes"} aqui`, all: "Todos", allAgents: "Todos os agentes", nobody: "Nenhum agente está aqui agora.", pick: (name) => `Mostrar ${name}`, details: "Detalhes",
+    agents: "Agentes", allAgents: "Todos os agentes", pick: (name) => `Mostrar ${name}`, details: "Detalhes",
+    listed: "Quais agentes são listados", group: { here: "Aqui agora", ticked: "Marcados, fora da sala", left: "Saíram", came: "Chegaram com esta lista aberta" }, recent: "Últimas 24 horas",
+    hint: "Marque agentes para ver só as mensagens deles na conversa.", rule: "Um agente que saiu fica nesta lista por 24 horas.", unknownLeft: "Quem saiu aparece quando os agentes forem lidos.",
+    nobody: (left) => (left ? `Nenhum agente está aqui agora. ${left === 1 ? "Um saiu" : `${left} saíram`} nas últimas 24 horas.` : "Nenhum agente está aqui agora."), nobodyRecent: "Nenhum agente esteve aqui nas últimas 24 horas. Um agente aparece aqui quando entra na sala.",
     line: { ready: (at) => `aqui desde ${at}`, arriving: (at) => `chegando desde ${at}`, away: (at) => (at ? `saiu às ${at}` : "não está aqui") },
     agent: "Agente", agentOf: (owner) => `agente de ${owner}`, state: { ready: "Aqui agora", arriving: "Chegando", away: "Ausente" }, only: "Só este",
     presence: "Presença", since: { ready: "Aqui desde", arriving: "Chegando desde", away: "Saiu às" }, heard: "Último sinal", readings: "Leitura", read: "Leu até", looked: "Olhou a sala",
@@ -54,6 +61,10 @@ const TEXT = {
 };
 const wordsOf = (lang) => (Object.hasOwn(TEXT, lang) ? TEXT[lang] : TEXT.en);
 const PHASES = ["ready", "arriving", "away"];
+// The groups of the list of agents, as they stand on it.
+const GROUPS = ["here", "ticked", "left", "came"];
+const byName = (one, other) => nameOf(one.agent).localeCompare(nameOf(other.agent)) || ownerOf(one.agent).localeCompare(ownerOf(other.agent));
+const leftAt = (each) => Date.parse(each.since) || 0;
 const TONES = { ready: "ok", arriving: "warn" };
 const WAIT_MS = 15_000;
 const SAID_MS = 2000;
@@ -66,7 +77,7 @@ const isAgent = (value) => isObject(value) && Boolean(text(value.agent)) && PHAS
 const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
 const cut = (words) => (words.length > SHORT ? `${words.slice(0, SHORT - 2)}…` : words);
 
-// deps: { h, doc, api, path, log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs),
+// deps: { h, doc, api, path, log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs), written(ref) (its name in the bar of the filter in use), named() (that bar is drawn again),
 // owners(messages) (whether the names on those say their owner), land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
 // Answers { open(view, anchor), came(messages, peers), changed(), anew(), close() }: a view is "agents", "agent:<ref>" or "message:<id>".
 export function roomSheet(deps) {
@@ -77,6 +88,11 @@ export function roomSheet(deps) {
   // What the API said: the agents, null before the first answer, and each message asked for by its id: { message, answers, answered, more } or { gone: true }.
   let [agents, failed, asking, stale] = [null, new Map(), new Set(), new Set()];
   let read = new Map();
+  // Which agents are listed, "here" or "recent", and where each stands since that was chosen: the refs of each group, null to take them anew.
+  let [listed, places] = ["here", null];
+  // The agents of the last read, kept when the sheet closes: whether names need their owner is asked of them too, for the rows and for the filter's bar.
+  let told = [];
+  const several = () => deps.owners([]) || manyOwners([...told, ...deps.filter()]);
   const fresh = new Set();
   let [drawn, stops] = [[], []];
 
@@ -128,7 +144,12 @@ export function roomSheet(deps) {
     }
   }
   const askAgents = () => ask("agents", `${path}/agents`, (done) => {
-    agents = done.ok ? listOf(done.body?.items).filter(isAgent) : agents;
+    if (done.ok) {
+      places = agents && places;
+      agents = listOf(done.body?.items).filter(isAgent);
+      told = agents.map((each) => each.agent);
+      deps.named();
+    }
   });
   const askMessage = (id) => ask(`message:${id}`, `${path}/messages/${encodeURIComponent(id)}`, (done) => {
     if (done.ok && isMessage(done.body?.message)) {
@@ -230,8 +251,27 @@ export function roomSheet(deps) {
     return [...all.values()];
   }
   const agentOf = (ref) => allAgents().find((each) => each.agent === ref) || { agent: ref, phase: "away", since: "" };
-  const lineOf = ({ agent, owner, phase, since }) => [text(owner) || ownerOf(agent), words().line[phase](moment(since))].filter(Boolean).join(" · ");
-  function agentRow(each) {
+  // The refs of each group of the list that is chosen. One that is ticked is always listed, so no filter is on out of sight.
+  function grouped(here, left, untold) {
+    const ticked = [...(listed === "here" ? left.filter((each) => deps.filter().includes(each.agent)) : []), ...untold];
+    return Object.entries({ here, ticked, left: listed === "here" ? [] : left }).map(([group, all]) => [group, all.map((each) => each.agent)]);
+  }
+  // While the list is looked at, a row never moves under a finger: who left keeps its place and says so, and who came goes after all the others, in a
+  // group of its own when its own is not the last.
+  function placed(now) {
+    if (!places) {
+      places = { came: [], ...Object.fromEntries(now) };
+      return places;
+    }
+    const all = new Set(GROUPS.flatMap((group) => places[group]));
+    for (const [group, refs] of now) {
+      const last = GROUPS.findLast((one) => places[one].length);
+      const under = !last || GROUPS.indexOf(last) <= GROUPS.indexOf(group) ? group : "came";
+      places[under].push(...refs.filter((ref) => !all.has(ref)));
+    }
+    return places;
+  }
+  function agentRow(each, owner) {
     const t = words();
     const ref = each.agent;
     const name = nameOf(ref);
@@ -245,7 +285,7 @@ export function roomSheet(deps) {
     pick.setAttribute("aria-checked", String(chosen.includes(ref)));
     pick.setAttribute("aria-label", t.pick(said));
     const open = button("nk-room-open", agentMark(doc, ref), `open agent:${ref}`, opens(`agent:${ref}`));
-    open.append(h("span", "nk-room-open-text", h("span", "nk-agent-name", name), h("span", "nk-room-open-line", lineOf(each))), icon(doc, "chevron-right"), h("span", "nk-said", t.details));
+    open.append(h("span", "nk-room-open-text", h("span", "", ...[...agentName(doc, ref, { owner }).childNodes].flatMap((node) => [node, " "])), h("span", "nk-room-open-line", t.line[each.phase](moment(each.since)))), icon(doc, "chevron-right"), h("span", "nk-said", t.details));
     const line = h("li", "", pick, open);
     line.dataset.phase = each.phase;
     return line;
@@ -253,20 +293,47 @@ export function roomSheet(deps) {
   function agentsView() {
     const t = words();
     const all = allAgents();
-    const present = all.filter((each) => each.phase !== "away").length;
-    const chip = button("nk-chip", t.all, "all", () => {
+    const unread = failed.has("agents");
+    const reading = !agents && !unread;
+    const kept = new Set((agents || []).map((each) => each.agent));
+    const here = all.filter((each) => each.phase !== "away").sort(byName);
+    const away = all.filter((each) => each.phase === "away").sort((one, other) => leftAt(other) - leftAt(one) || byName(one, other));
+    const [left, untold] = [away.filter((each) => kept.has(each.agent)), away.filter((each) => !kept.has(each.agent))];
+    const half = (which, label, count) => {
+      const node = button("", count === null ? label : `${label} · ${count}`, `list ${which}`, () => {
+        [listed, places] = [which, null];
+        paint();
+      });
+      node.setAttribute("aria-pressed", String(listed === which));
+      return node;
+    };
+    const choice = h("div", "nk-segmented", half("here", t.group.here, reading ? null : here.length), half("recent", t.recent, agents ? here.length + left.length : null));
+    choice.setAttribute("role", "group");
+    choice.setAttribute("aria-label", t.listed);
+    if (reading) {
+      return { name: t.agents, title: [t.agents], body: [choice, waiting("agents")] };
+    }
+    const owner = several();
+    const groups = placed(grouped(here, left, untold));
+    const cards = GROUPS.filter((group) => groups[group].length).flatMap((group) => {
+      const list = h("ul", "nk-room-list", ...groups[group].map((ref) => agentRow(agentOf(ref), owner)));
+      list.setAttribute("role", "list");
+      const titled = listed === "recent" || group !== "here";
+      return [titled ? h("h3", "nk-group-title", t.group[group]) : null, h("section", "nk-card nk-fact-card nk-room-list-card", list), group === "left" ? h("p", "nk-room-means", t.rule) : null];
+    });
+    const means = (said) => h("p", "nk-room-means", said);
+    const none = !here.length && !groups.here.length && !groups.came.length;
+    const nobody = agents && none && !left.length && !groups.left.length ? t.nobodyRecent : listed === "here" && none ? t.nobody(left.length) : "";
+    // A read that failed after another did says so under the list, which stays where it is.
+    const refused = unread ? waiting("agents") : null;
+    const body = [agents ? null : refused, choice, nobody ? means(nobody) : null, cards.length ? means(t.hint) : null, ...cards, !agents && listed === "recent" ? means(t.unknownLeft) : null, agents ? refused : null];
+    const inUse = filterBar(doc, () => {
       deps.setFilter([]);
       paint();
-    });
-    chip.setAttribute("aria-pressed", String(!deps.filter().length));
-    const list = h("ul", "nk-room-list", ...all.map(agentRow));
-    list.setAttribute("role", "list");
-    const refused = !agents && failed.has("agents") ? waiting("agents") : null;
-    return {
-      name: t.agents,
-      title: [`${t.agents} · ${t.here(present)}`],
-      body: [refused, chip, all.length ? h("section", "nk-card nk-fact-card nk-room-list-card", list) : h("p", "nk-room-means", t.nobody)],
-    };
+    }, { lang: deps.lang() });
+    inUse.draw({ names: deps.filter().map(deps.written) });
+    inUse.node.querySelector("button").dataset.key = "all";
+    return { name: t.agents, title: [t.agents], body, foot: deps.filter().length ? inUse.node : null };
   }
 
   // ---- One agent.
@@ -505,6 +572,7 @@ export function roomSheet(deps) {
       return;
     }
     [agents, failed, asking, stale, read, drawn] = [null, new Map(), new Set(), new Set(), new Map(), []];
+    [listed, places] = ["here", null];
     fresh.clear();
     let leave = () => {};
     // The focus goes back to what does not move the conversation; what opened it takes it from there, unless it was closed to go elsewhere.
@@ -527,6 +595,7 @@ export function roomSheet(deps) {
   return {
     open,
     close,
+    several,
     // What came: an answer joins what it answers, and who came or left, and what the open agent took or gave back, is told again by the API.
     came(messages, peers) {
       if (!sheet) {

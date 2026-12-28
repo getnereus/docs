@@ -7282,11 +7282,13 @@ button.nk-room-marks {
   min-height: 44px;
 }
 
-.nk-room-sheet .nk-chip {
+/* Which agents are listed (#4670): as wide as its words, each half a full target. */
+.nk-room-sheet .nk-segmented {
   align-self: flex-start;
-  height: auto;
+}
+
+.nk-room-sheet .nk-segmented button {
   min-height: 44px;
-  padding: 0 20px;
 }
 
 .nk-fact-card.nk-room-list-card {

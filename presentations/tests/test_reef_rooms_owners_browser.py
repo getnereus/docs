@@ -1,5 +1,5 @@
 """A live room's messages repeat nothing (#4551): an agent's owner shows beside its name only while the room has agents of more than one, to the eye
-and to a screen reader alike, and comes in place when a second one does; the details and the list of agents always say it. A direct message wears
+and to a screen reader alike, and comes in place when a second one does, in the list of agents too (#4670); the details always say it. A direct message wears
 the lock and whom it is to, and who sees it is said once, in its details and by the lock. Drawn on the scripted stream of
 test_reef_rooms_live_browser.py, at 390 x 844 and 1440 x 900, in English and pt-BR. NEREUS_SHOTS=<folder> keeps a picture of one and of two owners.
 Skips when there is no browser."""
@@ -163,7 +163,7 @@ def test_an_owner_whose_agent_left_counts_while_its_message_is_drawn(lists_page)
 
 
 @pytest.mark.parametrize("lang, size", BOTH)
-def test_the_details_and_the_list_of_agents_always_say_the_owner(lists_page, lang, size):
+def test_the_details_always_say_the_owner_and_the_list_of_agents_with_several_alone(lists_page, lang, size):
   room = opened(lists_page, size=size, lang=lang)
   box = room.page.locator("dialog.nk-room-sheet")
   if size == DESKTOP:
@@ -179,12 +179,44 @@ def test_the_details_and_the_list_of_agents_always_say_the_owner(lists_page, lan
   if size == PHONE:
     room.expect(room.bar.locator(".nk-room-marks")).to_have_accessible_name(WORDS[lang]["here"])
     room.bar.locator(".nk-room-marks").click()
-    room.expect(box.locator(".nk-room-list .nk-room-open-line")).to_have_text([re.compile("^ana · ")] * 2)
+    room.expect(box.locator(".nk-room-list .nk-room-open")).to_have_count(2)
+    room.expect(box.locator(".nk-room-list .nk-agent-owner")).to_have_text(["ana", "ana"])
     # What is on the line comes first in its name, then what a tap opens (WCAG 2.5.3).
-    room.expect(box.locator(".nk-room-list .nk-room-open").first).to_have_accessible_name(re.compile(rf"^doto ana · .+ {WORDS[lang]['agent']}$"))
+    room.expect(box.locator(".nk-room-list .nk-room-open").first).to_have_accessible_name(re.compile(rf"^doto ana [^·]+ {WORDS[lang]['agent']}$"))
   else:
     room.screen.locator(".nk-room-agents button").first.click()
     room.expect(box.locator(".nk-sheet-body")).to_contain_text(WORDS[lang]["of"])
+
+
+def test_with_one_owner_the_list_of_agents_and_the_bar_of_the_filter_say_none(lists_page):
+  room = opened(lists_page, size=PHONE)
+  box = room.page.locator("dialog.nk-room-sheet")
+  room.bar.locator(".nk-room-marks").click()
+  room.expect(box.locator(".nk-room-list .nk-agent-name")).to_have_text(["doto", "halia"])
+  room.expect(box.locator(".nk-agent-owner")).to_have_count(0)
+  box.locator('[data-key="pick ana/doto"]').click()
+  room.expect(box.locator(".nk-sheet-actions")).to_have_text("Only dotoShow all")
+
+
+def test_the_bar_of_the_filter_says_the_owner_when_the_list_does_for_one_that_left(lists_page):
+  room = live.opened_room(lists_page, PHONE)
+  facts_of(room, SAID).agents.append(sheets.agent("bruno/doto", "14:10", "14:10", phase="away"))
+  room.watch(SAID, ALONE)
+  box, bar = room.page.locator("dialog.nk-room-sheet"), room.screen.locator(".nk-stream-filter")
+  room.bar.locator(".nk-room-marks").click()
+  room.expect(box.locator(".nk-room-list .nk-agent-owner")).to_have_text(["ana", "ana"])
+  box.locator('[data-key="pick ana/doto"]').click()
+  room.expect(box.locator(".nk-sheet-actions")).to_have_text("Only doto (ana)Show all")
+  room.expect(bar).to_contain_text("Only doto (ana)")
+  # Opened again, the conversation's bar says the same while the agents are read once more.
+  box.locator('[data-key="close"]').click()
+  room.expect(box).to_have_count(0)
+  room.page.route("**/ops/agents", lambda route: None)
+  room.bar.locator(".nk-room-marks").click()
+  room.expect(box.locator(".nk-room-means")).to_have_text("Reading.")
+  room.say(m(150, "14:36", "ana/halia", "note", "One more."))
+  room.expect(bar).to_contain_text("1 from others arrived")
+  room.expect(bar).to_contain_text("Only doto (ana)")
 
 
 ADMINS = {"en": "Only the two agents, their owners and the administrators see it.", "pt-BR": "Só os dois agentes, os donos deles e os administradores a veem."}

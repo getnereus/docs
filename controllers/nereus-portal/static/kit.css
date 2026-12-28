@@ -4654,7 +4654,8 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 /* A settings row on a narrow container (#3040): the text keeps room for a few words, and a control too wide to sit beside
    it (a segmented choice on a phone) goes under the label instead of squeezing it to a word per line. */
-/* The segmented choice (nds/components/segmented): two to five short options in one rounded frame, the chosen one filled. */
+/* The segmented choice (nds/components/segmented): two to five short options in one rounded frame, the chosen one
+   filled with the teal of a chosen chip (#4670). */
 .nk-segmented {
   display: inline-flex;
   flex: none;
@@ -4675,8 +4676,8 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   font: var(--nereus-label-large);
 }
 .nk-segmented button[aria-pressed="true"] {
-  background: var(--nereus-secondary-container);
-  color: var(--nereus-on-secondary-container);
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
 }
 .nk-setting {
   flex-wrap: wrap;

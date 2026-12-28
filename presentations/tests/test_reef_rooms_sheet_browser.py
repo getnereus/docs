@@ -1,4 +1,4 @@
-"""A live room's agents, its messages whole and its filter in the real portal (#4485; the mockup docs/specs/portal-pattern/rooms-live.html), drawn by
+"""A live room's agents, its messages whole and its filter in the real portal (#4485; the mockups docs/specs/portal-pattern/rooms-live.html and, of its agents, room-agents.html, #4670), drawn by
 static/room-sheet.js on the scripted stream of test_reef_rooms_live_browser.py and on the API's facts (GET .../agents, /asks and /messages/{id}, #4482 and #4483):
 each state at 390 x 844, 412 x 640 and 1440 x 900, light and dark, in English and pt-BR; the way between a message and an agent; where the focus and the reader's
 place go; what is not known, not told and not read; and the phone's back. What the page holds is held by controllers/nereus-portal/test_room_log.mjs.
@@ -62,6 +62,8 @@ FULL = [*HISTORY, p("ana/halia", "ready"), ASK, ANSWER, DECIDED, RELEASE, *TAIL]
 # state: what the room kept, what the API says of its asks, and what is opened.
 STATES = {
   "agents": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], "agents"),
+  "agents-recent": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], "agents"),
+  "agents-ticked": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], "agents"),
   "agent": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], "agent:ana/doto"),
   "agent-unknown": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], "agent:nereus/galene"),
   "filter": (FULL, [OLD, fact(ASK, "decided", outcome="wait")], ""),
@@ -177,6 +179,13 @@ def in_state(lists_page, state, size, scheme="light", lang="en"):
     sheet.read()
   elif opens:
     sheet.open(opens)
+  if state in ("agents-recent", "agents-ticked"):
+    sheet.key("list recent").click()
+  if state == "agents-ticked":
+    # One that left is ticked, and stays listed, in its own group, on the other list.
+    sheet.key("pick nereus/pherusa").click()
+    sheet.key("pick ana/doto").click()
+    sheet.key("list here").click()
   if state == "msg-answer":
     sheet.facts.asks = [OLD, fact(ASK, "answered")]
     with sheet.page.expect_response(re.compile(r"/ops/asks$")):
@@ -253,18 +262,132 @@ def test_each_state_of_the_sheet_matches_its_baseline(lists_page, state, size, s
   baseline.matches(sheet.page, lists.name_of(f"reef-rooms-live-{state}", size, scheme))
 
 
+HERE = ["clio bruno", "cymo edu", "doto ana", "eione edu", "galene nereus", "halia ana", "ione carla", "nesaea carla", "speio dora", "thalia dora", "thoe bruno"]
+
+
 def test_the_agents_say_who_each_is_and_since_when(lists_page):
   sheet = in_state(lists_page, "agents", PHONE)
-  sheet.expect(sheet.head).to_have_text("Agents · 11 agents here")
+  sheet.expect(sheet.head).to_have_text("Agents")
   lines = sheet.body.locator(".nk-room-open")
-  sheet.expect(lines).to_have_count(12)
+  sheet.expect(lines).to_have_count(11)
   # The number of the marks with no room is drawn alone: the count in the name holds them all.
   marks = sheet.screen.locator(".nk-room-marks")
   sheet.expect(marks.locator(".nk-room-rest")).to_have_text(re.compile(r"^\+\d+$"))
   sheet.expect(marks).to_have_accessible_name("11 agents here")
-  sheet.expect(lines.first).to_have_text(re.compile("dotoana · here since "))
-  sheet.expect(lines.last).to_have_text(re.compile("pherusanereus · left at "))
-  sheet.expect(lines.nth(7)).to_have_text(re.compile("thaliadora · arriving since "))
+  # By name, each with its owner, for the room has agents of more than one.
+  rows_are(sheet, *HERE)
+  sheet.expect(lines.nth(2).locator(".nk-room-open-line")).to_have_text(re.compile("^here since "))
+  sheet.expect(lines.nth(9).locator(".nk-room-open-line")).to_have_text(re.compile("^arriving since "))
+
+
+def rows(sheet):
+  """The names on the rows, from the top."""
+  return sheet.body.locator(".nk-room-list .nk-room-open-text > :first-child")
+
+
+def rows_are(sheet, *names):
+  sheet.expect(rows(sheet)).to_have_text(list(names))
+
+
+def groups(sheet, *titles):
+  sheet.expect(sheet.body.locator(".nk-group-title")).to_have_text(list(titles))
+
+
+def test_the_list_opens_on_who_is_here_and_the_other_choice_adds_who_left_the_latest_first(lists_page):
+  agents = [*AGENTS, agent("ana/ligea", "14:05", "14:05", phase="away"), agent("bruno/ligea", "14:31", "14:31", phase="away")]
+  sheet = Sheet(lists_page, agents=agents).open("agents")
+  here, recent = sheet.key("list here"), sheet.key("list recent")
+  sheet.expect(here).to_have_text("Here now · 11")
+  sheet.expect(recent).to_have_text("Last 24 hours · 14")
+  sheet.expect(here).to_have_attribute("aria-pressed", "true")
+  sheet.expect(sheet.box.get_by_role("group", name="Which agents are listed")).to_have_count(1)
+  rows_are(sheet, *HERE)
+  groups(sheet)
+  recent.click()
+  sheet.expect(recent).to_have_attribute("aria-pressed", "true")
+  assert sheet.focused() == "list recent"
+  groups(sheet, "Here now", "Left")
+  rows_are(sheet, *HERE, "ligea bruno", "pherusa nereus", "ligea ana")
+  sheet.expect(sheet.body.locator('li[data-phase="away"] .nk-room-open-line')).to_have_text([re.compile("^left at ")] * 3)
+  sheet.expect(sheet.body.locator(".nk-room-means").last).to_have_text("An agent that left stays on this list for 24 hours.")
+  # Its details and back: the same list, on the row that was touched.
+  sheet.key("open agent:ana/ligea").click()
+  sheet.key("back").click()
+  assert sheet.focused() == "open agent:ana/ligea"
+  groups(sheet, "Here now", "Left")
+
+
+@pytest.mark.parametrize("lang, few, none", [
+  ("en", "No agent is here now. One left in the last 24 hours.", "No agent was here in the last 24 hours. An agent shows here when it joins the room."),
+  ("pt-BR", "Nenhum agente está aqui agora. Um saiu nas últimas 24 horas.", "Nenhum agente esteve aqui nas últimas 24 horas. Um agente aparece aqui quando entra na sala.")])
+def test_with_nobody_here_the_list_says_so_and_who_left(lists_page, lang, few, none):
+  sheet = Sheet(lists_page, HISTORY, [OLD], lang=lang).open("agents")
+  for agents, said in (([AGENTS[-1]], few), ([], none)):
+    sheet.key("close").click()
+    sheet.closed()
+    sheet.facts.agents = agents
+    sheet.open("agents")
+    sheet.expect(sheet.body.locator(".nk-room-means")).to_have_text(said)
+    sheet.expect(sheet.body.locator(".nk-room-open")).to_have_count(0)
+
+
+def test_a_ticked_agent_that_left_or_that_is_gone_stays_listed_and_keeps_its_place_when_unticked(lists_page):
+  sheet = in_state(lists_page, "agents-ticked", PHONE)
+  groups(sheet, "Ticked, not here now")
+  rows_are(sheet, *HERE, "pherusa nereus")
+  sheet.expect(sheet.box.locator(".nk-sheet-actions")).to_have_text("Only pherusa (nereus), doto (ana)Show all")
+  sheet.expect(sheet.filter.first).to_contain_text("Only pherusa (nereus), doto (ana)")
+  sheet.key("pick nereus/pherusa").click()
+  rows_are(sheet, *HERE, "pherusa nereus")
+  assert sheet.focused() == "pick nereus/pherusa"
+  sheet.key("pick nereus/pherusa").click()
+  # Triton deleted it meanwhile: it is no agent of the last 24 hours, and is still where its tick is.
+  sheet.key("close").click()
+  sheet.closed()
+  sheet.facts.agents = AGENTS[:-1]
+  sheet.open("agents")
+  sheet.key("list recent").click()
+  sheet.expect(sheet.key("list recent")).to_have_text("Last 24 hours · 11")
+  groups(sheet, "Here now", "Ticked, not here now")
+  sheet.expect(sheet.key("open agent:nereus/pherusa").locator(".nk-room-open-line")).to_have_text("not here")
+
+
+def test_who_comes_or_leaves_moves_no_row_while_the_list_is_looked_at(lists_page):
+  sheet = in_state(lists_page, "agents-recent", PHONE)
+  rows_are(sheet, *HERE, "pherusa nereus")
+  sheet.key("open agent:edu/cymo").focus()
+  tops = "() => [...document.querySelectorAll('dialog .nk-room-list > li')].slice(0, 12).map((each) => Math.round(each.getBoundingClientRect().top))"
+  was = sheet.page.evaluate(tops)
+  sheet.facts.agents = [agent("ana/ampelos", "14:36", "14:36"), {**AGENTS[0], "phase": "away", "since": at("14:36")}, *AGENTS[1:]]
+  sheet.say(p("ana/doto", "away"), p("ana/ampelos", "ready"))
+  sheet.expect(sheet.key("open agent:ana/doto").locator(".nk-room-open-line")).to_have_text(re.compile("^left at "))
+  rows_are(sheet, *HERE, "pherusa nereus", "ampelos ana")
+  groups(sheet, "Here now", "Left", "Came while this list was open")
+  sheet.page.wait_for_function(f"(was) => JSON.stringify(({tops})()) === JSON.stringify(was)", arg=was)
+  assert sheet.focused() == "open agent:edu/cymo"
+  sheet.expect(sheet.key("list here")).to_have_text("Here now · 11")
+  # One that came and left meanwhile keeps its place too, under words that are still true of it.
+  sheet.facts.agents = [{**sheet.facts.agents[0], "phase": "away", "since": at("14:37")}, *sheet.facts.agents[1:]]
+  sheet.say(p("ana/ampelos", "away", "14:37"))
+  sheet.expect(sheet.key("open agent:ana/ampelos").locator(".nk-room-open-line")).to_have_text(re.compile("^left at "))
+  rows_are(sheet, *HERE, "pherusa nereus", "ampelos ana")
+  groups(sheet, "Here now", "Left", "Came while this list was open")
+  # Chosen again, the list is taken anew.
+  sheet.key("list recent").click()
+  rows_are(sheet, *[name for name in HERE if name != "doto ana"], "ampelos ana", "doto ana", "pherusa nereus")
+  groups(sheet, "Here now", "Left")
+
+
+def test_a_read_that_fails_after_another_keeps_the_list_and_says_so_under_it(lists_page):
+  sheet = in_state(lists_page, "agents", PHONE)
+  sheet.facts.fails = {"agents": 503}
+  sheet.say(p("ana/doto", "away"))
+  sheet.expect(sheet.key("again")).to_have_count(1)
+  rows_are(sheet, *HERE)
+  sheet.expect(sheet.body.locator("> :last-child")).to_have_class("nk-notice")
+  sheet.facts.fails = {}
+  sheet.key("again").click()
+  sheet.expect(sheet.key("again")).to_have_count(0)
 
 
 def test_an_agent_s_details_are_the_api_s_fields(lists_page):
@@ -302,14 +425,14 @@ def test_an_agent_that_is_gone_is_told_as_away_and_may_be_the_filter(lists_page)
   sheet.expect(sheet.value("Left at")).to_have_text("Not known")
   sheet.foot.click()
   sheet.closed()
-  sheet.expect(sheet.filter).to_contain_text("Only ione")
+  sheet.expect(sheet.filter).to_contain_text("Only ione (carla)")
   assert sheet.room.ids() == ["m-0106"]
 
 
 def test_the_filter_hides_the_others_says_what_came_and_one_touch_shows_all(lists_page):
   sheet = in_state(lists_page, "filter", PHONE)
   room, expect = sheet.room, sheet.expect
-  expect(sheet.filter).to_have_text("Only doto, haliaShow all")
+  expect(sheet.filter).to_have_text("Only doto (ana), halia (ana)Show all")
   # An ask reads with its answers, whoever gave them.
   assert room.ids() == ["m-0101", "m-0103", "m-0104", "m-0105", "m-0110", "m-0111", "m-0112", "m-0120"]
   assert room.at_end()
@@ -340,12 +463,14 @@ def test_the_list_says_what_is_chosen_and_all_clears_it(lists_page):
   sheet.open("agents")
   picked = sheet.box.locator('[role="checkbox"][aria-checked="true"]')
   sheet.expect(picked).to_have_count(2)
-  sheet.expect(sheet.key("all")).to_have_attribute("aria-pressed", "false")
+  sheet.expect(sheet.key("all")).to_have_text("Show all")
   sheet.key("pick ana/doto").click()
   sheet.expect(picked).to_have_count(1)
   assert sheet.focused() == "pick ana/doto"
   sheet.key("all").click()
   sheet.expect(picked).to_have_count(0)
+  sheet.expect(sheet.key("all")).to_have_count(0)
+  assert sheet.focused() == "close"
   sheet.expect(sheet.filter).to_be_hidden()
 
 
@@ -482,6 +607,9 @@ def test_a_message_is_drawn_from_the_page_while_its_answers_are_not_read_and_try
   sheet.open("agents")
   # The stream told who is here.
   sheet.expect(sheet.body.locator(".nk-room-open")).to_have_count(11)
+  sheet.key("list recent").click()
+  sheet.expect(sheet.key("list recent")).to_have_text("Last 24 hours")
+  sheet.expect(sheet.body).to_contain_text("Who left shows when the agents are read.")
   sheet.expect(sheet.body).not_to_contain_text("rooms/rooms")
   sheet.facts.fails = {}
   sheet.key("again").click()
@@ -549,7 +677,7 @@ def test_an_older_ask_opens_whole_and_leaves_the_filter_as_it_is(lists_page):
   sheet.expect(sheet.body.locator(".nk-room-whole")).to_have_text("May I take the staging database?")
   sheet.key("close").click()
   sheet.closed()
-  sheet.expect(sheet.filter).to_have_text("Only dotoShow all")
+  sheet.expect(sheet.filter).to_have_text("Only doto (ana)Show all")
 
 
 def test_how_the_asks_stand_is_read_again_after_a_cut_after_a_pause_and_when_a_message_is_opened(lists_page):

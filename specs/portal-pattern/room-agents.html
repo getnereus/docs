@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Room agents</title>
+<!-- The mockup of issue #4670 (a room's Agents sheet shows who is here first, and who was here recently when asked), drawn with
+     the portal's own parts: theme.js, the themes' tokens, app.css and kit.css are loaded by relative path, as the pages of nds/
+     do, so the page opens from the disk with no network. The sheet, its rows, the marks, the segmented choice, the group
+     title and the bar of the filter in use are the kit's classes, with no rule of this page over them; the one rule that is
+     new is marked NEW below and listed in the page's notes.
+
+     The page is two things. With #bar=off it is the drawn screen alone, at the window's own size (the pictures, and each
+     frame). Otherwise it is the mockup's bar over one or two frames of itself, so today's sheet stands beside the new one and
+     a phone's frame answers to its own width. state, design, view, tick, sheet, lang, theme and size are read from the hash.
+
+     The kit's modules (agent-mark.js, live-list.js, message.js, icons.js) are imported when the page is served. A browser
+     refuses a module from the disk, so there the page draws with copies of those few functions, written below; the bar says
+     which is in use, and window.mock.same() compares what the copies draw with what the modules draw.
+     Sample data, example names: nothing is read from or sent to a platform. -->
+<script src="../../../controllers/nereus-portal/static/theme.js"></script>
+<link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+<link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+<style>
+  /* NEW, the only rule over the kit: in the room's sheet the segmented choice keeps to its words' width, and each half is
+     a 44 px target as the sheet's chip was (the kit's 36 px is for a settings row). */
+  .nk-room-sheet .nk-segmented { align-self: flex-start; }
+  .nk-room-sheet .nk-segmented button { min-height: 44px; }
+
+  /* ---- The mockup's frame: the screen alone. app.css centers the body for the sign-in card; the portal's shell undoes it. */
+  body.mock-inner { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; font: 400 14px/20px system-ui, sans-serif; }
+
+  /* ---- The mockup's own bar and frames, the ones of rooms-live.html: never the portal's colours, so nobody takes them for the screen. */
+  :root { --mock-bar: #f4e8ff; --mock-ink: #2a1440; --mock-soft: #5b4376; --mock-rule: #c9aee6; --mock-on: #6b2fb3; --mock-on-ink: #fff; --mock-room: #e6e3ea; }
+  :root[data-theme-shown="dark"] { --mock-bar: #2a1a3d; --mock-ink: #f3e9ff; --mock-soft: #cdb6e6; --mock-rule: #5d4380; --mock-on: #cfa5ff; --mock-on-ink: #2a1440; --mock-room: #17131c; }
+  body.mock-outer { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; background: var(--mock-room); color: var(--mock-ink); font: 400 14px/20px system-ui, sans-serif; }
+  .mock-bar[hidden], .mock-stage[hidden], .mock-panel[hidden] { display: none; }
+  .mock-bar { position: relative; z-index: 5; flex: none; padding: max(4px, env(safe-area-inset-top)) 12px 4px; border-bottom: 2px dashed var(--mock-rule); background: var(--mock-bar); }
+  .mock-bar button { width: auto; min-height: 44px; padding: 0 12px; border: 1px solid var(--mock-rule); border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 400; text-align: start; cursor: pointer; }
+  .mock-bar button[aria-pressed="true"] { border-color: var(--mock-on); background: var(--mock-on); color: var(--mock-on-ink); font-weight: 600; }
+  .mock-bar button:focus-visible { outline: 3px solid var(--mock-on); outline-offset: 2px; }
+  .mock-row { display: flex; align-items: center; gap: 8px; }
+  .mock-row b { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .mock-row b span { display: block; overflow: hidden; color: var(--mock-soft); font-weight: 400; font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
+  .mock-panel { position: absolute; z-index: 1; top: 100%; right: 0; width: min(520px, 100%); max-height: calc(100dvh - 100px); padding: 16px; overflow-y: auto; border: 1px solid var(--mock-rule); border-top: 0; border-radius: 0 0 0 16px; background: var(--mock-bar); }
+  .mock-panel h2 { margin: 20px 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+  .mock-panel p, .mock-panel li { max-width: 62ch; margin: 0; color: var(--mock-soft); font-size: 13px; line-height: 19px; }
+  .mock-panel p + p, .mock-panel li + li { margin-top: 8px; }
+  .mock-panel ul { margin: 0; padding-left: 20px; }
+  .mock-panel :is(p, li) b { color: var(--mock-ink); }
+  .mock-panel code { font: 12px/18px ui-monospace, Menlo, monospace; color: var(--mock-ink); overflow-wrap: anywhere; }
+  .mock-set { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mock-set.mock-list { display: grid; grid-template-columns: 1fr 1fr; }
+  .mock-panel button.mock-go { width: 100%; border-color: var(--mock-on); background: var(--mock-on); color: var(--mock-on-ink); font-weight: 600; text-align: center; }
+  .mock-stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: stretch; gap: 32px; }
+  .mock-frame { display: flex; flex: 1; flex-direction: column; min-width: 0; margin: 0; }
+  .mock-frame figcaption { flex: none; padding: 4px 12px 12px; color: var(--mock-soft); font: 600 12px/16px system-ui, sans-serif; text-align: center; }
+  .mock-frame iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+  .mock-stage[data-size="phone"] { align-items: center; }
+  .mock-stage[data-size="phone"] .mock-frame { flex: none; width: 390px; height: min(884px, 100% - 16px); }
+  .mock-stage[data-size="phone"] iframe { border-radius: 24px; box-shadow: 0 0 0 8px #000, 0 0 0 9px var(--mock-rule); }
+  @media (max-width: 799px) {
+    .mock-wide { display: none; }
+    .mock-panel { width: 100%; border-radius: 0; max-height: calc(100dvh - 48px); }
+    .mock-set.mock-list { grid-template-columns: 1fr; }
+    .mock-bar { padding: max(0px, env(safe-area-inset-top)) 8px 0; border-bottom-width: 1px; }
+    .mock-row b { display: none; }
+    .mock-row { justify-content: space-between; }
+    .mock-row > button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 0; font-size: 13px; font-weight: 600; }
+    .mock-row > button[aria-pressed="true"] { border-bottom: 3px solid var(--mock-on-ink); }
+    .mock-stage[data-size] .mock-frame { flex: 1; width: 100%; height: auto; }
+    .mock-stage[data-size] iframe { border-radius: 0; box-shadow: none; }
+    .mock-frame figcaption { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="mock-bar" id="bar" hidden>
+  <div class="mock-row">
+    <b>Mockup of #4670, a room's Agents sheet<span id="now"></span></b>
+    <button type="button" data-set="design" data-to="today">Today</button>
+    <button type="button" data-set="design" data-to="new">New</button>
+    <button type="button" class="mock-wide" data-set="design" data-to="both">Both</button>
+    <button type="button" id="options" aria-expanded="false" aria-controls="panel">Notes</button>
+  </div>
+  <div class="mock-panel" id="panel" hidden>
+    <button type="button" class="mock-go" id="go">Show the mockup</button>
+
+    <h2>What the sheet does today</h2>
+    <ul>
+      <li><b>The chip “All” is not a filter of this list.</b> It calls <code>setFilter([])</code>: it empties the conversation's filter, and is pressed while no agent is ticked. With nothing ticked it changes nothing, which is what the screenshot shows.</li>
+      <li><b>A tick chooses whose messages the conversation shows.</b> Each one is a checkbox (<code>.nk-room-pick</code>) that adds or removes the agent in the same filter (<code>setFilter(refs)</code>, <code>log.filter</code> in <code>reef-live.js</code>). With one or more ticked, the conversation shows only their messages, and its bar names them with “Show all”. The sheet itself says none of this.</li>
+      <li><b>The list is everything the API tells of</b> (<code>allAgents()</code>): who is here, who is arriving, and who left while Triton still keeps its Peer, 24 hours. Nothing orders or separates them.</li>
+    </ul>
+
+    <h2>What changes</h2>
+    <ul>
+      <li><b>A choice says who is listed:</b> Here now, or Last 24 hours, each with its count. It opens on Here now. It takes the place of the chip.</li>
+      <li><b>Last 24 hours is two groups,</b> Here now and Left, with the rule written under the second: an agent that left stays on the list for 24 hours. That is how long Triton keeps it.</li>
+      <li><b>The ticks stay in the rows and get words:</b> a line over the list says what a tick does, and with a tick on, the sheet's foot holds the conversation's own bar: Only, the names, Show all.</li>
+      <li><b>The owner stands beside the name,</b> only when the room has agents of more than one owner; the second line is the time alone.</li>
+      <li><b>A ticked agent is always listed:</b> one that left stays under Here now, in a group of its own, so no filter is on out of sight.</li>
+      <li><b>The order:</b> by name among those here, the latest to leave first among those that left.</li>
+    </ul>
+
+    <h2>Which part of the portal draws what</h2>
+    <ul>
+      <li><b>The sheet,</b> its head, title and close button: <code>.nk-sheet.nk-room-sheet</code>, as <code>room-sheet.js</code> draws it, a real <code>&lt;dialog&gt;</code>.</li>
+      <li><b>Here now | Last 24 hours:</b> the NDS's segmented choice 0.2.0, <code>.nk-segmented</code>. Its chosen option wears the teal of a chosen chip (Material's secondary container), the owner's choice of 2026-12-28, in every screen that has one.</li>
+      <li><b>The lists and their rows:</b> <code>.nk-card.nk-fact-card.nk-room-list-card</code>, <code>.nk-room-list</code>, the tick <code>.nk-room-pick</code> and the row <code>.nk-room-open</code>, as today.</li>
+      <li><b>The marks and the names:</b> <code>agentMark</code>, <code>agentName</code> and <code>manyOwners</code> of <code>agent-mark.js</code>. An agent that left wears today's mark, the veil of #4597: it passes NDS AC1, and the group and the words “left at” say it too (AC7).</li>
+      <li><b>Here now, Left:</b> the kit's group title, <code>.nk-group-title</code>. The lines of words: <code>.nk-room-means</code>.</li>
+      <li><b>The filter in use,</b> in the conversation and in the sheet's foot (<code>.nk-sheet-actions</code>): <code>filterBar</code> of <code>live-list.js</code>, <code>.nk-stream-filter</code>.</li>
+      <li><b>The read that failed:</b> <code>.nk-notice</code> with <code>.nk-refresh-retry</code>, as today.</li>
+      <li><b>The room behind:</b> <code>.nk-room-live</code>, its bar and <code>message</code> of <code>message.js</code>; the shell around it is left out.</li>
+    </ul>
+
+    <h2>New, not in the kit</h2>
+    <ul>
+      <li><b>One rule of CSS:</b> <code>.nk-room-sheet .nk-segmented</code> keeps to its words' width in the sheet's column, and its halves are 44 px high (36 px in the kit). Why: the sheet's body stretches what it holds, and on a phone the chip it replaces was a 44 px target.</li>
+      <li><b>No other rule.</b> The rest of this page's CSS is the mockup's own bar and frames.</li>
+      <li><b>Not CSS, but new to the code:</b> the two lists and their order, the owner beside the name in a row, and the owner in brackets in the filter's bar when two agents share a name.</li>
+    </ul>
+
+    <h2>States</h2>
+    <div class="mock-set mock-list" id="states"></div>
+
+    <h2>Language of the portal</h2>
+    <div class="mock-set">
+      <button type="button" data-set="lang" data-to="en">English</button>
+      <button type="button" data-set="lang" data-to="pt-BR">Português (Brasil)</button>
+    </div>
+    <h2>Theme and size</h2>
+    <div class="mock-set">
+      <button type="button" data-set="theme" data-to="light">Light</button>
+      <button type="button" data-set="theme" data-to="dark">Dark</button>
+      <button type="button" class="mock-wide" data-set="size" data-to="full">Whole window</button>
+      <button type="button" class="mock-wide" data-set="size" data-to="phone">Phone, 390 × 844</button>
+    </div>
+
+    <h2>Open choices</h2>
+    <ul>
+      <li><b>Which list opens:</b> Here now (drawn), or Last 24 hours.</li>
+      <li><b>The words:</b> “Last 24 hours” (drawn, it is the rule itself), or “Recently” with the rule only under the list.</li>
+      <li><b>A ticked agent that left</b> stays listed under Here now (drawn), or is named in the foot alone.</li>
+      <li><b>The filter's bar in the sheet's foot</b> (drawn), or in the conversation alone, as today.</li>
+      <li><b>One list with a fold</b> for those that left, in place of the choice: not drawn, the kit has no fold for a sheet, and with twelve agents here the fold is a screen and a half down.</li>
+    </ul>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li><b>It works:</b> change the list, tick agents, close the sheet and see the conversation follow; on a desktop it shows beside the sheet.</li>
+      <li><b>A row still opens the agent's details,</b> unchanged and not drawn here.</li>
+      <li><b>The kit's scripts:</b> <span id="kit-said"></span></li>
+    </ul>
+
+    <h2>Learn more</h2>
+    <ul>
+      <li><b>Material Design 3:</b> the segmented button, for a choice among two to five views; filter chips are for several filters at once, which this list has not.</li>
+      <li><b>Nielsen's ten usability heuristics:</b> the foot is “visibility of system status”, the words over the ticks “recognition rather than recall”, Show all “user control and freedom”, the conversation's own bar in the sheet “consistency”.</li>
+      <li><b>The NDS:</b> agent-mark, segmented, live-list, phone-sheets (PS1, PS4), layout (LH1, LH2, LH5, LH8) and accessibility (AC1, AC2, AC3, AC7, AC8).</li>
+    </ul>
+  </div>
+</header>
+<div class="mock-stage" id="stage" hidden></div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const doc = document;
+const STATIC = "../../../controllers/nereus-portal/static/";
+
+// ---- The copies, for a page opened from the disk: what icons.js, agent-mark.js, live-list.js and message.js draw, for what this page asks of them.
+const PATHS = {
+  check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  "chevron-right": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  "filter-list": "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z",
+};
+const piece = (tag, className, text = "") => {
+  const node = doc.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  if (tag === "button") node.type = "button";
+  return node;
+};
+const ownerOf = (ref) => ref.slice(0, Math.max(0, ref.indexOf("/")));
+const nameOf = (ref) => ref.slice(ref.indexOf("/") + 1);
+const BARS = { en: { only: "Only", all: "Show all" }, "pt-BR": { only: "Só", all: "Mostrar todos" } };
+const MORE = { en: ["Note", "New", "Show more", "Show less"], "pt-BR": ["Note", "Nova", "Mostrar mais", "Mostrar menos"] };
+const copies = {
+  nameOf, ownerOf,
+  manyOwners: (refs) => new Set(refs.map(ownerOf).filter(Boolean)).size > 1,
+  icon(_, name) {
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", PATHS[name]);
+    svg.append(path);
+    return svg;
+  },
+  agentMark(_, ref, { size = "" } = {}) {
+    const mark = doc.createElement("span");
+    mark.className = "nk-agent-mark";
+    mark.setAttribute("aria-hidden", "true");
+    if (size) mark.dataset.size = size;
+    let hash = 0x811c9dc5;
+    for (const letter of ref.toLowerCase()) hash = Math.imul(hash ^ letter.charCodeAt(0), 0x01000193);
+    mark.dataset.hue = String(((hash >>> 0) % 12) + 1);
+    mark.textContent = [...nameOf(ref)].slice(0, 2).join("");
+    return mark;
+  },
+  agentName(_, ref, { owner = true } = {}) {
+    const box = doc.createDocumentFragment();
+    box.append(piece("span", "nk-agent-name", nameOf(ref)));
+    if (owner) box.append(piece("span", "nk-agent-owner", ownerOf(ref)));
+    return box;
+  },
+  filterBar(_, clear, { lang }) {
+    const node = doc.createElement("div");
+    node.className = "nk-stream-filter";
+    const text = piece("span", "nk-stream-words");
+    const all = piece("button", "nk-stream-act", BARS[lang].all);
+    all.addEventListener("click", () => clear());
+    node.append(copies.icon(doc, "filter-list"), text, all);
+    node.hidden = true;
+    return {
+      node,
+      draw({ names = [] } = {}) {
+        node.hidden = !names.length;
+        const shown = piece("b", "", `${BARS[lang].only} `);
+        names.slice(0, names.length > 3 ? 2 : 3).forEach((name, at) => shown.append(...(at ? [", "] : []), piece("bdi", "", name)));
+        if (names.length > 3) shown.append(` +${names.length - 2}`);
+        text.replaceChildren(shown);
+      },
+    };
+  },
+  messageList(_, label) {
+    const list = doc.createElement("ol");
+    list.className = "nk-messages";
+    list.setAttribute("role", "list");
+    list.setAttribute("aria-label", label);
+    return list;
+  },
+  message(_, data, { lang, owners = true }) {
+    const [kind, fresh, more, less] = MORE[lang];
+    const surface = doc.createElement("li");
+    surface.className = "nk-message-surface";
+    const box = doc.createElement("div");
+    box.className = "nk-message";
+    Object.assign(box.dataset, { id: data.id, kind: data.kind });
+    const face = doc.createElement("span");
+    face.className = "nk-message-face";
+    face.append(copies.agentMark(doc, data.from));
+    const head = doc.createElement("div");
+    head.className = "nk-message-head";
+    const time = piece("time", "nk-message-time", data.when);
+    time.dateTime = data.at;
+    head.append(copies.agentName(doc, data.from, { owner: owners }), piece("span", "nk-message-kind", kind), piece("span", "nk-message-new", fresh), time);
+    const text = piece("p", "nk-message-text", data.text);
+    text.dir = "auto";
+    text.dataset.cut = "";
+    const show = piece("button", "nk-message-more", more);
+    Object.assign(show.dataset, { more, less });
+    show.hidden = true;
+    show.setAttribute("aria-expanded", "false");
+    box.append(face, head, text, show);
+    surface.append(box);
+    return surface;
+  },
+};
+// ---- The kit's own modules, when the browser gives them (a served page).
+let real = null;
+try {
+  const [icons, marks, lists, messages] = await Promise.all(["icons.js", "agent-mark.js", "live-list.js", "message.js"].map((file) => import(STATIC + file)));
+  real = { icon: icons.icon, nameOf: marks.nameOf, ownerOf: marks.ownerOf, manyOwners: marks.manyOwners, agentMark: marks.agentMark, agentName: marks.agentName, filterBar: lists.filterBar, messageList: messages.messageList, message: messages.message };
+} catch {
+  real = null;
+}
+const kit = real || copies;
+
+const h = (tag, className, ...children) => {
+  const node = doc.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter((each) => each !== null && each !== undefined && each !== ""));
+  return node;
+};
+
+// ---- Sample data. The clock of the screenshot: 28 December, 13:24. `ago` is minutes before it.
+const NOW = new Date(2026, 11, 28, 13, 24);
+const at = (ago) => new Date(NOW.getTime() - ago * 60000);
+const agent = (ref, phase, ago) => ({ agent: ref, phase, since: at(ago) });
+const LONG = "coral-reviews-every-pull-request-of-the-portal-before-it-merges"; // 63 letters, the longest a name may be
+const HERE12 = ["atol", "brisa", "coral", "duna", "espuma", "farol", "gruta", "ilha", "jangada", "lagoa", "mangue", "onda"];
+const LEFT8 = ["pedra", "quilha", "recife", "sargaço", "tarrafa", "vela", "coral", "duna"];
+const STATES = {
+  shot: { label: "The screenshot: 2 here, 2 that left", agents: [agent("ana/duna", "away", 975), agent("bruno/coral", "ready", 182), agent("ana/coral", "away", 182), agent("bruno/duna", "ready", 219)] },
+  many: {
+    label: "Many: 12 here, 20 in the last 24 hours",
+    agents: [...HERE12.map((name, i) => agent(`${i % 3 ? "ana" : "bruno"}/${name}`, i === 5 ? "arriving" : "ready", i === 5 ? 2 : 30 + i * 17)), ...LEFT8.map((name, i) => agent(`${i % 2 ? "ana" : "bruno"}/${name}`, "away", 40 + i * 165))],
+  },
+  "nobody-here": { label: "Nobody here, 3 that left", agents: [agent("ana/coral", "away", 64), agent("bruno/duna", "away", 310), agent("bruno/atol", "away", 1100)] },
+  "nobody-recent": { label: "Nobody in the last 24 hours", agents: [] },
+  "one-owner": { label: "One owner only: no owner shown", agents: [agent("ana/atol", "ready", 95), agent("ana/coral", "ready", 182), agent("ana/duna", "ready", 219), agent("ana/brisa", "away", 50), agent("ana/farol", "away", 975)] },
+  long: { label: "A name of 63 letters", agents: [agent(`ana/${LONG}`, "ready", 182), agent("bruno/duna", "ready", 219), agent(`bruno/${LONG}`, "away", 64)] },
+  reading: { label: "Reading", agents: null },
+  failed: { label: "The read failed", agents: null, stream: [agent("bruno/coral", "ready", 182), agent("bruno/duna", "ready", 219)] },
+};
+const asked = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const pick = (key, known, other) => (known.includes(asked[key]) ? asked[key] : other);
+const ui = {
+  state: pick("state", Object.keys(STATES), "shot"), design: pick("design", ["today", "new", "both"], "new"), lang: pick("lang", ["en", "pt-BR"], "en"),
+  theme: pick("theme", ["light", "dark"], window.nereusTheme?.shown?.()?.id === "light" ? "light" : "dark"), size: pick("size", ["full", "phone"], "full"),
+  view: pick("view", ["here", "recent"], "here"), open: asked.sheet !== "closed", ticked: (asked.tick || "").split(",").filter(Boolean),
+};
+window.nereusTheme?.preview(ui.theme);
+doc.documentElement.lang = ui.lang;
+
+if (asked.bar === "off") {
+  screen();
+} else {
+  frames();
+}
+
+// ================================================================ The drawn screen.
+function screen() {
+  doc.body.className = "mock-inner";
+  // The portal's words: room-sheet.js's for today's sheet, and those the new one adds.
+  const WORDS = {
+    en: {
+      live: "Live", leave: "Leave Live", conversation: "Conversation of reef-builders", agents: "Agents", close: "Close", here: (n) => `${n} ${n === 1 ? "agent" : "agents"} here`, all: "All", nobody: "No agent is here now.",
+      pick: (who) => `Show ${who}`, details: "Details", reading: "Reading…", again: "Try again",
+      line: { ready: (when) => `here since ${when}`, arriving: (when) => `arriving since ${when}`, away: (when) => `left at ${when}` },
+      listed: "Which agents are listed", hereNow: "Here now", recent: "Last 24 hours", left: "Left", ticked: "Ticked, not here now",
+      hint: "Tick agents to see only their messages in the conversation.", rule: "An agent that left stays on this list for 24 hours.",
+      nobodyHereMore: (n) => (n === 1 ? "No agent is here now. One left in the last 24 hours." : `No agent is here now. ${n} left in the last 24 hours.`),
+      nobodyRecent: "No agent was here in the last 24 hours. An agent shows here when it joins the room.",
+      failed: "The agents were not read. The list shows who arrived while this screen was open.", unknownLeft: "Who left shows when the agents are read.",
+      texts: ["I take #4670 (the Agents sheet of a room): docs/specs/portal-pattern.", "Does anyone hold the browser tests? I need them for ten minutes.", "Wait: I hold them until 2:00 PM.", "Released: the browser tests.", "The sheet's foot now says what the conversation shows.", "I take the pictures of the sheet in both themes."],
+    },
+    "pt-BR": {
+      live: "Ao vivo", leave: "Sair do Ao vivo", conversation: "Conversa de reef-builders", agents: "Agentes", close: "Fechar", here: (n) => `${n} ${n === 1 ? "agente" : "agentes"} aqui`, all: "Todos", nobody: "Nenhum agente está aqui agora.",
+      pick: (who) => `Mostrar ${who}`, details: "Detalhes", reading: "Lendo…", again: "Tentar de novo",
+      line: { ready: (when) => `aqui desde ${when}`, arriving: (when) => `chegando desde ${when}`, away: (when) => `saiu às ${when}` },
+      listed: "Quais agentes são listados", hereNow: "Aqui agora", recent: "Últimas 24 horas", left: "Saíram", ticked: "Marcados, fora da sala",
+      hint: "Marque agentes para ver só as mensagens deles na conversa.", rule: "Um agente que saiu fica nesta lista por 24 horas.",
+      nobodyHereMore: (n) => (n === 1 ? "Nenhum agente está aqui agora. Um saiu nas últimas 24 horas." : `Nenhum agente está aqui agora. ${n} saíram nas últimas 24 horas.`),
+      nobodyRecent: "Nenhum agente esteve aqui nas últimas 24 horas. Um agente aparece aqui quando entra na sala.",
+      failed: "Os agentes não foram lidos. A lista mostra quem chegou com esta tela aberta.", unknownLeft: "Quem saiu aparece quando os agentes forem lidos.",
+      texts: ["Pego a #4670 (a folha Agentes de uma sala): docs/specs/portal-pattern.", "Alguém está com os testes de navegador? Preciso deles por dez minutos.", "Espere: estou com eles até as 14:00.", "Liberado: os testes de navegador.", "O rodapé da folha agora diz o que a conversa mostra.", "Tiro as fotos da folha nos dois temas."],
+    },
+  };
+  const t = WORDS[ui.lang];
+  const today = ui.design === "today";
+  const known = () => STATES[ui.state].agents || STATES[ui.state].stream || [];
+  const many = () => kit.manyOwners(known().map((each) => each.agent));
+  const locale = ui.lang === "en" ? "en-US" : "pt-BR";
+  const clock = (date) => date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  // room-sheet.js's moment: the day too, when it is not today.
+  const moment = (date) => (date.getDate() === NOW.getDate() ? clock(date) : `${date.toLocaleDateString(locale, { month: "short", day: "numeric" })}, ${clock(date)}`);
+  const said = (ref) => [nameOf(ref), ownerOf(ref)].filter(Boolean).join(", ");
+  // In the filter's bar: the owner in brackets when the room has more than one, so two agents of one name are told apart.
+  const written = (ref) => (many() && !today ? `${nameOf(ref)} (${ownerOf(ref)})` : nameOf(ref));
+  const button = (className, label, key, run, glyph = "") => {
+    const node = h("button", className, glyph ? kit.icon(doc, glyph) : label);
+    node.type = "button";
+    node.dataset.key = key;
+    if (glyph) {
+      node.setAttribute("aria-label", label);
+      node.title = label;
+    }
+    node.addEventListener("click", () => run(node));
+    return node;
+  };
+  const focus = (key) => [...doc.querySelectorAll("[data-key]")].find((each) => each.dataset.key === key)?.focus();
+  function setFilter(refs) {
+    ui.ticked = refs;
+    draw();
+  }
+
+  // ---- The room behind (reef-live.js): its live line with the marks that open the sheet, the filter in use, the messages.
+  const marks = button("nk-room-marks", "", "agents", () => { ui.open = true; draw(); });
+  marks.setAttribute("aria-haspopup", "dialog");
+  const line = h("span", "nk-refresh-text");
+  const bar = h("div", "nk-refresh nk-room-bar", h("i"), line, marks, button("nk-icon-action", t.leave, "leave", () => {}, "close"));
+  bar.dataset.state = "live";
+  const inUse = kit.filterBar(doc, () => setFilter([]), { lang: ui.lang });
+  const list = kit.messageList(doc, t.conversation);
+  const stream = h("div", "nk-room-stream", list);
+  const live = h("section", "nk-room-live", bar, h("div", "nk-room-main", inUse.node, stream));
+  live.setAttribute("aria-label", t.conversation);
+  const sheet = h("dialog", "nk-sheet nk-room-sheet");
+  doc.body.append(live, sheet);
+  sheet.addEventListener("close", () => { ui.open = false; draw(); focus("agents"); });
+  function drawRoom() {
+    const here = known().filter((each) => each.phase !== "away");
+    line.replaceChildren(h("b", "", "reef-builders"), ` · ${t.live} · ${t.here(here.length)}`);
+    marks.replaceChildren(...here.slice(0, 3).map((each) => kit.agentMark(doc, each.agent, { size: "small" })), here.length > 3 ? h("span", "nk-room-rest", `+${here.length - 3}`) : "");
+    marks.setAttribute("aria-label", `${t.agents}, ${t.here(here.length)}`);
+    inUse.draw({ names: ui.ticked.map(written) });
+    const all = known().flatMap((each, i) => [0, 1].map((turn) => ({ from: each.agent, text: t.texts[(i * 2 + turn) % 6], when: at(400 - ((i * 37 + turn * 151) % 380)) }))).sort((a, b) => a.when - b.when);
+    const shown = all.filter((each) => !ui.ticked.length || ui.ticked.includes(each.from));
+    list.replaceChildren(...shown.map((each, i) => kit.message(doc, { id: `m${i}`, kind: "note", who: "agent", from: each.from, text: each.text, when: clock(each.when), at: each.when.toISOString() }, { lang: ui.lang, owners: many() })));
+  }
+
+  // ---- A row, as room-sheet.js's agentRow draws it. Today its line holds the owner; the new one puts the owner beside the name (agentName).
+  function agentRow(each) {
+    const ref = each.agent;
+    const on = ui.ticked.includes(ref);
+    const tick = button("nk-room-pick", h("i", "", kit.icon(doc, "check")), `pick ${ref}`, () => setFilter(on ? ui.ticked.filter((one) => one !== ref) : [...ui.ticked, ref]));
+    tick.setAttribute("role", "checkbox");
+    tick.setAttribute("aria-checked", String(on));
+    tick.setAttribute("aria-label", t.pick(said(ref)));
+    const when = t.line[each.phase](moment(each.since));
+    const name = today ? h("span", "nk-agent-name", nameOf(ref)) : h("span", "", ...[...kit.agentName(doc, ref, { owner: many() }).childNodes].flatMap((node, i) => (i ? [" ", node] : [node])));
+    const open = button("nk-room-open", kit.agentMark(doc, ref), `open agent:${ref}`, () => {});
+    open.append(h("span", "nk-room-open-text", name, h("span", "nk-room-open-line", today ? `${ownerOf(ref)} · ${when}` : when)), kit.icon(doc, "chevron-right"), h("span", "nk-said", t.details));
+    const row = h("li", "", tick, open);
+    row.dataset.phase = each.phase;
+    return row;
+  }
+  function card(rows) {
+    const items = h("ul", "nk-room-list", ...rows.map(agentRow));
+    items.setAttribute("role", "list");
+    return h("section", "nk-card nk-fact-card nk-room-list-card", items);
+  }
+  const means = (text) => h("p", "nk-room-means", text);
+  const group = (title, rows) => [h("h3", "nk-group-title", title), card(rows)];
+  // room-sheet.js's waiting(): what was not read, and Try again.
+  function refused() {
+    const notice = h("div", "nk-notice", h("span", "", t.failed), button("nk-refresh-retry", t.again, "again", () => {
+      ui.state = "reading";
+      draw();
+      setTimeout(() => { if (ui.state === "reading") { ui.state = "shot"; draw(); } }, 1200);
+    }));
+    notice.dataset.tone = "neutral";
+    return notice;
+  }
+
+  // ---- Today's sheet: room-sheet.js's agentsView, as it is.
+  function todayView() {
+    const all = known();
+    const chip = button("nk-chip", t.all, "all", () => setFilter([]));
+    chip.setAttribute("aria-pressed", String(!ui.ticked.length));
+    const present = all.filter((each) => each.phase !== "away").length;
+    return { title: `${t.agents} · ${t.here(present)}`, body: [ui.state === "failed" ? refused() : null, ui.state === "reading" ? means(t.reading) : null, chip, all.length ? card(all) : means(t.nobody)] };
+  }
+
+  // ---- The new sheet.
+  function newView() {
+    const [reading, failed] = [ui.state === "reading", ui.state === "failed"];
+    const here = known().filter((each) => each.phase !== "away").sort((a, b) => nameOf(a.agent).localeCompare(nameOf(b.agent)) || ownerOf(a.agent).localeCompare(ownerOf(b.agent)));
+    const left = known().filter((each) => each.phase === "away").sort((a, b) => b.since - a.since);
+    const half = (view, label, count) => {
+      const node = button("", count === null ? label : `${label} · ${count}`, `view ${view}`, () => { ui.view = view; draw(); });
+      node.setAttribute("aria-pressed", String(ui.view === view));
+      return node;
+    };
+    const choice = h("div", "nk-segmented", half("here", t.hereNow, reading ? null : here.length), half("recent", t.recent, reading || failed ? null : here.length + left.length));
+    choice.setAttribute("role", "group");
+    choice.setAttribute("aria-label", t.listed);
+    const body = [failed ? refused() : null, choice];
+    const tickedLeft = left.filter((each) => ui.ticked.includes(each.agent));
+    if (reading) {
+      body.push(means(t.reading));
+    } else if (!here.length && !left.length) {
+      body.push(means(t.nobodyRecent));
+    } else if (ui.view === "here") {
+      body.push(...(here.length ? [means(t.hint), card(here)] : [means(left.length ? t.nobodyHereMore(left.length) : t.nobody)]));
+      body.push(...(tickedLeft.length ? group(t.ticked, tickedLeft) : []));
+    } else {
+      body.push(means(t.hint), ...(here.length ? group(t.hereNow, here) : []));
+      body.push(...(failed ? [means(t.unknownLeft)] : left.length ? [...group(t.left, left), means(t.rule)] : []));
+    }
+    // The filter in use, the conversation's own bar: only while a tick is on.
+    let foot = null;
+    if (ui.ticked.length && !reading) {
+      const inSheet = kit.filterBar(doc, () => { setFilter([]); focus("close"); }, { lang: ui.lang });
+      inSheet.draw({ names: ui.ticked.map(written) });
+      inSheet.node.querySelector("button").dataset.key = "all";
+      foot = h("footer", "nk-sheet-actions", inSheet.node);
+    }
+    return { title: t.agents, body, foot };
+  }
+
+  // ---- Drawing, as room-sheet.js's paint: what is read keeps its place, and the focus stays on what had it.
+  function draw() {
+    drawRoom();
+    if (!ui.open) {
+      if (sheet.open) sheet.close();
+      return;
+    }
+    const made = today ? todayView() : newView();
+    const had = sheet.contains(doc.activeElement) ? doc.activeElement.dataset.key : "";
+    const top = sheet.querySelector(".nk-sheet-body")?.scrollTop || 0;
+    const head = h("header", "nk-sheet-head", h("h2", "nk-sheet-title nk-room-title", made.title), button("nk-icon-action", t.close, "close", () => sheet.close(), "close"));
+    const body = h("div", "nk-sheet-body", ...made.body.filter(Boolean));
+    sheet.setAttribute("aria-label", t.agents);
+    sheet.replaceChildren(head, body, made.foot || "");
+    if (!sheet.open) sheet.showModal();
+    body.scrollTop = top;
+    focus(had || "close");
+  }
+  draw();
+  addEventListener("hashchange", () => location.reload());
+}
+
+// ================================================================ The mockup's bar and its frames.
+function frames() {
+  doc.body.className = "mock-outer";
+  $("bar").hidden = false;
+  $("stage").hidden = false;
+  $("kit-said").textContent = real ? "this page is served, so the marks, the bars and the messages are drawn by the portal's own modules." : "this page is opened from the disk, where a browser gives no module: the marks, the bars and the messages are drawn by copies of the portal's functions, kept in this page. The styles are the portal's own files either way.";
+  const NAMES = { today: "Today", new: "New" };
+  const made = new Map();
+  function draw() {
+    window.nereusTheme?.preview(ui.theme);
+    const narrow = innerWidth < 800;
+    const designs = ui.design === "both" && !narrow ? ["today", "new"] : [ui.design === "both" ? "new" : ui.design];
+    $("stage").dataset.size = designs.length > 1 ? "phone" : ui.size;
+    $("now").textContent = `${STATES[ui.state].label} · ${ui.lang} · ${ui.theme}`;
+    for (const node of doc.querySelectorAll("[data-set]")) node.setAttribute("aria-pressed", String(ui[node.dataset.set] === node.dataset.to));
+    for (const [design, figure] of made) {
+      if (!designs.includes(design)) {
+        figure.remove();
+        made.delete(design);
+      }
+    }
+    for (const design of designs) {
+      const hash = `#bar=off&design=${design}&state=${ui.state}&lang=${ui.lang}&theme=${ui.theme}&view=${ui.view}&tick=${ui.ticked.join(",")}`;
+      let figure = made.get(design);
+      if (!figure) {
+        figure = h("figure", "mock-frame", h("figcaption", "", NAMES[design]), h("iframe"));
+        figure.lastChild.title = `${NAMES[design]}: the drawn screen`;
+        made.set(design, figure);
+      }
+      const frame = figure.lastChild;
+      if (frame.dataset.hash !== hash) {
+        frame.dataset.hash = hash;
+        frame.src = location.href.split("#")[0] + hash;
+      }
+    }
+    $("stage").replaceChildren(...designs.map((design) => made.get(design)));
+  }
+  for (const [id, { label }] of Object.entries(STATES)) {
+    const node = Object.assign(doc.createElement("button"), { type: "button", textContent: label });
+    Object.assign(node.dataset, { set: "state", to: id });
+    $("states").append(node);
+  }
+  const panel = (on) => {
+    $("panel").hidden = !on;
+    $("options").setAttribute("aria-expanded", String(on));
+  };
+  $("bar").addEventListener("click", (event) => {
+    const node = event.target.closest("button");
+    if (!node) return;
+    if (node.id === "options") panel($("panel").hidden);
+    if (node.id === "go") panel(false);
+    if (node.dataset.set) {
+      ui[node.dataset.set] = node.dataset.to;
+      if (["state", "design"].includes(node.dataset.set)) panel(false);
+      draw();
+    }
+  });
+  doc.addEventListener("keydown", (event) => event.key === "Escape" && panel(false));
+  addEventListener("resize", draw);
+  panel(asked.panel !== "off");
+  draw();
+}
+
+// What the copies draw against what the modules draw, for the checks: the names of the pieces that differ, none when served and equal.
+window.mock = {
+  kit: real ? "modules" : "copies",
+  same() {
+    if (!real) return null;
+    const html = (node) => (node.nodeType === 11 ? [...node.childNodes].map((each) => each.outerHTML).join("") : node.outerHTML);
+    const bar = (from) => { const made = from.filterBar(doc, () => {}, { lang: "pt-BR" }); made.draw({ names: ["coral (ana)", "duna", "atol", "brisa"] }); return made.node; };
+    const data = { id: "m1", kind: "note", who: "agent", from: "bruno/coral", text: "Released.", when: "09:52", at: "2026-12-28T12:52:00.000Z" };
+    const pieces = {
+      icon: (from) => h("i", "", ...Object.keys(PATHS).map((name) => from.icon(doc, name))), mark: (from) => from.agentMark(doc, "ana/coral", { size: "small" }), name: (from) => from.agentName(doc, "ana/coral", { owner: false }),
+      owner: (from) => from.agentName(doc, "ana/coral", { owner: true }), filter: bar, list: (from) => from.messageList(doc, "x"),
+      message: (from) => from.message(doc, data, { lang: "en", owners: true }), "message-pt": (from) => from.message(doc, data, { lang: "pt-BR", owners: false }),
+    };
+    return Object.entries(pieces).filter(([, make]) => html(make(real)) !== html(make(copies))).map(([name]) => name);
+  },
+};
+window.ready = true;
+</script>
+</body>
+</html>
