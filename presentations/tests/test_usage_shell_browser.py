@@ -782,6 +782,18 @@ def test_the_list_with_exceptions_matches_its_baseline(usage_shell, scheme):
   baseline.matches(page, f"usage-exceptions-390x844-{scheme}")
 
 
+@pytest.mark.parametrize("locale, names", [("en-US", ["Tue 24 off Sick", "Sat 28 work Release", "Sun 29 off Weekend"]),
+                                           ("pt-BR", ["ter 24 folga Sick", "sáb 28 trab. Release", "dom 29 folga Weekend"])])
+def test_a_day_s_name_starts_with_the_words_on_it(usage_shell, locale, names):
+  """WCAG 2.5.3: the weekday and the mark that are drawn, each with what it leaves out."""
+  opened, expect = usage_shell
+  page = opened(390, 844, locale=locale, more=RELEASE)
+  page.locator("#reef-tabs [data-own=days]").click()
+  days = page.locator("nereus-usage .week thead button")
+  for at, name in zip((1, 5, 6), names, strict=True):
+    expect(days.nth(at)).to_have_accessible_name(name)
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_days_with_a_work_day_matches_its_baseline(usage_shell, scheme):
   opened, expect = usage_shell

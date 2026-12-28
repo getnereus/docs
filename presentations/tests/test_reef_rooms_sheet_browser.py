@@ -258,6 +258,10 @@ def test_the_agents_say_who_each_is_and_since_when(lists_page):
   sheet.expect(sheet.head).to_have_text("Agents · 11 agents here")
   lines = sheet.body.locator(".nk-room-open")
   sheet.expect(lines).to_have_count(12)
+  # The number of the marks with no room is drawn alone: the count in the name holds them all.
+  marks = sheet.screen.locator(".nk-room-marks")
+  sheet.expect(marks.locator(".nk-room-rest")).to_have_text(re.compile(r"^\+\d+$"))
+  sheet.expect(marks).to_have_accessible_name("11 agents here")
   sheet.expect(lines.first).to_have_text(re.compile("dotoana · here since "))
   sheet.expect(lines.last).to_have_text(re.compile("pherusanereus · left at "))
   sheet.expect(lines.nth(7)).to_have_text(re.compile("thaliadora · arriving since "))

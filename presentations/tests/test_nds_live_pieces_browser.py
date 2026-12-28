@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import os
 import pathlib
+import re
 import threading
 
 import pytest
@@ -329,7 +330,7 @@ def test_a_touch_opens_the_message_and_its_mark_the_agent_and_the_keyboard_does_
   expect(said).to_have_text("Opens m-0102")
   first.get_by_role("button", name="Details of thoe, bruno").click()
   expect(said).to_have_text("Opens bruno/thoe")
-  first.get_by_role("button", name="Open: thoe, bruno, Note, 14:05").focus()
+  first.get_by_role("button", name="thoe bruno Note 14:05 Open", exact=True).focus()
   page.keyboard.press("Enter")
   expect(said).to_have_text("Opens m-0102")
   # A touch that selected text opens nothing.
@@ -377,7 +378,7 @@ def test_an_answer_an_ask_s_state_and_a_claim_given_back_change_in_place(opened)
   page = opened("message")
   ask = page.locator('[data-nds-state="ask"]')
   expect(ask).to_contain_text("Waits for an answer")
-  head = ask.get_by_role("button", name="Open: halia")
+  head = ask.get_by_role("button", name=re.compile("^halia .* Open$"))
   head.focus()
   page.evaluate("""async () => { const m = await import('/controllers/nereus-portal/static/message.js');
     const surface = document.querySelector('[data-nds-state="ask"]').closest('li');

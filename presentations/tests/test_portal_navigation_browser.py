@@ -635,7 +635,7 @@ def test_the_home_screen_shows_the_worst_state_and_the_rows_that_need_attention_
   expect(page.locator("#app-title")).to_have_text("Status")
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#shell-live")).to_have_text("Live")
-  expect(page.locator("#avatar")).to_have_text("AE")
+  expect(page.locator("#avatar-face")).to_have_text("AE")
   expect(page.locator("#summary-title")).to_have_text("1 needs attention")
   # The summary is one line (#2947): how many are ready and when; the reefs and Nereids counted on hover.
   expect(page.locator("#summary-line")).to_contain_text("4 ready · checked")
@@ -783,7 +783,7 @@ def test_on_a_phone_the_avatar_opens_the_profile_with_the_account(portal_page, s
   face = page.locator("#avatar-face").bounding_box()
   target = page.locator("#avatar").bounding_box()
   assert face["width"] == pytest.approx(32, abs=1) and target["width"] >= 48 and target["height"] >= 48
-  expect(page.locator("#avatar")).to_have_attribute("aria-label", "Your profile")
+  expect(page.locator("#avatar")).to_have_accessible_name("AE Your profile")
   open_profile(page)
   assert at_hash(page) == "#/profile"
   expect(page.locator("#profile")).to_be_visible()
@@ -858,6 +858,7 @@ def test_an_instance_with_no_address_hides_its_host_and_the_terminal(portal_page
 def test_the_profile_speaks_portuguese(portal_page):
   opened, expect = portal_page
   page = home(opened([], locale="pt-BR"))
+  expect(page.locator("#avatar")).to_have_accessible_name("AE Seu perfil")
   open_profile(page)
   expect(page.locator("#app-title")).to_have_text("Seu perfil")
   section(page, "sign-in")

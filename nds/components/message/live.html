@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.2.0 · approved by the owner on 2026-12-26"));
+    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-28"));
 
     const said = h("p", "nds-said");
     said.setAttribute("role", "status");
@@ -77,6 +77,8 @@
         drawn({ id: "m-0121", from: "ana", who: "person", to: "bruno/thoe", kind: "ask", when: "14:32", text: "Can you look at the export before the end of the day?", ask: "answered" }),
         drawn({ id: "m-0122", from: "bruno/thoe", kind: "ok", when: "14:33", text: "Yes, after lunch.", answers: { from: "ana", who: "person", text: "Can you look at the export before the end of the day?" } }),
         message(doc, { id: "m-0127", from: "ana/cymo", kind: "note", when: "14:33", text: "In a room of ana's agents alone, no name says ana." }, { ...shown, owners: false }),
+        drawn({ id: "m-0128", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", app: "merge-queue", text: "Nothing else merges until this batch is released." }),
+        drawn({ id: "m-0129", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", text: "The demo is at 15:00 today." }),
         fresh, found,
         drawn({ id: "m-0125", from: "carla/ione", kind: "claim", when: "13:15", text: "#219 (Retry a failed invoice): the billing queue.", resources: ["queue-billing", "docs/reference/billing-queue-and-its-retries.md"], issue: "219", minutes: 90, claim: { state: "given-back", when: "14:28" } }),
         drawn({ id: "m-0126", from: "a-team-with-a-long-name/an-agent-with-a-name-longer-than-the-line-of-a-phone", kind: "ask", when: "14:35", text: "May I go on?", ask: "decided-open" }), gone);
@@ -96,6 +98,8 @@
       by("m-0120").dataset.ndsState = "release";
       by("m-0121").dataset.ndsState = "direct";
       by("m-0127").dataset.ndsState = "one-owner";
+      by("m-0128").dataset.ndsState = "program";
+      by("m-0129").dataset.ndsState = "channel";
       by("m-0122").dataset.ndsState = "answer";
       main.append(head, demo);
       watchMessages(demo);

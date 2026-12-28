@@ -236,6 +236,9 @@ def test_arrange_keeps_its_place_at_the_end_of_the_tabs_line(usage_shell, width,
 # svg clips (a text, a circle or a bar past the svg's box, which hides what passes unless its overflow is visible).
 CUT = """() => {
   const board = document.querySelector("nereus-usage").shadowRoot.querySelector("#board"), found = [];
+  // The words said to a screen reader alone are drawn nowhere, so they are cut nowhere; they take no room either.
+  const unseen = board.querySelectorAll(".sr");
+  unseen.forEach((each) => each.style.setProperty("display", "none"));
   for (const cell of board.querySelectorAll("th, td, th *, .nk-card-name, .nk-card-toggle, .fig, .facts dd")) {
     if (cell.clientWidth && cell.scrollWidth > cell.clientWidth + 1) found.push(`${cell.className || cell.tagName} "${cell.textContent.trim()}": ${cell.scrollWidth} in ${cell.clientWidth}`);
   }
@@ -248,6 +251,7 @@ CUT = """() => {
       if (words.width > own.width + 1) found.push(`cell "${cell.textContent.trim()}": ${words.width} in ${own.width}`);
     }
   }
+  unseen.forEach((each) => each.style.removeProperty("display"));
   const svg = board.querySelector(".corridor svg"), box = svg.getBoundingClientRect(), card = svg.closest(".nk-card").getBoundingClientRect();
   const edge = getComputedStyle(svg).overflow === "visible" ? card : box;
   for (const mark of svg.querySelectorAll("text, circle, rect:not(defs *)")) {

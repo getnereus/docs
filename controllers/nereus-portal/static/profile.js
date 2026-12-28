@@ -19,7 +19,7 @@ export const TEXT = {
     role: "Your role", admin: "Administrator", adminLine: "You administer this whole instance", noRole: "Not an administrator",
     roleUnread: "Your role could not be read",
     places: "Organizations and teams", placesName: "Organizations", organization: "Organization", organizations: (n) => (n === 0 ? "No Organization" : n === 1 ? "1 Organization" : `${n} Organizations`),
-    teams: (n) => (n === 1 ? "1 team" : `${n} teams`), teamOf: (owner) => `Team of ${owner}`, noPlace: "You are in no Organization yet", placesUnread: "Your Organizations could not be read", noUser: "This sign-in has no user, so it is in no Organization",
+    teams: (n) => (n === 1 ? "1 team" : `${n} teams`), teamOf: (owner) => `Team of ${owner}`, placesLine: "Where you belong, and as what", noPlace: "You are in no Organization yet", placesUnread: "Your Organizations could not be read", noUser: "This sign-in has no user, so it is in no Organization",
     groups: "Groups of the login", groupsLine: "Read from the login each time you sign in", noGroup: "No group",
     machines: (n) => (n === 0 ? "No machine" : n === 1 ? "1 machine" : `${n} machines`), machinesName: "Machines", noMachines: "No access to machines",
     thisSession: "This session", signedInWith: "Signed in with", issuerOnly: "The instance's login",
@@ -36,7 +36,7 @@ export const TEXT = {
     role: "Seu papel", admin: "Administrador", adminLine: "Você administra esta instância inteira", noRole: "Você não administra esta instância",
     roleUnread: "Não foi possível ler o seu papel",
     places: "Organizações e times", placesName: "Organizações", organization: "Organização", organizations: (n) => (n === 0 ? "Nenhuma Organização" : n === 1 ? "1 Organização" : `${n} Organizações`),
-    teams: (n) => (n === 1 ? "1 time" : `${n} times`), teamOf: (owner) => `Time de ${owner}`, noPlace: "Você ainda não está em nenhuma Organização", placesUnread: "Não foi possível ler as suas Organizações", noUser: "Este login não tem usuário, então não está em nenhuma Organização",
+    teams: (n) => (n === 1 ? "1 time" : `${n} times`), teamOf: (owner) => `Time de ${owner}`, placesLine: "Onde você está, e em que posição", noPlace: "Você ainda não está em nenhuma Organização", placesUnread: "Não foi possível ler as suas Organizações", noUser: "Este login não tem usuário, então não está em nenhuma Organização",
     groups: "Grupos do login", groupsLine: "Lidos do login cada vez que você entra", noGroup: "Nenhum grupo",
     machines: (n) => (n === 0 ? "Nenhuma máquina" : n === 1 ? "1 máquina" : `${n} máquinas`), machinesName: "Máquinas", noMachines: "Sem acesso a máquinas",
     thisSession: "Esta sessão", signedInWith: "Entrou com", issuerOnly: "O login da instância",
@@ -111,7 +111,9 @@ export function placesOf(person) {
   }
   return person.organizations.filter((each) => each && each.id).map((each) => ({
     name: String(each.name || each.id),
-    teams: (Array.isArray(each.teams) ? each.teams : []).filter((team) => team && team.name).map((team) => ({ name: String(team.name), owner: String((team.owner && team.owner.name) || each.name || each.id) })),
+    teams: (Array.isArray(each.teams) ? each.teams : []).filter((team) => team && team.name).map((team) => ({ name: String(team.name), owner: String((team.owner && team.owner.name) || each.name || each.id),
+      // The person's own positions there (#4377), as the Members have them: none when the API gives none.
+      positions: (Array.isArray(team.positions) ? team.positions : []).filter((position) => position && typeof position === "string") })),
   }));
 }
 
@@ -167,7 +169,7 @@ function giveFocusBack(cards, held) {
 // ({ via, account, host, instance, instanceHost, login }), reefs() (the Reefs' screens placed in the profile), mount(item, panel), shown(panel,
 // shown), said(item) (what that screen says of its row: { text }, { state } or null), preferences
 // (settings.js's cards: draw(item) and look()), trail (back.js's stack), arrow() (the shell's way back, which takes the focus), changed() (the path follows), install (install.js's window.nereusInstall, or null: offered() and install()), signIns
-// and machines (sign-ins.js's and machines.js's cards: open(), draw() and summary()).
+// and machines (sign-ins.js's and machines.js's cards: open(), draw() and summary()), signOut (sign-out.js's row: row() and wire(button)).
 export function profileScreen(deps) {
   const { doc, section, split } = deps;
   const h = (tag, className, text) => {
@@ -337,6 +339,12 @@ export function profileScreen(deps) {
     }
     const out = card("profile-leave", words.signOutCard);
     out.append(line(words.signOutTitle, words.signOutLine, button(words.signOut, { "data-action": "signout", "data-tone": "error" }), "profile-signout"));
+    const every = deps.signOut.row();
+    const all = every.action && button(every.action, { id: "profile-signout-every", "data-tone": "error" });
+    if (all) {
+      deps.signOut.wire(all);
+    }
+    out.append(line(every.title, every.line, all, "profile-signout-all"));
     return [...(signIns ? [signIns] : []), box, out];
   }
 
@@ -347,6 +355,9 @@ export function profileScreen(deps) {
     role.append(line(title, under, null, "profile-role"));
     const places = card("profile-places", words.places);
     const found = placesOf(person);
+    if (found && found.some((each) => each.teams.some((team) => team.positions.length))) {
+      places.append(h("p", "nk-setting-line", words.placesLine));
+    }
     if (!found || !found.length) {
       places.append(line(found ? words.noPlace : person.user === null ? words.noUser : words.placesUnread));
     }
@@ -355,6 +366,7 @@ export function profileScreen(deps) {
       for (const team of each.teams) {
         const row = line(team.name, words.teamOf(team.owner));
         row.classList.add("profile-nested");
+        row.querySelector(".nk-setting-label").append(...team.positions.flatMap((position) => [" ", h("span", "nk-state-chip", position)]));
         places.append(row);
       }
     }

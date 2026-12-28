@@ -1,6 +1,6 @@
 """What the Teams screen's other actions end in (#4470; the look is docs/specs/save-feedback/index.html, the rule AF5 of the
 NDS's action feedback): New team, an invitation made and revoked, a member added, changed and removed, and Delete team. Each
-fills its form, or the dialog that asked, with the outcome: green only once the API answered, onto the lists read again; red
+fills its form, or the dialog that asked (the whole screen on a phone, #4624), with the outcome: green only once the API answered, onto the lists read again; red
 with why, the next step, Try again (the same write) and the way back with what was typed kept; a title of its own for an answer
 that never came, and the lists read again; a write an approval holds, neither. On a phone and on a desktop, in both languages.
 NEREUS_SHOTS=<folder> keeps a picture of each. Skips when there is no browser."""
@@ -393,8 +393,8 @@ def test_a_red_in_a_dialog_is_whole_on_a_short_window(still_page, name, size):
   red = covered(expect, box, "failed", act.titles["en"][1])
   whole(expect, page, red)
   shot(page, f"{name}-short", size)
-  # The panel is the dialog's size and place, also of one that was scrolled.
-  same = "(panel) => { const a = panel.getBoundingClientRect(), b = panel.parentNode.getBoundingClientRect(); return ['left', 'top', 'width', 'height'].every((each) => Math.abs(a[each] - b[each]) < 1); }"
+  # The panel covers a phone's window (#4624); in a wider one it is the dialog's size and place, also of one that was scrolled.
+  same = "(panel) => { const a = panel.getBoundingClientRect(), b = innerWidth < 600 ? new DOMRect(0, 0, innerWidth, innerHeight) : panel.parentNode.getBoundingClientRect(); return ['left', 'top', 'width', 'height'].every((each) => Math.abs(a[each] - b[each]) < 1); }"
   page.wait_for_function(same, arg=red.element_handle(), timeout=5000)
 
 

@@ -9096,7 +9096,7 @@
 </tr>
 <tr>
 <td>Outcome</td>
-<td><code>.nk-outcome</code> (#4461, the NDS's <code>outcome</code>), over the whole side sheet: <code>.nk-outcome-wash</code> and <code>.nk-outcome-fill</code> grow from the pressed button, with <code>data-kind</code> <code>saved</code> or <code>failed</code>, the <code>.nk-outcome-mark</code>, the <code>.nk-outcome-title</code>, and when it failed <code>.nk-outcome-why</code> and <code>.nk-outcome-ways</code> (Try again, Back to the form). In a <code>.nk-dialog</code> (#4470) too, with Back in the place of Back to the form. Drawn by <code>sheet(anchor, options)</code> and <code>confirm(anchor, spec)</code> when given <code>feedback</code>, and by <code>settle()</code> in a box of the screen's own</td>
+<td><code>.nk-outcome</code> (#4461, the NDS's <code>outcome</code>), over the whole side sheet: <code>.nk-outcome-wash</code> and <code>.nk-outcome-fill</code> grow from the pressed button, with <code>data-kind</code> <code>saved</code> or <code>failed</code>, the <code>.nk-outcome-mark</code>, the <code>.nk-outcome-title</code>, and when it failed <code>.nk-outcome-why</code> and <code>.nk-outcome-ways</code> (Try again, Back to the form). In a <code>.nk-dialog</code> (#4470) too, with Back in the place of Back to the form, over the whole window under 600 px (#4624). Drawn by <code>sheet(anchor, options)</code> and <code>confirm(anchor, spec)</code> when given <code>feedback</code>, and by <code>settle()</code> in a box of the screen's own</td>
 </tr>
 <tr>
 <td>Snackbar</td>
@@ -9443,11 +9443,11 @@
 </tr>
 <tr>
 <td>State</td>
-<td><code>.nk-item-state[data-tone]</code> (<code>ok</code>, <code>warn</code>, <code>error</code>, <code>neutral</code>): a dot and a word, for a value of a setting or a Nereid's state</td>
+<td><code>.nk-item-state[data-tone]</code> (<code>ok</code>, <code>warn</code>, <code>error</code>, <code>neutral</code>): a dot and a word, for a value of a setting or a Nereid's state. The amber word takes <code>--nereus-warning-text</code>, darker than the amber of fills in the light theme. On the chosen row the word and its dot are 75% their tone and 25% the row's text, so the word keeps 4.5:1 (#4597)</td>
 </tr>
 <tr>
 <td>Agent's mark</td>
-<td>Who spoke (#4480, <code>nds/components/agent-mark</code>): <code>agentMark(document, ref, { kind, size })</code> of <code>static/agent-mark.js</code> draws <code>.nk-agent-mark</code>, 24 (<code>small</code>), 32 or 56 px (<code>large</code>): an agent <code>&lt;owner&gt;/&lt;agent&gt;</code> in one of 12 hues taken from its name, <code>kind: "person"</code> in a circle, <code>kind: "triton"</code> with the hexagon, a missing name as a neutral mark. <code>agentName(document, ref, { kind, owner })</code> is the name beside it, always there; with <code>owner: false</code> it leaves the owner out, for a list whose agents have one owner (<code>manyOwners(refs)</code> says, #4551)</td>
+<td>Who spoke (#4480, <code>nds/components/agent-mark</code>): <code>agentMark(document, ref, { kind, size })</code> of <code>static/agent-mark.js</code> draws <code>.nk-agent-mark</code>, 24 (<code>small</code>), 32 or 56 px (<code>large</code>): an agent <code>&lt;owner&gt;/&lt;agent&gt;</code> in one of 12 hues taken from its name, <code>kind: "person"</code> in a circle, <code>kind: "triton"</code> with the hexagon, <code>kind: "program"</code> with the gear (#4627), a missing name as a neutral mark. In the room's list of agents, the square of one that is away fades and its letters do not (#4597). <code>agentName(document, ref, { kind, owner, app })</code> is the name beside it, always there, a program's <code>app</code> before its login; with <code>owner: false</code> it leaves the owner out, for a list whose agents have one owner (<code>manyOwners(refs)</code> says, #4551)</td>
 </tr>
 <tr>
 <td>Rows of facts</td>
@@ -9455,7 +9455,7 @@
 </tr>
 <tr>
 <td>Message</td>
-<td>One message of a room, or an ask with its answers, on one surface (#4480, <code>nds/components/message</code>), from <code>static/message.js</code>: <code>message(document, data, { lang, replies, open, details, onWhole, owners })</code> is an <code>&lt;li&gt;</code> for <code>messageList(document, label)</code>; <code>answer(surface, data)</code>, <code>setAsk(surface, state)</code> and <code>setClaim(surface, state, when)</code> change it in place; with <code>owners: false</code> no name says its owner, until <code>showOwners(surface)</code> once a second owner came (#4551); <code>arrive(node, { burst })</code> plays its coming in and <code>settle(node)</code> ends its being new; <code>findIn(root, word, staysCut)</code> marks a word, or each of a list, whatever the case and the accents, and opens the text it is in, but for one <code>staysCut(id)</code> says the person cut; <code>seenBy(data, lang)</code> says who sees a direct one; <code>presence(document, { from, state, when }, { lang, owners })</code> is the line of an agent that <code>came</code> or <code>left</code>. A text over seven lines is cut, with Show more: call <code>watchMessages(root)</code> once, and what it answers when the root leaves. Its texts are only ever text</td>
+<td>One message of a room, or an ask with its answers, on one surface (#4480, <code>nds/components/message</code>), from <code>static/message.js</code>: <code>message(document, data, { lang, replies, open, details, onWhole, owners })</code> is an <code>&lt;li&gt;</code> for <code>messageList(document, label)</code>; <code>answer(surface, data)</code>, <code>setAsk(surface, state)</code> and <code>setClaim(surface, state, when)</code> change it in place; with <code>owners: false</code> no name says its owner, until <code>showOwners(surface)</code> once a second owner came (#4551); <code>arrive(node, { burst })</code> plays its coming in and <code>settle(node)</code> ends its being new; <code>findIn(root, word, staysCut)</code> marks a word, or each of a list, whatever the case and the accents, and opens the text it is in, but for one <code>staysCut(id)</code> says the person cut; <code>seenBy(data, lang)</code> says who sees a direct one; the data's <code>via</code>, <code>app</code> and <code>unattended</code>, what the sender declared (#4627), draw a program with the gear and a line under the name, <code>Automation · CLI</code>, and <code>writerOf(data, lang)</code> says the same to another screen; <code>presence(document, { from, state, when }, { lang, owners })</code> is the line of an agent that <code>came</code> or <code>left</code>. A text over seven lines is cut, with Show more: call <code>watchMessages(root)</code> once, and what it answers when the root leaves. Its texts are only ever text</td>
 </tr>
 <tr>
 <td>Bars of a live list</td>
@@ -9467,7 +9467,7 @@
 </tr>
 <tr>
 <td>Item's header</td>
-<td><code>.nk-item-head</code>, which scrolls away with the body: <code>.nk-item-top</code> (<code>.nk-item-tile</code>, <code>.nk-item-titles</code> of <code>.nk-item-title</code> and <code>.nk-item-line</code>), then <code>.nk-facts</code> (a <code>div</code> per fact, <code>dt</code> over <code>dd</code>; an optional <code>.nk-facts-end</code> for a control of the whole item), then optional <code>.nk-notice[data-tone]</code> lines (<code>warn</code>, <code>neutral</code>, <code>error</code>, <code>warning</code>: a caution with an icon, #3526)</td>
+<td><code>.nk-item-head</code>, which scrolls away with the body: <code>.nk-item-top</code> (<code>.nk-item-tile</code>, <code>.nk-item-titles</code> of <code>.nk-item-title</code> and <code>.nk-item-line</code>), then <code>.nk-facts</code> (a <code>div</code> per fact, <code>dt</code> over <code>dd</code>; an optional <code>.nk-facts-end</code> for a control of the whole item, beside a <code>dl.nk-facts-list</code> that then holds the facts), then optional <code>.nk-notice[data-tone]</code> lines (<code>warn</code>, <code>neutral</code>, <code>error</code>, <code>warning</code>: a caution with an icon, #3526)</td>
 </tr>
 <tr>
 <td>Why the name</td>
@@ -9491,7 +9491,7 @@
 </tr>
 <tr>
 <td>Tiles</td>
-<td><code>.nk-tiles &gt; .nk-tile</code>: <code>.nk-tile-label</code>, <code>.nk-tile-value</code>, an optional <code>.nk-tile-note</code> and <code>.nk-meter &gt; .nk-meter-fill</code> (<code>data-level</code> <code>warning</code> or <code>error</code>), or a <code>&lt;progress class="nk-meter"&gt;</code> where the screen writes no style</td>
+<td><code>.nk-tiles &gt; .nk-tile</code>: <code>.nk-tile-label</code>, <code>.nk-tile-value</code>, an optional <code>.nk-tile-note</code> and <code>.nk-meter &gt; .nk-meter-fill</code> (<code>data-level</code> <code>warning</code> or <code>error</code>), or a <code>&lt;progress class="nk-meter"&gt;</code> where the screen writes no style. A <code>.nk-tile-value</code> takes <code>data-level</code> too: <code>warning</code> writes the number in <code>--nereus-warning-text</code> (#4597)</td>
 </tr>
 <tr>
 <td>Table</td>
@@ -9800,6 +9800,7 @@
 </li>
 </ul>
 <p>A question ends the same way (#4470): <code>confirm</code> stays while the write runs, and the outcome fills the dialog, with Back in the place of Back to the form.</p>
+<p>On a phone, under 600 px, it covers the whole screen instead, as a form's does (#4624). The question stays a dialog, and Back shows it as it was.</p>
 <p>It resolves <code>true</code> once the green went, <code>"held"</code> when an approval holds the write, <code>false</code> when the person left:</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">ended</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">confirm</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">verb</span><span class="o">:</span><span class="w"> </span><span class="s2">"remove"</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"ana"</span><span class="p">,</span><span class="w"> </span><span class="nx">what</span><span class="o">:</span><span class="w"> </span><span class="s2">"ana leaves the team payments."</span><span class="p">,</span>

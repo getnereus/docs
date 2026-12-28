@@ -23,7 +23,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { field, sheet } from "../../../controllers/nereus-portal/static/actions.js";
+    import { confirm, field, sheet } from "../../../controllers/nereus-portal/static/actions.js";
     import { drawOutcome } from "../../../controllers/nereus-portal/static/outcome.js";
 
     const doc = document;
@@ -37,7 +37,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Outcome"), h("p", "", "Component · Alpha · 0.1.0 · approved by the owner on 2026-12-26"));
+    head.append(h("h1", "", "Outcome"), h("p", "", "Component · Alpha · 0.2.0 · approved by the owner on 2026-12-28"));
 
     const name = "payments-oncall";
     const feedback = { saved: ["Team ", name, " saved"], failed: ["Team ", name, " was not saved"], unknown: ["Team ", name, " may not be saved"] };
@@ -50,7 +50,7 @@
       const demo = h("div", "nds-demo");
       // With its motion: a sheet whose Save answers after a while (no request leaves the page). Trying again works.
       const live = h("section");
-      live.append(h("h2", "", "With its motion: press Save in the form"));
+      live.append(h("h2", "", "With its motion: press Save in the form, or Delete in the question"));
       const row = h("div", "nds-row");
       for (const [act, label, ends] of [["works", "A save that works", true], ["fails", "A save that fails", failure], ["silent", "A save with no answer", silence]]) {
         const open = h("button", "nk-button", label);
@@ -64,6 +64,18 @@
           });
           sheet(open, { title: `Edit team ${name}`, body: field(doc, { name: "description", label: "Description", value: "Answers the payments pager" }), save, feedback });
         });
+        row.append(open);
+      }
+      // A question: its outcome fills the dialog, or the whole screen on a phone.
+      for (const [act, label, ends] of [["deletes", "A delete that works", true], ["refuses", "A delete that fails", { why: "3 Environments are of this team.", next: "Give them to another team first." }]]) {
+        const open = h("button", "nk-button", label);
+        open.type = "button";
+        open.dataset.act = act;
+        open.addEventListener("click", () => confirm(open, {
+          verb: "delete", name, what: "Its members lose what the team gives them.",
+          send: () => new Promise((done) => setTimeout(() => done(ends), 700)),
+          feedback: { saved: ["Team ", name, " deleted"], failed: ["Team ", name, " was not deleted"], unknown: ["Team ", name, " may not have been deleted"] },
+        }));
         row.append(open);
       }
       live.append(row);

@@ -13,10 +13,10 @@
  },
  "drawing": "<span class=\"nds-box nds-row nds-swiped\"> <span class=\"nds-pad nds-grow\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar nds-short\"></span></span> <span class=\"nds-act\">{icon:edit}</span> <span class=\"nds-act\" data-tone=\"error\">{icon:delete}</span> </span>",
  "maturity": "Beta",
- "version": "0.2.1",
+ "version": "0.2.2",
  "approved": {
   "by": "owner",
-  "date": "2026-12-26"
+  "date": "2026-12-28"
  },
  "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
  "modules": [
@@ -46,6 +46,7 @@
    "Only the actions the person may do, the destructive one last."
   ],
   "do": [
+   "On the chosen row, draw a state's word and its dot in 75% of their tone and 25% of the row's text (kit.css does), so the word keeps 4.5:1.",
    "Offer the same actions by swipe, by long press and by hover.",
    "Draw a tree with treeNodes, so its rows start and align the same way on every screen.",
    "Keep one row open at a time; a tap elsewhere closes it."

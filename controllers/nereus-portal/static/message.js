@@ -8,17 +8,20 @@ import { stateChip } from "./state.js";
 // A message's kinds, in English in every language (owner, 2026-12-26).
 export const KINDS = { claim: "Claim", ask: "Ask", ok: "OK", wait: "Wait", note: "Note", release: "Release", decided: "Decided" };
 
+// The channel a message came by, as its sender declared it (#4627): a short name, the same in every language.
+const CHANNELS = { cli: "CLI", mcp: "MCP", api: "API" };
+
 export const WORDS = {
   en: {
-    open: (who, kind, when) => `Open: ${[who, kind, when].filter(Boolean).join(", ")}`, details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", more: "Show more", less: "Show less",
-    direct: "Direct to", room: "To the whole room", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
+    open: "Open", details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", more: "Show more", less: "Show less",
+    automation: "Automation", direct: "Direct to", room: "To the whole room", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
     holds: "Holds", gives: "Gives back", issue: "the issue", forIssue: "for", minutes: (count) => `${count} min`,
     held: "Holding", givenBack: (when) => `Given back ${when}`.trim(), ended: (when) => `Ended ${when}`.trim(),
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: "Decided", "decided-open": "Decided, still open" },
   },
   "pt-BR": {
-    open: (who, kind, when) => `Abrir: ${[who, kind, when].filter(Boolean).join(", ")}`, details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", more: "Mostrar mais", less: "Mostrar menos",
-    direct: "Direta para", room: "Para a sala toda", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
+    open: "Abrir", details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", more: "Mostrar mais", less: "Mostrar menos",
+    automation: "Automação", direct: "Direta para", room: "Para a sala toda", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
     holds: "Segura", gives: "Devolve", issue: "a issue", forIssue: "para", minutes: (count) => `${count} min`,
     held: "Segurando", givenBack: (when) => `Devolvido ${when}`.trim(), ended: (when) => `Terminou ${when}`.trim(),
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: "Decidido", "decided-open": "Decidido, ainda aberto" },
@@ -42,6 +45,18 @@ export function seenBy({ from, who = "agent", to }, lang) {
   const words = own(SEEN, lang) || SEEN.en;
   const all = words[ownerOf(to) ? who : "asker"];
   return words.say([from, to].some((ref) => textOf(ref).split("/")[0] === RESERVED) ? [...all, words.admins] : all);
+}
+
+// Who wrote a message, by what its sender declared of itself (#4627), never proven: a program that gave its name (`app`), or gave none
+// (`unattended`, which an agent's message never is), stands before the login the room checked. `what` says it is a program, `line` that and
+// the channel; both are "" for a message that declares nothing, and for Triton's own.
+export function writerOf({ from, who = "agent", via, app, unattended }, lang) {
+  const declared = (value) => (who !== "triton" && typeof value === "string" ? value.trim() : "");
+  const program = declared(app);
+  const channel = own(CHANNELS, declared(via)) || declared(via);
+  const kind = program || (who === "person" && unattended === true) ? "program" : who;
+  const what = kind === "program" ? wordsOf(lang).automation : "";
+  return { kind, app: program, login: program ? textOf(from) : "", name: program || nameOf(from, who), what, line: [what, channel].filter(Boolean).join(" · ") };
 }
 
 // What each surface was drawn with, for what changes in place later; and what names the sender of each message again.
@@ -232,7 +247,7 @@ export function watchMessages(root) {
 // ---- One message: the mark, who, the kind and when, then what it holds, its text and its state.
 function one(doc, data, options, reply) {
   const words = wordsOf(options.lang);
-  const who = data.who || "agent";
+  const { kind: who, app, line: source } = writerOf(data, options.lang);
   const kind = textOf(data.kind);
   const kindWord = own(KINDS, kind) || kind;
   const node = piece(doc, "div", "nk-message");
@@ -242,7 +257,7 @@ function one(doc, data, options, reply) {
   const mark = agentMark(doc, data.from, { kind: who, size: reply ? "small" : "" });
   const go = options.details && who === "agent" && nameOf(data.from, who) ? button(doc, "nk-message-agent") : null;
   if (go) {
-    go.append(mark);
+    go.append(mark, piece(doc, "span", "nk-said"));
     go.addEventListener("click", () => options.details(data.from, go));
     face.append(go);
   } else {
@@ -251,32 +266,34 @@ function one(doc, data, options, reply) {
 
   const head = options.open ? button(doc, "nk-message-head") : piece(doc, "div", "nk-message-head");
   const time = timeOf(doc, data.when, data.at);
-  head.append(piece(doc, "span", "nk-message-kind", kindWord), piece(doc, "span", "nk-message-new", words.fresh), time);
+  head.append(piece(doc, "span", "nk-message-kind", kindWord), piece(doc, "span", "nk-message-new", words.fresh), time, ...(source ? [piece(doc, "span", "nk-message-via", source)] : []), ...(options.open ? [piece(doc, "span", "nk-said", words.open)] : []));
+  head.toggleAttribute("data-via", Boolean(source));
   node.append(face, head);
   // The other names of its lines, each with who it is.
   const others = [];
   // The owner is said, to the eye and to a screen reader alike, only where two owners may each have an agent of one name (#4551).
   const name = (owner) => {
     others.filter(() => owner).forEach(([each, ref]) => sayOwner(each, ref));
-    const named = agentName(doc, data.from, { kind: who, owner });
+    const named = agentName(doc, data.from, { kind: who, owner, app });
     const said = [...named.children].map((each) => each.textContent).join(", ") || words.nobody;
     if (!named.firstChild) {
       named.append(piece(doc, "span", "nk-agent-name", words.nobody));
     }
-    head.querySelector(".nk-agent-name")?.remove();
+    head.querySelectorAll(".nk-agent-name, .nk-agent-owner").forEach((each) => each.remove());
     head.prepend(named);
-    go?.setAttribute("aria-label", words.details(said));
-    if (options.open) {
-      head.setAttribute("aria-label", words.open(said, kindWord, textOf(data.when)));
+    if (go) {
+      go.querySelector(".nk-said").textContent = words.details(said);
     }
   };
 
   if (data.answers && !reply) {
-    const { from, who: whose = "agent", text = "" } = data.answers;
+    const { from, text = "" } = data.answers;
     const ref = piece(doc, "p", "nk-message-ref", `${words.answersTo} `);
-    const whom = apart(doc, nameOf(from, whose) || words.nobody);
-    others.push([whom, whose === "agent" ? from : ""]);
-    ref.append(whom, ...(text ? [": ", apart(doc, textOf(text))] : []));
+    const writer = writerOf(data.answers, options.lang);
+    const whom = apart(doc, writer.name || words.nobody);
+    others.push([whom, writer.kind === "agent" ? from : ""]);
+    // A program's name alone may read as somebody else's login: whom it ran as follows it.
+    ref.append(whom, ...(writer.login ? [", ", apart(doc, writer.login)] : []), ...(writer.what ? [` (${writer.what})`] : []), ...(text ? [": ", apart(doc, textOf(text))] : []));
     node.append(ref);
   }
   if (data.to) {
@@ -362,11 +379,12 @@ export function messageList(doc, label) {
 // One message on its surface, an <li> for messageList's list:
 //   id, text, when (its time as the reader's clock says it), at (the same, ISO)
 //   from, who     "<owner>/<agent>", or a name with who "person" or "triton": the caller says it, never the name
+//   via, app, unattended   what its sender declared of itself, each left out when it did not (writerOf)
 //   kind          one of KINDS; another is shown as it came
 //   to, toWho     who a direct message is for
 //   resources, issue, minutes, claim   what a claim holds or a release gives back, and claim's { state: held, given-back or ended, when }
 //   ask           an ask's state: open, answered, decided or decided-open
-//   answers       { from, who, text } of the message it answers, when that one is not on the same surface
+//   answers       { from, who, text }, and app and unattended, of the message it answers, when that one is not on the same surface
 //   whole         its text is drawn whole
 // Options: `replies`, the answers of an ask, on its surface; open(id, anchor), a message was touched; details(ref, anchor),
 // an agent's mark was; onWhole(id, whole), Show more or Show less; `owners` false, every agent of the room has one owner

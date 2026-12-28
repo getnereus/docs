@@ -204,7 +204,8 @@ CUT = """() => {
   if (document.documentElement.scrollWidth > width) bad.push("page scrolls sideways");
   for (const el of screen.querySelectorAll(".wrap *")) {
     const box = el.getBoundingClientRect();
-    if (!box.width || el.closest(".nk-chips, .swipe-under, .nk-pane-row-meta") || el.matches(".nk-pane-summary")) continue;
+    // .sr: the words said to a screen reader alone, drawn nowhere.
+    if (!box.width || el.closest(".nk-chips, .swipe-under, .nk-pane-row-meta, .sr") || el.matches(".nk-pane-summary")) continue;
     if (box.right > width + 1) bad.push(`${el.tagName}.${el.className} reaches ${Math.round(box.right)} of ${width}`);
     if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== "inline") bad.push(`${el.tagName}.${el.className} is cut: ${el.scrollWidth} > ${el.clientWidth}`);
   }
@@ -368,6 +369,8 @@ def test_the_requester_filters_to_decide_and_history_and_the_chip_clears_it(open
   nk.locator(".nk-facts [data-action=requester]").click()
   expect(rows(page)).to_have_count(1)
   expect(nk.locator(".req-chip")).to_contain_text("Requested by bruno · 1 waiting")
+  # Its name starts with the words on it, then says what a tap does (WCAG 2.5.3).
+  expect(nk.locator(".req-chip")).to_have_accessible_name("Requested by bruno · 1 waiting Show every requester")
   show(page, expect, "history")
   expect(rows(page)).to_have_count(0)
   nk.locator(".req-chip").click()

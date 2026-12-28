@@ -17,6 +17,8 @@
     .nds-demo { display: grid; gap: 24px; max-width: 760px; padding: 16px; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    /* Room for a program's name on one line (#4627), at a larger text too. */
+    #nds-who .nds-marks { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
     .nds-marks li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; line-height: 20px; }
     .nds-marks li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
   </style>
@@ -36,7 +38,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Agent's mark"), h("p", "", "Component · Beta · 0.2.0 · approved by the owner on 2026-12-26"));
+    head.append(h("h1", "", "Agent's mark"), h("p", "", "Component · Beta · 0.3.0 · approved by the owner on 2026-12-28"));
 
     // A mark with its name beside it, the way every screen draws it.
     const named = (ref, options = {}) => {
@@ -63,17 +65,18 @@
       const crowd = ["ana", "bruno", "carla", "dora"].flatMap((owner) => names.map((name) => `${owner}/${name}`));
       const hues = Array.from({ length: HUES }, (_, at) => crowd.find((ref) => hueOf(ref) === at + 1)).filter(Boolean);
       demo.append(
-        block("nds-who", "An agent, a person, Triton and no name", [
-          named("ana/halia"), named("ana", { kind: "person" }), named("", { kind: "triton" }), named(null)]),
+        block("nds-who", "An agent, a person, Triton, a program and no name", [
+          named("ana/halia"), named("ana", { kind: "person" }), named("", { kind: "triton" }), named("ana", { kind: "program", app: "merge-queue" }), named(null)]),
         block("nds-sizes", "Three sizes: 24, 32 and 56 px", [
           named("bruno/thoe", { size: "small" }), named("bruno/thoe"), named("bruno/thoe", { size: "large" })]),
         block("nds-hues", "The 12 hues", hues.map((ref) => named(ref))),
       );
       // The states its usage names (#3508).
-      const [agent, person, triton, unknown] = demo.querySelectorAll("#nds-who .nk-agent-mark");
+      const [agent, person, triton, program, unknown] = demo.querySelectorAll("#nds-who .nk-agent-mark");
       agent.dataset.ndsState = "agent";
       person.dataset.ndsState = "person";
       triton.dataset.ndsState = "triton";
+      program.dataset.ndsState = "program";
       unknown.dataset.ndsState = "unknown";
       const [small, medium, large] = demo.querySelectorAll("#nds-sizes .nk-agent-mark");
       small.dataset.ndsState = "small";

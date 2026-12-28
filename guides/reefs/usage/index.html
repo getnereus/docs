@@ -8989,7 +8989,7 @@ nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <p><code>nereus usage report</code> then signs in with the machine's key and sends its token, kept ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When either fails, the report stays cached and backs off. <code>nereus machine create owner-laptop</code> makes a missing key.</p>
 <p>The Nereus API hands the exchange to the <code>pronoe</code> Nereid of the authentication Reef, which checks the key's signature and mints the token. The profile internal-developer-platform installs it with its Mandate; without it, the exchange answers 503 with the command to run.</p>
 <h3 id="7-leave-out-the-days-you-do-not-work">7. Leave out the days you do not work<a class="headerlink" href="#7-leave-out-the-days-you-do-not-work" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/usage.html#usage-workweek"><code>nereus usage workweek</code></a> sets the weekdays the figures leave out.</p>
+<p><a href="../../../specs/cli/reefs/usage.html#usage-workweek"><code>nereus usage workweek</code></a> sets the weekdays left out: their use skips the pace.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>usage<span class="w"> </span>workweek<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--off<span class="w"> </span><span class="nv">sat</span><span class="o">=</span>Weekend<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--off<span class="w"> </span><span class="nv">sun</span><span class="o">=</span>Weekend

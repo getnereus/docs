@@ -33,7 +33,7 @@
     <div class="app-path" id="app-path">
       <button type="button" class="menu" id="menu" aria-controls="tabs" aria-expanded="false" data-label="menu" hidden></button>
       <nav class="context-crumb" id="context-crumb" aria-label="Context" hidden></nav>
-      <button type="button" class="avatar" id="avatar" data-label="profile"><span class="avatar-face" id="avatar-face"></span></button>
+      <button type="button" class="avatar" id="avatar"><span class="avatar-face" id="avatar-face"></span><span class="nk-said" data-text="profile"></span></button>
     </div>
     <div class="app-head" id="app-head">
       <button type="button" class="icon-button app-back" id="app-back" data-label="back" hidden></button>
@@ -152,7 +152,8 @@
               </div>
               <div class="nk-item-origin" id="detail-origin" hidden></div>
             </div>
-            <dl class="nk-facts" id="detail-facts">
+            <div class="nk-facts" id="detail-facts">
+              <dl class="nk-facts-list"></dl>
               <div class="nk-facts-end">
                 <span class="nk-segmented detail-ranges" role="group" data-label="range">
                   <button type="button" data-range="5m" aria-pressed="false">5m</button>
@@ -161,7 +162,7 @@
                   <button type="button" data-range="7d" aria-pressed="false">7d</button>
                 </span>
               </div>
-            </dl>
+            </div>
             <p class="nk-notice" id="detail-reason" hidden></p>
             <p class="nk-notice" id="detail-env-pressure" hidden></p>
           </header>

@@ -6,7 +6,7 @@ title: Accessibility
 kind: guideline
 line: Every screen follows WCAG 2.2, level AA.
 maturity: Alpha
-version: 0.1.0
+version: 0.1.1
 proposed:
   by: aruru
   date: 2026-12-27
@@ -14,6 +14,8 @@ summary: >-
   A screen works for a person who uses a keyboard, a screen reader, a magnifier or larger text. The browser tests ask
   axe-core of every screen they take a picture of. axe-core finds a part of the failures, and is unsure of the contrast of
   some text on half of the pictures, so a person looks at the rest. Material 3 stays the base, and asks for more in places, such as a 48 px target.
+  In the light theme an amber word and a tile's number that warns take --nereus-warning-text, darker than the amber of fills
+  (#4597). A state's word on the chosen row mixes its tone with the row's text, and an away agent's letters do not fade.
 rules:
   - id: AC1
     rule: "A text stands out from what is behind it by 4.5 to 1, or by 3 to 1 from 24 px on, or from 19 px in bold."

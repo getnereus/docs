@@ -5,10 +5,10 @@
  "line": "A saved form ends in green; one that was not says why, in red.",
  "drawing": "<span class=\"nds-box nds-pad\" data-tone=\"ok\"><span class=\"nds-row\">{icon:check}<b>Team saved</b></span></span> <span class=\"nds-box nds-pad\" data-tone=\"error\"><span class=\"nds-row\">{icon:close}<b>Not saved</b></span></span>",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
-  "date": "2026-12-26"
+  "date": "2026-12-28"
  },
  "mockup": "docs/specs/save-feedback/index.html",
  "modules": [
@@ -43,7 +43,9 @@
    "Read the item again before the form is back after an unknown one, keep what was typed, and say over the fields what the item holds now.",
    "Keep the form through the browser's back: while the save runs it stays, on a red it is Back to the form, and a green ends as it does.",
    "Scroll a long reason between the title and the two ways out, which stay in view.",
-   "Fill the form on a desktop, and the whole screen on a phone.",
+   "Fill the form, or the dialog that asked, on a desktop, and the whole screen on a phone.",
+   "Give a question's outcome a form's sizes on a phone (the mark, the title, the reason); in a dialog on a desktop they are smaller.",
+   "Leave the question under a red as it was, so Back goes into the button it came from.",
    "Keep the words at 4.5:1 or more on the fill in every theme (the --nereus-saved and --nereus-failed roles).",
    "Take every movement away under prefers-reduced-motion; the panel comes and goes at once."
   ],

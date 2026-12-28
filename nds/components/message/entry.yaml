@@ -1,6 +1,7 @@
 # The NDS's message (#4480): one message of a room, or an ask with its answers; approved by the owner (2026-12-26) as the fifth
 # version of the Live mockup draws the conversation. 0.2.0 (#4551, decided by the owner on 2026-12-27): a room's messages
-# repeat nothing, neither the one owner of every agent nor who sees a direct one.
+# repeat nothing, neither the one owner of every agent nor who sees a direct one. 0.3.0 (#4627, chosen by the owner on 2026-12-28, case A of its mockup):
+# which program wrote it and by which channel, under the name.
 name: message
 title: Message
 kind: component
@@ -13,6 +14,8 @@ since:
   release: 0.1.0
   direct: 0.1.0
   one-owner: 0.2.0
+  program: 0.3.0
+  channel: 0.3.0
   long: 0.1.0
   new: 0.1.0
   answer: 0.1.0
@@ -26,10 +29,10 @@ drawing: >-
   <span class="nds-row"><span class="nk-state-chip" data-tone="warning">Waits</span></span>
   </span>
 maturity: Beta
-version: 0.2.0
+version: 0.3.0
 approved:
   by: owner
-  date: 2026-12-26
+  date: 2026-12-28
 mockup: docs/specs/portal-pattern/rooms-live.html
 modules:
   - controllers/nereus-portal/static/message.js
@@ -54,6 +57,8 @@ usage:
     - "release: what it gives back."
     - "direct: the lock and whom it is to, on a stronger surface; the lock's title says who sees it."
     - "one-owner: every agent of the room has the same owner, so no name says it."
+    - "program: a program wrote it: the gear, its name before the login it ran with, and Automation under them."
+    - "channel: the way it came (CLI, MCP or API), under the name of a person or an agent."
     - "long: over seven lines, cut, with Show more."
     - "new: it has just come, with the primary's edge and a tint; with reduced motion, the word New."
     - "answer: a message whose ask is not on the same surface says whom it answers."
@@ -65,6 +70,7 @@ usage:
     - The owner beside the name only while the room's agents have more than one owner, to the eye and to a screen reader alike.
     - "So do the other names: whom a direct message is to, whom one answers, and who came or left."
     - "Who sees a direct message (seenBy) is said once: in its details, and as the title and the name of its lock."
+    - "Under the name, only what the sender declared: Automation for a program, then the channel. A message that declares nothing has no such line."
     - "The kinds in English in both languages: Claim, Ask, OK, Wait, Note, Release, Decided."
   do:
     - "Say who the sender is by its kind (who: agent, person or triton), never by its name."
@@ -72,7 +78,9 @@ usage:
     - Give owners false while the agents have one owner (manyOwners), and call showOwners on each surface once a second one comes; it never goes back.
     - Change an ask's or a claim's state in place (setAsk, setClaim), so the focus stays.
     - Call arrive once a message is in the list, with burst when many come at once, and settle once it was seen.
+    - "Give via, app and unattended as the API answers them (writerOf): they are declared, never proven, and only ever text."
   dont:
+    - Tell a program by its gear alone, or show its name with no login after it.
     - Repeat on every message what is the same for all of them.
     - Turn a link in a text into one that opens, or read a text as markup.
     - Give the list a live region, which would read the whole history aloud.

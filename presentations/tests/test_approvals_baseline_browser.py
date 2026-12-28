@@ -342,6 +342,8 @@ OVERFLOW = """() => {
 # bottom lines (its lines alone: a hole inside a card is still a hole). Two of them that
 # follow each other down the sheet are at most 32 px apart, and nothing passes the sheet's edge, a field the body's own
 # padding included. The footer is no neighbour: on a phone the sheet is the whole window and its actions sit at its end.
+# An outcome that covers the window, or what a keyboard leaves of it, is the sheet on top (#4624): it is measured in the place of the
+# dialog under it, the window its edge and its ways out its footer. Its boxes that scroll go up and down, so a piece past their side is found.
 SHEET_GAP = 32
 SHEET = """(most) => {
   const open = [];
@@ -355,8 +357,15 @@ SHEET = """(most) => {
   const sheet = open.pop();
   if (!sheet) return [];
   const found = [];
-  const edge = sheet.getBoundingClientRect();
-  const parts = sheet.matches(".nk-dialog") ? [sheet] : [".nk-sheet-head, .env-wiz-top", ".nk-sheet-body, .env-wiz-pane"].map((each) => sheet.querySelector(each)).filter(Boolean);
+  const near = (one, other) => Math.abs(one - other) <= 1;
+  const seen = window.visualViewport;
+  const covers = ({ left, right, top, bottom }) => near(left, 0) && near(right, innerWidth) &&
+    (near(top, 0) && near(bottom, innerHeight) || near(top, seen.offsetTop) && near(bottom, seen.offsetTop + seen.height));
+  const outcome = [...sheet.querySelectorAll(":scope > .nk-outcome")].pop();
+  const over = outcome && covers(outcome.getBoundingClientRect()) ? outcome : null;
+  const edge = over ? new DOMRect(0, 0, innerWidth, innerHeight) : sheet.getBoundingClientRect();
+  const sideways = (box) => getComputedStyle(box).overflowX !== "visible" && !(over && box.matches(".nk-outcome-fill, .nk-outcome-core"));
+  const parts = over ? [over] : sheet.matches(".nk-dialog") ? [sheet] : [".nk-sheet-head, .env-wiz-top", ".nk-sheet-body, .env-wiz-pane"].map((each) => sheet.querySelector(each)).filter(Boolean);
   const shown = (element) => element.checkVisibility({ visibilityProperty: true }) && element.getBoundingClientRect().width > 1 && element.getBoundingClientRect().height > 1;
   const words = (text) => text.trim().replace(/\\s+/g, " ").slice(0, 40);
   const drawn = [];
@@ -369,10 +378,11 @@ SHEET = """(most) => {
       const named = `${element.tagName.toLowerCase()}${element.getAttribute("name") ? `[name=${element.getAttribute("name")}]` : ""}${element.classList.length ? `.${[...element.classList].join(".")}` : ""}`;
       const field = element.matches("input, select, textarea");
       let scrolled = false;
-      for (let at = element.parentElement; at && at !== part; at = at.parentElement) scrolled = scrolled || getComputedStyle(at).overflowX !== "visible";
+      for (let at = element.parentElement; at && at !== part; at = at.parentElement) scrolled = scrolled || sideways(at);
       if (!scrolled && (rect.left < edge.left - 0.5 || rect.right > (field ? right : edge.right) + 0.5)) {
         found.push(`PS4: ${named} passes the sheet's edge: ${Math.round(rect.left)} to ${Math.round(rect.right)}, the ${field ? "body ends" : "sheet ends"} at ${Math.round(field ? right : edge.right)}`);
       }
+      if (over && element.closest(".nk-outcome-ways")) continue;
       if (field || element.matches("button, svg, img, canvas")) drawn.push([rect.top, rect.bottom, named]);
       const style = getComputedStyle(element);
       for (const [edge, top] of [["Top", rect.top], ["Bottom", rect.bottom - parseFloat(style.borderBottomWidth)]]) {

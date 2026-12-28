@@ -32,8 +32,14 @@ def seen(monkeypatch):
   monkeypatch.setattr(wcag, "SEEN", {"home": {"failed": {AVATAR: 1}, "unsure": {}, "seconds": 0}, "teams": {"failed": {}, "unsure": {}, "seconds": 0}})
 
 
-def test_the_repository_s_list_is_read():
-  assert wcag.allowed()
+def test_the_repository_s_list_is_read_and_holds_nothing(monkeypatch, tmp_path):
+  """Empty since #4597: what fails is fixed, never listed. A line put in the file is read, so the empty one is no file missed."""
+  assert wcag.allowed.__wrapped__() == frozenset()
+  listed = tmp_path / wcag.ALLOWLIST
+  listed.parent.mkdir(parents=True)
+  listed.write_text(f"# a comment\n{AVATAR} #1\n")
+  monkeypatch.setattr(wcag, "REPO", tmp_path)
+  assert wcag.allowed.__wrapped__() == frozenset({AVATAR})
 
 
 @pytest.mark.parametrize("line", ["button-name/button #1", "button-name/#1", "button-name #1", "button-name/button#avatar", "button-name/button#avatar later",

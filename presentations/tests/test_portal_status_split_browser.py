@@ -116,6 +116,9 @@ def test_the_item_s_header_has_the_facts_and_the_range_at_their_right(portal_pag
   facts = page.locator("#detail-facts")
   expect(facts.locator("dt")).to_have_text(["Reef", "Version", "Rate", "Errors", "p95"])
   expect(facts.locator("dd")).to_have_text(["release", "1.0.0", "0.31/s", "12%", "840ms"])
+  # The list holds the facts alone: the range is no fact, and a list with a stray child is read wrong (WCAG 1.3.1).
+  expect(facts.locator("dl > div:has(> dt + dd)")).to_have_count(5)
+  expect(facts.locator("dl > *")).to_have_count(5)
   ranges = facts.locator(".nk-facts-end [data-range]")
   expect(ranges).to_have_text(["5m", "1h", "24h", "7d"])
   expect(ranges.nth(1)).to_have_attribute("aria-pressed", "true")

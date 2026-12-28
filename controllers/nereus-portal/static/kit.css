@@ -61,7 +61,7 @@
      [data-split-close], each a .nk-bar-button, a .nk-item-rule between the groups; on one pane .nk-item-back [data-split-close],
      "‹ All …" over the title (the NDS item-header, item-header.js, #3514), and once the title scrolls away .nk-item-compact
      (#3776), the arrow, the name and its state over the bar, where the top bar does not name the item. .nk-facts is a div per fact, dt over dd,
-     wrapping, with an optional .nk-facts-end for a control of the whole item; an optional .nk-notice line takes data-tone
+     wrapping, with an optional .nk-facts-end (beside a dl.nk-facts-list that then holds the facts) for a control of the whole item; an optional .nk-notice line takes data-tone
      warn, neutral, error or warning, a caution with an icon.
    - .nk-pane-row-meaning, last in a .nk-pane-row-name, and .nk-item-origin, last in .nk-item-top: why the item has its name
      (#1730, name-origin.js). .nk-outside with .nk-outside-host: a link that leaves the portal (outside-link.js).
@@ -112,7 +112,8 @@
      (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command, and the YAML when it has one, behind their Show
      buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
      words, save}) draws it.
-   - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog: a
+   - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
+     over the window for a .nk-dialog on a phone (#4624): a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
      .nk-outcome-mark, the .nk-outcome-title, and when it failed, or no answer came, .nk-outcome-why and .nk-outcome-ways. outcome.js draws it for
      a sheet given feedback.
@@ -434,7 +435,7 @@ button.nk-row {
 }
 
 .nk-state[data-tone="warn"] {
-  color: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
 }
 
 .nk-state[data-tone="error"] {
@@ -1538,29 +1539,16 @@ textarea.nk-field-input {
 }
 
 /* The outcome of a save, a create or a delete (#4461, outcome.js; the mockup docs/specs/save-feedback/index.html): a wash, the
-   fill after it, and on the fill the mark, the words and the ways out, over the whole sheet: the form on a desktop, the
-   whole screen on a phone. While it grows (data-growing) it takes no press. */
+   fill after it, and on the fill the mark, the words and the ways out, over the whole sheet or dialog on a desktop, the
+   whole screen on a phone. A box that was scrolled has it over what is seen (--nk-outcome-top, outcome.js). While it grows (data-growing) it takes no press. */
 .nk-sheet[data-outcome],
 .nk-dialog[data-outcome] {
   overflow: hidden;
 }
 
-/* A dialog is smaller than a form (#4470): the same panel with less air, and room for a red's reason and its two ways. */
-.nk-dialog[data-outcome="failed"] {
-  min-height: min(400px, calc(100% - 32px));
-}
-
-.nk-dialog[data-outcome="saved"] {
-  min-height: min(240px, calc(100% - 32px));
-}
-
-.nk-dialog[data-keys][data-outcome] {
-  min-height: 0;
-}
-
 .nk-outcome {
   position: absolute;
-  inset: 0;
+  inset: var(--nk-outcome-top, 0px) 0 calc(-1 * var(--nk-outcome-top, 0px));
   z-index: 1;
   outline: 0;
 }
@@ -1746,28 +1734,60 @@ textarea.nk-field-input {
   opacity: 1;
 }
 
-.nk-dialog .nk-outcome-core {
-  padding: 0;
+/* A dialog on a phone (#4624, owner, 2026-12-28): the panel covers the window, as a form's does, with a form's sizes; the
+   question under it stays as it was. A modal's fixed box is the window's whatever is around the dialog, a Reef's shadow
+   root included. With the keyboard open it keeps to what is in view (NDS PS3). */
+@media (max-width: 599px) {
+  .nk-dialog .nk-outcome {
+    position: fixed;
+    inset: 0;
+  }
+
+  .nk-dialog[data-keys] .nk-outcome {
+    top: var(--nk-view-top);
+    bottom: auto;
+    height: var(--nk-view-height);
+  }
 }
 
-.nk-dialog .nk-outcome-title {
-  font-size: 20px;
-  line-height: 28px;
-}
+/* In a wider window it fills the dialog, which is smaller than a form (#4470): the same panel with less air, and room for a
+   red's reason and its two ways. */
+@media (min-width: 600px) {
+  .nk-dialog[data-outcome="failed"] {
+    min-height: min(400px, calc(100% - 32px));
+  }
 
-.nk-dialog .nk-outcome-why p {
-  font-size: 14px;
-  line-height: 20px;
-}
+  .nk-dialog[data-outcome="saved"] {
+    min-height: min(240px, calc(100% - 32px));
+  }
 
-.nk-dialog .nk-outcome-mark {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 12px;
-}
+  .nk-dialog[data-keys][data-outcome] {
+    min-height: 0;
+  }
 
-.nk-dialog .nk-outcome-ways {
-  margin-top: 12px;
+  .nk-dialog .nk-outcome-core {
+    padding: 0;
+  }
+
+  .nk-dialog .nk-outcome-title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .nk-dialog .nk-outcome-why p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .nk-dialog .nk-outcome-mark {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 12px;
+  }
+
+  .nk-dialog .nk-outcome-ways {
+    margin-top: 12px;
+  }
 }
 
 /* A phone on its side: all of it, the ways out included, in view. */
@@ -1811,6 +1831,17 @@ textarea.nk-field-input {
     padding: 0 8px;
     font-size: 14px;
   }
+}
+
+/* Words of a control's name that are not drawn: they follow the ones on it, so its name starts with what is seen (WCAG 2.5.3).
+   In a scrolling list the control is positioned, or its words would be laid out in the page. */
+.nk-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* What a screen reader hears again once the green went. */
@@ -2246,6 +2277,16 @@ textarea.nk-field-input {
   font: 500 12px/16px system-ui, sans-serif;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+/* A team's position may have 63 letters (#4377): it wraps inside the card, whole, never past a phone's edge. */
+#profile-places .nk-state-chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 22px;
+  padding-block: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .nk-state-chip::before {
@@ -3347,8 +3388,11 @@ a.nk-card-row-head:hover {
   opacity: .85;
 }
 
-/* A state: a dot and a word in its tone. */
+/* A state: a dot and a word in its tone, its amber the state chip's word (--nk-warn is for fills, borders and icons).
+   --nk-state-word is that tone for the chosen row, whose background is stronger: there the word is 75% its tone and 25% the
+   row's text, so it keeps 4.5:1 (NDS AC1, #4597). A browser without color-mix() reads the row's text. */
 .nk-item-state {
+  --nk-state-word: var(--nk-mono-muted);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3366,15 +3410,23 @@ a.nk-card-row-head:hover {
 }
 
 .nk-item-state[data-tone="ok"] {
+  --nk-state-word: var(--nereus-success-text, var(--nk-mono-ok));
   color: var(--nk-mono-ok);
 }
 
 .nk-item-state[data-tone="warn"] {
-  color: var(--nk-warn);
+  --nk-state-word: var(--nereus-warning-text, var(--nk-warn));
+  color: var(--nk-state-word);
 }
 
 .nk-item-state[data-tone="error"] {
-  color: var(--nk-mono-error);
+  --nk-state-word: var(--nk-mono-error);
+  color: var(--nk-state-word);
+}
+
+.nk-pane-row[aria-current="true"] .nk-item-state {
+  color: inherit;
+  color: color-mix(in srgb, var(--nk-state-word) 75%, var(--nk-mono-on-pick));
 }
 
 .nk-pane-none {
@@ -3697,7 +3749,12 @@ a.nk-card-row-head:hover {
   padding: 14px 0;
 }
 
-.nk-facts > div {
+/* Beside a control of the whole item, which is no fact: the facts are a list of their own, laid out in the same line. */
+.nk-facts-list {
+  display: contents;
+}
+
+:is(.nk-facts, .nk-facts-list) > div {
   min-width: 0;
 }
 
@@ -3874,7 +3931,7 @@ nereus-reef-screen > .nk-notice[hidden] {
 }
 
 .nk-tile-value[data-level="warning"] {
-  color: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
 }
 
 .nk-tile-value[data-level="error"] {
@@ -5512,7 +5569,7 @@ button.nk-tree-fold:active:not(:disabled) {
 }
 
 .nk-card-summary[data-tone="warn"] {
-  color: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
 }
 
 .nk-card-summary[data-tone="error"] {
@@ -5989,7 +6046,7 @@ button.nk-tree-fold:active:not(:disabled) {
 /* BEGIN the pieces of a live room (#4480, the mockup docs/specs/portal-pattern/rooms-live.html) */
 
 /* The agent's mark (nds/components/agent-mark, agent-mark.js): two letters in a rounded square, a person in a circle, Triton's
-   hexagon, a neutral ? for no name; the name always stands beside it. */
+   hexagon, a program's gear, a neutral ? for no name; the name always stands beside it. */
 .nk-agent-mark {
   display: inline-flex;
   flex: none;
@@ -6036,7 +6093,7 @@ button.nk-tree-fold:active:not(:disabled) {
   color: var(--nereus-on-primary-container);
 }
 
-.nk-agent-mark:is([data-who="triton"], [data-who="unknown"]) {
+.nk-agent-mark:is([data-who="triton"], [data-who="program"], [data-who="unknown"]) {
   background: var(--nk-mono-high);
   color: var(--nk-mono-muted);
 }
@@ -6476,6 +6533,30 @@ button.nk-message-head,
   color: var(--nk-mono-muted);
   font: 400 12px/20px system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+/* What the sender declared (#4627), on a line of its own right under the name. The room that makes the name's first line as high as the mark
+   goes over it alone then, so the line is as close under a head that wrapped, and never over it. */
+.nk-message-head[data-via] {
+  --nk-message-over: max(0px, (var(--nk-message-mark) - 1.43em) / 2 - 1px);
+  padding-top: var(--nk-message-over);
+}
+
+.nk-message-head[data-via] > .nk-agent-name::first-line {
+  line-height: calc(max(var(--nk-message-mark), 1.43em) - 2 * var(--nk-message-over));
+}
+
+.nk-message-via {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0 0 2px;
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-message[data-direct] .nk-agent-mark[data-who="program"] {
+  background: var(--nk-mono-highest);
 }
 
 .nk-message-ref {

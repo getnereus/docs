@@ -80,6 +80,8 @@ const median = (times) => {
   return !sorted.length ? null : sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 };
 const lengthOf = (run) => (run.seconds === null ? "–" : durationOf(run.seconds));
+// What a run's button says after the words on it, so its name starts with what is seen (WCAG 2.5.3).
+const sr = (...parts) => `<span class="sr">${esc(joined(...parts))}</span>`;
 const sayRun = (run, t, lang, me) => joined(run.check, t.state[run.state], lengthOf(run), ago(run.age, lang), plainBy(run.who, t, me));
 // Under a bar there is room for a few letters: whose agent it is goes first, so the name an agent took is never read alone.
 const underOf = (who, t, me) => joined(ownerOf(who, t, me), who.name || t.nobody);
@@ -99,15 +101,17 @@ function laneWords(lane, world, t) {
   return `<b class="lane-who">${face(first.who, t, 20)}<span class="ell">${first.who.name ? esc(first.who.name) : esc(t.nobody)}</span></b>${others ? `<span class="ell">${esc(others)}</span>` : ""}${count}`;
 }
 
-const failureHtml = (run, t, lang, me, short) => `<button type="button" class="lane-failure" data-action="past" data-run="${esc(run.id)}" data-key="b-${esc(run.id)}" aria-label="${esc(joined(sayRun(run, t, lang, me), testOf(run)))}">${mark("failed", 18)}`
-  + `<span class="grow"><b class="ell">${esc(short ? ago(run.age, lang) : `${run.check}, ${ago(run.age, lang)}`)}</b>${short || !run.failure ? "" : `<span class="ell">${esc(testOf(run))}</span>`}</span></button>`;
+const failureHtml = (run, t, lang, me, short) => `<button type="button" class="lane-failure" data-action="past" data-run="${esc(run.id)}" data-key="b-${esc(run.id)}">${mark("failed", 18)}`
+  + `<span class="grow"><b class="ell">${esc(short ? ago(run.age, lang) : `${run.check}, ${ago(run.age, lang)}`)}</b>${short || !run.failure ? "" : `<span class="ell">${esc(testOf(run))}</span>`}</span>${sr(short && run.check, t.state[run.state], lengthOf(run), plainBy(run.who, t, me), short && testOf(run))}</button>`;
 
 function laneHtml(lane, at, world, t, lang, two) {
   const times = lane.runs.map((run) => run.seconds).filter((time) => time !== null).sort((one, other) => other - one), usual = Math.max(lane.budget ?? 0, times[1] ?? times[0] ?? 0);
   const top = Math.max(lane.budget ?? 0, 1, Math.min(times[0] ?? 0, Math.max(1, usual) * FAR)), tall = (time) => Math.min(TALL, Math.max(2, (time / top) * TALL)).toFixed(1);
-  const under = (run) => (world.group === "check" || (world.group === "layer" && lane.alone) ? underOf(run.who, t, world.me) : run.check);
-  const bars = lane.runs.map((run) => `<button type="button" class="run" data-state="${run.state}" data-action="past" data-run="${esc(run.id)}" data-key="r-${esc(run.id)}" title="${esc(sayRun(run, t, lang, world.me))}" aria-label="${esc(sayRun(run, t, lang, world.me))}">`
-    + `${run.state === "failed" ? `<span class="cross" aria-hidden="true">×</span>` : ""}<i data-h="${tall(run.seconds ?? 0)}"></i><span class="mono">${esc(run.seconds === null ? "–" : shortOf(run.seconds))}</span><span class="run-name ell">${esc(under(run))}</span></button>`).join("");
+  const byWho = world.group === "check" || (world.group === "layer" && lane.alone), under = (run) => (byWho ? underOf(run.who, t, world.me) : run.check);
+  // The tooltip lies over the bar, hidden from a screen reader: as the button's own title it would say the run a second time.
+  const unseen = (run) => sr(byWho && run.check, t.state[run.state], run.seconds >= 60 && lengthOf(run), ago(run.age, lang), !byWho && plainBy(run.who, t, world.me));
+  const bars = lane.runs.map((run) => `<button type="button" class="run" data-state="${run.state}" data-action="past" data-run="${esc(run.id)}" data-key="r-${esc(run.id)}">`
+    + `${run.state === "failed" ? `<span class="cross" aria-hidden="true">×</span>` : ""}<i data-h="${tall(run.seconds ?? 0)}"></i><span class="mono">${esc(run.seconds === null ? "–" : shortOf(run.seconds))}</span><span class="run-name ell">${esc(under(run))}</span>${unseen(run)}<span class="run-tip" title="${esc(sayRun(run, t, lang, world.me))}" aria-hidden="true"></span></button>`).join("");
   const empty = '<i class="slot" aria-hidden="true"></i>'.repeat(Math.max(0, world.most - lane.runs.length)), few = two ? FAILURES.two : FAILURES.wide;
   const line = lane.budget ? `<span class="budget-line" data-b="${(UNDER + Number(tall(lane.budget))).toFixed(1)}"></span>` : "";
   const bad = lane.bad.length ? lane.bad.slice(0, few).map((run) => failureHtml(run, t, lang, world.me, two)).join("") + (lane.bad.length > few ? `<button type="button" class="lane-more" data-action="more" data-value="${esc(lane.key)}">${esc(t.moreFailures(lane.bad.length - few))}</button>` : "")

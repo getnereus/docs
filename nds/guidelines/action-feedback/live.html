@@ -26,7 +26,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, entryOf, framedTheme, gallery } from "../../nds.js";
-    import { busyClick, field, sheet, snack } from "../../../controllers/nereus-portal/static/actions.js";
+    import { busyClick, confirm, field, sheet, snack } from "../../../controllers/nereus-portal/static/actions.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -39,7 +39,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.2.0 · approved by the owner on 2026-12-26"));
+    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.3.0 · approved by the owner on 2026-12-28"));
 
     // A write that answers after a while (no request leaves the page): ok or refused.
     const write = (ok = true) => new Promise((done, refused) => setTimeout(() => (ok ? done() : refused(new Error("refused"))), 700));
@@ -92,9 +92,18 @@
         title: "Edit team payments", body: field(doc, { name: "description", label: "Description", value: "Pays the bills" }), save,
         feedback: { saved: ["Team ", "payments", " saved"], failed: ["Team ", "payments", " was not saved"], unknown: ["Team ", "payments", " may not be saved"] },
       });
-      // AF5: the outcome fills the form; the don't closes it and says nothing.
+      // AF5: the outcome fills the form, and for a question the whole screen on a phone; the don't closes it and says nothing.
       const af5 = [side("do", "Edit"), side("dont", "Edit")];
       af5[0].button.addEventListener("click", () => edit(af5[0], async () => { af5[0].send(); await write(); return true; }));
+      const asks = h("button", "nk-button", "Delete");
+      asks.type = "button";
+      asks.dataset.act = "asks";
+      asks.addEventListener("click", () => confirm(asks, {
+        verb: "delete", name: "payments", what: "Its members lose what the team gives them.",
+        send: async () => { af5[0].send(); await write(); return { why: "3 Environments are of this team.", next: "Give them to another team first." }; },
+        feedback: { saved: ["Team ", "payments", " deleted"], failed: ["Team ", "payments", " was not deleted"], unknown: ["Team ", "payments", " may not have been deleted"] },
+      }));
+      af5[0].button.after(asks);
       af5[1].button.addEventListener("click", () => sheet(af5[1].button, { title: "Edit team payments", save: async () => { af5[1].send(); await write(); } }));
       // AF6: a write an approval holds keeps the form, which says that it waits; the don't calls it saved.
       const af6 = [side("do", "Edit"), side("dont", "Edit")];

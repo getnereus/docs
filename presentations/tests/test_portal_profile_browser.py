@@ -58,7 +58,7 @@ PREFERENCES = "/v1/notifications/preferences"
 ALL = {**API, WAYS: (200, {"items": [GOOGLE, MICROSOFT]}), MACHINES: (200, {"items": [MACHINE]}), PREFERENCES: (200, {"items": [{"spec": {"waiting": True, "decided": True, "ready": False}}]})}
 ORGANIZATION = {"kind": "Organization", "id": "o1", "name": "tailwind"}
 PERSON = {**navigation.ANA, "username": "ana", "user": "ana", "administrator": True, "organizations": [
-  {"id": "o1", "name": "tailwind", "teams": [{"name": "platform", "owner": ORGANIZATION}, {"name": "payments", "owner": {"kind": "Project", "id": "p1", "name": "shop"}}]}]}
+  {"id": "o1", "name": "tailwind", "teams": [{"name": "platform", "owner": ORGANIZATION, "positions": ["owner"]}, {"name": "payments", "owner": {"kind": "Project", "id": "p1", "name": "shop"}, "positions": ["member"]}]}]}
 
 
 def served(monkeypatch):
@@ -188,8 +188,8 @@ def test_each_row_opens_its_section_beside_the_hub(portal_page, monkeypatch):
     expect(page.locator("#app-back")).to_be_hidden()
     navigation.shot(page, f"section-{section}-1440")
   hub(page, "access").click()
-  expect(page.locator("#profile-places .nk-setting-label")).to_have_text(["tailwind", "platform", "payments"])
-  expect(page.locator("#profile-places .nk-setting-line")).to_have_text(["Organization", "Team of tailwind", "Team of shop"])
+  expect(page.locator("#profile-places .nk-setting-label")).to_have_text(["tailwind", "platform owner", "payments member"])
+  expect(page.locator("#profile-places .nk-setting .nk-setting-line")).to_have_text(["Organization", "Team of tailwind", "Team of shop"])
   expect(page.locator("#profile-chips .nk-chip")).to_have_text(["nereus-admins", "nereus-users"])
 
 
@@ -392,12 +392,178 @@ def test_sign_out_is_in_sign_in_and_security_and_signs_the_person_out(portal_pag
   page.evaluate("() => { window.oidc.UserManager.prototype.signoutRedirect = function () { document.body.dataset.signedOut = 'yes'; return Promise.resolve(); }; }")
   # The step Back keeps in the tab (#3513) leaves with the person.
   page.evaluate("window.sessionStorage.setItem('nereus.back', '{}')")
-  # One row alone: signing out of every device waits for its route (#4376), and is not drawn.
-  expect(page.locator("#profile-leave .nk-setting-label")).to_have_text(["This device"])
+  # Every device (#4376) is the row beside it, and this one asks nothing.
+  expect(page.locator("#profile-leave .nk-setting-label")).to_have_text(["This device", "Every device"])
   expect(page.locator("body")).not_to_have_attribute("data-signed-out", "yes")
   page.locator('#profile-signout [data-action="signout"]').click()
   expect(page.locator("body")).to_have_attribute("data-signed-out", "yes")
   page.wait_for_function("() => window.sessionStorage.getItem('nereus.back') === null")
+
+
+SESSIONS = "/v1/me/sessions"
+COUNTED = (200, {"result": "deleted", "sessions": 4})
+NO_SIGN_OUT = (404, {"error": {"code": "NoSignOut", "message": "..."}})
+LEFT = (503, {"error": {"code": "SessionsLeft", "message": "..."}})
+
+
+@pytest.fixture
+def everywhere(portal_page, monkeypatch):
+  """everywhere(counted, *ends): Sign-in and security open, the dry run answered counted and each write the next of ends, None for an
+  answer that never comes; page.sent is what was asked for, in order, the portal's own sign-out among it."""
+  opened, expect = portal_page
+
+  def run(counted, *ends, width=1440, height=900, locale="en-US"):
+    sent, left = [], list(ends)
+
+    def answer(route):
+      dry = route.request.url.endswith("?dryRun=true")
+      done = "count" if dry else "end"
+      sent.append(done if route.request.method == "DELETE" else f"{route.request.method} {done}")
+      found = counted if dry else left.pop(0)
+      route.abort() if found is None else route.fulfill(status=found[0], json=found[1])
+    page = profile(opened, monkeypatch, width=width, height=height, locale=locale, hash="#/profile/sign-in")
+    page.route(re.compile(re.escape(SESSIONS)), answer)
+    page.expose_function("told", sent.append)
+    page.evaluate("""() => {
+      window.oidc.UserManager.prototype.signoutRedirect = () => { window.told('signed out'); return Promise.resolve(); };
+    }""")
+    page.sent = sent
+    return page, expect
+  return run
+
+
+def ask(page, expect):
+  page.locator("#profile-signout-all button").click()
+  dialog = page.locator(".nk-dialog")
+  expect(dialog.locator('[data-act="cancel"]')).to_be_focused()
+  return dialog
+
+
+def red(dialog, expect, title, lines, buttons):
+  out = dialog.locator('.nk-outcome[data-kind="failed"]:not([inert])')
+  expect(out).to_have_accessible_name(title)
+  expect(out.locator("p")).to_have_text(lines)
+  expect(out.locator("button")).to_have_text(buttons)
+  expect(out).not_to_have_attribute("data-growing", "")
+  return out
+
+
+EVERY = {
+  "en-US": ("Every device", "Every browser and the CLI ask you to sign in again", "Sign out all", "Sign out of every device?",
+            "4 sessions end. A device already open may go on for a few minutes.", "Signed out everywhere"),
+  "pt-BR": ("Todos os dispositivos", "Todos os navegadores e a CLI pedem que você entre de novo", "Sair de todos", "Sair de todos os dispositivos?",
+            "4 sessões serão encerradas. Um dispositivo já aberto pode continuar por alguns minutos.", "Você saiu de todos os dispositivos"),
+}
+
+
+@pytest.mark.parametrize("locale", list(EVERY))
+def test_every_device_asks_with_the_count_ends_every_session_then_leaves_this_browser(everywhere, locale):
+  page, expect = everywhere(COUNTED, COUNTED, width=412, height=640, locale=locale)
+  title, line, verb, question, text, done = EVERY[locale]
+  row = page.locator("#profile-signout-all")
+  expect(row.locator(".nk-setting-label")).to_have_text(title)
+  expect(row.locator(".nk-setting-line")).to_have_text(line)
+  expect(row.locator("button")).to_have_text(verb)
+  dialog = ask(page, expect)
+  expect(dialog.locator("h2")).to_have_text(question)
+  expect(dialog.locator(".nk-dialog-text")).to_have_text([text])
+  # Both buttons in view on a small phone, with nothing to scroll.
+  for act in ("cancel", "ok"):
+    expect(dialog.locator(f'[data-act="{act}"]')).to_be_in_viewport(ratio=1)
+  page.wait_for_function("() => (e => e.scrollHeight <= e.clientHeight)(document.querySelector('.nk-dialog'))")
+  navigation.shot(page, f"profile-every-device-asks-{locale}")
+  assert page.sent == ["count"]
+  dialog.locator('[data-act="ok"]').click()
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name(done)
+  expect(dialog).to_have_count(0)
+  page.wait_for_function("() => document.querySelector('.nk-dialog') === null")
+  for _ in range(50):
+    if "signed out" in page.sent:
+      break
+    page.wait_for_timeout(100)
+  assert page.sent == ["count", "end", "signed out"]
+
+
+def test_every_device_cancelled_ends_nothing_and_the_focus_goes_back(everywhere):
+  page, expect = everywhere(COUNTED)
+  ask(page, expect).locator('[data-act="cancel"]').click()
+  expect(page.locator("#profile-signout-all button")).to_be_focused()
+  assert page.sent == ["count"]
+
+
+@pytest.mark.parametrize("counted", [(503, {"error": {"code": "Unavailable", "message": "..."}}), None], ids=["refused", "silent"])
+def test_every_device_asks_with_no_number_when_the_sessions_were_not_counted(everywhere, counted):
+  page, expect = everywhere(counted)
+  expect(ask(page, expect).locator(".nk-dialog-text")).to_have_text(["A device already open may go on for a few minutes."])
+
+
+@pytest.mark.parametrize("answer, why", [(LEFT, "Some of your sessions may still be open."), ((504, {}), "The API failed before it said whether it was done."),
+                                         (None, "The API could not be reached: check the connection."), ((200, {}), "The API failed before it said whether it was done.")],
+                         ids=["left", "gateway", "silent", "broken"])
+def test_an_end_nobody_knows_is_said_and_this_browser_stays_until_it_is_done(everywhere, answer, why):
+  page, expect = everywhere(COUNTED, answer, COUNTED)
+  dialog = ask(page, expect)
+  dialog.locator('[data-act="ok"]').click()
+  out = red(dialog, expect, "You may not be signed out everywhere", [why, "Try again in a minute."], ["Try again", "Back"])
+  assert page.sent == ["count", "end"]
+  navigation.shot(page, "profile-every-device-unknown")
+  out.locator('[data-act="again"]').click()
+  expect(dialog).to_have_count(0)
+  page.wait_for_timeout(500)
+  assert page.sent == ["count", "end", "end", "signed out"]
+
+
+def test_back_from_a_red_leaves_this_browser_signed_in(everywhere):
+  page, expect = everywhere(COUNTED, LEFT)
+  dialog = ask(page, expect)
+  dialog.locator('[data-act="ok"]').click()
+  red(dialog, expect, "You may not be signed out everywhere", ["Some of your sessions may still be open.", "Try again in a minute."], ["Try again", "Back"]).locator('[data-act="form"]').click()
+  dialog.locator('[data-act="cancel"]').click()
+  expect(page.locator("#profile-signout-all button")).to_be_focused()
+  assert page.sent == ["count", "end"]
+
+
+@pytest.mark.parametrize("answer, title, lines, first", [
+  ((403, {"error": {"code": "Forbidden", "message": "..."}}), "You were not signed out everywhere", ["You are not allowed to do this.", "Sign out on each device."], "Try again"),
+  ((401, {"error": {"code": "Unauthorized", "message": "..."}}), "You may not be signed out everywhere", ["Your sign-in ended", "Sign in again."], "Sign in again"),
+], ids=["forbidden", "signed-out"])
+def test_a_refusal_says_why_and_a_sign_in_that_ended_leaves_it_unsure(everywhere, answer, title, lines, first):
+  """Another tab may have ended every session, this one too: a 401 never says that nothing ended."""
+  page, expect = everywhere(COUNTED, answer, answer)
+  dialog = ask(page, expect)
+  dialog.locator('[data-act="ok"]').click()
+  red(dialog, expect, title, lines, [first, "Back"]).locator('[data-act="form"]').click()
+  dialog.locator('[data-act="cancel"]').click()
+  # This browser would leave only after the dialog closed.
+  expect(page.locator("#profile-signout-all button")).to_be_focused()
+  assert page.sent == ["count", "end"]
+
+
+def test_a_login_that_cannot_do_it_says_so_in_the_button_s_place(everywhere):
+  page, expect = everywhere(NO_SIGN_OUT)
+  page.locator("#profile-signout-all button").click()
+  row = page.locator("#profile-signout-all")
+  expect(row.locator(".nk-setting-line")).to_have_text("Your login cannot sign you out everywhere from here")
+  expect(row.locator("button")).to_have_count(0)
+  expect(row).to_be_focused()
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(page.locator("#profile-signout button")).to_have_count(1)
+  navigation.shot(page, "profile-every-device-none")
+
+
+@pytest.mark.parametrize("width, height", [(412, 640), (1440, 900)])
+def test_each_team_shows_the_person_s_position_beside_its_name(portal_page, monkeypatch, width, height):
+  """#4377: a chip per position, and none for a team the API gives none of."""
+  opened, expect = portal_page
+  teams = [{"name": "platform", "owner": ORGANIZATION, "positions": ["owner", "tech-lead", "p" * 63]}, {"name": "payments", "owner": ORGANIZATION}]
+  page = profile(opened, monkeypatch, width=width, height=height, hash="#/profile/access", person={**PERSON, "organizations": [{"id": "o1", "name": "tailwind", "teams": teams}]})
+  rows = page.locator("#profile-places .profile-nested")
+  expect(rows.nth(0).locator(".nk-state-chip")).to_have_text(["owner", "tech-lead", "p" * 63])
+  expect(rows.nth(1).locator(".nk-setting-label")).to_have_text("payments")
+  expect(rows.nth(1).locator(".nk-state-chip")).to_have_count(0)
+  expect(page.locator("#profile-places > .nk-setting-line")).to_have_text("Where you belong, and as what")
+  page.wait_for_function("() => [...document.querySelectorAll('#profile-places *')].every(e => e.getBoundingClientRect().right <= innerWidth)")
+  navigation.shot(page, f"profile-positions-{width}")
 
 
 # The browser's install prompt (#2894), stood in for: a beforeinstallprompt whose prompt() counts its calls and whose userChoice

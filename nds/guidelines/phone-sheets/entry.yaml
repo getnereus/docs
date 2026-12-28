@@ -6,7 +6,7 @@ title: Phone sheets
 kind: guideline
 line: A sheet holds together on a phone, keyboard open or not.
 maturity: Alpha
-version: 0.1.0
+version: 0.1.1
 proposed:
   by: carol
   date: 2026-12-22
@@ -14,6 +14,7 @@ summary: >-
   On a phone a sheet is the whole window: its title on top, its fields packed under it, its actions at the end. With the
   keyboard open and at least 300 px left in view it is as tall as what is in view, so the actions sit over the keyboard and
   only the fields scroll; with less, or on a zoomed page, it stays as it is and the browser's own panning reaches it all.
+  An outcome that covers the window is the sheet on top: PS1 and PS4 measure it alone, the window its edge.
   The checks run in a desktop browser at 390 x 844 with a stand-in for the keyboard, a shorter visual viewport: how a phone
   reports, sizes and animates its keyboard is to be checked on a real phone before Stable.
 rules:

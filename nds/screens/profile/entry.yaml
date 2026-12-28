@@ -19,6 +19,7 @@ modules:
   - controllers/nereus-portal/static/profile.js
   - controllers/nereus-portal/static/settings.js
   - controllers/nereus-portal/static/sign-ins.js
+  - controllers/nereus-portal/static/sign-out.js
   - controllers/nereus-portal/static/machines.js
   - controllers/nereus-portal/static/split.js
   - controllers/nereus-portal/static/item-header.js

@@ -8,7 +8,7 @@ import { agentMark, nameOf, ownerOf } from "./agent-mark.js";
 import { layer } from "./back.js";
 import { factCard, factPair, factRow, identity, watchFacts } from "./fact-rows.js";
 import { icon } from "./icons.js";
-import { KINDS, arrive, message as surfaceOf, seenBy, settle, watchMessages } from "./message.js";
+import { KINDS, arrive, message as surfaceOf, seenBy, settle, watchMessages, writerOf } from "./message.js";
 import { asked, copy, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own } from "./reef-read.js";
 import { CLAIM_MINUTES } from "./room-log.js";
@@ -17,7 +17,7 @@ import { isMessage } from "./room-stream.js";
 const TEXT = {
   en: {
     close: "Close", back: "Back", reading: "Reading.", again: "Try again", signin: "Sign in again", unknown: "Not known",
-    agents: "Agents", here: (n) => `${n} ${n === 1 ? "agent" : "agents"} here`, all: "All", allAgents: "All agents", nobody: "No agent is here now.", pick: (name) => `Show ${name}`, details: (name) => `Details of ${name}`,
+    agents: "Agents", here: (n) => `${n} ${n === 1 ? "agent" : "agents"} here`, all: "All", allAgents: "All agents", nobody: "No agent is here now.", pick: (name) => `Show ${name}`, details: "Details",
     line: { ready: (at) => `here since ${at}`, arriving: (at) => `arriving since ${at}`, away: (at) => (at ? `left at ${at}` : "not here") },
     agent: "Agent", agentOf: (owner) => `${owner}'s agent`, state: { ready: "Here now", arriving: "Arriving", away: "Away" }, only: "Only this one",
     presence: "Presence", since: { ready: "Here since", arriving: "Arriving since", away: "Left at" }, heard: "Last heard", readings: "Reading", read: "Read up to", looked: "Looked at the room",
@@ -35,7 +35,7 @@ const TEXT = {
   },
   "pt-BR": {
     close: "Fechar", back: "Voltar", reading: "Lendo.", again: "Tentar de novo", signin: "Entrar de novo", unknown: "Não se sabe",
-    agents: "Agentes", here: (n) => `${n} ${n === 1 ? "agente" : "agentes"} aqui`, all: "Todos", allAgents: "Todos os agentes", nobody: "Nenhum agente está aqui agora.", pick: (name) => `Mostrar ${name}`, details: (name) => `Detalhes de ${name}`,
+    agents: "Agentes", here: (n) => `${n} ${n === 1 ? "agente" : "agentes"} aqui`, all: "Todos", allAgents: "Todos os agentes", nobody: "Nenhum agente está aqui agora.", pick: (name) => `Mostrar ${name}`, details: "Detalhes",
     line: { ready: (at) => `aqui desde ${at}`, arriving: (at) => `chegando desde ${at}`, away: (at) => (at ? `saiu às ${at}` : "não está aqui") },
     agent: "Agente", agentOf: (owner) => `agente de ${owner}`, state: { ready: "Aqui agora", arriving: "Chegando", away: "Ausente" }, only: "Só este",
     presence: "Presença", since: { ready: "Aqui desde", arriving: "Chegando desde", away: "Saiu às" }, heard: "Último sinal", readings: "Leitura", read: "Leu até", looked: "Olhou a sala",
@@ -245,8 +245,7 @@ export function roomSheet(deps) {
     pick.setAttribute("aria-checked", String(chosen.includes(ref)));
     pick.setAttribute("aria-label", t.pick(said));
     const open = button("nk-room-open", agentMark(doc, ref), `open agent:${ref}`, opens(`agent:${ref}`));
-    open.setAttribute("aria-label", `${t.details(said)}, ${lineOf(each)}`);
-    open.append(h("span", "nk-room-open-text", h("span", "nk-agent-name", name), h("span", "nk-room-open-line", lineOf(each))), icon(doc, "chevron-right"));
+    open.append(h("span", "nk-room-open-text", h("span", "nk-agent-name", name), h("span", "nk-room-open-line", lineOf(each))), icon(doc, "chevron-right"), h("span", "nk-said", t.details));
     const line = h("li", "", pick, open);
     line.dataset.phase = each.phase;
     return line;
@@ -354,6 +353,8 @@ export function roomSheet(deps) {
     const name = nameOf(message.to, partyOf(message.to));
     const named = (ref, who) => [nameOf(ref, who), who === "agent" && ownerOf(ref) ? t.agentOf(ownerOf(ref)) : ""].filter(Boolean).join(", ");
     const when = row("timer", t.when, clock(message.at, true) || t.unknown, { line: clock(message.at) ? day(message.at, { year: "numeric" }) : "" });
+    // A program's name reads as an agent's or a person's: whom it ran as and what it is follow it.
+    const writer = answered ? writerOf({ ...answered, who: deps.whoOf(answered) }, deps.lang()) : null;
     const id = row("copy", t.id, message.id, { end: button("nk-refresh-retry", t.copy, "copy", async (node) => {
       const said = await copy(view.navigator, message.id);
       node.textContent = said === "copied" ? t.copied : t.uncopied;
@@ -363,7 +364,7 @@ export function roomSheet(deps) {
     }) });
     id.classList.add("nk-room-id");
     return card(t.delivery,
-      answered ? row("forum", t.answersTo, named(answered.from, deps.whoOf(answered)), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
+      answered ? row("forum", t.answersTo, writer.what ? [writer.name, writer.login, writer.what].filter(Boolean).join(", ") : named(answered.from, writer.kind), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
       ...(message.to
         ? [row("lock", t.to, t.direct(named(message.to, partyOf(message.to))), { line: seenBy({ ...message, who: deps.whoOf(message) }, deps.lang()) }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
         : [pair(row("groups", t.to, t.room), when)]),
@@ -373,7 +374,12 @@ export function roomSheet(deps) {
     const t = words();
     const who = deps.whoOf(message);
     const owner = who === "agent" ? ownerOf(message.from) : "";
-    const inside = [agentMark(doc, message.from, { kind: who }), h("span", "nk-room-open-text", h("span", "nk-agent-name", nameOf(message.from, who)), owner ? h("span", "nk-room-open-line", t.agentOf(owner)) : null)];
+    const writer = writerOf({ ...message, who }, deps.lang());
+    // The same words as in the conversation: a program is named before whom it ran as, and the line says what it is and its channel.
+    const name = h("span", "nk-agent-name", writer.name);
+    const line = [owner && !writer.app ? t.agentOf(owner) : "", writer.line].filter(Boolean).join(" · ");
+    const inside = [agentMark(doc, message.from, { kind: writer.kind }),
+      h("span", "nk-room-open-text", writer.app ? h("span", "", name, " ", h("span", "nk-agent-owner", message.from)) : name, line ? h("span", "nk-room-open-line", line) : null)];
     if (who !== "agent") {
       return h("div", "nk-room-open", ...inside);
     }

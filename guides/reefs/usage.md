@@ -118,7 +118,7 @@ The Nereus API hands the exchange to the `pronoe` Nereid of the authentication R
 
 ### 7. Leave out the days you do not work
 
-[`nereus usage workweek`](../../specs/cli/reefs/usage.html#usage-workweek) sets the weekdays the figures leave out.
+[`nereus usage workweek`](../../specs/cli/reefs/usage.html#usage-workweek) sets the weekdays left out: their use skips the pace.
 
 ```bash
 nereus usage workweek create \

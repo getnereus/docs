@@ -26,8 +26,8 @@ live, sheets = searches.live, searches.sheets
 lists_page, m, p = searches.lists_page, live.m, live.p
 PHONE, DESKTOP = live.PHONE, live.DESKTOP
 ALONE = ("ana/doto", "ana/halia")
-WORDS = {"en": {"only": "Only the two agents and their owners see it.", "direct": "Direct to halia", "open": "Open", "details": "Details of", "of": "ana's agent"},
-  "pt-BR": {"only": "Só os dois agentes e os donos deles a veem.", "direct": "Direta para halia", "open": "Abrir", "details": "Detalhes de", "of": "agente de ana"}}
+WORDS = {"en": {"only": "Only the two agents and their owners see it.", "direct": "Direct to halia", "open": "Open", "details": "Details of", "of": "ana's agent", "here": "2 agents here", "agent": "Details"},
+  "pt-BR": {"only": "Só os dois agentes e os donos deles a veem.", "direct": "Direta para halia", "open": "Abrir", "details": "Detalhes de", "of": "agente de ana", "here": "2 agentes aqui", "agent": "Detalhes"}}
 # A room of one owner: an ask with its answer, a person, Triton and a direct one.
 SAID = [
   m(101, "14:02", "ana/doto", "claim", "The tests run on k3d-ops.", resources=["k3d-ops"], minutes=60),
@@ -87,11 +87,11 @@ def test_with_one_owner_no_message_says_it_to_the_eye_or_to_a_screen_reader(list
   room = opened(lists_page, size=size, lang=lang)
   room.expect(room.stream.locator(".nk-message")).to_have_count(6)
   room.expect(owners(room)).to_have_count(0)
-  room.expect(head(room, "m-0102")).to_have_attribute("aria-label", re.compile(rf"^{words['open']}: halia, Ask, "))
-  room.expect(face(room, "m-0102")).to_have_attribute("aria-label", f"{words['details']} halia")
+  room.expect(head(room, "m-0102")).to_have_accessible_name(re.compile(rf"^halia Ask .+ {words['open']}$"))
+  room.expect(face(room, "m-0102")).to_have_accessible_name(f"{words['details']} halia")
   # An answer that comes later is drawn by the same rule.
   room.say(m(120, "14:30", "ana/doto", "note", "It is free again.", re="m-0102"))
-  room.expect(head(room, "m-0120")).to_have_attribute("aria-label", re.compile(rf"^{words['open']}: doto, Note, "))
+  room.expect(head(room, "m-0120")).to_have_accessible_name(re.compile(rf"^doto Note .+ {words['open']}$"))
   room.expect(owners(room)).to_have_count(0)
   live.whole(room.page, "one owner")
   shot(room, f"one-owner-{size[0]}-{lang}")
@@ -103,7 +103,7 @@ def test_with_two_owners_each_with_an_agent_of_one_name_every_message_says_it(li
   room = opened(lists_page, [*SAID, SECOND], (*ALONE, "bruno/doto"), size, lang)
   for id, owner in (("m-0101", "ana"), ("m-0102", "ana"), ("m-0103", "ana"), ("m-0106", "ana"), ("m-0140", "bruno")):
     room.expect(owners(room, id)).to_have_text(owner)
-    room.expect(head(room, id)).to_have_attribute("aria-label", re.compile(rf"^{words['open']}: \w+, {owner}, "))
+    room.expect(head(room, id)).to_have_accessible_name(re.compile(rf"^\w+ {owner} .+ {words['open']}$"))
   # A person and Triton have none; the sixth is of whom the direct one is to.
   room.expect(owners(room)).to_have_count(6)
   live.whole(room.page, "two owners")
@@ -130,8 +130,8 @@ def test_a_second_owner_that_comes_gives_every_name_its_own_and_the_place_of_rea
   room.say(p("bruno/doto", "ready"))
   room.expect(owners(room, "m-0102")).to_have_text("ana")
   room.expect(owners(room, was[0])).to_have_text("ana")
-  room.expect(head(room, "m-0103")).to_have_attribute("aria-label", re.compile(rf"^{words['open']}: doto, ana, OK, "))
-  room.expect(face(room, "m-0102")).to_have_attribute("aria-label", f"{words['details']} halia, ana")
+  room.expect(head(room, "m-0103")).to_have_accessible_name(re.compile(rf"^doto ana OK .+ {words['open']}$"))
+  room.expect(face(room, "m-0102")).to_have_accessible_name(f"{words['details']} halia, ana")
   reads_on(room, was)
   room.page.wait_for_function("(id) => document.activeElement.closest('[data-id]')?.dataset.id === id", arg=was[0])
   if size == PHONE:
@@ -153,7 +153,7 @@ def test_the_names_keep_their_owners_once_the_second_one_left_without_a_word(lis
   room.expect(owners(room, "m-0101")).to_have_text("ana")
   # In the other language they are drawn again, by the same rule.
   live.rooms.in_portuguese(room.page)
-  room.expect(head(room, "m-0101")).to_have_attribute("aria-label", re.compile("^Abrir: doto, ana, "))
+  room.expect(head(room, "m-0101")).to_have_accessible_name(re.compile("^doto ana .+ Abrir$"))
 
 
 def test_an_owner_whose_agent_left_counts_while_its_message_is_drawn(lists_page):
@@ -177,8 +177,11 @@ def test_the_details_and_the_list_of_agents_always_say_the_owner(lists_page, lan
   room.expect(box.locator(".nk-room-answers .nk-agent-owner")).to_have_text(["ana"])
   box.locator('[data-key="close"]').click()
   if size == PHONE:
+    room.expect(room.bar.locator(".nk-room-marks")).to_have_accessible_name(WORDS[lang]["here"])
     room.bar.locator(".nk-room-marks").click()
     room.expect(box.locator(".nk-room-list .nk-room-open-line")).to_have_text([re.compile("^ana · ")] * 2)
+    # What is on the line comes first in its name, then what a tap opens (WCAG 2.5.3).
+    room.expect(box.locator(".nk-room-list .nk-room-open").first).to_have_accessible_name(re.compile(rf"^doto ana · .+ {WORDS[lang]['agent']}$"))
   else:
     room.screen.locator(".nk-room-agents button").first.click()
     room.expect(box.locator(".nk-sheet-body")).to_contain_text(WORDS[lang]["of"])

@@ -1,5 +1,5 @@
 // What a save, a create or a delete ends in (#4461, the NDS's outcome; the mockup docs/specs/save-feedback/index.html,
-// approved by the owner on 2026-12-26): a circle that grows from the pressed button until it fills the form, green once the
+// approved by the owner on 2026-12-26): a circle that grows from the pressed button until it fills the form, or the whole screen for a dialog on a phone (#4624), green once the
 // API answered, red when nothing was saved, or when no answer says whether it was. Green closes by itself, or at a tap, onto the saved item. Red stays: why, the
 // next step, "Try again" and "Back to the form" ("Back" in a dialog, #4470), with what was typed kept. actions.js's sheet and
 // confirm run it for a caller that gives feedback, and its settle for a box of the screen's own; a small or repeated action keeps its snack. The motion is of clip-path, transform and opacity alone, and
@@ -53,14 +53,15 @@ export function reach(width, height, x, y) {
   return { to, time: Math.min(560, 400 + to / 12) };
 }
 
-// The clip at the button and grown over box, and the way's time. While a phone's keyboard is open the sheet is short
-// (data-keys): it goes back to the window's height during the motion, so the circle is made for that.
-function shape(box, button) {
-  const area = box.getBoundingClientRect();
+// The clip at the button and grown over the panel, and the way's time. The panel is measured, never the box under it: on a
+// phone a dialog's covers the window (#4624, kit.css). While a phone's keyboard is open it is short (data-keys): it goes
+// back to the window's height during the motion, so the circle is made for that.
+export function shape(out, button) {
+  const area = out.getBoundingClientRect();
   const from = button.getBoundingClientRect();
-  const x = from.left + from.width / 2 - area.left - box.clientLeft;
-  const y = from.top + from.height / 2 - area.top - box.clientTop;
-  const { to, time } = reach(area.width, Math.max(area.height, box.ownerDocument.documentElement.clientHeight - area.top), x, y);
+  const x = from.left + from.width / 2 - area.left;
+  const y = from.top + from.height / 2 - area.top;
+  const { to, time } = reach(area.width, Math.max(area.height, out.ownerDocument.documentElement.clientHeight - area.top), x, y);
   const circle = (radius) => ({ clipPath: `circle(${radius}px at ${x}px ${y}px)` });
   return { small: circle(0), large: circle(to), time };
 }
@@ -131,7 +132,7 @@ export function drawOutcome(doc, { kind, what, why = "", next = "", signin = fal
 }
 
 // What is under the panel takes no focus, no tap and no screen reader; with none, the form has them back. data-outcome is the
-// panel's kind: kit.css gives a small dialog the room a red needs. A dialog that was scrolled keeps its place, the panel over it.
+// panel's kind: kit.css gives a small dialog the room a red needs.
 function cover(box, out) {
   for (const child of box.children) {
     child.toggleAttribute("inert", Boolean(out) && child !== out);
@@ -141,8 +142,19 @@ function cover(box, out) {
     return;
   }
   box.setAttribute("data-outcome", out.dataset.kind);
-  out.style.top = `${box.scrollTop}px`;
-  out.style.bottom = `${-box.scrollTop}px`;
+}
+
+// The panel over its box as it is now: one that was scrolled keeps its place, the panel over what is seen of it (kit.css
+// reads --nk-outcome-top, but for a panel over the window). A long reason scrolls between the title and the ways out:
+// reached with Tab, to scroll it with the keys.
+function fit(box, out) {
+  out.style.setProperty("--nk-outcome-top", `${box.scrollTop}px`);
+  const core = out.querySelector(".nk-outcome-core");
+  if (out.dataset.kind === "failed" && core.scrollHeight > core.clientHeight) {
+    core.tabIndex = 0;
+  } else if (core !== out.getRootNode().activeElement) {
+    core.removeAttribute("tabindex");
+  }
 }
 
 // Puts the panel on box and grows it from button. Until it covers the form (data-growing) a press meant for the button,
@@ -154,12 +166,15 @@ function grow(box, button, spec) {
   out.setAttribute("data-growing", "");
   box.append(out);
   cover(box, out);
-  const { small, large, time } = shape(box, button);
-  // A long reason scrolls between the title and the ways out: reached with Tab, to scroll it with the keys.
-  const core = out.querySelector(".nk-outcome-core");
-  if (!saved && core.scrollHeight > core.clientHeight) {
-    core.tabIndex = 0;
-  }
+  fit(box, out);
+  // A window resized or a phone turned under it, or its keyboard gone: the panel has another size, and may be the dialog's
+  // where it was the window's. It fits again; a panel taken away has nothing to fit.
+  new doc.defaultView.ResizeObserver(() => {
+    if (out.isConnected) {
+      fit(box, out);
+    }
+  }).observe(out);
+  const { small, large, time } = shape(out, button);
   const find = (name) => out.querySelector(`.nk-outcome-${name}`);
   play(find("wash"), [small, large], { duration: time, easing: GROW });
   play(find("fill"), [small, large], { duration: time, easing: GROW, delay: LAG });
@@ -184,7 +199,7 @@ function grow(box, button, spec) {
 
 // The red goes back into the button it came from.
 async function shrink(box, button, { out, find }) {
-  const { small, large } = shape(box, button);
+  const { small, large } = shape(out, button);
   const back = { duration: BACK, easing: GROW, fill: "both" };
   out.setAttribute("data-growing", "");
   play(find("core"), [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });

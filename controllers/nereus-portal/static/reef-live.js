@@ -225,8 +225,10 @@ export function liveView(deps) {
     }
     act.dataset.act = out ? "signin" : state.is === "lost" ? "retry" : "pause";
     marks.hidden = !here.length;
-    marks.setAttribute("aria-label", words.agents(here.length));
-    marks.replaceChildren(...here.slice(0, MARKS).map((ref) => agentMark(doc, ref, { size: "small" })), here.length > MARKS ? h("span", "", `+${here.length - MARKS}`) : "");
+    // The marks and the number of those with no room are drawn alone: the count said holds them all.
+    const rest = h("span", "nk-room-rest", here.length > MARKS ? `+${here.length - MARKS}` : "");
+    rest.setAttribute("aria-hidden", "true");
+    marks.replaceChildren(...here.slice(0, MARKS).map((ref) => agentMark(doc, ref, { size: "small" })), ...(here.length > MARKS ? [rest] : []), h("span", "nk-said", words.agents(here.length)));
     // It counts down by itself, only while it waits.
     view.clearTimeout(tick);
     tick = state.is === "lost" ? view.setTimeout(drawBar, 1000) : 0;
@@ -268,8 +270,9 @@ export function liveView(deps) {
   }
 
   // ---- The conversation: what the log says is drawn, made of the nodes that are there.
+  const sentBy = (message) => ({ from: message.from, who: whoOf(message), app: message.app, unattended: message.unattended });
   const dataOf = (message) => ({
-    id: message.id, from: message.from, who: whoOf(message), kind: message.kind, text: message.text, when: time(message.at), at: message.at, to: message.to, toWho: partyOf(message.to),
+    id: message.id, ...sentBy(message), via: message.via, kind: message.kind, text: message.text, when: time(message.at), at: message.at, to: message.to, toWho: partyOf(message.to),
     resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, whole: opened.has(message.id),
     ...(message.kind === "ask" ? { ask: log.askOf(message.id) || "unknown" } : {}), ...(message.kind === "claim" ? { claim: claimOf(message.id) } : {}),
   });
@@ -289,7 +292,7 @@ export function liveView(deps) {
   function made(row) {
     const { message, peer } = row.entry;
     if (message) {
-      const of = row.of && { from: row.of.from, who: whoOf(row.of), text: row.of.text.slice(0, 200) };
+      const of = row.of && { ...sentBy(row.of), text: row.of.text.slice(0, 200) };
       return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, owners, replies: row.answers.map(dataOf), onWhole, open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
     }
     if (peer) {

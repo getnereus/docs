@@ -1094,7 +1094,7 @@ async function ended(box, close, button, { answer, feedback, send, back = button
   return end;
 }
 
-// A write in a box of the screen's own, or in confirm's, from its button to the outcome that fills it (#4470, NDS AF5):
+// A write in a box of the screen's own, or in confirm's, from its button to the outcome that fills it, or a phone's screen (#4470, #4624, NDS AF5):
 // button is busy, box holds and waits (its other controls) wait while send() runs, one at a time; send resolves as a
 // sheet's save does, and feedback is a sheet's. close: modal's. back: what has the focus when the box is back. Resolves
 // "landed", "held" (box closed), "form" (box as it was) or "gone".

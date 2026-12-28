@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import json
 import pathlib
+import re
 import threading
 
 import pytest
@@ -553,6 +554,18 @@ def test_the_history_groups_the_runs_and_remembers_how(checks):
   page.reload()
   page.locator("#tabs [data-tab]").nth(1).evaluate("(tab) => tab.click()")
   expect(history(page).get_by_role("button", name="Machine", exact=True)).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.parametrize("locale, failed", [("en-US", "Failed"), ("pt-BR", "Falhou")])
+def test_a_run_s_name_starts_with_the_words_on_it_and_says_the_rest_once(checks, locale, failed):
+  """WCAG 2.5.3: a bar and a failure of a lane, whose tooltip is not said again."""
+  opened, expect = checks
+  screen = history(opened(1920, 1080, locale=locale, **RECORDED))
+  for button in (screen.locator(".run[data-state=failed]").first, screen.locator(".lane-failure").first):
+    seen = [each.strip() for each in button.locator(".mono, .run-name, .grow > *").all_inner_texts()]
+    assert len(seen) == 2
+    expect(button).to_have_accessible_name(re.compile("^" + ".*".join(re.escape(each) for each in seen) + f" .*{failed} · "))
+    expect(button).to_have_accessible_description("")
 
 
 @pytest.mark.parametrize("size", [(1440, 900), (390, 844)])

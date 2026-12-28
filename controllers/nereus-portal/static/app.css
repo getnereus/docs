@@ -3384,7 +3384,7 @@ body:has(#environments:not([hidden])) .app-actions {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
   font: 17px/24px system-ui, sans-serif;
 }
 
@@ -3687,7 +3687,7 @@ body:has(#environments:not([hidden])) .app-actions {
 }
 
 .env-wall [data-tone="warn"] b {
-  color: var(--nk-warn);
+  color: var(--nereus-warning-text, var(--nk-warn));
 }
 
 .env-wall [data-tone="error"] b {
@@ -6738,9 +6738,10 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
   min-height: 44px;
 }
 
-/* On a phone every control of the screen's forms is a finger's size, the kit's own buttons included. */
+/* On a phone every control of the screen's forms is a finger's size, the kit's own buttons included; the outcome's ways out keep
+   the kit's 48 px (#4624). */
 @media (max-width: 599px) {
-  body:has(#users:not([hidden])) :is(.nk-sheet, .env-wiz, .project-delete) button {
+  body:has(#users:not([hidden])) :is(.nk-sheet, .env-wiz, .project-delete) button:not(:where(.nk-outcome *)) {
     min-width: 44px;
     min-height: 44px;
   }
@@ -6748,7 +6749,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #users:not([hidden])) {
 
 /* A team's Delete (#3697), as the Users' above. */
 @media (max-width: 599px) {
-  body:has(#teams:not([hidden])) .project-delete button {
+  body:has(#teams:not([hidden])) .project-delete button:not(:where(.nk-outcome *)) {
     min-width: 44px;
     min-height: 44px;
   }
@@ -6930,7 +6931,7 @@ button.nk-room-marks {
   margin-left: 0;
 }
 
-.nk-room-marks > span:not(.nk-agent-mark) {
+.nk-room-rest {
   margin-left: 6px;
 }
 
@@ -7309,8 +7310,11 @@ button.nk-room-marks {
   border-top: 1px solid var(--nk-mono-line);
 }
 
+/* An agent that is away: a veil of the card's color fades the square, under the letters, which keep 4.5:1 (NDS AC1, #4597). A
+   browser without color-mix() draws no veil: the line beside the mark says Away. */
 .nk-room-list > li[data-phase="away"] .nk-agent-mark {
-  opacity: 0.45;
+  box-shadow: none;
+  box-shadow: inset 0 0 0 32px color-mix(in srgb, var(--nk-mono-low) 55%, transparent);
 }
 
 button.nk-room-pick {
@@ -7366,6 +7370,10 @@ button.nk-room-pick {
   color: inherit;
   font: inherit;
   text-align: start;
+}
+
+.nk-room-list .nk-room-open {
+  position: relative;
 }
 
 button.nk-room-open {
@@ -7748,7 +7756,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   .role-card .nk-button,
   .role-whole .nk-button,
   .role-chips .nk-chip,
-  body:has(#roles:not([hidden])) :is(.nk-sheet, .project-delete) button {
+  body:has(#roles:not([hidden])) :is(.nk-sheet, .project-delete) button:not(:where(.nk-outcome *)) {
     min-width: 44px;
     min-height: 44px;
   }
