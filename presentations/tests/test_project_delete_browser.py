@@ -440,14 +440,16 @@ def test_a_refresh_asks_no_right_again_and_a_failed_question_is_asked_at_the_nex
   stand.can[("delete", "projects", PAY)] = (429, {"error": {"code": "TooManyRequests", "message": "slow down"}})
   page = projects.opened_on(opened, stand, DESK)
   known(page, expect)
-  assert asked_delete(stand) == [ORG, CHECKOUT, PAY]
+  # The Organization first, then its Projects side by side, which arrive in any order (#4649)
+  first = asked_delete(stand)
+  assert first[0] == ORG and sorted(first[1:]) == sorted([CHECKOUT, PAY])
   stand.can[("delete", "projects", PAY)] = (200, {"allowed": True})
   refresh(page, stand)
   expect(page.locator("#projects-rows .nk-swipe-act[data-id=delete]")).to_have_count(4)
-  assert asked_delete(stand) == [ORG, CHECKOUT, PAY, PAY]
+  assert asked_delete(stand) == [*first, PAY]
   refresh(page, stand)
   known(page, expect)
-  assert asked_delete(stand) == [ORG, CHECKOUT, PAY, PAY]
+  assert asked_delete(stand) == [*first, PAY]
 
 
 @pytest.mark.parametrize("status, code, words", [
