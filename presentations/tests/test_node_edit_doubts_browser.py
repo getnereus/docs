@@ -78,12 +78,17 @@ def test_a_rename_with_no_answer_that_was_saved_is_said_saved(still_page):
   assert edits.writes(stand) == [("PATCH", AT, {"name": "books"})]
 
 
+def failing(route):
+  route.fulfill(status=503, json={"error": {"code": "Unavailable", "message": "nereus project list"}})
+
+
 def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(still_page):
   opened, expect = still_page
   stand = edits.edit_stand()
   stand.dropped.add(("PATCH", AT))
   page, sheet = opened_sheet(opened, expect, stand)
-  stand.reads[AT] = (503, {"error": {"code": "Unavailable", "message": "nereus project list"}})
+  # The read before the write goes through; the API fails from the write on.
+  page.route(f"**{AT}", lambda route: failing(route) if route.request.method == "GET" and edits.writes(stand) else route.fallback())
   typed(sheet, "name", "books")
   edits.save(sheet)
   edits.red_in(expect, sheet, "Project ledger may not have been saved", "The connection dropped before the API answered.")
@@ -96,7 +101,7 @@ def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(stil
   edits.save(sheet)
   red = edits.red_in(expect, sheet, "Project ledger may not have been saved", UNREAD)
   assert len(edits.writes(stand)) == 1
-  stand.reads.pop(AT)
+  page.unroute(f"**{AT}")
   red.locator('[data-act="again"]').click()
   saved(page, expect, "Project ledger saved")
   assert edits.writes(stand)[1:] == [("PATCH", AT, {"name": "ledger"})]

@@ -101,6 +101,14 @@ function spanOf(minutes, at, typed, from) {
 
 const minutesIn = (cli) => Number(cli.slice(0, -1)) * MINUTES[cli.slice(-1)];
 
+// Whether two spec.expires last the same: the API keeps the text it is given, so 9d and 216h are one span (#4545). None is
+// the same as none only, and a text that is no span as itself.
+export function sameSpan(one, other) {
+  const [first, second] = [one || "", other || ""];
+  const span = /^[1-9][0-9]{0,3}[mhd]$/;
+  return first === second || (span.test(first) && span.test(second) && minutesIn(first) === minutesIn(second));
+}
+
 function dateOf(match, now) {
   const [year, month, day] = [+match[1], +match[2] - 1, +match[3]];
   const timed = match[4] !== undefined;

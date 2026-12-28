@@ -6,6 +6,7 @@ in the kit's menu; on a desktop a hover shows them; the swipe hint plays on the 
 counts on the device; the menu's pin is the panel button; an item's facts fold on a phone and the choice is kept. Also
 the NDS's own page (nds/components/list-row/index.html), served as the docs site serves it. Skips when there is no
 browser."""
+import contextlib
 import functools
 import http.server
 import pathlib
@@ -34,15 +35,27 @@ FIRST = '#teams-rows .nk-swipe[data-key="inv-1ab2cd"]'
 SECOND = '#teams-rows .nk-swipe[data-key="inv-3oc4ll"]'
 
 
+@contextlib.contextmanager
+def timers_held(page):
+  """The page's timers stand still inside: the long press's (550 ms from the pointer down) never opens the menu between a
+  gesture's down and its first move, however slow the machine is (#4502). The page's date stays the one it had."""
+  now = page.evaluate("new Date().toISOString()")
+  page.clock.set_fixed_time(now)
+  page.clock.pause_at(now)
+  yield
+  page.clock.resume()
+
+
 def swipe(page, selector, dx):
   box = page.locator(selector).bounding_box()
   y = box["y"] + box["height"] / 2
   x = box["x"] + box["width"] - 40
   page.mouse.move(x, y)
-  page.mouse.down()
-  for step in range(1, 9):
-    page.mouse.move(x + dx * step / 8, y + 2)
-  page.mouse.up()
+  with timers_held(page):
+    page.mouse.down()
+    for step in range(1, 9):
+      page.mouse.move(x + dx * step / 8, y + 2)
+    page.mouse.up()
 
 
 def test_a_swipe_left_uncovers_the_row_s_actions_one_row_at_a_time_and_a_tap_elsewhere_closes_it(still_page):
@@ -82,7 +95,8 @@ def test_a_long_press_opens_the_row_s_actions_in_the_kit_s_menu(still_page):
   box = page.locator(FIRST).bounding_box()
   page.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2)
   page.mouse.down()
-  page.wait_for_timeout(700)
+  # Held until the menu is there, not for a time (#4502).
+  expect(page.locator(".nk-menu .nk-menu-item").first).to_be_visible()
   page.mouse.up()
   expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Details", "Copy a new link", "Resend", "Revoke"])
   expect(page.locator("#teams-split")).to_have_attribute("data-pane", "list")
@@ -449,9 +463,10 @@ def test_every_list_s_row_swipes_to_its_actions_and_a_long_press_opens_the_same_
   expect(page.locator(row)).to_have_css("touch-action", "pan-y")
   x, y = middle(page, row)
   page.mouse.move(x, y)
-  page.mouse.down()
-  page.mouse.move(x - 12, y + 60, steps=6)
-  page.mouse.up()
+  with timers_held(page):
+    page.mouse.down()
+    page.mouse.move(x - 12, y + 60, steps=6)
+    page.mouse.up()
   expect(page.locator(row)).not_to_have_attribute("data-open", "")
   press_long(page, row)
   expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(words)

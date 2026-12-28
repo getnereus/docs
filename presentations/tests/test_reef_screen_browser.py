@@ -265,24 +265,92 @@ def test_who_may_not_list_the_kind_is_told_so_and_never_that_it_is_empty(lists_p
   expect(page.locator("nereus-reef-screen .nk-nothing h2")).to_have_text("Nothing to open" if lang == "en" else "Não há o que abrir")
 
 
-@pytest.mark.parametrize("admin, lang, words", [
-  (False, "en", "Nothing looks after Mirrors here yet: ask an administrator."), (False, "pt-BR", "Ninguém cuida de Mirrors aqui ainda: peça a um administrador."),
-  (True, "en", "Nothing looks after Mirrors here yet."), (True, "pt-BR", "Ninguém cuida de Mirrors aqui ainda."),
-])
-def test_a_kind_nobody_looks_after_shows_its_objects_under_a_notice(lists_page, admin, lang, words):
-  """The owner's words (2026-12-24); an administrator also gets the command that installs a Nereid, with no Nereid named."""
+def unserved(missing, *names):
+  """The scm Reef with nobody looking after it, and what the API says is missing (cli/tests/test_unserved.py holds its commands)."""
+  command = {"mandate": "nereus mandate apply {0} --reef scm --nereid {0} --default", "ready": "nereus nereid get {0}", "nereid": "nereus nereid apply {0}"}[missing]
+  answers = api(served=False)
+  for kind in answers["/v1/screens"][1]["reefs"][2]["kinds"].values():
+    kind["unserved"] = {"missing": missing, "steps": [{"nereid": name, "command": command.format(name)} for name in names]}
+  return answers
+
+
+NOBODY = {"en": "Nothing looks after Mirrors here yet", "pt-BR": "Ninguém cuida de Mirrors aqui ainda"}
+ADMIN = {**navigation.ANA, "groups": ["nereus-admins"], "administrator": True}
+SHOWS = {"en": "Show CLI command", "pt-BR": "Mostrar o comando da CLI"}
+
+
+@pytest.mark.parametrize("lang, asks", [("en", "ask an administrator"), ("pt-BR", "peça a um administrador")])
+def test_a_kind_nobody_looks_after_shows_its_objects_under_a_notice(lists_page, lang, asks):
+  """The owner's words (2026-12-24): who is no administrator reads no Nereid's name and no command. The API gives them none."""
   opened, expect = lists_page
-  person = {**navigation.ANA, "groups": ["nereus-admins"] if admin else ["shop"], "administrator": admin}
-  page = opened(DESKTOP, "light", api=api(served=False), start="#/scm/mirrors", person=person)
+  answers = unserved("mandate", "forgejo")
+  for each in answers["/v1/screens"][1]["reefs"]:
+    for kind in each["kinds"].values():
+      kind.pop("unserved", None)
+  page = opened(DESKTOP, "light", api=answers, start="#/scm/mirrors", person={**navigation.ANA, "groups": ["shop"], "administrator": False})
   screen = page.locator("nereus-reef-screen")
   expect(screen.locator(".nk-pane-row")).to_have_count(4)
   page.evaluate("(lang) => { document.querySelector('nereus-reef-screen').lang = lang; }", lang)
-  notice = screen.locator(".nk-reef-unserved")
+  expect(screen.locator(".nk-reef-unserved")).to_have_text(f"{NOBODY[lang]}: {asks}.")
+  expect(screen.locator(".nk-reef-unserved button")).to_have_count(0)
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("missing, names, lang, words, command", [
+  ("mandate", ["forgejo"], "en", "The Nereid forgejo is installed, and no Mandate gives it this Reef.", "nereus mandate apply forgejo --reef scm --nereid forgejo --default"),
+  ("mandate", ["forgejo"], "pt-BR", "A Nereid forgejo está instalada, e nenhum Mandate dá este Reef a ela.", "nereus mandate apply forgejo --reef scm --nereid forgejo --default"),
+  ("ready", ["forgejo"], "en", "The Nereid forgejo is installed and not Ready yet.", "nereus nereid get forgejo"),
+  ("ready", ["forgejo"], "pt-BR", "A Nereid forgejo está instalada e ainda não está pronta.", "nereus nereid get forgejo"),
+  ("nereid", ["forgejo"], "en", f"{NOBODY['en']}.", "nereus nereid apply forgejo"),
+  ("nereid", ["forgejo"], "pt-BR", f"{NOBODY['pt-BR']}.", "nereus nereid apply forgejo"),
+  ("nereid", ["forgejo", "github"], "en", f"{NOBODY['en']}.", "nereus nereid apply github"),
+])
+def test_the_notice_gives_an_administrator_the_command_of_what_is_missing(lists_page, size, missing, names, lang, words, command):
+  """#4549: the command runs as it is copied, and one for each Nereid when there are several."""
+  opened, expect = lists_page
+  page = opened(size, "light", api=unserved(missing, *names), start="#/scm/mirrors", person=ADMIN)
+  page.locator("nereus-reef-screen .nk-split:not([data-loading])").wait_for()
+  page.evaluate("(lang) => { document.querySelector('nereus-reef-screen').lang = lang; }", lang)
+  notice = page.locator("nereus-reef-screen .nk-reef-unserved")
   expect(notice.locator("span").first).to_have_text(words)
-  expect(notice.locator("button")).to_have_count(1 if admin else 0)
-  if admin:
-    notice.locator("button").click()
-    expect(page.locator("dialog[open] pre")).to_contain_text(re.compile(r"nereus nereid apply <nereid> \\\s+--reef scm"))
+  expect(notice.locator("button")).to_have_text([f"{SHOWS[lang]}: {name}" for name in names] if len(names) > 1 else [SHOWS[lang]])
+  notice.locator("button").last.click()
+  # As Copy gives it: a shell reads a line cut with a backslash as one.
+  expect(page.locator("dialog[open] pre")).to_have_text(re.compile(r"^\$ " + r"(?: \\)?\s+".join(map(re.escape, command.split())) + "$"))
+
+
+@pytest.mark.parametrize("size", [PHONE, DESKTOP])
+@pytest.mark.parametrize("lang, words", [("en", "It needs a Nereid of your own."), ("pt-BR", "Falta uma Nereid sua.")])
+def test_with_no_nereid_to_install_the_notice_leads_to_how_one_is_written(lists_page, size, lang, words):
+  opened, expect = lists_page
+  page = opened(size, "light", api=unserved("nereid"), start="#/scm/mirrors", person=ADMIN)
+  page.locator("nereus-reef-screen .nk-split:not([data-loading])").wait_for()
+  page.evaluate("(lang) => { document.querySelector('nereus-reef-screen').lang = lang; }", lang)
+  notice = page.locator("nereus-reef-screen .nk-reef-unserved")
+  expect(notice.locator("span").first).to_have_text(f"{NOBODY[lang]}. {words}")
+  expect(notice.locator("button")).to_have_count(0)
+  expect(notice.locator("a")).to_have_attribute("href", "https://docs.getnereus.dev/guides/build/new-nereid/")
+
+
+def test_a_command_with_a_value_to_fill_in_is_never_shown_nor_one_the_api_did_not_give(lists_page):
+  opened, expect = lists_page
+  answers = unserved("nereid", "forgejo")
+  answers["/v1/screens"][1]["reefs"][2]["kinds"]["mirrors"]["unserved"]["steps"][0]["command"] = "nereus nereid apply <nereid>"
+  del answers["/v1/screens"][1]["reefs"][2]["kinds"]["connections"]["unserved"]
+  page = opened(DESKTOP, "light", api=answers, start="#/scm/mirrors", person=ADMIN)
+  notice = page.locator("nereus-reef-screen .nk-reef-unserved")
+  expect(notice).to_have_text(f"{NOBODY['en']}.")
+  page.locator("#reef-tabs [data-own]", has_text="Connections").click()
+  expect(notice).to_have_text("Nothing looks after Connections here yet.")
+
+
+def test_the_api_decides_who_reads_what_is_missing(lists_page):
+  """Somebody who may read the Nereids and is no administrator."""
+  opened, expect = lists_page
+  page = opened(DESKTOP, "light", api=unserved("mandate", "forgejo"), start="#/scm/mirrors", person={**navigation.ANA, "groups": ["shop"], "administrator": False})
+  notice = page.locator("nereus-reef-screen .nk-reef-unserved")
+  expect(notice.locator("span").first).to_have_text("The Nereid forgejo is installed, and no Mandate gives it this Reef.")
+  expect(notice.locator("button")).to_have_count(1)
 
 
 def test_a_kind_somebody_looks_after_has_no_notice(lists_page):
@@ -813,5 +881,5 @@ def test_the_screen_matches_its_baseline(lists_page, name, start, answer, size, 
   opened, _ = lists_page
   # The notice of a kind nobody looks after gives its command to an administrator alone.
   person = {**navigation.ANA, "administrator": answer == "unserved"}
-  page = at(opened, size, start, api(served=False) if answer == "unserved" else safe() if answer == "safe" else api(answer), scheme, person)
+  page = at(opened, size, start, unserved("nereid", "forgejo") if answer == "unserved" else safe() if answer == "safe" else api(answer), scheme, person)
   baseline.matches(page, lists.name_of(name, size, scheme))

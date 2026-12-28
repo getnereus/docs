@@ -105,9 +105,11 @@ def test_a_theme_the_menu_does_not_hold_leaves_its_three_choices_unpressed(porta
 
 
 def test_the_menu_is_the_one_place_of_the_theme(portal_page):
+  """Once signed in: the corner's theme button (#4583), there before the sign-in (test_portal_corner_theme_browser.py), is gone."""
   opened, expect = portal_page
   page = at(opened, (1440, 900))
-  expect(page.locator("#shell-theme, [data-theme-cycle]")).to_have_count(0)
+  expect(page.locator("#shell-theme")).to_have_count(0)
+  expect(page.locator("[data-theme-cycle]")).to_be_hidden()
   expect(page.locator("#status-bar .status-end button")).to_have_text(["nereus-local", "English"])
 
 

@@ -9,6 +9,7 @@
 // untouched box means.
 //
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
+import { textOf as meanwhileOf } from "./meanwhile.js";
 import { nextOf, sure, whyOf } from "./onboard.js";
 import { isHeld, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { shellWord } from "./teams.js";
@@ -23,7 +24,7 @@ const TEXT = {
     reading: "Reading the list…", unread: "The list could not be read.", refusedList: "You may not see this list: ask an administrator.", empty: "There is none to choose yet.",
     retry: "Try again", find: (label) => `Filter ${label}`, noMatch: "None matches.", more: (n) => `And ${n} more: filter them.`, unlisted: "Not in the list", now: "The one it has now",
     looks: (nereid, first) => `Looked after by ${nereid}${first ? ", the default" : ""}`,
-    changed: "It changed meanwhile: check it and save again.", stale: "It changed meanwhile: copy your text, close this and edit it again.", tooLong: "The text is too long.", rebuilt: "Comments and what Nereus does not keep are not here.", unopened: (name) => `${name} was not opened.`, unreadText: "The API did not give its text.", later: "Try again in a moment.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
+    stale: "It changed meanwhile: copy your text, close this and edit it again.", tooLong: "The text is too long.", rebuilt: "Comments and what Nereus does not keep are not here.", unopened: (name) => `${name} was not opened.`, unreadText: "The API did not give its text.", later: "Try again in a moment.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
     unchecked: "The API could not check it: try again.", forbidden: "You may not do this: ask an administrator.", refused: "The API refused it.",
     kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
     ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
@@ -48,7 +49,7 @@ const TEXT = {
     reading: "Lendo a lista…", unread: "Não foi possível ler a lista.", refusedList: "Você não pode ver esta lista: peça a um administrador.", empty: "Ainda não há o que escolher.",
     retry: "Tentar de novo", find: (label) => `Filtrar ${label}`, noMatch: "Nada combina com o filtro.", more: (n) => `E mais ${n}: use o filtro.`, unlisted: "Fora da lista", now: "O valor de agora",
     looks: (nereid, first) => `Nereid ${nereid}${first ? ", a padrão" : ""}`,
-    changed: "Houve uma mudança nesse meio-tempo: confira e salve de novo.", stale: "Houve uma mudança nesse meio-tempo: copie o seu texto, feche e edite de novo.", tooLong: "O texto é longo demais.", rebuilt: "Comentários e o que o Nereus não guarda não estão aqui.", unopened: (name) => `Não foi possível abrir: ${name}.`, unreadText: "A API não deu o texto.", later: "Tente de novo daqui a pouco.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
+    stale: "Houve uma mudança nesse meio-tempo: copie o seu texto, feche e edite de novo.", tooLong: "O texto é longo demais.", rebuilt: "Comentários e o que o Nereus não guarda não estão aqui.", unopened: (name) => `Não foi possível abrir: ${name}.`, unreadText: "A API não deu o texto.", later: "Tente de novo daqui a pouco.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
     unchecked: "A API não conseguiu verificar: tente de novo.", forbidden: "Você não pode fazer isto: peça a um administrador.", refused: "A API recusou.",
     kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
     ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
@@ -882,7 +883,7 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
     // Another's change: what this form did not touch shows it, what the person typed stays, and nothing is sent yet. What was
     // confirmed was a change of the object as it was.
     agreed = "";
-    return () => refuse(words.changed);
+    return () => refuse(meanwhileOf(lang).changed);
   };
   const agrees = async (wanted) => {
     const asking = wanted.changed.filter((entry) => entry.confirm);

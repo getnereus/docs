@@ -430,7 +430,10 @@ export function profileScreen(deps) {
   const shownOf = (all) => all.find((each) => each.id === state.section) || (frame.two() ? all[0] : null);
 
   function drawReefs(all, shown) {
-    for (const reef of all.flatMap((each) => each.reefs || [])) {
+    const reefs = all.flatMap((each) => each.reefs || []);
+    // One whose Reef is no longer installed (#4550).
+    [...reefPanels.children].filter((panel) => !reefs.some((each) => each.id === panel.dataset.panel)).forEach((panel) => panel.remove());
+    for (const reef of reefs) {
       let panel = [...reefPanels.children].find((each) => each.dataset.panel === reef.id);
       if (!panel) {
         panel = h("div");

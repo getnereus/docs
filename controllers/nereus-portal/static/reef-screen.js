@@ -16,6 +16,7 @@ import { factsFold, released } from "./listrow.js";
 import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, asked, sure } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
+import { outsideLink } from "./outside-link.js";
 import { purge } from "./purge.js";
 import { deploy } from "./reef-deploy.js";
 import { documentSheet } from "./reef-document.js";
@@ -43,6 +44,9 @@ const TEXT = {
     failed: (many) => `The ${many.toLowerCase()} could not be read`, failedText: "Nothing was changed: the Nereus API did not answer.", retry: "Retry",
     refused: (many) => `You have no access to ${many} here.`,
     unserved: (many) => `Nothing looks after ${many} here yet: ask an administrator.`, unservedAdmin: (many) => `Nothing looks after ${many} here yet.`, install: "The command that installs a Nereid for this Reef.",
+    noMandate: (names) => `The Nereid${names.length > 1 ? "s" : ""} ${names.join(", ")} ${names.length > 1 ? "are" : "is"} installed, and no Mandate gives ${names.length > 1 ? "them" : "it"} this Reef.`, give: "The command that gives the Nereid this Reef.",
+    notReady: (names) => `The Nereid${names.length > 1 ? "s" : ""} ${names.join(", ")} ${names.length > 1 ? "are" : "is"} installed and not Ready yet.`, whyNot: "The command that shows why.",
+    ownNereid: "It needs a Nereid of your own.", writeNereid: "How to write one:",
     pick: (one) => `No ${one} chosen`, pickText: (one) => `Choose ${article(one)} in the list to open it here.`,
     nothing: "Nothing to open yet", nothingText: (one) => `${article(one, true)} opens here once there is one.`,
     byCli: (command) => `To change it, use nereus ${command} apply.`, unread: "Nothing to open", unreadText: "The list was not read.",
@@ -81,6 +85,9 @@ const TEXT = {
     failed: (many) => `Não foi possível ler ${many}`, failedText: "Nada foi alterado: a API do Nereus não respondeu.", retry: "Tentar de novo",
     refused: (many) => `Você não tem acesso a ${many} aqui.`,
     unserved: (many) => `Ninguém cuida de ${many} aqui ainda: peça a um administrador.`, unservedAdmin: (many) => `Ninguém cuida de ${many} aqui ainda.`, install: "O comando que instala uma Nereid para este Reef.",
+    noMandate: (names) => (names.length > 1 ? `As Nereids ${names.join(", ")} estão instaladas, e nenhum Mandate dá este Reef a elas.` : `A Nereid ${names[0]} está instalada, e nenhum Mandate dá este Reef a ela.`), give: "O comando que dá este Reef à Nereid.",
+    notReady: (names) => (names.length > 1 ? `As Nereids ${names.join(", ")} estão instaladas e ainda não estão prontas.` : `A Nereid ${names[0]} está instalada e ainda não está pronta.`), whyNot: "O comando que mostra o motivo.",
+    ownNereid: "Falta uma Nereid sua.", writeNereid: "Como escrever uma:",
     pick: () => "Nada escolhido", pickText: () => "Escolha um item da lista para abrir aqui.",
     nothing: "Ainda não há o que abrir", nothingText: () => "O item escolhido abre aqui quando houver algum.",
     byCli: (command) => `Para alterar, use nereus ${command} apply.`, unread: "Não há o que abrir", unreadText: "A lista não foi lida.",
@@ -153,6 +160,18 @@ function fieldOf(value) {
   return { id: value.id, path: value.path, label, as, none: textOf(own(value, "none")), options, ...points };
 }
 
+// What is missing where nothing looks after a kind (#4549): { missing: "mandate", "ready" or "nereid", steps: [{ nereid, command }] }, null
+// when the API does not say it. A command shown runs as it is copied, so one with a value to fill in is left out.
+const STEPS_MOST = 6;
+const WHOLE = /^nereus [^<>\u0000-\u001f]{1,400}$/;
+function unservedOf(value) {
+  const missing = own(value, "missing");
+  const steps = listOf(own(value, "steps")).filter((each) => matches(NAME, own(each, "nereid")) && matches(WHOLE, own(each, "command")));
+  return ["mandate", "ready", "nereid"].includes(missing) ? { missing, none: !listOf(own(value, "steps")).length, steps: steps.slice(0, STEPS_MOST).map(({ nereid, command }) => ({ nereid, command })) } : null;
+}
+// How a Nereid of one's own is written.
+const OWN_NEREID = "https://docs.getnereus.dev/guides/build/new-nereid/";
+
 function kindOf(reef, value, joined) {
   const [title, one, empty] = ["title", "one", "empty"].map((key) => textOf(own(value, key)));
   const plural = own(value, "kind");
@@ -185,7 +204,7 @@ function kindOf(reef, value, joined) {
     parts: whole ? parts : [], form: formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
     stateless: own(value, "stateless") === true, identified: own(joins, "identified") === true,
     pieces: PIECES.filter((each) => listOf(own(value, "pieces")).includes(each.id)),
-    plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false,
+    plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false, unserved: unservedOf(own(joins, "unserved")),
   };
 }
 
@@ -766,6 +785,33 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
   }
 
+  // The same Reef as the API answers it now (#4550): who looks after its kinds and what its contract declares. An open form goes on
+  // with the kind it was opened for.
+  revise(reef) {
+    const [had, now] = [this.reef, reef].map((each) => JSON.stringify(each));
+    if (had === now) {
+      return;
+    }
+    const contract = (each) => JSON.stringify({ ...each, kinds: each.kinds.map(({ served, unserved, nereids, ...rest }) => rest) });
+    const plurals = (each) => each.kinds.map((kind) => kind.plural).join();
+    const [redeclared, others] = [contract(reef) !== contract(this.reef), plurals(reef) !== plurals(this.reef)];
+    this.reef = reef;
+    if (!this.#kind()) {
+      this.#endView();
+      this.#ui = { ...this.#ui, tab: reef.kinds[0].plural, name: "", query: "", nereid: "", closed: false };
+    }
+    if (redeclared) {
+      this.#drawn = { head: "", cards: "" };
+    }
+    // Out of sight it is drawn, and its lists are read, once it is shown again.
+    if (this.#seen()) {
+      this.#draw();
+      if (others) {
+        this.refresh();
+      }
+    }
+  }
+
   // The shell's tabs row.
   tab(id) {
     if (this.#kinds().some((kind) => kind.plural === id)) {
@@ -1225,8 +1271,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #drawUnserved() {
     const [words, kind, { unserved }] = [wordsOf(this.lang), this.#kind(), this.#parts];
     unserved.hidden = kind.served || this.#reads() || Boolean(this.#list().refused);
-    const admin = Boolean(this.admin && this.admin());
-    const now = unserved.hidden ? "" : [this.lang, kind.plural, admin].join();
+    // The API gives what is missing to who may read it (#4549); an older one gives none, and an administrator is told to ask nobody.
+    const admin = Boolean(kind.unserved) || Boolean(this.admin && this.admin());
+    const now = unserved.hidden ? "" : JSON.stringify([this.lang, kind.plural, admin, kind.unserved]);
     if (now === (unserved.dataset.shown || "")) {
       return;
     }
@@ -1236,9 +1283,20 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return;
     }
     const many = said(kind.title, this.lang);
-    // The Nereid's name is the administrator's to choose: the portal names none.
-    const command = `nereus nereid apply <nereid> --reef ${this.reef.name}`;
-    unserved.append(this.#h("span", "", admin ? words.unservedAdmin(many) : words.unserved(many)), ...(admin ? [commandButton(this.ownerDocument, command, { words: { ...words.command, runs: words.install } })] : []));
+    if (!admin) {
+      unserved.append(this.#h("span", "", words.unserved(many)));
+      return;
+    }
+    // The API says which of the two is missing, and each command whole (#4549).
+    const { missing, none, steps } = kind.unserved || { steps: [] };
+    const nobody = none ? `${words.unservedAdmin(many)} ${words.ownNereid}` : words.unservedAdmin(many);
+    const [line, runs] = (steps.length && { mandate: [words.noMandate, words.give], ready: [words.notReady, words.whyNot] }[missing]) || [() => nobody, words.install];
+    const show = (nereid) => (steps.length > 1 ? `${words.command.show}: ${nereid}` : words.command.show);
+    unserved.append(
+      this.#h("span", "", line(steps.map((each) => each.nereid))),
+      ...steps.map(({ nereid, command }) => commandButton(this.ownerDocument, command, { words: { ...words.command, show: show(nereid), runs, shows: runs } })),
+      ...(none ? [outsideLink(this.ownerDocument, OWN_NEREID, words.writeNereid)] : []),
+    );
   }
 
   #reads() {
@@ -2081,6 +2139,13 @@ if (globalThis.customElements && !customElements.get(ELEMENT)) {
 class BareElement extends (globalThis.HTMLElement ?? class {}) {
   connectedCallback() {
     this.#draw();
+  }
+
+  revise(reef) {
+    if (JSON.stringify(reef) !== JSON.stringify(this.reef)) {
+      this.reef = reef;
+      this.#draw();
+    }
   }
 
   set lang(value) {

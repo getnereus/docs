@@ -32,7 +32,7 @@ drawing: >-
   <span class="nds-pad"><span class="nds-bar"></span><span class="nds-box nds-pad"><span class="nds-bar nds-long"></span><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.10.0
+version: 0.11.0
 approved:
   by: owner
   date: 2026-12-22
@@ -81,7 +81,7 @@ usage:
     - "refused: the API refused the delete of an object in use; the dialog says so, with what uses it, as a Project's Delete does (#4067). This page still draws the mockup's, on the item."
     - "reader: the person may only read, so nothing that writes is drawn."
     - "nereids: more than one Nereid looks after the kind, so each row names its own and chips filter by it."
-    - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator the command that installs a Nereid instead, and there is no Create."
+    - "unserved: nothing looks after the kind; its objects stay in sight under a notice, 'Nothing looks after Mirrors here yet: ask an administrator.', which gives an administrator what is missing instead, by the API's word (#4549): the Mandate of a Nereid that is installed ('The Nereid forgejo is installed, and no Mandate gives it this Reef.'), that the Nereid is installed and not Ready yet, or the Nereid, each with its whole command, one per Nereid; with none to install, a link to how one is written. There is no Create."
     - "no-access: the person may not list the kind; 'You have no access to Mirrors here.', never the empty state."
     - "stateless: the kind's Nereid writes no state (a room's Session), and its contract says so; no sort by state, and no chip and no notice, but on an object being deleted, held by a gate or with a Ready condition."
     - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its row in the menu is under Other Reefs (#3787)."

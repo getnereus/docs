@@ -9714,6 +9714,9 @@
 <li><strong>Signed out</strong>, on <code>signin: true</code> in a red: Sign in again takes the place of Try again and signs in where the person is, so <code>next</code> says to copy what was typed first.</li>
 <li><strong>Neither</strong>, on <code>false</code>: the form stays. A function in its place says why, called once no red covers the form. A <code>save</code> that returns <code>true</code> with no promise sent nothing, and just closes.</li>
 <li><strong>Unknown</strong>, on <code>known: false</code>: a red titled <code>unknown</code>, for an answer that never came. <code>check()</code> runs before the form is back, and may resolve to a function, called once it is, that says what it read. <code>save</code> then compares with it.</li>
+<li><strong>Changed meanwhile</strong> (#4545): <code>save</code> of an edit reads the object just before it writes, and <code>meanwhile.js</code>'s <code>metOf</code> compares each field.</li>
+<li>Changed by somebody else alone: the form takes the value it has now.</li>
+<li>Changed by both, to two values: nothing is sent. A red line says so, <code>sayNow</code> puts the value it has now under the field, and the typed one stays for the next Save.</li>
 <li>
 <p><strong>The browser's back</strong> keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.</p>
 </li>

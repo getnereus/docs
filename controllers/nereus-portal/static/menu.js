@@ -16,7 +16,7 @@ const ASKED_MS = 3000;
 const EASE = "cubic-bezier(.2, 0, 0, 1)";
 
 // deps: { doc, nav, areasOf, icons (each area's), icon(name), say(key, values), said(words), go(hash), close(), peeked() }; close shuts
-// the phone's drawer, peeked hears that the pointer showed or left the menu. Answers { reef, arrange, mark, counted, opened, back, failed, landed, redraw }.
+// the phone's drawer, peeked hears that the pointer showed or left the menu. Answers { reef, drop, arrange, mark, counted, opened, back, failed, landed, redraw }.
 export function areaMenu(deps) {
   const { doc, nav, say } = deps;
   const win = doc.defaultView;
@@ -137,10 +137,15 @@ export function areaMenu(deps) {
     }
   }
 
-  // Every destination in its place, for where the menu is now.
-  function arrange() {
+  // The Reefs' destinations in the order the shell gave them last.
+  let order = [];
+
+  // Every destination in its place, for where the menu is now: the portal's own, then the Reefs' in their order.
+  function arrange(wanted = order) {
+    order = wanted;
     const had = doc.activeElement;
-    const buttons = new Map([...tabs.querySelectorAll("[data-tab]")].map((button) => [button.dataset.tab, button]));
+    const all = [...tabs.querySelectorAll("[data-tab]")].sort((one, two) => order.indexOf(one.dataset.tab) - order.indexOf(two.dataset.tab));
+    const buttons = new Map(all.map((button) => [button.dataset.tab, button]));
     const bar = nav.place() === "bar";
     for (const [id, button] of buttons) {
       button.classList.add("menu-row");
@@ -153,6 +158,9 @@ export function areaMenu(deps) {
     } else {
       const found = deps.areasOf([...buttons.keys()].map((id) => ({ id, area: reefs.get(id)?.area, kinds: Boolean(reefs.get(id)?.kinds.length) })));
       const others = found.some((each) => each.other.ids.length + each.other.reefs.length) ? otherHeading() : null;
+      if (!others) {
+        other?.remove();
+      }
       const shown = found.flatMap(({ area, ids, reefs: own, other }) => {
         const { button, panel, inside } = areaOf(area);
         const rows = (some) => some.map((id) => buttons.get(id));
@@ -173,6 +181,19 @@ export function areaMenu(deps) {
     draw();
     if (had && had !== doc.activeElement && tabs.contains(had)) {
       had.focus({ preventScroll: true });
+    }
+  }
+
+  // A Reef that left the menu, or whose name or kinds changed (#4550), before arrange(): the focus its rows had goes to their area.
+  function drop(id) {
+    const gone = [groups.get(id), tabs.querySelector(`[data-tab="${win.CSS.escape(id)}"]`)].filter(Boolean);
+    const held = gone.find((node) => node.contains(doc.activeElement));
+    const area = held && areas.get(held.closest(".menu-panel")?.dataset.panelOf);
+    gone.forEach((node) => node.remove());
+    groups.delete(id);
+    reefs.delete(id);
+    if (held) {
+      (area ? area.button : pin).focus({ preventScroll: true });
     }
   }
 
@@ -487,7 +508,7 @@ export function areaMenu(deps) {
   return {
     // A Reef of the menu, before arrange(): { area, title, icon, kinds }.
     reef: (id, found) => reefs.set(id, found),
-    arrange,
+    drop, arrange,
     // Where the person is: a destination's id and, in a Reef with kinds, the kind.
     mark: (id, kind = "") => {
       current = { id, kind };

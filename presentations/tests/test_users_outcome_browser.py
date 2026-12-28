@@ -241,7 +241,8 @@ def test_a_write_done_with_its_answer_lost_turns_green_and_is_sent_once(still_pa
   page, box = asked(opened, stand, name)
   # New user reads by itself what became of its create: not while the API cannot be read.
   gate = f"**{READS[name]}"
-  page.route(gate, lambda route: route.abort() if route.request.method == "GET" else route.fallback())
+  # An edit reads before it writes too (#4545): that read goes through.
+  page.route(gate, lambda route: route.abort() if route.request.method == "GET" and (name != "edit-profile" or sent(stand, name)) else route.fallback())
   send(box)
   red = covered(expect, box, "failed", ACTS[name][3]["en"][2])
   # Nothing is sent again while it cannot be read.
@@ -272,10 +273,11 @@ def test_an_e_mail_saved_with_its_answer_lost_is_no_green_for_the_one_typed_sinc
   stand = the_stand()
   stand.dropped.add(ACTS["edit-profile"][2])
   page, box = asked(opened, stand, "edit-profile")
+  # The read before the write goes through (#4545), none after it.
+  page.route(f"**{USERS}/bruno", lambda route: route.abort() if route.request.method == "GET" and sent(stand, "edit-profile") else route.fallback())
   send(box)
   red = covered(expect, box, "failed", "bruno may not have been saved")
   # The API holds the first e-mail: Back reads it and turns green; another one typed is another Save.
-  page.route(f"**{USERS}/bruno", lambda route: route.abort() if route.request.method == "GET" else route.fallback())
   red.locator('[data-act="form"]').click()
   expect(box.get_by_role("alert").first).to_have_text("It could not be read, so it is not known whether it was done.")
   page.unroute(f"**{USERS}/bruno")

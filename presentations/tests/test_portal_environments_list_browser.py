@@ -45,7 +45,7 @@ def eight_live():
   items = [*live, navigation.environment("demo", "Expired", expiresAt=ago(hours=3, minutes=5))]
   api = navigation.desktop_api({**found, ENV: (200, {"items": items})})
   names = [each["metadata"]["name"] for each in items]
-  return {**api, **{f"{ENV}/{each['metadata']['name']}": (200, each) for each in items},
+  return {**api, **{f"{ENV}/{each['metadata']['name']}": (200, {"object": each, "deployers": None}) for each in items},
           **{f"DELETE {ENV}/{name}": (200, {"result": "deleted"}) for name in names}}
 
 

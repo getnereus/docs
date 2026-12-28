@@ -140,6 +140,8 @@
     shown,
     base,
     choose,
+    // The choice after this one, in the list's order (the button beside PT | EN, #4583).
+    next: () => CHOICES[(CHOICES.indexOf(choice) + 1) % CHOICES.length],
     preview,
   };
   load();

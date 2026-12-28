@@ -30,6 +30,11 @@ ENV = "/v1/environment/environments"
 TEN_HOURS_AGO = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def answered(item):
+  """The API's answer to a GET of one Environment: the object and who may deploy into it, null without the reefs that say it."""
+  return 200, {"object": item, "deployers": None}
+
+
 def writable(base=None):
   """The desktop's Environments, staging created ten hours ago with 12h to live, and the writes answered."""
   found = navigation.desktop_api(base)
@@ -41,7 +46,7 @@ def writable(base=None):
   writes = {f"{method} {ENV}/{name}": (200, {"result": "configured" if method == "PUT" else "deleted"})
             for method in ("PUT", "DELETE") for name in ("shop-dev", "staging", "billing-dev", "core-1")}
   # GET one, read again before a PUT (#3200): the spec as it is now.
-  ones = {f"{ENV}/{each['metadata']['name']}": (200, each) for each in items}
+  ones = {f"{ENV}/{each['metadata']['name']}": answered(each) for each in items}
   return {**found, ENV: (200, {"items": items}), **ones, **writes}
 
 
@@ -224,7 +229,7 @@ def test_an_edit_of_an_environment_with_no_expiry_presses_never_and_sends_none(p
   bare = lambda each: {**each, "spec": {key: value for key, value in each["spec"].items() if key != "expires"},
                        "status": {key: value for key, value in (each.get("status") or {}).items() if key != "expiresAt"}}
   items = [bare(each) if each["metadata"]["name"] == "staging" else each for each in api[ENV][1]["items"]]
-  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": answered(next(each for each in items if each["metadata"]["name"] == "staging"))}
   page = opened_on(opened, api=api)
   page.goto(page.url.split("#")[0] + "#/environments/staging")
   expect(page.locator("#env-name")).to_have_text("staging")
@@ -331,7 +336,7 @@ def test_an_edit_of_an_environment_that_expires_meanwhile_saves_its_project_with
   api = writable()
   items = [{**each, "spec": {**each["spec"], "expires": "2h"}, "status": {**each["status"], "expiresAt": gone}} if each["metadata"]["name"] == "staging" else each
            for each in api[ENV][1]["items"]]
-  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": answered(next(each for each in items if each["metadata"]["name"] == "staging"))}
   page = opened_on(opened, api=api)
   page.goto(page.url.split("#")[0] + "#/environments/staging")
   expect(page.locator("#env-name")).to_have_text("staging")
@@ -427,7 +432,7 @@ def test_an_expired_environment_s_detail_speaks_of_the_past(portal_page):
             "status": {**each["status"], "phase": "Expired", "expiresAt": gone,
                        "conditions": [{"type": "Ready", "status": "False", "reason": "Expired", "message": message}]}}
            if each["metadata"]["name"] == "staging" else each for each in api[ENV][1]["items"]]
-  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": (200, next(each for each in items if each["metadata"]["name"] == "staging"))}
+  api = {**api, ENV: (200, {"items": items}), f"{ENV}/staging": answered(next(each for each in items if each["metadata"]["name"] == "staging"))}
   page = opened_on(opened, api=api)
   page.goto(page.url.split("#")[0] + "#/environments/staging")
   expect(page.locator("#env-name")).to_have_text("staging")

@@ -602,6 +602,9 @@ const saved = await sheet(edit, {
 - **Signed out**, on `signin: true` in a red: Sign in again takes the place of Try again and signs in where the person is, so `next` says to copy what was typed first.
 - **Neither**, on `false`: the form stays. A function in its place says why, called once no red covers the form. A `save` that returns `true` with no promise sent nothing, and just closes.
 - **Unknown**, on `known: false`: a red titled `unknown`, for an answer that never came. `check()` runs before the form is back, and may resolve to a function, called once it is, that says what it read. `save` then compares with it.
+- **Changed meanwhile** (#4545): `save` of an edit reads the object just before it writes, and `meanwhile.js`'s `metOf` compares each field.
+  - Changed by somebody else alone: the form takes the value it has now.
+  - Changed by both, to two values: nothing is sent. A red line says so, `sayNow` puts the value it has now under the field, and the typed one stays for the next Save.
 - **The browser's back** keeps the form while the write runs, is Back to the form on a red, and leaves a green to end.
 
 - **Held**, on `{ held: true }` (#4470): the sheet closes and resolves `"held"`, and the screen says that it waits.

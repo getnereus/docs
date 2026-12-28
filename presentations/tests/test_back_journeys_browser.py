@@ -48,6 +48,9 @@ def walked(opened, expect, journey, size):
   stand = org.org_stand()
   page = opened(stand, size, "light", NOW, named(journey["start"]))
   page.stand_url = stand.url
+  # The first screen is read, its skeleton gone: the portal's start is no part of an assertion's time.
+  screen = journey["start"].split("/")[1]
+  page.locator(f'#{screen}:not([hidden]) [id$="-split"]:not([data-loading])').first.wait_for()
   for at, click in enumerate(journey["clicks"], start=1):
     control = page.locator(named(click)).first
     if at == len(journey["clicks"]):

@@ -47,6 +47,13 @@ def change_stand(may=(ORG, EMPTY), name="sandbox", others=True):
   stand.teams.append({"metadata": {"name": "team-sandbox000"}, "spec": {"name": "administrators", "owner": {"kind": "Organization", "id": EMPTY}}})
   wrote = stand.wrote
 
+  def readable():
+    """Each Organization by its id, as the API answers it: an edit reads it before it writes (#4545)."""
+    for each in stand.me["organizations"]:
+      stand.reads[f"{ROUTE}{each['id']}"] = (200, {"object": {"metadata": {"name": each["id"]}, "spec": {"name": each["name"]}}})
+
+  readable()
+
   def answer(method, path, body):
     if not path.startswith(ROUTE):
       return wrote(method, path, body)
@@ -59,6 +66,7 @@ def change_stand(may=(ORG, EMPTY), name="sandbox", others=True):
       if any(each is not found and each["name"] == body["name"] for each in held):
         return 409, {"error": {"code": "AlreadyExists", "message": "taken under its parent"}}
       stand.me = {**stand.me, "organizations": [{**each, "name": body["name"]} if each is found else each for each in held]}
+      readable()
       return 200, {"result": "renamed", "existed": True, "id": target, "object": {"metadata": {"name": target}, "spec": {"name": body["name"]}}}
     said = f"organization {found['name']}"
     holds = [shape("projects", "project", each["metadata"]["name"], each["spec"]["name"], f"project {each['spec']['name']}") for each in stand.projects if each["spec"]["parent"]["id"] == target]
@@ -68,6 +76,7 @@ def change_stand(may=(ORG, EMPTY), name="sandbox", others=True):
     if query == "dryRun=true":
       return 200, {"result": "dryRun", "existed": True, "gone": gone}
     stand.me = {**stand.me, "organizations": [each for each in held if each["id"] != target]}
+    stand.reads[f"{ROUTE}{target}"] = (404, {"error": {"code": "NotFound", "message": f"organization {target} does not exist"}})
     stand.teams = [each for each in stand.teams if each["spec"]["owner"]["id"] != target]
     return 200, {"result": "deleted", "existed": True, "gone": gone}
 
@@ -254,17 +263,29 @@ def test_an_organization_whose_name_cannot_change_says_so_and_a_portuguese_sheet
   fits(page, expect, box, size)
 
 
-def test_a_name_changed_by_someone_else_is_said_and_the_list_takes_it(still_page):
+@pytest.mark.parametrize("when", ["before the read", "between the read and the write"])
+def test_a_name_changed_by_someone_else_is_said_and_the_list_takes_it(still_page, when):
   opened, expect = still_page
   stand = change_stand()
-  stand.answers[("PATCH", f"{ROUTE}{ORG}")] = (409, {"error": {"code": "Conflict", "message": "renamed since"}})
-  stand.reads[f"{ROUTE}{ORG}"] = (200, {"object": {"metadata": {"name": ORG}, "spec": {"name": "example-labs"}}})
+  theirs = (200, {"object": {"metadata": {"name": ORG}, "spec": {"name": "example-labs"}}})
+  wrote = stand.wrote
+
+  def conflict(method, path, body):
+    if (method, path) != ("PATCH", f"{ROUTE}{ORG}"):
+      return wrote(method, path, body)
+    stand.reads[f"{ROUTE}{ORG}"] = theirs
+    return 409, {"error": {"code": "Conflict", "message": "renamed since"}}
+
+  if when == "before the read":
+    stand.reads[f"{ROUTE}{ORG}"] = theirs
+  else:
+    stand.wrote = conflict
   page = opened_at(opened, expect, stand, DESK, ORG)
   sheet = edits.item_edit(page, expect, "org")
   sheet.locator('input[name="name"]').fill("acme")
   edits.save(sheet)
-  expect(sheet.locator(".nk-notice")).to_have_text("It changed while you edited: check and save again.")
+  expect(sheet.locator(".nk-notice")).to_have_text("It changed meanwhile: check it and save again.")
   expect(edits.help_of(sheet, "name")).to_have_text("Now: example-labs")
   expect(sheet.locator('input[name="name"]')).to_have_value("acme")
   expect(page.locator(f'#org-rows [data-id="{ORG}"] .nk-pane-row-name')).to_contain_text("example-labs")
-  assert sent(stand, "PUT") == []
+  assert sent(stand, "PUT") == [] and len(sent(stand, "PATCH")) == (0 if when == "before the read" else 1)

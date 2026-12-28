@@ -65,6 +65,8 @@ def opened_wizard(still_page, size=DESK, scheme="light", active=PAY, extra=0):
   opened, expect = still_page
   found = wizard_stand(extra)
   page = opened(found, size, scheme, NOW, "#/environments")
+  # The portal's start is no part of the assertion's time.
+  org.listed(page)
   expect(page.locator("#environments .nk-pane-row-name").first).to_be_visible()
   if active:
     panel = org.open_panel(page)

@@ -6,7 +6,8 @@
 // `nereus project rename` does, then PUT /v1/tenancy/projects/{id} with the rest of the spec, as `nereus tenancy apply`
 // does. It ends in the outcome that fills the sheet (#4471, NDS AF5). When the second fails the red says that only a part
 // was saved, the list has the name saved, and Save sends the repository alone. After an answer that never came, what the API
-// holds is read before anything is said to be saved, or sent again.
+// holds is read before anything is said to be saved, or sent again. Every Save reads it first, and stops on a field that
+// somebody else changed too (meanwhile.js, #4545).
 //
 // The id never changes, so the item stays chosen under its new name. The Project's team keeps its own name: nothing here
 // looks it up by the Project's. Each text is one short sentence, never the API's own message, which names commands and
@@ -15,6 +16,7 @@
 // The pure part runs in node (test_node_edit.mjs); editSheet and nodeEditor draw.
 
 import { amendment, mark, replacement } from "./actions.js";
+import { metOf, sayNow, textOf as meanwhileOf } from "./meanwhile.js";
 import { ACT_FOR, CHECK_FOR, nameRule, sure, whyUnsure } from "./onboard.js";
 import { PLURALS, TENANCY, giveBack, reasonOf, screenRights, textOf as deleteTextOf } from "./project-delete.js";
 import { lockField, ownerField } from "./team-form.js";
@@ -51,8 +53,6 @@ const TEXTS = {
       organization: "It is the platform's, or older than the rename: its name stays.",
     },
     nameSaved: "The name was saved.",
-    changedMeanwhile: "It changed while you edited: check and save again.",
-    nowIs: (name) => `Now: ${name}`,
     gone: { project: (name) => `${name} was deleted meanwhile.`, organization: (name) => `${name} was deleted meanwhile.` },
     forbidden: (name) => `You may not edit ${name}.`,
     refused: "The API refused the change.",
@@ -100,8 +100,6 @@ const TEXTS = {
       organization: "Ela é da plataforma, ou anterior à troca de nome: o nome fica.",
     },
     nameSaved: "O nome foi salvo.",
-    changedMeanwhile: "Mudou enquanto você editava: confira e salve de novo.",
-    nowIs: (name) => `Agora: ${name}`,
     gone: { project: (name) => `${name} foi apagado nesse meio-tempo.`, organization: (name) => `${name} foi apagada nesse meio-tempo.` },
     forbidden: (name) => `Você não pode editar ${name}.`,
     refused: "A API recusou a mudança.",
@@ -192,7 +190,7 @@ export function whyNot(answer, name, lang, kind = "project") {
     return words.gone[kind](name);
   }
   const generic = deleteTextOf(lang);
-  return reasonOf(answer, name, { ...generic, forbidden: words.forbidden, refused: words.refused, conflict: words.changedMeanwhile, unread: generic.failed });
+  return reasonOf(answer, name, { ...generic, forbidden: words.forbidden, refused: words.refused, conflict: meanwhileOf(lang).changed, unread: generic.failed });
 }
 
 // ---- The sheet.
@@ -203,12 +201,13 @@ export function whyNot(answer, name, lang, kind = "project") {
 // Resolves { changed }: whether something was saved, or may have been.
 export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "project", item, parent, command, cli, rename, write, read, changed, unsure }) {
   const words = textOf(lang);
+  const meanwhile = meanwhileOf(lang);
   const view = doc.defaultView;
   const project = kind === "project";
   // The object as the API last said it.
   let held = item;
-  const nameOf = () => held.spec.name || held.metadata.name;
-  const repositoryOf = () => held.spec.repository || "";
+  const nameOf = (from = held) => from.spec.name || from.metadata.name;
+  const repositoryOf = (from = held) => from.spec.repository || "";
   const lock = lockOf(item, kind);
   let saved = false;
 
@@ -256,6 +255,8 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   // The fields whose write ended with no answer, each with what was sent: what the API holds is unknown until it is read.
   const doubts = new Map();
   let inDoubt = false;
+  // What was sent with no sure answer, by field, until the field is seen to change: found there, it is this form's own.
+  const sent = new Map();
   // Whether the name was saved and the repository was not, in this Save or one before it.
   let partly = false;
 
@@ -281,23 +282,45 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   };
   const fields = [["name", nameInput, nameOf], ...(project ? [["repository", repositoryInput, repositoryOf]] : [])];
   // What the API holds now: the title, the hint and the lists follow it, a field the person did not change too, and what
-  // the person typed stays: the old value typed back over a write in doubt is one.
+  // the person typed stays: the old value typed back over a write in doubt is one. Resolves the fields that somebody else
+  // changed too, each to another value, with the one it has now under it.
   const hold = (next) => {
-    const untouched = fields.filter(([field, input, of]) => !doubts.has(field) && input.value.trim() === of());
+    const met = fields.map(([field, input, of]) => [field, input, of, metOf({ first: of(), typed: input.value.trim(), now: of(next), sent: sent.get(field) })]);
+    for (const [field, , of] of fields.filter(([, , of]) => of(next) !== of())) {
+      sent.delete(field);
+    }
     held = next;
-    for (const [, input, of] of untouched) {
+    for (const [, input, of] of met.filter(([, , , how]) => how === "theirs")) {
       input.value = of();
+    }
+    const clash = met.filter(([, , , how]) => how === "both");
+    for (const [field, , of] of clash) {
+      const line = meanwhile.nowIs(of() || meanwhile.none);
+      if (field === "name") {
+        note = line;
+      } else {
+        sayNow(doc, repositoryBox, line);
+      }
     }
     titled();
     hint();
     changed(held);
+    return clash;
   };
-  // Reads what a write in doubt left; with no answer the doubt stays, and the next Save reads first.
+  // The form back for the person to choose: the next Save sends what is typed, on purpose.
+  const told = (clash) => () => {
+    refuse("error", meanwhile.changed);
+    ((clash[0] && clash[0][1]) || nameInput).focus();
+  };
+  // Reads what a write in doubt left; with no answer the doubt stays, and the next Save reads first. Resolves the read's
+  // answer and the fields somebody else changed too.
   const settle = async () => {
     const now = await read();
+    let clash = [];
+    let took = [];
     if (now.ok && now.body.object) {
-      hold(now.body.object);
-      const took = fields.filter(([field, , of]) => doubts.get(field) === of()).map(([field]) => field);
+      clash = hold(now.body.object);
+      took = fields.filter(([field, , of]) => doubts.get(field) === of()).map(([field]) => field);
       saved = saved || took.length > 0;
       doubts.clear();
       if (took.includes("name")) {
@@ -306,7 +329,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
         partly = typedRepository() !== repositoryOf();
       }
     }
-    return now;
+    return { now, clash, took };
   };
   // The object a write answered, or, when it has none, the one held with what was sent.
   const objectOf = (answer, spec) => (answer.body && answer.body.object && answer.body.object.spec ? answer.body.object : { ...held, spec });
@@ -329,8 +352,14 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   // way. Resolves true once it did.
   const doubted = async (field, value, answer) => {
     doubts.set(field, value);
+    sent.set(field, [...(sent.get(field) || []), value]);
     inDoubt = true;
-    await settle();
+    const { clash } = await settle();
+    // Before the field's own outcome: with the name saved, the repository is written next, over what somebody else left.
+    if (clash.length) {
+      unsure();
+      return told(clash);
+    }
     const of = fields.find(([each]) => each === field)[2];
     if (!doubts.size && of() === value) {
       return true;
@@ -340,9 +369,12 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   };
   // Before the form is back: what is there now. Green when it is all that is typed.
   const check = async () => {
-    await settle();
+    const { clash } = await settle();
     if (doubts.size) {
       return () => refuse("warning", words.unread);
+    }
+    if (clash.length) {
+      return told(clash);
     }
     return saved && typedName() === nameOf() && typedRepository() === repositoryOf() ? true : () => refuse("warning", words.notYet);
   };
@@ -351,23 +383,16 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     const answer = await rename(name);
     if (answer.ok) {
       saved = true;
-      hold(objectOf(answer, { ...held.spec, name }));
-      return true;
+      const clash = hold(objectOf(answer, { ...held.spec, name }));
+      return clash.length ? told(clash) : true;
     }
     if (answer.code === "Held") {
       return waits;
     }
     if (answer.code === "Conflict") {
-      // Nothing typed is wrong: it says to look again, in the warning's tone, never the error's.
+      // Changed between the read and the write.
       const now = await read();
-      if (now.ok && now.body.object) {
-        note = words.nowIs(now.body.object.spec.name);
-        hold(now.body.object);
-      }
-      return () => {
-        refuse("warning", words.changedMeanwhile);
-        nameInput.focus();
-      };
+      return told(now.ok && now.body.object ? hold(now.body.object) : []);
     }
     const wrong = { AlreadyExists: () => words.taken[kind](parent && parent.name), Immutable: () => words.refusedName, Invalid: () => words.refusedName };
     if (Object.hasOwn(wrong, answer.code)) {
@@ -379,9 +404,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     return !sure(answer) ? doubted("name", name, answer) : failed(answer);
   };
   const moved = async (repository) => {
-    // One whose id is its name: an apply of a name nothing has makes a Project, so it is read first (#4167 closes the rest).
-    const there = lock ? await read() : { ok: true };
-    const answer = there.ok ? await write(held, repository) : there;
+    const answer = await write(held, repository);
     if (answer.ok) {
       saved = true;
       const { repository: _, ...spec } = held.spec;
@@ -391,14 +414,19 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     if (answer.code === "Held") {
       return waits;
     }
-    return there.ok && !sure(answer) ? doubted("repository", repository, answer) : failed(answer);
+    return !sure(answer) ? doubted("repository", repository, answer) : failed(answer);
   };
   const both = async (name, repository, renames, moves) => {
     const first = !renames || await renamed(name);
+    partly = partly || (renames && moves && nameOf() === name);
     if (first !== true || !moves) {
+      // The rename went through, and its answer had a repository somebody else changed: what is left to choose is that alone.
+      if (first !== true && renames && moves && nameOf() === name && !doubts.size) {
+        note = words.nameSaved;
+        hint();
+      }
       return first;
     }
-    partly = partly || renames;
     const second = await moved(repository);
     if (second === true) {
       partly = false;
@@ -408,12 +436,46 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     }
     return second;
   };
+  // What the API holds just before the write: what to answer when it cannot be sent, or null. It is held against the form, so
+  // nobody's change is written over in silence, and a Project somebody deleted is not made again by an apply of its name.
+  const looked = async () => {
+    const now = await read();
+    if (!now.ok || !now.body.object) {
+      const red = failed(now.ok ? {} : now);
+      return now.code === "NotFound" || red.signin || now.status === 403 ? red : { ...red, why: meanwhile.unchecked };
+    }
+    const clash = hold(now.body.object);
+    return clash.length ? told(clash) : null;
+  };
+  const checked = async () => {
+    const stop = await looked();
+    if (stop) {
+      return stop;
+    }
+    const [name, repository] = [typedName(), typedRepository()];
+    const [renames, moves] = [name !== nameOf(), repository !== repositoryOf()];
+    partly = partly && moves;
+    // Somebody else gave it the same values: they are there.
+    return renames || moves ? both(name, repository, renames, moves) : true;
+  };
   const save = () => {
     notice.hidden = true;
+    if (project) {
+      sayNow(doc, repositoryBox, "");
+    }
     if (doubts.size) {
       return (async () => {
-        const now = await settle();
-        return doubts.size ? failed(now) : save();
+        const { now, clash, took } = await settle();
+        if (doubts.size) {
+          return failed(now);
+        }
+        if (clash.length) {
+          return told(clash);
+        }
+        // The first read since the write says it is not there: never done, or undone by somebody else since. Nobody can tell,
+        // so it is said before it is sent again.
+        const undone = !took.length && (typedName() !== nameOf() || typedRepository() !== repositoryOf());
+        return undone ? () => refuse("warning", words.notYet) : save();
       })();
     }
     const name = typedName();
@@ -433,7 +495,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       return false;
     }
     // Nothing to send: all of it was saved before, which is still said, or nothing was changed.
-    return renames || moves ? both(name, repository, renames, moves) : saved ? Promise.resolve(true) : true;
+    return renames || moves ? checked() : saved ? Promise.resolve(true) : true;
   };
   const feedback = () => {
     const { saved: whole, failed: not, unknown, partly: part, maybePartly } = words.ends[kind](nameOf());

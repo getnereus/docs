@@ -121,10 +121,12 @@
     // ---- What the portal's own module draws: the same two kinds, as the edge Reef's contract would declare them.
     const text = (en) => ({ en });
     const mandate = (nereid, first = true) => ({ name: nereid, nereid, default: first });
+    // What the API says of a kind nothing looks after: here the Nereid itself is missing.
+    const missing = (nereid) => ({ missing: "nereid", steps: [{ nereid, command: `nereus nereid apply ${nereid}` }] });
     const declaredEdge = (state) => declarationOf({
       name: "edge", icon: "web", kinds: {
-        domains: { kind: "Domain", owner: false, served: state !== "unserved", mandates: state === "nereids" ? [mandate("godaddy"), mandate("reference-edge", false)] : [mandate("godaddy")] },
-        zones: { kind: "Zone", owner: false, served: state !== "unserved", mandates: [mandate("cloudflare")] },
+        domains: { kind: "Domain", owner: false, served: state !== "unserved", unserved: missing("godaddy"), mandates: state === "nereids" ? [mandate("godaddy"), mandate("reference-edge", false)] : [mandate("godaddy")] },
+        zones: { kind: "Zone", owner: false, served: state !== "unserved", unserved: missing("cloudflare"), mandates: [mandate("cloudflare")] },
       },
       screen: { title: text("Edge"), area: "network", kinds: [
         { kind: "domains", title: text("Domains"), one: text("domain"), command: "edge domain", empty: text(KINDS.domains.empty), row: [text("Nameservers from zone {zone}")], facts: ["mandate", "created"],
@@ -430,7 +432,7 @@
     }
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.10.0 · approved by the owner on 2026-12-22"));
+    head.append(h("h1", "", "Reef screen"), h("p", "", "Pattern · Alpha · 0.11.0 · approved by the owner on 2026-12-22"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));

@@ -23,6 +23,7 @@ import { amendment, deletion, replacement } from "./actions.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { SORT_DEFAULT, compare, grouped, groupMenu, groupOf, nextSort, sortMenu, sortOf } from "./listview.js";
+import { metOf, sayNow, textOf as meanwhileOf } from "./meanwhile.js";
 import { ACT_FOR, CHECK_FOR, asked, heldUnknown, lastAdministratorOf, nextOf, sayHeld, sure, whyOf, whyUnsure } from "./onboard.js";
 import { PROJECTS, READ_FOR, TEAMS, lettersOf, readRequest, refId } from "./organizations.js";
 import { deleteDialog, nextRow, textOf as deleteTextOf } from "./project-delete.js";
@@ -1242,15 +1243,21 @@ export function usersScreen(deps) {
     lockField(doc, deps, handle);
     const email = emailField(user.email);
     form.append(refusal.node, handle, email.box);
-    // Whether the answer of a Save never came: what the API holds is read before anything is sent again, or said to be saved.
+    const meanwhile = meanwhileOf(words.lang);
+    // Whether the answer of a Save never came: what the API holds is read before anything is said to be saved. sent: the
+    // e-mails of those, this form's own when they are there; blind: whether nothing was read since. first: the e-mail the
+    // form is held against, the one at the opening or the last read (#4545).
     let lost = false;
+    let blind = false;
+    let sent = [];
+    let first = user.email;
     let reading = null;
     const sync = () => {
       const typed = email.input.value.trim();
       const ok = verbOf(form);
       if (ok) {
         // After a save with no answer the opening e-mail may be a change too.
-        ok.disabled = (!lost && typed === user.email) || Boolean(emailProblem(typed, words));
+        ok.disabled = (!lost && typed === first) || Boolean(emailProblem(typed, words));
       }
     };
     email.input.addEventListener("input", sync);
@@ -1258,34 +1265,66 @@ export function usersScreen(deps) {
       reading = load();
       return true;
     };
-    // What a lost Save left: true when it is all that is typed, null when it is not, or what to answer.
+    // What the API holds now, read before every write: true when it is all that is typed, null when it may be written, what to
+    // answer when it could not be read, or the form back when somebody else changed it too.
     const settled = async () => {
       const { object, found } = await readUser(user.id);
       if (found) {
-        return unreadOf(found, words, check);
+        const red = unreadOf(found, words, lost ? check : null);
+        return lost ? red : { ...red, known: true, why: red.signin ? red.why : found.status === 403 ? failureOf(found, "email", user.id, words).why : meanwhile.unchecked, next: red.signin ? red.next : words.after.again };
       }
       if (!object || madeOf(object) !== user.made) {
         return { why: words.reasons.gone, next: "" };
       }
-      return sameMail(specOf(object).email, email.input.value) ? took() : null;
+      const typed = email.input.value.trim();
+      const now = String(specOf(object).email || "");
+      const how = metOf({ first, typed, now, sent }, sameMail);
+      const missing = blind && sameMail(now, first);
+      sent = sameMail(now, first) ? sent : [];
+      first = now;
+      blind = false;
+      sync();
+      if (lost ? sameMail(now, typed) : now === typed) {
+        return took();
+      }
+      if (how) {
+        reading = load();
+        return () => {
+          refusal.say(meanwhile.changed, "error");
+          sayNow(doc, email.box, meanwhile.nowIs(now || meanwhile.none));
+          email.input.focus();
+        };
+      }
+      // The first read since the lost write does not have it: never done, or undone by somebody else since.
+      return missing ? () => refusal.say(words.notSaved) : null;
     };
     const check = async () => {
       const now = await settled();
-      return now === true ? true : () => refusal.say(now ? now.why : words.notSaved);
+      return now === true || typeof now === "function" ? now : () => refusal.say(now ? now.why : words.notSaved);
     };
     const send = async () => {
-      const now = lost ? await settled() : null;
+      const now = await settled();
       if (now) {
         return now;
       }
-      const found = await ask(updateRequest(user.id, { email: email.input.value.trim() }, deps.token()), ACT_FOR);
+      const typed = email.input.value.trim();
+      const found = await ask(updateRequest(user.id, { email: typed }, deps.token()), ACT_FOR);
       if (heldBy(found)) {
         return found.ok ? { held: true } : () => refusal.say(words.waits(user.id));
       }
       if (found.ok) {
         return took();
       }
-      lost = lost || !sure(found);
+      if (!sure(found)) {
+        lost = true;
+        sent.push(typed);
+        // Read at once: a landing nobody saw could be undone by somebody else before Try again.
+        const left = await settled();
+        if (left === true || typeof left === "function") {
+          return left;
+        }
+        blind = Boolean(left) && left.known === false;
+      }
       if (!sure(found) || found.code === "NotFound") {
         reading = load();
       }
@@ -1293,6 +1332,7 @@ export function usersScreen(deps) {
     };
     const save = async () => {
       refusal.say("");
+      sayNow(doc, email.box, "");
       email.input.readOnly = true;
       try {
         return await send();
@@ -1337,6 +1377,9 @@ export function usersScreen(deps) {
     // approval holds.
     let lost = false;
     let partly = false;
+    // blind: the changes with no answer that nothing was read of since: one that is not there now may have been undone by
+    // somebody else, so it is said before it is sent again (#4545).
+    let blind = false;
     const unsure = new Map();
     const waiting = new Map();
     const changes = () => changesOf(was, [...wanted]);
@@ -1399,11 +1442,16 @@ export function usersScreen(deps) {
       forgetLanded(unsure, now);
       redrawPicker();
       const left = changes();
+      const missing = blind ? [...unsure].filter(([id, act]) => (act === "join" ? left.add : left.drop).includes(id)) : [];
+      blind = false;
+      if (missing.length) {
+        return () => refusal.say(missing.map(([id]) => words.teamFailed(all.find((team) => team.id === id).name, words.notSaved)).join(" "));
+      }
       return left.add.length || left.drop.length ? null : ended();
     };
     const check = async () => {
       const now = await settled();
-      return now === true || (now && now.held) ? now : () => refusal.say(now ? now.why : words.notSaved);
+      return now === true || typeof now === "function" || (now && now.held) ? now : () => refusal.say(now ? now.why : words.notSaved);
     };
     const send = async () => {
       const now = lost ? await settled() : null;
@@ -1429,7 +1477,18 @@ export function usersScreen(deps) {
       keepUnsure(unsure, sent, answer);
       lost = lost || unsure.size > 0;
       redrawPicker();
-      return { ...failedTeams(failed, words), check: lost ? check : null };
+      let still = failed;
+      if (failed.some((each) => each.lost)) {
+        // Read at once: a landing nobody saw could be undone by somebody else before Try again.
+        const now = await settled();
+        if (now === true || (now && now.held)) {
+          return now;
+        }
+        blind = Boolean(now);
+        const { add, drop } = changes();
+        still = failed.filter(({ team, act }) => (act === "join" ? add : drop).includes(team));
+      }
+      return { ...failedTeams(still.length ? still : failed, words), check: lost ? check : null };
     };
     const save = async () => {
       refusal.say("");

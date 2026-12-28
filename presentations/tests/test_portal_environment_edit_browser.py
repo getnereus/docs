@@ -56,6 +56,8 @@ def test_edit_environment_takes_its_projects_through_the_serves_card(still_page,
   opened, expect = still_page
   stand = edit_stand()
   page = opened(stand, size, "light", NOW, "#/environments")
+  # The portal's start is no part of the assertion's time.
+  org.listed(page)
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   # payments is the active Project.
   panel = org.open_panel(page)
@@ -122,6 +124,7 @@ def test_the_yaml_and_the_command_show_only_behind_their_buttons(still_page, siz
   opened, expect = still_page
   words = EDIT_WORDS[lang]
   page = opened(edit_stand(), size, scheme, NOW, "#/environments")
+  org.listed(page)
   if lang != "en":
     page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
@@ -208,6 +211,7 @@ def test_two_projects_are_sent_as_serves_and_none_left_is_refused(still_page):
   opened, expect = still_page
   stand = edit_stand()
   page = opened(stand, org.DESK, "light", NOW, "#/environments")
+  org.listed(page)
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   sheet = edit_sheet(page, "checkout-dev")
   card = sheet.locator(".env-srv-card")
@@ -363,6 +367,7 @@ def test_the_events_sheet_says_in_words_why_the_events_could_not_be_read_never_a
   if answer:
     stand.reads[EVENTS] = answer
   page = opened(stand, org.PHONE, "light", NOW, "#/environments")
+  org.listed(page)
   if lang != "en":
     page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
   if not answer:
@@ -392,6 +397,7 @@ def test_a_user_disabled_while_the_portal_is_open_gets_the_full_screen_from_the_
   message = "your account is disabled: ask an administrator"
   stand.reads[EVENTS] = (403, {"error": {"code": "UserDisabled", "message": message}})
   page = opened(stand, org.PHONE, "light", NOW, "#/environments")
+  org.listed(page)
   expect(page.locator("#environments .nk-pane-row-name")).to_have_count(3)
   page.evaluate("() => { window.location.hash = '#/environments/checkout-dev'; }")
   page.locator("#env-name").filter(has_text="checkout-dev").wait_for()

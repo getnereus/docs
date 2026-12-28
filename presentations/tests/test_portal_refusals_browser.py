@@ -38,8 +38,6 @@ OFFLINE = "The API could not be reached: check the connection."
 
 def on_shop(open_page, width=1440, height=900, scheme="light", locale="en-US", **more):
   api = actions.writable()
-  # One Environment as the API answers it: what an edit reads before it writes, and after an answer that never came.
-  api[ONE] = (200, {"object": api[ONE][1]})
   page = navigation.environments(navigation.home(open_page([], width=width, height=height, scheme=scheme, locale=locale, api=api, **more)))
   page.evaluate("() => { window.location.hash = '#/environments/shop-dev'; }")
   page.locator("#env-name").filter(has_text="shop-dev").wait_for()
