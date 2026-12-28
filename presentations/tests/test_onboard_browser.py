@@ -32,7 +32,7 @@ NOW = "2026-12-12T12:00:00Z"
 PHONE, DESK = (390, 844), (1440, 900)
 # The narrowest desktop (#2894): a window of 1280 px, where the portal's wide layout starts.
 NARROW_DESK = (1280, 800)
-TOKENS = ["k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12", "m2Wx9abcdefghijklmnopqrstuvwxyzABCDEFGH_-34"]
+TOKENS = ["k7Qp3abcdefghijklmnopqrstuvwxyzABCDEFGH_-12", "m2Wx9abcdefghijklmnopqrstuvwxyzABCDEFGH_-34", "p5Rt7abcdefghijklmnopqrstuvwxyzABCDEFGH_-56"]
 DORA = {"sub": "u3", "name": "Dora Lima", "email": "dora@example.com", "user": "dora-lima", "groups": ["nereus-users"], "organizations": []}
 MEMBER = {**DORA, "organizations": [{"id": "org-4p7k3m9q2x", "name": "example", "teams": [{"id": "team-bbbbbbbbbb", "name": "payments"}]}]}
 STEPS = [
@@ -49,12 +49,23 @@ ORGANIZATIONS = "/v1/tenancy/organizations"
 INVITATIONS = "/v1/authentication/invitations"
 
 
+def invitation(name, team="team-bbbbbbbbbb", by="dora-lima"):
+  return {"metadata": {"name": name, "creationTimestamp": NOW}, "spec": {"team": team, "createdBy": by}}
+
+
 class Stand:
   """The portal's files, a signed-in person, /v1/me (none until the Organization is created, then one), can-i, the create
   and the invitations, each answer fixed; every request kept with its body."""
 
   def __init__(self, me=DORA, can=(200, {"allowed": True}), created=CREATED):
     self.requests, self.me, self.can, self.created, self.made = [], me, can, created, False
+    # The invitations there; what one's create answers in the place of its success (made: whether it was made all the same); the list's failure.
+    self.invitations, self.invited, self.unlisted = [], None, None
+    # The Organizations there, by name; written: whether a create that fails made its Organization all the same, before the person's
+    # Member, so /v1/me does not list it yet (cli/src/nereus/onboarding_service.py, node_steps).
+    self.there, self.written = set(), False
+    # An import of onboard.js that does not load: the shell itself needs actions.js, so it cannot be left out for the whole page.
+    self.lacks = None
     # A path held until its event is set (a hung request); the event of a path nothing holds is already set.
     self.gates = {}
     stand = self
@@ -92,8 +103,14 @@ class Stand:
           self.json(200, navigation.STATUS)
         elif path == "/v1/screens":
           self.json(200, {"items": []})
+        elif path == INVITATIONS:
+          self.json(*(stand.unlisted or (200, {"items": stand.invitations})))
         elif path in files and path != "/sw.js":
-          self.secure(200, portal.content_type(files[path]), files[path].read_bytes())
+          data = files[path].read_bytes()
+          if path == "/onboard.js" and stand.lacks:
+            assert stand.lacks in data
+            data = data.replace(stand.lacks, b'import("./gone.js")')
+          self.secure(200, portal.content_type(files[path]), data)
         else:
           self.json(404, {})
 
@@ -108,13 +125,31 @@ class Stand:
         elif self.path == ORGANIZATIONS:
           code, answer = stand.created
           stand.made = stand.made or code == 200
+          stand.there |= {body["name"]} if code == 200 or stand.written else set()
           self.json(code, answer)
         elif self.path == INVITATIONS:
           token = TOKENS[len(stand.posted(INVITATIONS)) - 1]
+          if stand.invited:
+            answer, made = stand.invited
+            stand.invitations += [invitation("inv-9lost1")] if made else []
+            self.json(*answer)
+            return
           self.json(200, {"result": "created", "object": {"metadata": {"name": "inv-1ab2cd"}}, "team": {"id": "team-bbbbbbbbbb", "name": "payments"},
                           "token": token, "acceptPath": "/v1/authentication/invitations/accept"})
         else:
           self.json(404, {})
+
+      def do_PUT(self):
+        """A new link for an invitation that is there (api/invitation_routes.py)."""
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"null")
+        stand.requests.append(("PUT", self.path, body))
+        there = next((each for each in stand.invitations if self.path == f"{INVITATIONS}/{each['metadata']['name']}"), None)
+        if there is None:
+          self.json(404, {"error": {"code": "NotFound", "message": "no such invitation"}})
+        elif there.get("held"):
+          self.json(409, {"error": {"code": "Held", "message": "it is held, and takes no new link\n  nereus authorization approval get x\n  Nothing was changed."}})
+        else:
+          self.json(200, {"result": "configured", "existed": True, "object": there, "token": TOKENS[2], "acceptPath": "/v1/authentication/invitations/accept"})
 
     self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -390,6 +425,202 @@ def test_a_link_s_redraw_keeps_the_keyboard_on_its_button(still_page):
   expect(button).to_be_focused()
   page.keyboard.press("Tab")
   expect(page.locator("#onboard-invite")).to_be_focused()
+
+
+def on_the_invitations(opened, expect, stand, language="en"):
+  """The first Organization made, on its invitations."""
+  page = filled(opened, stand, language)
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  return page
+
+
+def filled(opened, stand, language="en"):
+  page = opened_on(opened, stand, DESK)
+  if language != "en":
+    page.locator(f'[data-language="{language}"]').first.dispatch_event("click")
+  page.locator("#onboard-start").click()
+  page.locator("#onboard-organization").fill("example")
+  page.locator("#onboard-project").fill("payments")
+  return page
+
+
+UNKNOWN = (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was written\n  Check: nereus invitation list"}})
+
+
+@pytest.mark.parametrize("language, why", [
+  ("en", "The API failed before it said whether it was done. The invitation may have been created: press again, and it is looked for first."),
+  ("pt-BR", "A API falhou antes de dizer se foi feito. O convite pode ter sido criado: aperte de novo, e ele é procurado antes."),
+])
+@pytest.mark.parametrize("made", [True, False])
+def test_an_invitation_that_ended_unknown_is_looked_for_before_another_is_made(still_page, language, why, made):
+  opened, expect = still_page
+  stand = Stand()
+  # Another person's into the same team, and this person's into another team: never touched.
+  stand.invitations = [invitation("inv-0ther1", by="carla"), invitation("inv-0ther2", team="team-cccccccccc")]
+  page = on_the_invitations(opened, expect, stand, language)
+  stand.invited = (UNKNOWN, made)
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text(why)
+  stand.invited = None
+  page.locator("#onboard-invite").click()
+  expect(page.locator(".onboard-link")).to_have_count(1)
+  expect(page.locator("#onboard-invite-refused")).to_be_hidden()
+  # The one that was made gets a new link, since its own was answered to nobody; one that was not is made now.
+  assert len(stand.posted(INVITATIONS)) == (1 if made else 2)
+  assert [path for method, path, _ in stand.requests if method == "PUT"] == ([f"{INVITATIONS}/inv-9lost1"] if made else [])
+  # The next one is a new one.
+  page.locator("#onboard-invite").click()
+  expect(page.locator(".onboard-link")).to_have_count(2)
+  assert len(stand.posted(INVITATIONS)) == (2 if made else 3)
+
+
+def test_an_invitation_is_not_sent_again_while_the_list_cannot_be_read(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = on_the_invitations(opened, expect, stand)
+  stand.invited, stand.unlisted = (UNKNOWN, True), (503, {"error": {"code": "Unavailable", "message": "down"}})
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_be_visible()
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text("The invitations could not be read, so no other was made: try again in a moment.")
+  assert len(stand.posted(INVITATIONS)) == 1
+
+
+def test_an_invitation_that_was_made_and_waits_for_approval_says_that_its_link_was_lost(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = on_the_invitations(opened, expect, stand)
+  stand.invited = (UNKNOWN, True)
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_be_visible()
+  stand.invitations[-1]["held"] = True
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text("The invitation was created, but its link was lost: revoke it in Teams. Press again for another.")
+  assert len(stand.posted(INVITATIONS)) == 1
+
+
+def test_a_refused_invitation_says_why_and_is_sent_again_with_no_read(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = on_the_invitations(opened, expect, stand)
+  stand.invited = ((403, {"error": {"code": "Forbidden", "message": "no role of yours creates it"}}), False)
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text("no role of yours creates it")
+  stand.invited = None
+  page.locator("#onboard-invite").click()
+  expect(page.locator(".onboard-link")).to_have_count(1)
+  assert stand.got(INVITATIONS) == []
+
+
+@pytest.mark.parametrize("language, why", [
+  ("en", "The API failed before it said whether it was done. example may have been created, so its names stay: press Create again, and what was made is kept. If this goes on, try later or ask an administrator."),
+  ("pt-BR", "A API falhou antes de dizer se foi feito. example pode ter sido criada, então os nomes ficam: aperte Criar de novo, e o que já foi feito é mantido. Se continuar, tente mais tarde ou fale com quem administra."),
+])
+def test_an_organization_that_ended_unknown_is_sent_again_with_the_same_names(still_page, language, why):
+  opened, expect = still_page
+  stand = Stand(created=UNKNOWN)
+  page = filled(opened, stand, language)
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-refused")).to_have_text(why)
+  stand.created = CREATED
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  assert [body["name"] for body in stand.posted(ORGANIZATIONS)] == ["example"] * 2
+
+
+STAY = "example may have been created, so its names stay: press Create again, and what was made is kept. If this goes on, try later or ask an administrator."
+AUDIT = (503, {"error": {"code": "AuditUnavailable", "message": "the audit is down"}})
+
+
+@pytest.mark.parametrize("answer", [
+  UNKNOWN,
+  # Its team's id, drawn after the Organization was written: "Nothing was changed." is not true of it.
+  (503, {"error": {"code": "IdTaken", "message": "teams/teams/administrators: 5 ids drawn were taken or the NAME was busy: run the command again. Nothing was changed."}}),
+  (409, {"error": {"code": "Conflict", "message": "teams/teams/administrators kept changing while it was written. Nothing was changed. Run it again."}}),
+], ids=["unknown", "id-taken", "conflict"])
+def test_after_an_unknown_end_the_names_stay_so_no_second_organization_is_made(still_page, answer):
+  """The Organization is there and /v1/me does not list it: its creator's Member comes last."""
+  opened, expect = still_page
+  stand = Stand(created=answer)
+  stand.written = True
+  page = filled(opened, stand)
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-refused")).to_contain_text(STAY)
+  expect(page.locator("#onboard-refused")).not_to_contain_text("Nothing was changed")
+  for field in ("#onboard-organization", "#onboard-project"):
+    expect(page.locator(field)).to_be_disabled()
+  # Left and opened again, it still says why.
+  page.locator('[data-step-action="cancel"]').click()
+  page.locator("#onboard-start").click()
+  expect(page.locator("#onboard-refused")).to_have_text(STAY)
+  expect(page.locator("#onboard-organization")).to_be_disabled()
+  # A retry stopped before it wrote says nothing of the first try.
+  stand.created = AUDIT
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-refused")).to_have_text(f"the audit is down. {STAY}")
+  expect(page.locator("#onboard-organization")).to_be_disabled()
+  stand.created = CREATED
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  assert stand.there == {"example"}
+  assert [(body["name"], body["firstProject"]["name"]) for body in stand.posted(ORGANIZATIONS)] == [("example", "payments")] * 3
+
+
+@pytest.mark.parametrize("language, theirs", [
+  ("en", "example may be yours already, from the try before: ask an administrator before you choose another name."),
+  ("pt-BR", "example pode já ser sua, da tentativa anterior: fale com quem administra antes de escolher outro nome."),
+])
+def test_a_retry_with_a_sure_answer_gives_the_names_back(still_page, language, theirs):
+  """AlreadyExists after an unknown end: the first try may have made it, up to the person's Member, or still be running."""
+  opened, expect = still_page
+  stand = Stand(created=UNKNOWN)
+  page = filled(opened, stand, language)
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-refused")).to_be_visible()
+  expect(page.locator("#onboard-organization")).to_be_disabled()
+  stand.created = TAKEN
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-refused")).to_have_text(theirs)
+  expect(page.locator("#onboard-project")).to_be_enabled()
+  stand.created = CREATED
+  page.locator("#onboard-organization").fill("other")
+  page.locator('[data-step-action="submit"]').click()
+  expect(page.locator("#onboard-ready")).to_be_visible()
+  assert stand.there == {"other"}
+
+
+def test_the_kit_that_does_not_load_ends_in_a_red_and_the_buttons_come_back(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  stand.lacks = b'import("./actions.js")'
+  page = on_the_invitations(opened, expect, stand)
+  stand.invited = (UNKNOWN, True)
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_be_visible()
+  stand.invited = None
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text("The API could not be reached: check the connection. The invitation may have been created: press again, and it is looked for first.")
+  expect(page.locator("#onboard-invite")).to_be_enabled()
+  expect(page.locator('[data-step-action="skip"]')).to_be_enabled()
+  assert len(stand.posted(INVITATIONS)) == 1 and not [each for each in stand.requests if each[0] == "PUT"]
+
+
+def test_more_than_one_invitation_that_may_be_the_lost_one_is_left_alone(still_page):
+  opened, expect = still_page
+  stand = Stand()
+  page = on_the_invitations(opened, expect, stand)
+  stand.invited = (UNKNOWN, True)
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_be_visible()
+  stand.invited = None
+  stand.invitations.append(invitation("inv-9tabs2"))
+  page.locator("#onboard-invite").click()
+  expect(page.locator("#onboard-invite-refused")).to_have_text("The invitation may have been created: resend it in Teams to get its link. Press again for another.")
+  assert len(stand.posted(INVITATIONS)) == 1 and not [each for each in stand.requests if each[0] == "PUT"]
+  page.locator("#onboard-invite").click()
+  expect(page.locator(".onboard-link")).to_have_count(1)
+  assert len(stand.posted(INVITATIONS)) == 2
 
 
 @pytest.mark.parametrize("refusal", [

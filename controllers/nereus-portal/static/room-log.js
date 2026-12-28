@@ -3,7 +3,9 @@
 // DRAWN_MOST messages are drawn at most, and KEPT_MOST held over them, and about as many under them while the reader is up; what was let go is asked
 // of the API again (GET /v1/rooms/rooms/{room}/messages, #4478) when the reader comes to it, from the first one seen on. One the room keeps no longer by then is said to be missing.
 // How an ask stands is what the API's fields say (#4482, asked()); what came since they were read stands until they are read again. A filter by agent (#4485)
-// draws the messages of some, each with its whole thread, and counts the others'.
+// draws the messages of some, each with its whole thread, and counts the others'. Of what a filter hides KEPT_MOST are held too, and the oldest past them
+// leave (#4572), before any that shows. Once the filter changes, all up to the last that left is asked again; and when a thread shows after all, some of
+// which left, there is more over what is drawn: a touch lets go of all up to the last that left, those that show too, and asks for them again.
 // The reader may go up past the first one seen, page by page, to where the room begins (GET .../messages?before=, #4483), and a result of the search is
 // drawn with the page around it: what stands between that page and the rest is asked as the reader comes down.
 import { manyOwners } from "./agent-mark.js";
@@ -17,6 +19,8 @@ export const PAGE = 100;
 export const ANSWERS_MOST = 40;
 // The asks and the claims that ended, and the releases, remembered for when their message is drawn again.
 const ENDED_MOST = 1000;
+// Of the messages let go under a filter, how many are remembered by id: of those in a thread that shows, and of those the filter hid.
+const TOLD_MOST = 4 * KEPT_MOST;
 const MINUTE_MS = 60_000;
 // How long a claim that names no time lasts (DEFAULT_MINUTES, controllers/triton/peer_message.py).
 export const CLAIM_MINUTES = 60;
@@ -60,27 +64,73 @@ export function roomLog() {
   const inside = new Set();
   const hidden = new Map();
   let others = 0;
+  // The last sequence of those the filter hid that left. By id, those let go of a thread that shows, for the rest of it to show too; and those of which
+  // the filter let go something: false for one known to be hidden, true for one not read, whose answers left. Whether one was forgotten; and
+  // whether a thread that shows misses some.
+  let thinned = 0;
+  const threads = new Map();
+  const cut = new Map();
+  let forgotten = false;
+  let owing = false;
+  // How many were held when they were last counted, for a page more to be counted again.
+  let counted = 0;
 
   const entryOf = (entry) => {
     count += 1;
     return { n: count, key: `n-${count}`, ...entry };
   };
   // The first message of a thread; an answer always comes after what it answers.
-  const rootOf = (message) => {
+  const headOf = (message) => {
     let root = message;
     for (let over = known.get(root.re); over && over.sequence < root.sequence; over = known.get(root.re)) {
       root = over;
     }
-    return root.id;
+    return root;
+  };
+  const rootOf = (message) => headOf(message).id;
+  // Whether the filter hides neither it nor the thread it is in, that thread's first message held or let go.
+  const inThread = (message) => {
+    const { id, re } = headOf(message);
+    return inside.has(id) || Boolean(threads.get(id) || threads.get(re));
   };
   const enter = (message) => {
-    if (wanted?.has(message.from)) {
+    if (wanted && (wanted.has(message.from) || threads.get(message.id))) {
       const root = rootOf(message);
       inside.add(root);
       hidden.delete(root);
     }
   };
-  const shownMessage = (message) => !wanted || wanted.has(message.from) || inside.has(rootOf(message));
+  const shownMessage = (message) => !wanted || wanted.has(message.from) || inThread(message);
+  // Whether one that is hidden may show yet: it answers one that was not read, whose thread may be of an agent that shows.
+  const mayShow = (message) => {
+    const { re } = headOf(message);
+    return !top && Boolean(re) && !known.has(re) && cut.get(re) !== false;
+  };
+  const note = (all, id, value) => {
+    all.delete(id);
+    all.set(id, value);
+    if (all.size > TOLD_MOST) {
+      all.delete(all.keys().next().value);
+      return true;
+    }
+    return false;
+  };
+  // Of a message that shows: whether some of its thread left, by its own id and by the one its thread's first message held answers, not read here.
+  const claimsOf = (message) => {
+    if (!wanted || !thinned || !shownMessage(message)) {
+      return;
+    }
+    const { re } = headOf(message);
+    const over = re && !known.has(re) && !threads.has(re) ? re : "";
+    if (cut.has(message.id) || (over && (forgotten || cut.has(over)))) {
+      owing = true;
+    }
+    cut.delete(message.id);
+    if (over) {
+      cut.delete(over);
+      note(threads, over, true);
+    }
+  };
   const countOther = (message) => {
     const root = rootOf(message);
     if (shownMessage(message)) {
@@ -93,11 +143,11 @@ export function roomLog() {
     }
   };
   const shown = ({ message, peer }) => (message ? shownMessage(message) : !peer || !wanted || wanted.has(peer.agent));
-  // Where `most` entries that show end, from an index on or back; never further than what is held, so few of them bound it too.
+  // Where `most` entries that show end, from an index on or back.
   const walk = (at, most, step) => {
     let left = most;
     let end = at;
-    for (let seen = 0; left > 0 && seen < KEPT_MOST && (step > 0 ? end < entries.length : end > 0); seen += 1) {
+    while (left > 0 && (step > 0 ? end < entries.length : end > 0)) {
       left -= shown(entries[step > 0 ? end : end - 1]) ? 1 : 0;
       end += step;
     }
@@ -176,14 +226,23 @@ export function roomLog() {
     peers.set(agent, now);
     return now === "ready" && was !== "ready";
   };
-  const letGo = (gone) => gone.forEach(({ message }) => {
-    if (message) {
-      known.delete(message.id);
-      inside.delete(message.id);
-      others += hidden.get(message.id) || 0;
-      hidden.delete(message.id);
+  const letGo = (gone) => {
+    const left = gone.flatMap(({ message }) => message || []);
+    for (const message of wanted ? left.filter(shownMessage) : []) {
+      note(threads, message.id, true);
+      // The one it answers was not read, and is of its thread.
+      const { re } = headOf(message);
+      if (re && !known.has(re)) {
+        note(threads, re, true);
+      }
     }
-  });
+    for (const { id } of left) {
+      known.delete(id);
+      inside.delete(id);
+      others += hidden.get(id) || 0;
+      hidden.delete(id);
+    }
+  };
   // The first message that came, or what the room has when none did.
   const opens = (sequence) => {
     top = top || (first === null && sequence <= 1);
@@ -197,17 +256,27 @@ export function roomLog() {
   const firstOf = (some) => some.find((each) => each.message)?.message.sequence;
   // A line that says messages are missing, over the entry it stands before when that one follows a gap.
   const gapBefore = (n, entry, over) => (entry?.message && gaps.has(entry.message.sequence) && !over?.gap ? [{ ...entryOf({ gap: true }), n }] : []);
+  // A thread that shows may go on over what was held: its first message is another now, and all of it shows.
+  const rejoin = () => {
+    inside.forEach((id) => inside.add(rootOf(known.get(id))));
+    hidden.forEach((_, id) => shownMessage(known.get(id)) && hidden.delete(id));
+  };
   // Messages the API gave again, each gap told before told again.
-  const again = (n, messages, over) => messages.reduce((all, message) => {
-    const entry = { n, key: message.id, message };
-    known.set(message.id, message);
-    if (message.kind === "release") {
-      released(message);
-    }
-    enter(message);
-    all.push(...gapBefore(n, entry, all.at(-1) || over), entry);
-    return all;
-  }, []);
+  const again = (n, messages, over) => {
+    const made = messages.reduce((all, message) => {
+      const entry = { n, key: message.id, message };
+      known.set(message.id, message);
+      if (message.kind === "release") {
+        released(message);
+      }
+      enter(message);
+      all.push(...gapBefore(n, entry, all.at(-1) || over), entry);
+      return all;
+    }, []);
+    rejoin();
+    messages.forEach(claimsOf);
+    return made;
+  };
   // What was held from the lowest on is let go up to there.
   const rise = (sequence) => {
     top = top && sequence <= lowest;
@@ -222,9 +291,56 @@ export function roomLog() {
       first = Math.min(first, lowest);
     }
   };
-  // Only what is not drawn leaves: the oldest over the reader, and past the most under the reader those that came first.
+  // Of those the filter hides the oldest leave, so that few that show keep no more than the most between them. Those that may show yet are counted
+  // apart, for they are the last that should.
+  const thin = () => {
+    counted = Math.min(counted, entries.length);
+    if (!wanted || entries.length <= KEPT_MOST || entries.length < counted + PAGE) {
+      return;
+    }
+    counted = entries.length;
+    const [sure, unsure] = [[], []];
+    entries.forEach((each) => shown(each) || (each.message && mayShow(each.message) ? unsure : sure).push(each));
+    const gone = new Set([sure, unsure].flatMap((some) => some.slice(0, Math.max(0, some.length - KEPT_MOST))));
+    if (!gone.size) {
+      return;
+    }
+    const left = [...gone];
+    for (const { message } of left.filter((each) => each.message)) {
+      const may = mayShow(message);
+      const { re } = headOf(message);
+      forgotten = (!may && note(cut, message.id, false)) || forgotten;
+      forgotten = (re && !known.has(re) && note(cut, re, may)) || forgotten;
+    }
+    const [over, drawn] = [from, to].map((end) => entries.slice(0, end).filter((each) => !gone.has(each)).length);
+    [entries, from, to] = [entries.filter((each) => !gone.has(each)), over, drawn];
+    counted = entries.length;
+    letGo(left);
+    thinned = left.reduce((most, { message }) => Math.max(most, message?.sequence ?? 0), thinned);
+  };
+  // The filter hides no longer what left: what is held is what came after it, and the rest is asked again.
+  const refill = () => {
+    if (!thinned) {
+      return;
+    }
+    if (hole && thinned >= hole.after) {
+      // It let go of some past what is held over the hole, too.
+      letGo(entries);
+      rise(hole.before);
+      [entries, tail, hole, from, to] = [tail, [], null, 0, 0];
+    }
+    const gone = entries.findLastIndex((each) => each.message?.sequence <= thinned) + 1;
+    letGo(entries.splice(0, gone));
+    rise(thinned + 1);
+    from = Math.max(0, from - gone);
+    to = Math.max(to - gone, ahead(from, DRAWN_MOST));
+    [thinned, forgotten, owing] = [0, false, false];
+    cut.clear();
+  };
+  // Only what is not drawn leaves: the oldest over the reader, and past the most under the reader those that came first. Of what a filter hides, any.
   const forget = () => {
-    const gone = whole() ? Math.min(entries.length - KEPT_MOST, from) : from - KEPT_MOST;
+    thin();
+    const gone = whole() && !wanted ? Math.min(entries.length - KEPT_MOST, from) : from - KEPT_MOST;
     if (gone > 0) {
       const left = entries.splice(0, gone);
       letGo(left);
@@ -324,6 +440,7 @@ export function roomLog() {
       known.set(message.id, message);
       stand(message);
       enter(message);
+      claimsOf(message);
       countOther(message);
       return put({ key: message.id, message });
     },
@@ -429,8 +546,11 @@ export function roomLog() {
 
     // ---- The filter: the agents that show, none for all. What is drawn is for toEnd to say.
     filter(refs) {
+      refill();
+      counted = 0;
       wanted = refs.length ? new Set(refs) : null;
       inside.clear();
+      threads.clear();
       hidden.clear();
       others = 0;
       known.forEach(enter);
@@ -465,11 +585,14 @@ export function roomLog() {
     },
     // Whether the end is drawn; whether there is more over what is drawn, and whether that was given here before.
     whole,
-    more: () => from > 0 || above(),
+    more: () => from > 0 || above() || owing,
     given: () => from > 0 || seenAbove(),
     // Draws more over it. With no more held, answers what the API is asked, { before }, for older(), until it answers null; further, past the
-    // first message seen too.
+    // first message seen too, and then what the filter let go of a thread that shows.
     up(further = false) {
+      if (from === 0 && further && !above() && owing) {
+        refill();
+      }
       if (from === 0 && (further ? above() : seenAbove())) {
         return { before: lowest };
       }
@@ -477,6 +600,21 @@ export function roomLog() {
       to = Math.min(to, ahead(from, DRAWN_MOST));
       forget();
       return null;
+    },
+    // How many pages of those before the room reads by itself as it opens (#4560), so that it shows its latest messages whatever their age: none when what
+    // is drawn fills the window, when nothing is before it, or under a filter, which may hide all of any page; one, however short; and with no message
+    // to show, up to `most` until one has some, for a page may be empty and still have one before it.
+    fills(full, most) {
+      if (full || wanted || !above()) {
+        return 0;
+      }
+      return entries.some((each) => each.message) ? 1 : most;
+    },
+    // After a page put over the end: what came while it was read is drawn to the last.
+    settle(follows) {
+      if (follows) {
+        this.toEnd(from);
+      }
     },
     // Draws more under it. With no more held before those let go, answers what the API is asked, for newer(), until it answers null.
     down() {
@@ -521,6 +659,10 @@ export function roomLog() {
         return;
       }
       const low = previous ?? given[0].sequence;
+      if (need.at >= lowest && need.at <= thinned && given.some((each) => each.sequence === need.at)) {
+        // The filter let go of it.
+        refill();
+      }
       if (need.at < lowest && need.before >= lowest) {
         over(lowest, given, previous);
       } else if (need.at >= lowest && (!hole || need.at <= hole.after || need.at >= hole.before)) {

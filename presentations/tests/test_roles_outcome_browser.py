@@ -28,10 +28,11 @@ ROLES, BINDINGS, SHEET, PHONE, DESK = roles.ROLES, roles.BINDINGS, roles.SHEET, 
 covered, whole, shot, next_red = outcomes.covered, outcomes.whole, outcomes.shot, outcomes.next_red
 # One of the two 5xx the API answers before it writes anything; BROKE may come once it was written.
 FAILED = roles.refused(503, "AuthorizationDown", "authorization does not answer")
+UNKNOWN = org.WRITE_UNKNOWN
 BROKE = roles.refused(503, "Unavailable", "cannot reach the Kubernetes API")
 # What the API says too of a connection to Kubernetes lost midway, or of its 504: no mark of the last administrator.
 CLUSTER = roles.refused(409, "Refused", "the cluster did not take it: Gateway Timeout")
-DOUBTS = pytest.mark.parametrize("answer, why", [(BROKE, "The API failed before it said whether it was done."), (CLUSTER, "the cluster did not take it: Gateway Timeout")], ids=["5xx", "Refused"])
+DOUBTS = pytest.mark.parametrize("answer, why", [(BROKE, org.BROKE["en"]), (UNKNOWN, org.BROKE["en"]), (CLUSTER, "the cluster did not take it: Gateway Timeout")], ids=["5xx", "unknown", "Refused"])
 WHY = {"en": "The platform could not check it, so nothing changed.", "pt-BR": "A plataforma não conseguiu verificar, então nada mudou."}
 CHECK = "Check the list before you try again."
 UNREAD = "It could not be read, so it is not known whether it was done."
@@ -624,3 +625,15 @@ def test_an_access_of_a_team_whose_answer_was_lost_is_read_and_removed_once(stil
   red.locator('[data-act="again"]').click()
   covered(expect, box, "saved", "team-lead removed from tech-lead of payments")
   assert len([each for each in stand.requests if each[:2] == ("DELETE", ACCESS)]) == 1
+
+
+@pytest.mark.parametrize("name", ["new", "give"])
+def test_a_hold_whose_approval_nobody_knows_is_never_said_to_wait(still_page, name):
+  opened, expect = still_page
+  stand = the_stand()
+  stand.fails.answer[ACTS[name][2]] = (200, {"result": "created", "held": {"approval": "apr-2", "written": None, "reason": "ApprovalUnknown"}})
+  page, box = asked(opened, stand, name)
+  send(box)
+  expect(page.locator(".nk-snack[data-refused] p").first).to_have_text(f"It is not known whether {'shipper' if name == 'new' else 'release-manager'} waits for approval")
+  expect(page.locator(".nk-snack[data-refused] p").last).to_contain_text("delete it and create it again." if name == "new" else "remove the access and give it again.")
+  expect(box).to_have_count(0)

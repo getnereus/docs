@@ -4,7 +4,7 @@
 //
 // The API decides who reads them (can-i on rooms/messages by the Room's name, #4478). It is fed by the
 // room's stream (room-stream.js); what else it asks is for messages this page was given and let go (room-log.js), when the reader comes to them,
-// those from before the page, page by page, when the person touches Earlier messages; the search by word (room-search.js) and the messages around a result;
+// those from before the page, page by page, when the person touches Earlier messages, and once by itself when the room opens short of the window (#4560); the search by word (room-search.js) and the messages around a result;
 // how the asks stand, after a message that may change one (room-asks.js); and what the sheet shows once it is open (room-sheet.js, #4485: the agents, with
 // the filter by agent, and a message whole). What a message holds is untrusted: message.js shows it as text.
 //
@@ -102,6 +102,8 @@ export function liveView(deps) {
   let rests = false;
   let older = "";
   let pending = null;
+  // Whether the page before the first messages, which a room that opens short reads by itself, is still wanted.
+  let opening = false;
   // Why the reader was not led to a result: { gone } or { done, again }.
   let trouble = null;
   let full = false;
@@ -436,7 +438,7 @@ export function liveView(deps) {
   const newOnes = () => unseen.size + waits;
   function drawEmpty(count) {
     const out = state.is === "refused" && nextOf(state.done) !== "signin" ? refusalOf(state.done, words, lang) : null;
-    parts.empty.hidden = !out && (count > 0 || !read || (older === "asked" && !filter.length));
+    parts.empty.hidden = !out && (count > 0 || !read || (!filter.length && log.more()));
     const now = out ? ["lock", state.done.status === 403 ? words.denied : words.stopped, out.ask || out.why] : ["forum", ...(filter.length ? [words.emptyFilter, words.emptyFilterText] : [words.empty, words.emptyText])];
     const face = h("span", "nk-empty-icon", icon(doc, now[0]));
     face.setAttribute("aria-hidden", "true");
@@ -523,7 +525,7 @@ export function liveView(deps) {
     drawSearch();
   }
   const unread = () => {
-    older = "failed";
+    [older, opening] = ["failed", false];
     parts.news.say(words.unread);
   };
   const unreadLater = () => {
@@ -531,13 +533,14 @@ export function liveView(deps) {
     parts.news.say(words.unreadLater);
   };
   // Draws more over what is drawn: what this page let go is asked of the API again as the reader comes to it, and what was sent before the page by a
-  // touch, or for a room with nothing yet to show. One that failed waits for a touch.
-  async function goUp(touched, further = touched) {
+  // touch, or by the room as it opens. One that failed waits for a touch.
+  async function goUp(touched, further = touched, pages = PAGES_MOST) {
     if (older === "asked" || (older === "failed" && !touched) || !(further ? log.more() : log.given())) {
       return;
     }
-    follows = touched ? false : follows;
-    let left = further ? PAGES_MOST : 0;
+    // A touch holds the first line in sight; with no message drawn there is none to hold, and the reader is at the end.
+    follows = touched ? log.whole() && !log.rows().some((row) => row.entry.message) : follows;
+    let left = further ? pages : 0;
     const head = () => log.rows()[0]?.key;
     const was = head();
     for (let need = log.up(left > 0); need || (left > 0 && log.more() && head() === was); need = log.up(left > 0)) {
@@ -548,11 +551,28 @@ export function liveView(deps) {
       if (!found) {
         return;
       }
+      opening = false;
       log.older(need, found.messages, found.previous);
       left = found.messages.some(log.shownMessage) ? 0 : left - 1;
     }
+    if (further) {
+      log.settle(follows);
+    }
     keep(drawList);
     nextEnd();
+  }
+  // A room opens with its latest messages, whatever their age (#4560). A filter, a search or the way to an ask took the read away: it is asked again
+  // once that is done, with the end drawn.
+  function fill() {
+    if (!opening || !log.whole()) {
+      return;
+    }
+    const full = parts.list.offsetHeight >= parts.stream.clientHeight;
+    const pages = log.fills(full, PAGES_MOST);
+    opening = pages > 0 || filter.length > 0;
+    if (pages) {
+      goUp(false, true, pages);
+    }
   }
   // The same under it, until there is enough for the window: a list that does not fill it tells of no scroll. After the most pages, or one that
   // failed, the rest waits for a touch, there or on the pill, which goes to the end; those held are drawn all the same.
@@ -667,6 +687,7 @@ export function liveView(deps) {
     if (leftOf(parts.stream) < AHEAD && !log.whole()) {
       goDown();
     }
+    fill();
     return "";
   }
 
@@ -754,6 +775,7 @@ export function liveView(deps) {
     follows = atEnd();
     drawPill();
     if (back) {
+      fill();
       (opener?.isConnected && opener !== doc.body && opener.getClientRects().length ? opener : parts.stream).focus({ preventScroll: true });
     }
     opener = null;
@@ -768,6 +790,7 @@ export function liveView(deps) {
     toEnd();
     watchNew();
     drawPill();
+    fill();
   }
   function toNew(up) {
     if (search.on()) {
@@ -922,6 +945,7 @@ export function liveView(deps) {
     drawn.clear();
     dividers.clear();
     mark = null;
+    opening = false;
     drop();
     follows = true;
   }
@@ -950,10 +974,8 @@ export function liveView(deps) {
         log.caughtUp(stream.last() ?? 0);
         search.anew();
         keep(drawList);
-        // A room that was quiet for long shows its last messages, not an empty page.
-        if (log.newest() && !log.rows().length && !filter.length) {
-          goUp(false, true);
-        }
+        opening = true;
+        fill();
       }
     },
     held(count) {

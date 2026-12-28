@@ -147,11 +147,16 @@ def cut(page, method):
 NOT_FOUND = (404, {"error": {"code": "NotFound", "message": "environments/shop-dev not found"}})
 NOT, MAYBE = "shop-dev was not saved", "shop-dev may not have been saved"
 CHECK, KEPT = "Check the list before you try again.", "What you typed is still in the form."
+BROKE = "The API failed before it said whether it was done."
+UNTAKEN = (503, {"error": {"code": "AuditUnavailable", "message": "the audit is away"}})
 CASES = [
   # A gateway's answer: nobody knows what became of the write.
-  ("silent-502", (502, {}), MAYBE, ["The API failed.", CHECK]),
-  ("silent-500", (500, {}), NOT, ["The API failed.", "Try again in a moment."]),
-  ("words-503", (503, {"error": {"message": "the cluster is away"}}), NOT, ["the cluster is away", "Try again in a moment."]),
+  ("silent-502", (502, {}), MAYBE, [BROKE, CHECK]),
+  ("silent-500", (500, {}), MAYBE, [BROKE, CHECK]),
+  ("words-503", (503, {"error": {"message": "the cluster is away"}}), MAYBE, [BROKE, CHECK]),
+  ("unknown-503", (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether shop-dev was written"}}), MAYBE, [BROKE, CHECK]),
+  # The audit did not take it, so nothing was written.
+  ("before-503", UNTAKEN, NOT, ["the audit is away", "Try again in a moment."]),
   ("silent-403", (403, {}), NOT, ["You are not allowed to do this.", "Ask an administrator of this Environment."]),
   ("words-400", (400, {"error": {"message": "expires: 2y is too long"}}), NOT, ["expires: 2y is too long", KEPT]),
   ("silent-422", (422, {}), NOT, ["The API refused it.", KEPT]),
@@ -259,7 +264,7 @@ def test_an_open_refusal_gives_the_form_back_when_the_person_goes_to_another_scr
 
 
 @pytest.mark.parametrize("answer,why", [((403, {}), ["Você não pode fazer isto.", "Peça a um administrador deste ambiente."]),
-                                        ((500, {}), ["A API falhou.", "Tente de novo daqui a pouco."])])
+                                        ((503, {"error": {"code": "AuditUnavailable"}}), ["A API falhou.", "Tente de novo daqui a pouco."])])
 def test_no_refusal_outlives_a_change_of_language(portal_page, answer, why):
   """The menu's languages are out of reach under a red; past it, the next one speaks the new language."""
   open_page, expect = portal_page
@@ -365,9 +370,10 @@ def test_a_lost_delete_followed_by_a_proxy_s_404_claims_nothing(portal_page):
 @pytest.mark.parametrize("answer,title,lines,first", [
   ((403, {}), "shop-dev was not deleted", ["You are not allowed to do this.", "Ask an administrator of this Environment."], "Try again"),
   ((401, {}), "shop-dev was not deleted", ["Your sign-in ended", "Sign in again."], "Sign in again"),
-  ((500, {}), "shop-dev was not deleted", ["The API failed.", "Try again in a moment."], "Try again"),
-  ((502, {}), "shop-dev may not have been deleted", ["The API failed.", CHECK], "Try again"),
-], ids=["403", "401", "500", "502"])
+  (UNTAKEN, "shop-dev was not deleted", ["the audit is away", "Try again in a moment."], "Try again"),
+  ((500, {}), "shop-dev may not have been deleted", [BROKE, CHECK], "Try again"),
+  ((502, {}), "shop-dev may not have been deleted", [BROKE, CHECK], "Try again"),
+], ids=["403", "401", "audit", "500", "502"])
 def test_a_refused_delete_says_what_why_and_the_next_step(portal_page, answer, title, lines, first):
   open_page, expect = portal_page
   page = on_shop(open_page)
@@ -390,9 +396,9 @@ def test_the_api_s_words_are_text_never_markup(portal_page):
 def test_a_second_refusal_takes_the_place_of_the_first(portal_page):
   open_page, expect = portal_page
   page = on_shop(open_page)
-  page.stand.api[f"PUT {ONE}"] = (500, {})
+  page.stand.api[f"PUT {ONE}"] = UNTAKEN
   save(page)
-  told(page, expect, NOT, ["The API failed.", "Try again in a moment."])
+  told(page, expect, NOT, ["the audit is away", "Try again in a moment."])
   page.stand.api[f"PUT {ONE}"] = (403, {"error": {"message": "not yours to edit"}})
   again(page)
   told(page, expect, NOT, ["not yours to edit", "Ask an administrator of this Environment."])
@@ -416,7 +422,7 @@ def test_a_refusal_that_arrives_after_the_person_left_names_its_environment_and_
   page.evaluate("() => { window.location.hash = '#/nereids/core/core'; }")
   expect(page.locator("#detail-error-reason")).to_be_visible()
   held[0].fulfill(status=502, json={})
-  told(page, expect, MAYBE, ["The API failed.", CHECK])
+  told(page, expect, MAYBE, [BROKE, CHECK])
   expect(page.locator("#detail-error-reason")).to_be_visible()
   # Closed there, the focus is on something of the screen shown, never lost on the page.
   back(page, expect)
@@ -430,9 +436,9 @@ def test_a_refusal_that_arrives_after_the_person_left_names_its_environment_and_
 def test_it_stays_until_closed_and_the_focus_goes_back_to_the_form_and_then_to_the_control_pressed(portal_page, how):
   open_page, expect = portal_page
   page = on_shop(open_page, clock=True)
-  page.stand.api[f"PUT {ONE}"] = (500, {})
+  page.stand.api[f"PUT {ONE}"] = UNTAKEN
   pressed = save(page)
-  told(page, expect, NOT, ["The API failed.", "Try again in a moment."])
+  told(page, expect, NOT, ["the audit is away", "Try again in a moment."])
   page.clock.run_for(60000)
   expect(red(page)).to_be_visible()
   if how == "button":

@@ -581,7 +581,7 @@ def test_copy_gives_the_id_and_an_answer_opens_too(lists_page):
   sheet.page.wait_for_function("() => window.__copied === 'm-0110'")
   sheet.expect(sheet.key("copy")).to_have_text("Copy")
   sheet.key("answer m-0111").click()
-  sheet.expect(sheet.value("Answers")).to_have_text("halia")
+  sheet.expect(sheet.value("Answers")).to_have_text("halia, ana's agent")
   sheet.key("back").click()
   assert sheet.focused() == "answer m-0111"
 

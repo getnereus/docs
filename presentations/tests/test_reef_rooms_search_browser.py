@@ -705,6 +705,51 @@ def test_with_none_of_the_filter_in_a_page_one_touch_reads_on_a_few_pages(lists_
   assert len(search.kept.asked) == 4
 
 
+def test_under_a_filter_that_leaves_few_of_many_no_page_is_read_twice_and_those_that_show_stay(lists_page):
+  """More than the page holds came, and ten show (#4572): the reads go up to the start, one page after the other, with the ten drawn all along."""
+  mine = [m(at, "14:40", "ana/doto", "note", f"Mine {at}.") for at in range(1291, 1301)]
+  search = Search(lists_page, [note(at) for at in range(1, 301)], [])
+  for start in range(301, 1291, 330):
+    search.say(*[note(at) for at in range(start, start + 330)])
+  search.say(*mine)
+  sheets.choose(Choosing(search), PHONE, "ana/doto")
+  shown = search.screen.locator(".nk-room-stream .nk-message")
+  search.expect(shown).to_have_count(10)
+  search.page.evaluate("""() => {
+    window.fewest = 10;
+    const list = document.querySelector('.nk-room-stream');
+    new MutationObserver(() => { window.fewest = Math.min(window.fewest, list.querySelectorAll('.nk-message').length); }).observe(list, { childList: true, subtree: true });
+  }""")
+  # Each touch reads on, until nothing is before; five seconds end one that never would.
+  search.page.evaluate("() => { window.began = Date.now(); }")
+  search.page.wait_for_function("""() => {
+    const earlier = document.querySelector('.nk-room-earlier');
+    if (!earlier.hidden && earlier.getAttribute('aria-busy') !== 'true') earlier.click();
+    return earlier.hidden || Date.now() - window.began > 5000;
+  }""")
+  assert [int(each["before"]) for each in search.kept.asked][:4] == [301, 201, 101]
+  search.expect(shown).to_have_count(10)
+  search.page.wait_for_function("() => window.fewest === 10")
+
+
+def test_an_answer_to_an_ask_the_filter_let_go_of_offers_the_earlier_messages_and_a_touch_brings_it(lists_page):
+  """The ask was hidden, and left the page; one of the filter's agents answers it (#4572)."""
+  ask = m(1, "14:20", "carla/ione", "ask", "May I drain the node?")
+  search = Search(lists_page, [ask, *[note(at) for at in range(2, 301)]], [])
+  sheets.choose(Choosing(search), PHONE, "ana/doto")
+  for start in range(301, 1291, 330):
+    search.say(*[note(at) for at in range(start, start + 330)])
+  search.expect(search.screen.locator(".nk-empty-title")).to_have_text("No message from them yet")
+  search.expect(search.earlier).to_be_hidden()
+  search.say(m(1291, "14:45", "ana/doto", "ok", "Go on.", re="m-0001"))
+  search.expect(search.screen.locator('.nk-room-stream [data-id="m-1291"]')).to_have_count(1)
+  search.expect(search.earlier).to_be_visible()
+  search.earlier.click()
+  search.expect(search.screen.locator('.nk-room-stream [data-id="m-0001"]')).to_have_count(1)
+  search.expect(search.screen.locator('.nk-room-stream [data-id="m-1291"]')).to_have_count(1)
+  search.expect(search.earlier).to_be_hidden()
+
+
 def test_an_older_message_opened_from_an_answer_shows_in_its_place(lists_page):
   old = m(20, "13:00", "ana/doto", "ask", "May I drain the node?")
   answer = m(3010, "14:30", "bruno/thoe", "ok", "Go on.", re="m-0020")

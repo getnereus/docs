@@ -95,8 +95,13 @@ INVITATIONS = [
   {"metadata": {"name": "inv-3oc4ll"}, "spec": {"team": ONCALL, "expiresAt": "2026-12-19T12:00:00Z"}},
 ]
 ADMIN_BINDING = {"allowed": True, "bindings": [{"name": "example-administrators", "role": "administrator"}]}
-LAST = (409, {"error": {"code": "Refused", "message": "teams/teams/administrators/members/dora-lima: dora-lima is the last administrator of organization/example, and an Organization keeps at least one. Add another administrator first, then remove this one:\n  nereus teams member create <user> --team administrators --owner organization/example\n  Nothing was changed."}})
+LAST = (409, {"error": {"code": "Refused", "message": "teams/teams/administrators/members/dora-lima: dora-lima is the last administrator of organization/example, and an Organization keeps at least one. Add another administrator first, then remove this one:\n  nereus teams member create <user> --team administrators --owner organization/example\n  Nothing was changed.", "changed": "Nothing was changed."}})
 FORBIDDEN = (403, {"error": {"code": "Forbidden", "message": "teams/members/team-bbbbbbbbbb.bruno: only the tech-lead of the team payments, or who holds the built-in role administrator at project/payments or above, may write the members of it. Nothing was changed."}})
+
+
+# The API's answer to a write whose connection to Kubernetes was lost (#4546): done or not, it does not know.
+WRITE_UNKNOWN = (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was written: the connection to the Kubernetes API was lost before it answered. Look at it before you run this again"}})
+BROKE = {"en": "The API failed before it said whether it was done.", "pt-BR": "A API falhou antes de dizer se foi feito."}
 
 
 class Stand:
@@ -112,8 +117,9 @@ class Stand:
     self.answers = {}
     self.gates = {}
     # A read's answer set by a test: path -> (code, body). A read held once: (method, path) -> an Event the first call
-    # waits on, the next ones pass. Writes whose call is dropped after the API applied them. A hook after each write.
-    self.reads, self.once, self.dropped, self.after = {}, {}, set(), None
+    # waits on, the next ones pass. Writes whose call is dropped after the API applied them,
+    # and those answered WRITE_UNKNOWN then. A hook after each write.
+    self.reads, self.once, self.dropped, self.unknown, self.after = {}, {}, set(), set(), None
     self.tokens = iter(TOKENS)
     stand = self
     files = portal.files()
@@ -195,7 +201,7 @@ class Stand:
           self.close_connection = True
           self.connection.close()
           return
-        self.json(*answer)
+        self.json(*(WRITE_UNKNOWN if (method, self.path) in stand.unknown else answer))
 
       def do_POST(self):
         self.write("POST")

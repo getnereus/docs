@@ -30,7 +30,8 @@ still_page = teams.still_page
 PHONE, DESK = new.PHONE, new.DESK
 SHORT, SIDE = (412, 640), (844, 390)
 PAY, PAYMENTS, ONCALL = new.PAY, teams.PAYMENTS, gone.TEAM
-FAILED = (500, {"error": {"code": "Internal", "message": "The API failed to write it."}})
+# Answered before anything is written (onboard.js, sure): any other 5xx may have been written (#4546).
+FAILED = (503, {"error": {"code": "AuditUnavailable", "message": "The API failed to write it."}})
 HELD = (409, {"error": {"code": "Held", "message": "it is held by authorization/approvals/hold-1, and takes no change before it is approved."}})
 INVITATION = "inv-1ab2cd"
 MEMBER = f"{PAYMENTS}.bruno"
@@ -41,6 +42,11 @@ SIGN_IN = {"en": {True: ["Sign in again", "Back"], False: ["Sign in again", "Bac
 COPY = {"en": "What you typed is still in the form: copy it, then sign in again.", "pt-BR": "O que você digitou continua no formulário: copie e entre de novo."}
 AGAIN = {"en": ["Try again", "Back"], "pt-BR": ["Tentar de novo", "Voltar"]}
 AGAIN_FORM = {"en": ["Try again", "Back to the form"], "pt-BR": ["Tentar de novo", "Voltar ao formulário"]}
+
+
+# A write that was done and whose answer does not say it: cut, or the API's own (#4546).
+UNSURE = pytest.mark.parametrize("how", ["dropped", "unknown"])
+BINDING = ("PUT", "/v1/authorization/bindings/audit-developer")
 
 
 def opened_at(opened, stand, size, route, language="en"):
@@ -275,14 +281,15 @@ def test_a_sign_in_that_ended_leads_to_signing_in_again_with_nothing_lost(still_
 
 @EACH
 @BOTH
-def test_an_answer_that_never_came_has_a_title_of_its_own_and_the_lists_say_what_is_there(still_page, name, size):
+@pytest.mark.parametrize("answer", [(502, {}), org.WRITE_UNKNOWN], ids=["gateway", "unknown"])
+def test_an_answer_that_never_came_has_a_title_of_its_own_and_the_lists_say_what_is_there(still_page, name, size, answer):
   opened, expect = still_page
   act, stand = ACTS[name], gone.Stand()
-  stand.answers[act.write] = (502, {})
+  stand.answers[act.write] = answer
   page, box = asked(opened, expect, stand, name, size)
   press(box)
   red = covered(expect, box, "failed", act.titles["en"][2])
-  expect(red.locator("p").first).to_have_text("The connection dropped before the API answered.")
+  expect(red.locator("p").first).to_have_text(org.BROKE["en"])
   expect(red.locator("p").nth(1)).to_contain_text("Check the")
   shot(page, f"{name}-unknown", size)
   red.locator('[data-act="form"]').click()
@@ -293,32 +300,34 @@ def test_an_answer_that_never_came_has_a_title_of_its_own_and_the_lists_say_what
     expect(box.locator(".nk-notice[role=alert]").first).to_have_text(said)
 
 
+@UNSURE
 @pytest.mark.parametrize("name", ["add", "invite", "delete"])
-def test_an_unanswered_write_that_was_done_after_all_turns_green_on_the_way_back(still_page, name):
+def test_an_unanswered_write_that_was_done_after_all_turns_green_on_the_way_back(still_page, name, how):
   """The write reaches the API and its answer is cut: the lists, read again before the box is back, show it done. A question
   about a member or an invitation reads them before it is told (test_list_row_browser.py)."""
   opened, expect = still_page
   act, stand = ACTS[name], gone.Stand()
-  stand.dropped.add(act.write)
+  getattr(stand, how).add(act.write)
   page, box = asked(opened, expect, stand, name, DESK)
   press(box)
   red = covered(expect, box, "failed", act.titles["en"][2])
-  stand.dropped.clear()
+  getattr(stand, how).clear()
   red.locator('[data-act="form"]').click()
   covered(expect, box, "saved", act.titles["en"][0])
   expect(box).to_have_count(0)
   assert len(stand.sent(*act.write)) == 1
 
 
+@UNSURE
 @pytest.mark.parametrize("name", ["add", "invite", "new-team", "delete"])
-def test_trying_again_a_write_that_was_done_does_it_once(still_page, name):
+def test_trying_again_a_write_that_was_done_does_it_once(still_page, name, how):
   opened, expect = still_page
   act, stand = ACTS[name], gone.Stand()
-  stand.dropped.add(act.write)
+  getattr(stand, how).add(act.write)
   page, box = asked(opened, expect, stand, name, DESK)
   press(box)
   red = covered(expect, box, "failed", act.titles["en"][2])
-  stand.dropped.clear()
+  getattr(stand, how).clear()
   invitations, made = len(stand.invitations), stand.made
   red.locator('[data-act="again"]').click()
   covered(expect, box, "saved", act.titles["en"][0])
@@ -651,3 +660,48 @@ def test_a_hold_met_on_try_again_is_said_once_the_panel_is_gone(still_page, name
   expect(box.locator(".nk-outcome")).to_have_count(0)
   expect(box.locator(".nk-notice[role=alert][data-tone=warning]").first).to_contain_text("approv")
   new.until(page, "() => window.under === 0")
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_a_new_team_whose_binding_ended_unknown_reads_it_before_it_says_what_is_missing(still_page, there):
+  opened, expect = still_page
+  act, stand = ACTS["new-team"], gone.Stand()
+  stand.answers[BINDING] = org.WRITE_UNKNOWN
+  held = {"object": {"metadata": {"name": "audit-developer"}, "spec": {"role": "developer", "team": "audit", "owner": {"kind": "Project", "id": PAY}}}}
+  stand.reads[BINDING[1]] = (200, held) if there else (404, {"error": {"code": "NotFound", "message": "no binding"}})
+  page, box = asked(opened, expect, stand, "new-team", DESK)
+  press(box)
+  covered(expect, box, "saved", act.titles["en"][0])
+  expect(box).to_have_count(0)
+  if there:
+    page.wait_for_function("() => !document.querySelector('.nk-snack')")
+  else:
+    expect(page.locator(".nk-snack[data-refused] p")).to_have_text(["Team audit created, maybe without its developer binding", org.BROKE["en"]])
+
+
+@pytest.mark.parametrize("language, lines", [
+  ("en", ["It is not known whether audit waits for approval", "It was saved, but the API could not tell whether its approval was asked for.", "Ask an administrator to look for the request. With none, delete it and create it again."]),
+  ("pt-BR", ["Não se sabe se audit espera aprovação", "Foi salvo, mas a API não soube dizer se a aprovação foi pedida.", "Peça a quem administra que procure o pedido. Se não houver, exclua e crie de novo."]),
+])
+def test_a_hold_whose_approval_nobody_knows_is_never_said_to_wait(still_page, language, lines):
+  opened, expect = still_page
+  stand = gone.Stand()
+  stand.answers[ACTS["new-team"].write] = (200, {"result": "created", "id": "team-held", "held": {"approval": "authorization/approvals/hold-1", "written": None, "reason": "ApprovalUnknown"}})
+  page, box = asked(opened, expect, stand, "new-team", PHONE, language)
+  press(box)
+  expect(page.locator(".nk-snack[data-refused] p")).to_have_text(lines)
+  expect(box).to_have_count(0)
+
+
+@pytest.mark.parametrize("name, language, undo", [
+  ("add", "en", "remove the person from the team and add them again."), ("add", "pt-BR", "remova a pessoa do time e adicione de novo."),
+  ("invite", "en", "revoke the invitation and invite again."), ("invite", "pt-BR", "revogue o convite e convide de novo."),
+])
+def test_what_to_undo_when_nobody_knows_an_approval_is_the_membership_or_the_invitation(still_page, name, language, undo):
+  opened, expect = still_page
+  stand = gone.Stand()
+  held = {"approval": "authorization/approvals/hold-1", "written": None, "reason": "ApprovalUnknown"}
+  stand.answers[ACTS[name].write] = (200, {"result": "created", "object": {"metadata": {"name": "inv-1ab2cd"}}, "held": held})
+  page, box = asked(opened, expect, stand, name, PHONE, language)
+  press(box)
+  expect(page.locator(".nk-snack[data-refused] p").last).to_contain_text(undo)

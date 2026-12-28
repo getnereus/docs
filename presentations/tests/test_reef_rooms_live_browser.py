@@ -136,6 +136,7 @@ class Room:
     self.page.wait_for_function("() => window.__room.control")
     self.say(here(*agents), *events, {"event": "caught-up", "sequence": last(events)})
     self.is_("live")
+    self.expect(self.screen.locator(".nk-room-earlier")).to_have_attribute("aria-busy", "false")
     return self
 
   def is_(self, state):
@@ -202,6 +203,8 @@ def opened_room(lists_page, size=PHONE, scheme="light", lang="en"):
   page.clock.set_fixed_time(NOW)
   # The portal keeps the fetch it finds as it loads, so the stand's is there before it.
   page.add_init_script(STREAM)
+  # A room that opens short of the window reads the page before its first message (#4560): there is none, unless a test says otherwise.
+  page.route(MESSAGES, lambda route: route.fulfill(status=200, json={"messages": [], "previous": None}))
   page.reload()
   page.locator(f'{rooms.SCREEN_AT}[data-can-delete="known"]').wait_for()
   if lang == "pt-BR":
@@ -683,8 +686,8 @@ def test_leaving_while_the_way_to_an_ask_is_read_breaks_nothing(lists_page):
   room = opened_room(lists_page)
   broke, waits = [], []
   room.page.on("pageerror", lambda error: broke.append(str(error)))
-  room.page.route(MESSAGES, lambda route: waits.append(route))
   room.watch([ASK])
+  room.page.route(MESSAGES, lambda route: waits.append(route))
   for start in range(1001, 2501, 500):
     room.say(*[note(at) for at in range(start, start + 500)])
   room.screen.locator(".nk-stream-wait:visible").click()

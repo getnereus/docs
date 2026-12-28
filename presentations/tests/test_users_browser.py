@@ -94,7 +94,8 @@ def users_stand(me=ADMIN):
       return refused(404, "NotFound")
     if method == "PATCH":
       if handle == stand.me["user"] and body["spec"].get("disabled"):
-        return refused(409, "Refused")
+        # As cli/src/nereus/user_service.py says it (checked_not_own): that nothing was changed is in the message alone.
+        return refused(409, "Refused", f"core/users/{handle} is your own User: disabled, it could not enable itself again. Another platform administrator disables it with:\n  nereus user disable {handle}\n  Nothing was changed.")
       found["spec"].update(body["spec"])
       return 200, {"result": "configured", "existed": True, "object": found}
     members = [each["metadata"]["name"] for team in stand.members.values() for each in team if each["spec"]["user"] == handle]

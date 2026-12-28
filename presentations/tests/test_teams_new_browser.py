@@ -780,20 +780,22 @@ def test_a_new_team_whose_bind_was_refused_says_both(portal_page):
   page.stand.api["PUT /v1/teams/teams/website"] = (200, {"result": "created", "id": "team-website01", "object": {"metadata": {"name": "team-website01"}}})
   page.stand.api["PUT /v1/authorization/bindings/website-developer"] = (200, {"result": "created", "object": {}})
   page.stand.api[f"PUT {ENV}/shop-dev"] = (502, {})
+  # The team exists from its PUT on, so the read after the bind says what is missing now, never TeamMissing (#4546).
+  page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers("bound", "bound", "bound", "bound", "NotWritten", "bound"))[f"{ENV}/shop-dev"]
   form.locator('[data-act="ok"]').click()
   said = page.locator(".nk-snack[data-refused]")
-  expect(said.locator("p")).to_have_text(["Team website created, but nothing was bound in shop-dev", "The API failed."])
+  expect(said.locator("p")).to_have_text(["Team website created, but nothing was bound in shop-dev", "The API failed before it said whether it was done."])
   page.stand.api[f"PUT {ENV}/shop-dev"] = (200, {"result": "configured"})
   page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers(*["bound"] * 6))[f"{ENV}/shop-dev"]
   said.locator(".nk-snack-action").click()
   expect(page.locator(".nk-snack .nk-snack-text")).to_have_text("Bound: website's team may deploy into shop-dev")
 
 
-@pytest.mark.parametrize("language,what,step", [
-  ("en-US", "Team website created, without its developer binding; nothing was bound in shop-dev", "Try again"),
-  ("pt-BR", "Time website criado, sem o binding de developer; nada foi vinculado em shop-dev", "Tentar de novo"),
+@pytest.mark.parametrize("language,what,why,step", [
+  ("en-US", "Team website created, without its developer binding; nothing was bound in shop-dev", "The API failed before it said whether it was done.", "Try again"),
+  ("pt-BR", "Time website criado, sem o binding de developer; nada foi vinculado em shop-dev", "A API falhou antes de dizer se foi feito.", "Tentar de novo"),
 ])
-def test_a_new_team_with_neither_its_binding_nor_the_bind_says_why_the_bind_failed_with_its_step(portal_page, language, what, step):
+def test_a_new_team_with_neither_its_binding_nor_the_bind_says_why_the_bind_failed_with_its_step(portal_page, language, what, why, step):
   """#3516: the developer binding is named in what is missing; the why and the step are the bind's own."""
   open_page, expect = portal_page
   api = serves.with_deployers(serves.serving(), serves.deployers("bound", "bound", "bound", "bound", "TeamMissing", "bound"))
@@ -804,7 +806,9 @@ def test_a_new_team_with_neither_its_binding_nor_the_bind_says_why_the_bind_fail
   page.stand.api["PUT /v1/teams/teams/website"] = (200, {"result": "created", "id": "team-website01", "object": {"metadata": {"name": "team-website01"}}})
   page.stand.api["PUT /v1/authorization/bindings/website-developer"] = (403, {"error": {"code": "Forbidden", "message": "you may not create bindings on project/website"}})
   page.stand.api[f"PUT {ENV}/shop-dev"] = (502, {"error": {"message": "the cluster is away"}})
+  # The team exists from its PUT on, so the read after the bind says what is missing now, never TeamMissing (#4546).
+  page.stand.api[f"{ENV}/shop-dev"] = serves.with_deployers(serves.serving(), serves.deployers("bound", "bound", "bound", "bound", "NotWritten", "bound"))[f"{ENV}/shop-dev"]
   page.locator('.nk-sheet [data-act="ok"]').click()
   said = page.locator(".nk-snack[data-refused]")
-  expect(said.locator("p")).to_have_text([what, "the cluster is away"])
+  expect(said.locator("p")).to_have_text([what, why])
   expect(said.locator(".nk-snack-action")).to_have_text(step)

@@ -173,7 +173,7 @@ def test_create_in_flight_is_busy_a_second_click_sends_nothing_and_a_refusal_bri
 
 REFUSED_CREATES = [
   ((403, {}), ["You are not allowed to do this.", "Ask an administrator of its Organization."], "was not created"),
-  ((502, {}), ["The API failed.", "Check the list before you try again."], "may not have been created"),
+  ((502, {}), ["The API failed before it said whether it was done.", "Check the list before you try again."], "may not have been created"),
   ((422, {"error": {"code": "Missing", "message": "mandate local does not exist"}}), ["mandate local does not exist", "What you typed is still in the form."], "was not created"),
   (None, ["The API could not be reached: check the connection.", "Check the list before you try again."], "may not have been created"),
 ]

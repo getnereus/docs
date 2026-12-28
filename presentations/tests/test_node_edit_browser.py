@@ -251,7 +251,7 @@ def test_a_repository_not_saved_keeps_the_sheet_the_name_and_sends_the_repositor
   opened, expect = still_page
   stand = edit_stand()
   at = f"{ROUTE}{LEDGER}"
-  stand.answers[("PUT", at)] = (503, {"error": {"code": "Unavailable", "message": "nereus project list"}})
+  stand.answers[("PUT", at)] = (503, {"error": {"code": "AuditUnavailable", "message": "nereus project list"}})
   page = projects.opened_on(opened, stand, size, route=f"#/projects/projects/{LEDGER}")
   known(page, expect)
   sheet = item_edit(page, expect)
@@ -380,7 +380,7 @@ def test_the_browser_s_back_closes_the_sheet_with_the_screen(still_page):
 @pytest.mark.parametrize("status, code, words", [
   (403, "Forbidden", "You may not edit ledger."),
   (404, "NotFound", "ledger was deleted meanwhile."),
-  (500, "Internal", "The API failed: try again."),
+  (503, "AuditUnavailable", "The API failed: try again."),
   (429, "TooManyRequests", "Too many requests: wait a moment and try again."),
 ])
 def test_a_rename_refused_says_why_in_one_sentence_and_save_can_be_pressed_again(still_page, status, code, words):

@@ -141,11 +141,12 @@ LOOK = "Check your machines before you try again."
 
 @pytest.mark.parametrize("answer, title, lines, first", [
   ((403, {"error": {"code": "Forbidden", "message": "machine ana-laptop is another User's. Nothing changed."}}), NOT, ["machine ana-laptop is another User's.", "Ask an administrator of the instance."], "Try again"),
-  ((503, {"error": {"code": "Unavailable", "message": "The store is away."}}), NOT, ["The store is away.", "Try again in a moment."], "Try again"),
+  ((503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was deleted"}}), MAYBE, ["The instance failed.", LOOK], "Try again"),
+  ((503, {"error": {"code": "AuditUnavailable", "message": "The store is away."}}), NOT, ["The store is away.", "Try again in a moment."], "Try again"),
   ((502, {}), MAYBE, ["The instance did not answer.", LOOK], "Try again"),
   ((404, {}), NOT, ["The instance refused it.", "Ask an administrator of the instance."], "Try again"),
   ((401, {}), NOT, ["Your sign-in ended.", "Sign in again."], "Sign in again"),
-], ids=["403", "503", "gateway", "proxy-404", "401"])
+], ids=["403", "unknown", "503", "gateway", "proxy-404", "401"])
 @pytest.mark.parametrize("width, height", [(390, 844), (1440, 900)])
 def test_a_delete_refused_or_not_answered_says_so_and_the_machine_stays(portal_page, answer, title, lines, first, width, height):
   opened, expect = portal_page
@@ -165,7 +166,7 @@ def test_a_delete_refused_or_not_answered_says_so_and_the_machine_stays(portal_p
   expect(dialog.get_by_role("textbox")).to_have_value(LAPTOP)
   expect(box.locator(".nk-setting-label")).to_have_count(2)
   page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (200, {"result": "deleted", "existed": True})
-  page.stand.api[PATH] = (200, {"items": MACHINES if answer[0] == 502 else MACHINES[1:]})
+  page.stand.api[PATH] = (200, {"items": MACHINES if title == MAYBE else MACHINES[1:]})
   dialog.get_by_role("button", name="Delete", exact=True).click()
   expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Machine ana-laptop deleted")
   expect(dialog).to_have_count(0)
@@ -175,20 +176,24 @@ def deletes(page):
   return len([each for each in page.stand.asked if each.startswith("DELETE")])
 
 
-def lost(opened, expect, locale="en-US", title=MAYBE):
+def lost(opened, expect, locale="en-US", title=MAYBE, answer=(504, {}), why="The instance did not answer."):
   """A delete whose answer never came: the machines are to be read before another is sent."""
   page, box = machines(opened, (200, {"items": MACHINES}), 1440, 900, **({"locale": locale} if locale != "en-US" else {}))
-  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = (504, {})
+  page.stand.api[f"DELETE {PATH}/{LAPTOP}"] = answer
   dialog = asking(page, box)
   confirmed(dialog)
-  return page, box, dialog, told(dialog, expect, title, ["The instance did not answer.", LOOK], ["Try again", "Back"])
+  return page, box, dialog, told(dialog, expect, title, [why, LOOK], ["Try again", "Back"])
 
 
+UNKNOWN = {"answer": (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was deleted"}}), "why": "The instance failed."}
+
+
+@pytest.mark.parametrize("ended", [{}, UNKNOWN], ids=["gateway", "unknown"])
 @pytest.mark.parametrize("way", ["again", "form"])
 @pytest.mark.parametrize("now", ["gone", "registered again"])
-def test_a_lost_delete_that_was_done_is_green_and_never_sent_to_another_machine_of_the_name(portal_page, way, now):
+def test_a_lost_delete_that_was_done_is_green_and_never_sent_to_another_machine_of_the_name(portal_page, way, now, ended):
   opened, expect = portal_page
-  page, box, dialog, red = lost(opened, expect)
+  page, box, dialog, red = lost(opened, expect, **ended)
   other = {**MACHINES[0], "metadata": {**MACHINES[0]["metadata"], "uid": "another"}}
   page.stand.api[PATH] = (200, {"items": MACHINES[1:] if now == "gone" else [other, *MACHINES[1:]]})
   red.locator(f'[data-act="{way}"]').click()

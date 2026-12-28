@@ -1,14 +1,14 @@
-# The NDS's messages guideline (#3516): a message says what happened, why and what comes next, proposed for the owner's
-# approval on the published /nds/ page. Its rules are cited by id (NDS M2) in code comments, allowlist reasons and issues.
+# The NDS's messages guideline (#3516): a message says what happened, why and what comes next, approved by the
+# owner on 2026-12-27. Its rules are cited by id (NDS M2) in code comments, allowlist reasons and issues.
 name: messages
 title: Messages
 kind: guideline
 line: Say what happened, why, and what comes next.
 maturity: Alpha
 version: 0.1.2
-proposed:
-  by: aruru
-  date: 2026-12-24
+approved:
+  by: owner
+  date: 2026-12-27
 summary: >-
   A message says what happened, why and what comes next. A success names its action and its object (actions.js's snack);
   a refusal, or "nothing changed", gives its reason and offers the next step (actions.js's refused); a control that

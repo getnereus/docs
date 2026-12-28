@@ -20,7 +20,7 @@
 // The screen offers either only to who may (can-i, fail closed): the callers ask it. The pure part runs in node; newTeam
 // and editTeam draw the sheet. Every text through textContent.
 
-import { answered, asked, messageOf, nextOf, whyOf } from "./onboard.js";
+import { asked, heldUnknown, messageOf, nextOf, sayHeld, sure, whyOf, whyUnsure } from "./onboard.js";
 import { canIRequest, commandPathOf, readRequest, request } from "./organizations.js";
 import { lettersOf } from "./context.js";
 import { mark as marked } from "./actions.js";
@@ -68,6 +68,7 @@ const TEXTS = {
     notCreated: (name) => ["Team ", name, " was not created"],
     maybeCreated: (name) => ["Team ", name, " may not have been created"],
     unbound: (name) => `Team ${name} created, without its developer binding`,
+    maybeUnbound: (name) => `Team ${name} created, maybe without its developer binding`,
     runYourself: "Run it where you are signed in to Nereus.",
     // The outcome's titles, each in its parts: before the name, the name, after it.
     saved: (name) => ["Team ", name, " saved"],
@@ -137,6 +138,7 @@ const TEXTS = {
     notCreated: (name) => ["Time ", name, " não foi criado"],
     maybeCreated: (name) => ["Time ", name, " talvez não tenha sido criado"],
     unbound: (name) => `Time ${name} criado, sem o binding de developer`,
+    maybeUnbound: (name) => `Time ${name} criado, talvez sem o binding de developer`,
     runYourself: "Rode onde você está conectado ao Nereus.",
     saved: (name) => ["Time ", name, " salvo"],
     notSaved: (name) => ["Time ", name, " não foi salvo"],
@@ -463,6 +465,12 @@ export async function newTeam(anchor, deps, start = {}) {
     const made = Date.parse((read.body.object && read.body.object.metadata && read.body.object.metadata.creationTimestamp) || "");
     return made >= sentAt - SKEW_MS && onlyMine(read.body.members, deps.user ? deps.user() : "") ? id : false;
   };
+  // Whether the binding this sheet writes is there: of its role, for this team and its Project.
+  const isBound = async (name, project, id) => {
+    const found = await asked(deps.fetcher, readRequest(at(BINDINGS, bindingName(name)), deps.token()), CHECK_FOR);
+    const { role, team, owner: on } = (found.ok && found.body.object && found.body.object.spec) || {};
+    return role === ROLE && (team === id || team === name) && Boolean(on) && on.id === project;
+  };
   const fill = (name, target) => {
     if (!name) {
       return words.required(words.name);
@@ -504,13 +512,13 @@ export async function newTeam(anchor, deps, start = {}) {
       const answer = await asked(deps.fetcher, createRequest(name, target, deps.token()), ACT_FOR);
       const again = answer.code === "AlreadyExists" && unsure === keyOf(name, target) ? await ours(name, target) : "";
       if (!answer.ok && !again) {
-        if (!answered(answer)) {
+        if (!sure(answer)) {
           // The first lost Create of this name and owner counts: a team made during it is still this one.
           if (unsure !== keyOf(name, target)) {
             sentAt = startedAt;
           }
           unsure = keyOf(name, target);
-          return { known: false, why: answer.late ? words.silent : words.lost, next: theirs.check, check: () => check(name, target) };
+          return { known: false, why: whyUnsure(answer, deps.lang(), answer.late ? words.silent : words.lost), next: theirs.check, check: () => check(name, target) };
         }
         if (answer.code === "AlreadyExists") {
           // The teams could not be read: it may be the one of the lost Create.
@@ -529,16 +537,19 @@ export async function newTeam(anchor, deps, start = {}) {
       }
       const body = answer.ok ? answer.body : { id: again, held: waiting };
       const id = String(body.id || (body.object && body.object.metadata && body.object.metadata.name) || "");
-      made = { team: { id, name, owner: target }, held: Boolean(body.held), bound: true, refusal: "", command: "" };
+      made = { team: { id, name, owner: target }, held: body.held || false, bound: true, refusal: "", command: "" };
       if (kindOf(target) === "project" && name.length > PROJECT_NAME_MOST) {
         made.bound = false;
         made.refusal = words.bindingLong(name);
         made.command = bindingCommand(name, commanded(), "<binding>");
       } else if (kindOf(target) === "project") {
         const bound = await asked(deps.fetcher, bindingRequest(name, target.id, deps.token()), ACT_FOR);
-        if (!bound.ok) {
+        // With no sure answer the binding is read: there, it is this team's, which was just made.
+        const unsaid = !bound.ok && !sure(bound);
+        if (!bound.ok && !(unsaid && await isBound(name, target.id, id))) {
           made.bound = false;
-          made.refusal = whyOf(bound, deps.lang());
+          made.maybe = unsaid;
+          made.refusal = unsaid ? whyUnsure(bound, deps.lang(), whyOf(bound, deps.lang())) : whyOf(bound, deps.lang());
           made.command = bindingCommand(name, commanded());
         }
       }
@@ -563,12 +574,17 @@ export async function newTeam(anchor, deps, start = {}) {
 // the why of what is missing. Resolves once it goes.
 export async function told(kit, anchor, made, lang, after = "") {
   const words = textOf(lang);
+  // Nobody knows whether its approval was asked for: said by itself, after what else there is to say.
+  if (heldUnknown(made.held)) {
+    await told(kit, anchor, { ...made, held: false }, lang, after);
+    return sayHeld(kit, anchor, { hold: made.held, name: made.team.name, waits: "", lang });
+  }
   if (made.bound) {
     const left = [made.held ? words.waits(made.team.name) : "", after].filter(Boolean).join("; ");
     return left ? kit.snack(anchor, left) : false;
   }
   return kit.refused(anchor, {
-    what: (made.held ? words.unboundHeld : words.unbound)(made.team.name), why: made.refusal,
+    what: (made.held ? words.unboundHeld : made.maybe ? words.maybeUnbound : words.unbound)(made.team.name), why: made.refusal,
     // The person's own step: the dialog never says that the portal runs it.
     next: { label: words.showCommand, run: () => kit.commandModal(anchor, made.command, { ...words.cli, runs: words.runYourself, shows: words.runYourself }) },
   });
@@ -631,10 +647,10 @@ export async function editTeam(anchor, deps, { team, path, access, link, done = 
     return (async () => {
       const answer = await asked(deps.fetcher, editRequest(team, typed.value, deps.token()), ACT_FOR);
       saving = false;
-      if (!answered(answer)) {
+      if (!sure(answer)) {
         held = null;
         sent = text;
-        return { known: false, why: answer.late ? words.silent : words.lost, next: words.next.check, check };
+        return { known: false, why: whyUnsure(answer, deps.lang(), answer.late ? words.silent : words.lost), next: words.next.check, check };
       }
       if (answer.code === "Held" || (answer.ok && answer.body.held)) {
         return () => say(answer.ok ? words.waits(team.name) : messageOf(answer, words));

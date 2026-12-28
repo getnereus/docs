@@ -15,9 +15,8 @@
 // The pure part runs in node (test_node_edit.mjs); editSheet and nodeEditor draw.
 
 import { amendment, mark, replacement } from "./actions.js";
-import { ACT_FOR, CHECK_FOR, nameRule } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, nameRule, sure, whyUnsure } from "./onboard.js";
 import { PLURALS, TENANCY, giveBack, reasonOf, screenRights, textOf as deleteTextOf } from "./project-delete.js";
-import { unsureOf as silentOf } from "./project-form.js";
 import { lockField, ownerField } from "./team-form.js";
 import { yamlLines } from "./yaml.js";
 
@@ -195,8 +194,6 @@ export function whyNot(answer, name, lang, kind = "project") {
   const generic = deleteTextOf(lang);
   return reasonOf(answer, name, { ...generic, forbidden: words.forbidden, refused: words.refused, conflict: words.changedMeanwhile, unread: generic.failed });
 }
-// Whether the write may have run: no answer, or a failure of the API's own.
-const unsureOf = (answer) => !(answer.status < 500);
 
 // ---- The sheet.
 // spec: { kind, item (the object as listed), parent ({ kind, id, name (its own), shown (its path on the screen), path (its
@@ -317,7 +314,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
   // A red (outcome.js's answer) for a write that did not go through, or that no answer says went through.
   const waits = () => refuse("warning", deleteTextOf(lang).waits);
   const failed = (answer) => {
-    if (unsureOf(answer) || answer.code === "NotFound") {
+    if (!sure(answer) || answer.code === "NotFound") {
       unsure();
     }
     if (answer.status === 401) {
@@ -339,10 +336,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
       return true;
     }
     unsure();
-    if (!silentOf(answer)) {
-      return failed(answer);
-    }
-    return { known: false, why: answer.late ? deleteTextOf(lang).silent : deleteTextOf(lang).lost, next: words.check, check };
+    return { known: false, why: whyUnsure(answer, lang, answer.late ? deleteTextOf(lang).silent : deleteTextOf(lang).lost), next: words.check, check };
   };
   // Before the form is back: what is there now. Green when it is all that is typed.
   const check = async () => {
@@ -382,7 +376,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
         nameInput.focus();
       };
     }
-    return unsureOf(answer) ? doubted("name", name, answer) : failed(answer);
+    return !sure(answer) ? doubted("name", name, answer) : failed(answer);
   };
   const moved = async (repository) => {
     // One whose id is its name: an apply of a name nothing has makes a Project, so it is read first (#4167 closes the rest).
@@ -397,7 +391,7 @@ export async function editSheet(anchor, { doc, kit, lang, icon }, { kind = "proj
     if (answer.code === "Held") {
       return waits;
     }
-    return there.ok && unsureOf(answer) ? doubted("repository", repository, answer) : failed(answer);
+    return there.ok && !sure(answer) ? doubted("repository", repository, answer) : failed(answer);
   };
   const both = async (name, repository, renames, moves) => {
     const first = !renames || await renamed(name);

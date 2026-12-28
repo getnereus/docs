@@ -1,5 +1,5 @@
-# The NDS's navigation guideline (#3512, #3513, #4484): how a person moves between the portal's screens and out of an item, proposed for the
-# owner's approval on the published /nds/ page. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
+# The NDS's navigation guideline (#3512, #3513, #4484): how a person moves between the portal's screens and out of an item, approved by
+# the owner on 2026-12-27. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
 # issues. Its journeys: are walked in the portal by docs/presentations/tests/test_back_journeys_browser.py: from start, the
 # clicks (selectors, in order), then Back once for each route of back; {names} are ids of the test's stand-in API.
 name: navigation
@@ -15,8 +15,8 @@ since:
   NV6: 0.3.0
 maturity: Alpha
 version: 0.3.0
-proposed:
-  by: aruru
+approved:
+  by: owner
   date: 2026-12-27
 summary: >-
   However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the

@@ -6,7 +6,7 @@
 // to be made, before the list, read again, says whether it is there. Every text through textContent.
 
 import { mark as marked } from "./actions.js";
-import { answered, nameRule, nextOf, whyOf } from "./onboard.js";
+import { nameRule, nextOf, sayHeld, sure, whyOf, whyUnsure } from "./onboard.js";
 
 const TEXTS = {
   en: {
@@ -89,8 +89,6 @@ export function madeOf(items, name, { had, at }) {
     return nameIn(item) === name && !had.has(metaOf(item).name) && !(created < at - SKEW);
   }) || null;
 }
-// Whether no answer says what became of a write: none came, or a gateway's, which gave up on the API.
-export const unsureOf = (answer) => !answered(answer) || answer.status === 502 || answer.status === 504;
 
 // deps: { doc, kit (actions.js), lang }. title, label and help: the sheet's words; cli: the command's (COMMAND_WORDS's);
 // command(name): the CLI's command for what is typed. kind: of ends (project, subProject, organization); place: a word for
@@ -100,6 +98,8 @@ export const unsureOf = (answer) => !answered(answer) || answer.status === 502 |
 // lists again. Resolves true once made, "held" when it waits for an approval, false when closed.
 export async function nameSheet(anchor, { doc, kit, lang }, { title, label, help, cli, command, kind, place, send, read, inside = () => true, items = () => [], made, unsure = () => {} }) {
   const words = textOf(lang);
+  // The answer's held field, of the one that waits for an approval.
+  let hold = null;
   const fields = doc.createElement("div");
   fields.className = "org-fields";
   const refusal = doc.createElement("p");
@@ -163,6 +163,7 @@ export async function nameSheet(anchor, { doc, kit, lang }, { title, label, help
     if (answer.ok) {
       unanswered.delete(key);
       if (answer.body && answer.body.held) {
+        hold = answer.body.held;
         return { held: true };
       }
       made(name, String((answer.body && answer.body.id) || ""));
@@ -182,13 +183,10 @@ export async function nameSheet(anchor, { doc, kit, lang }, { title, label, help
         input.focus();
       };
     }
-    if (unsureOf(answer)) {
+    if (!sure(answer)) {
       unanswered.set(key, unanswered.get(key) || before);
       unsure();
-      return { known: false, why: answer.late ? words.silent : words.lost, next: words.next.check, check: () => check(name) };
-    }
-    if (answer.status >= 500) {
-      unsure();
+      return { known: false, why: whyUnsure(answer, lang, answer.late ? words.silent : words.lost), next: words.next.check, check: () => check(name) };
     }
     return { signin: answer.status === 401, why: whyOf(answer, lang), next: words.next[nextOf(answer)], check: unanswered.has(key) ? () => check(name) : null };
   };
@@ -205,7 +203,7 @@ export async function nameSheet(anchor, { doc, kit, lang }, { title, label, help
   };
   const done = await kit.sheet(anchor, { title, body: fields, verb: words.create, command: () => command(typed()), words: cli, save, feedback: () => words.ends[kind](typed()) });
   if (done === "held") {
-    kit.snack(anchor.isConnected ? anchor : doc.body, words.waits(typed()));
+    sayHeld(kit, anchor.isConnected ? anchor : doc.body, { hold, name: typed(), waits: words.waits(typed()), lang });
     unsure();
   }
   return done;

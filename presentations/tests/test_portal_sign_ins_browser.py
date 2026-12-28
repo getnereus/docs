@@ -102,15 +102,19 @@ LOOK = "Check your ways to sign in before you try again."
 MAYBE = "Microsoft may not have been unlinked"
 
 
-def lost(card, **more):
+UNKNOWN = (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was deleted"}})
+
+
+def lost(card, answer=(504, {}), **more):
   """An unlink whose answer never came."""
-  page, box, expect = card({**ways(GOOGLE, MICROSOFT), UNLINK: (504, {})}, **more)
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), UNLINK: answer}, **more)
   dialog = unlinking(page, box)
-  return page, box, expect, dialog, told(dialog, expect, MAYBE, ["The API failed.", LOOK], ["Try again", "Back"])
+  return page, box, expect, dialog, told(dialog, expect, MAYBE, ["The API failed before it said whether it was done.", LOOK], ["Try again", "Back"])
 
 
-def test_a_lost_unlink_that_was_done_ends_the_other_sessions_on_try_again(card):
-  page, box, expect, dialog, red = lost(card)
+@pytest.mark.parametrize("answer", [(504, {}), UNKNOWN], ids=["gateway", "unknown"])
+def test_a_lost_unlink_that_was_done_ends_the_other_sessions_on_try_again(card, answer):
+  page, box, expect, dialog, red = lost(card, answer)
   page.stand.api.update({**ways(GOOGLE, NOT_LINKED), UNLINK: (404, {"error": {"code": "NotLinked", "message": "..."}})})
   red.locator('[data-act="again"]').click()
   expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Microsoft unlinked")
@@ -282,7 +286,7 @@ def test_an_unlink_refused_as_the_last_way_says_so_and_reads_the_list_again(card
 
 
 def test_an_unlink_that_failed_says_nothing_changed(card):
-  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/google": (503, {"error": {"code": "Unavailable", "message": "..."}})})
+  page, box, expect = card({**ways(GOOGLE, MICROSOFT), f"DELETE {PATH}/google": (503, {"error": {"code": "AuditUnavailable", "message": "..."}})})
   dialog = unlinking(page, box, "Google")
   red = told(dialog, expect, "Google was not unlinked", ["The API failed.", "Nothing changed: try again in a moment."], ["Try again", "Back"])
   red.locator('[data-act="form"]').click()

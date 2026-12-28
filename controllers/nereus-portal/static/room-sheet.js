@@ -352,6 +352,7 @@ export function roomSheet(deps) {
     const t = words();
     const receipt = message.to && message.kind === "ask" ? deps.log().askFact(message.id)?.receipt : "";
     const name = nameOf(message.to, partyOf(message.to));
+    const named = (ref, who) => [nameOf(ref, who), who === "agent" && ownerOf(ref) ? t.agentOf(ownerOf(ref)) : ""].filter(Boolean).join(", ");
     const when = row("timer", t.when, clock(message.at, true) || t.unknown, { line: clock(message.at) ? day(message.at, { year: "numeric" }) : "" });
     const id = row("copy", t.id, message.id, { end: button("nk-refresh-retry", t.copy, "copy", async (node) => {
       const said = await copy(view.navigator, message.id);
@@ -362,9 +363,9 @@ export function roomSheet(deps) {
     }) });
     id.classList.add("nk-room-id");
     return card(t.delivery,
-      answered ? row("forum", t.answersTo, nameOf(answered.from, deps.whoOf(answered)), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
+      answered ? row("forum", t.answersTo, named(answered.from, deps.whoOf(answered)), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
       ...(message.to
-        ? [row("lock", t.to, t.direct(ownerOf(message.to) ? `${name}, ${t.agentOf(ownerOf(message.to))}` : name), { line: seenBy({ ...message, who: deps.whoOf(message) }, deps.lang()) }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
+        ? [row("lock", t.to, t.direct(named(message.to, partyOf(message.to))), { line: seenBy({ ...message, who: deps.whoOf(message) }, deps.lang()) }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
         : [pair(row("groups", t.to, t.room), when)]),
       id);
   }

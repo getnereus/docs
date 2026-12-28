@@ -13,8 +13,8 @@
  },
  "maturity": "Alpha",
  "version": "0.3.0",
- "proposed": {
-  "by": "aruru",
+ "approved": {
+  "by": "owner",
   "date": "2026-12-27"
  },
  "summary": "However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the back arrow returns where the person came from. Under 600 px the menu is a drawer behind the \u2630 with more than five entries, and the bar at the bottom, with no \u2630, with five or fewer; from 600 px it is pinned at the side or away behind its button, always at the same place (#3787). A screen may take the whole window, by the person's choice, and the first back gives the bars again (#4484).",

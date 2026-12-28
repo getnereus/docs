@@ -675,6 +675,14 @@ def test_a_bind_whose_answer_was_lost_and_was_not_done_says_why(portal_page, lan
   expect(page.locator(BIND)).to_have_text(step)
 
 
+def test_a_bind_that_ended_unknown_never_shows_the_cli_s_words(portal_page):
+  open_page, expect = portal_page
+  page = stuck_on(open_page, "NotWritten")
+  page.stand.api[f"PUT {ENV}/shop-dev"] = (503, {"error": {"code": "WriteUnknown", "message": "it is not known whether it was written\n  Check: nereus environment get shop-dev"}})
+  page.locator(BIND).click()
+  expect(page.locator(".nk-snack[data-refused] p")).to_have_text(["Nothing was bound in shop-dev", "The API failed before it said whether it was done."])
+
+
 @pytest.mark.parametrize("language,what", [("en-US", "It is not known what was bound in shop-dev"), ("pt-BR", "Não se sabe o que foi vinculado em shop-dev")])
 def test_a_bind_whose_answer_and_result_were_both_lost_claims_neither(portal_page, language, what):
   open_page, expect = portal_page

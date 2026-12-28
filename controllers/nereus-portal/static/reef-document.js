@@ -1,7 +1,7 @@
 // The form of a kind the API makes from a whole document (#3737, a data Product's contract; ADR 0022), in the kit's sheet: one
 // box of several lines, whose text is sent as it was pasted. The API reads the name and everything else from it, so this module
 // parses nothing, and shows the text only as a box's value. reef-screen.js opens it in the place of reef-form.js's formSheet.
-import { whyOf } from "./onboard.js";
+import { sure, whyOf } from "./onboard.js";
 import { boxes, commandWith, formWords, noticeIn, redOf, replaces, same } from "./reef-form.js";
 import { isHeld, isObject, own, said, sentenceOf, valueAt } from "./reef-read.js";
 
@@ -15,8 +15,8 @@ export const fileOfText = (kind, name, text) => ({ name: name || kind.name, file
 // What a refused write says and where: { at: "box" | "form", line }, lost when the API may have taken it.
 export function refusalOf(answer, lang) {
   const words = formWords(lang);
-  if (!answer.status || answer.status >= 500) {
-    return { at: "form", line: whyOf({ ...answer, message: null }, lang), lost: true };
+  if (!(answer.status < 500)) {
+    return { at: "form", line: whyOf({ ...answer, message: null }, lang), lost: !sure(answer) };
   }
   if (answer.status === 401 || answer.status === 403) {
     return { at: "form", line: answer.status === 403 ? words.forbidden : whyOf(answer, lang) };

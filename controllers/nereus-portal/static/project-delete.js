@@ -14,7 +14,7 @@
 // of a Reef's objects (reef-screen.js, #3786), with its own words and its own reading of the answers.
 
 import { deletion } from "./actions.js";
-import { ACT_FOR, CHECK_FOR, answered } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, sure, whyUnsure } from "./onboard.js";
 
 export const TENANCY = "/v1/tenancy";
 export const PLURALS = { project: "projects", organization: "organizations" };
@@ -29,6 +29,7 @@ const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 
 const TEXTS = {
   en: {
+    lang: "en",
     remove: "Delete",
     removeOf: (name) => `Delete ${name}`,
     title: (name) => `Delete ${name}?`,
@@ -74,6 +75,7 @@ const TEXTS = {
     waits: "It waits for an approval: nothing changes before it is given.",
   },
   "pt-BR": {
+    lang: "pt-BR",
     remove: "Apagar",
     removeOf: (name) => `Apagar ${name}`,
     title: (name) => `Apagar ${name}?`,
@@ -187,9 +189,10 @@ export function reasonOf(answer, name, words) {
 
 // The same for the outcome that fills the dialog (outcome.js's answer, #4470): why, what comes next when the reason does not
 // say it, and known: false when no answer says whether it was deleted.
-export function failureOf(answer, name, words) {
-  if (!answered(answer)) {
-    return { known: false, why: answer.late ? words.silent : (answer.status && words.broke) || words.lost, next: words.look };
+export function failureOf(answer, name, words, known = sure(answer)) {
+  if (!known) {
+    const why = answer.code === "Incomplete" ? words.partly : (answer.status && words.broke) || whyUnsure(answer, words.lang, answer.late ? words.silent : words.lost);
+    return { known: false, why, next: words.look };
   }
   return { why: reasonOf(answer, name, words), next: answer.status === 403 ? words.ask : "", signin: answer.status === 401 };
 }
@@ -373,8 +376,9 @@ export function nextRow(before, id, now) {
 // titles { saved, failed, unknown }, already when somebody else deleted it first, and landed() is called once, as soon as it
 // is known to be gone, so the green goes onto the list without it. The answer then has said: true. What holds it, and an
 // approval that holds the delete, are said by the dialog itself, neither green nor red. fails(answer): the red of a delete that
-// was not done, in the caller's own words (#4535), in the place of failureOf.
-export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", typed: named = true, feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind), fails = null }) {
+// was not done, in the caller's own words (#4535), in the place of failureOf. knows(answer): whether it says for sure what became of
+// the delete, onboard.js's rule unless the screen knows more of its own codes.
+export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "project", id, name, shown, command, heldCommand, cli, check, send, unsure, known = null, exact = false, glyph = "delete", typed: named = true, feedback = null, landed = () => {}, words = textOf(lang, kind), read = (answer) => checkedOf(answer, id, name, words, kind), fails = null, knows = sure }) {
   const view = doc.defaultView;
   // The delete on its way: its answer counts even when the dialog was taken away meanwhile.
   let sending = null;
@@ -533,17 +537,17 @@ export async function deleteDialog(anchor, { doc, kit, lang, icon }, { kind = "p
       if (next.state === "gone") {
         return gone(!lost);
       }
-      if (next.state !== "failed") {
+      if (next.state !== "failed" && knows(done)) {
         return () => show(next);
       }
-      const red = fails ? fails(done) : failureOf(done, name, words);
-      lost = lost || !answered(done) || red.known === false;
+      const red = fails ? fails(done) : failureOf(done, name, words, knows(done));
+      lost = lost || !knows(done) || red.known === false;
       if (lost || done.status >= 500 || done.code === "Incomplete") {
         unsure();
       }
       // The reader's own words, when it has some and the screen gave no red of its own (fails); and while an answer is missing, no
       // refusal says that nothing was deleted.
-      const why = !fails && answered(done) && next.lines.length ? { why: next.lines[0] } : {};
+      const why = !fails && knows(done) && next.lines.length ? { why: next.lines[0] } : {};
       return { ...red, ...why, ...(lost ? { known: false } : {}), check: lost ? readAgain : null };
     };
     const write = (ok, waits) => kit.settle(box, (done) => close(done ? { deleted: !already, said: true } : null), ok, {

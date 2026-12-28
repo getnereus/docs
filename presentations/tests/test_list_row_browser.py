@@ -927,13 +927,13 @@ def test_a_remove_lost_with_the_lists_unread_and_gone_the_next_time_is_told_as_d
 
 
 STEPS = [
-  ((500, {"error": {"code": "Internal", "message": "The API failed to write it."}}), "The API failed to write it.", "Try again in a moment."),
-  ((409, {"error": {"code": "Refused", "message": "the last one stays"}}), "the last one stays", "Check the list: it may have changed."),
+  ((503, {"error": {"code": "AuditUnavailable", "message": "The API failed to write it."}}), "The API failed to write it.", "Try again in a moment."),
+  ((409, {"error": {"code": "Refused", "message": "the last one stays\n  Nothing was changed.", "changed": "Nothing was changed."}}), "the last one stays Nothing was changed.", "Check the list: it may have changed."),
   ((401, {"error": {"message": "invalid token"}}), "Your sign-in ended", "Sign in again, then come back to it."),
 ]
 
 
-@pytest.mark.parametrize("answer,why,step", STEPS, ids=["500", "409", "401"])
+@pytest.mark.parametrize("answer,why,step", STEPS, ids=["503", "409", "401"])
 def test_a_refused_remove_says_the_step_that_can_help(still_page, answer, why, step):
   opened, expect = still_page
   stand = Stand(can=CAN)

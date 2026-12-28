@@ -9,7 +9,7 @@
 // untouched box means.
 //
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
-import { nextOf, whyOf } from "./onboard.js";
+import { nextOf, sure, whyOf } from "./onboard.js";
 import { isHeld, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { shellWord } from "./teams.js";
 import { yamlLines } from "./yaml.js";
@@ -785,11 +785,14 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
       // Not the API's own sentence: it names an id, and says how to write the place in a command.
       return at(whose, words.unplaced);
     }
-    if (!answer.status || answer.status >= 500) {
-      // No answer, one of a gateway in between, or a failure of the API's own, with a code too: it may have been taken.
-      tries.push({ name: name(), spec: wanted.spec });
-      unsure();
-      return red(answer, { known: false });
+    if (!(answer.status < 500)) {
+      // No answer, one of a gateway in between, or a failure of the API's own: it may have been taken, unless onboard.js's rule knows
+      // better. A 4xx is not asked about: a 409 Refused, not sure from an older API (#4546), is mostly a check that names a field.
+      if (!sure(answer)) {
+        tries.push({ name: name(), spec: wanted.spec });
+        unsure();
+      }
+      return red(answer, { known: !tries.length });
     }
     const place = answer.status === 401 || answer.status === 403 ? null : blamed(answer.message, entries, lang);
     const box = place && boxNamed(place.id);

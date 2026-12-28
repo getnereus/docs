@@ -32,7 +32,8 @@ PHONE, DESK, NOW, PAY, ORG = made.PHONE, made.DESK, made.NOW, made.PAY, made.ORG
 WRITE = ("PUT", f"/v1/teams/teams/{teams.PAYMENTS}")
 TEXT = "Pays the bills"
 SENT = {"spec": {"owner": {"kind": "Project", "id": PAY}, "description": TEXT}, "mustNotExist": False}
-FAILED = (500, {"error": {"code": "Internal", "message": "The API failed to write the team."}})
+# Answered before anything is written (onboard.js, sure): any other 5xx may have been written (#4546).
+FAILED = (503, {"error": {"code": "AuditUnavailable", "message": "The API failed to write the team."}})
 APPROVAL = "authorization/approvals/hold-payments"
 
 
@@ -155,7 +156,7 @@ def test_a_second_failure_replaces_the_first(still_page):
   page, form = editing(opened, stand, DESK)
   form.locator('[data-act="ok"]').click()
   covered(expect, form, "failed")
-  stand.answers[WRITE] = (503, {"error": {"code": "Unavailable", "message": "The cluster is away."}})
+  stand.answers[WRITE] = (503, {"error": {"code": "AuditUnavailable", "message": "The cluster is away."}})
   form.locator('.nk-outcome [data-act="again"]').click()
   expect(form.locator(".nk-outcome")).to_have_count(1)
   expect(form.locator(".nk-outcome-why p").first).to_have_text("The cluster is away.")
@@ -295,19 +296,20 @@ def test_a_red_taken_away_while_it_grows_leaves_the_keys_alone(still_page):
 
 LATE = "The API did not answer in time."
 LOST = "The connection dropped before the API answered."
+BROKE = "The API failed before it said whether it was done."
 # The page's 20 s limit for a write, brought to 300 ms.
 SOON = "() => { const wait = window.setTimeout.bind(window); window.setTimeout = (run, ms, ...rest) => wait(run, ms === 20000 ? 300 : ms, ...rest); }"
 
 
 def unanswered(stand, page, how):
-  """The write reaches the team and its answer never comes: too late, cut, or a gateway's page in its place."""
+  """The write reaches the team and its answer never comes: too late, cut, a gateway's page in its place, or the API's own that it does not know."""
   if how == "cut":
     stand.dropped.add(WRITE)
   else:
     found = next(each for each in stand.teams if each["metadata"]["name"] == teams.PAYMENTS)
     found["spec"] = {**found["spec"], "description": TEXT}
-    if how == "gateway":
-      stand.answers[WRITE] = (502, {})
+    if how in ("gateway", "unknown"):
+      stand.answers[WRITE] = (502, {}) if how == "gateway" else made.org.WRITE_UNKNOWN
     else:
       page.evaluate(SOON)
       stand.hold(*WRITE)
@@ -316,13 +318,13 @@ def unanswered(stand, page, how):
 def answering(stand, how):
   if how == "cut":
     stand.dropped.clear()
-  elif how == "gateway":
+  elif how in ("gateway", "unknown"):
     del stand.answers[WRITE]
   else:
     stand.gates.pop(WRITE).set()
 
 
-@pytest.mark.parametrize("how, why", [("late", LATE), ("cut", LOST), ("gateway", LOST)])
+@pytest.mark.parametrize("how, why", [("late", LATE), ("cut", LOST), ("gateway", BROKE), ("unknown", BROKE)])
 def test_an_answer_that_never_came_says_it_may_not_be_saved_and_the_team_is_read_again(still_page, how, why):
   opened, expect = still_page
   stand = made.Stand()
@@ -466,7 +468,7 @@ def test_a_team_that_could_not_be_read_again_is_written_even_with_the_text_it_ha
 def test_a_long_reason_scrolls_and_the_two_buttons_stay_in_view(still_page, size, length):
   opened, expect = still_page
   stand = made.Stand()
-  stand.answers[WRITE] = (500, {"error": {"code": "Internal", "message": ("The API failed to write it. " * 40)[:length].strip()}})
+  stand.answers[WRITE] = (503, {"error": {"code": "AuditUnavailable", "message": ("The API failed to write it. " * 40)[:length].strip()}})
   page, form = editing(opened, stand, size)
   form.locator('[data-act="ok"]').click()
   red = covered(expect, form, "failed")
@@ -516,9 +518,9 @@ def test_the_outcome_speaks_portuguese(still_page):
   form.locator('[data-act="ok"]').click()
   red = covered(expect, form, "failed")
   expect(red.locator("h2")).to_have_text("Time payments talvez não esteja salvo")
-  expect(red.locator("p")).to_have_text(["A conexão caiu antes de a API responder.", "Confira o time antes de salvar de novo."])
+  expect(red.locator("p")).to_have_text(["A API falhou antes de dizer se foi feito.", "Confira o time antes de salvar de novo."])
   expect(red.locator("button")).to_have_text(["Tentar de novo", "Voltar ao formulário"])
-  stand.answers[WRITE] = (500, {"error": {"code": "Internal"}})
+  stand.answers[WRITE] = (503, {"error": {"code": "AuditUnavailable"}})
   red.locator('[data-act="again"]').click()
   expect(form.locator(".nk-outcome-title").last).to_have_text("Time payments não foi salvo")
   expect(form.locator(".nk-outcome")).to_have_count(1)

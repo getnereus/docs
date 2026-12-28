@@ -133,7 +133,7 @@ def test_a_name_not_touched_follows_somebody_s_rename_after_a_repository_with_no
   stand.answers[("PUT", AT)] = (503, {"error": {"code": "Unavailable", "message": "nereus project list"}})
   typed(sheet, "repository", NEW)
   edits.save(sheet)
-  edits.red_in(expect, sheet, "Project accounts was not saved", "The API failed: try again.")
+  edits.red_in(expect, sheet, "Project accounts may not have been saved", edits.org.BROKE["en"])
   edits.back_to_the_form(expect, sheet)
   expect(sheet.locator('input[name="name"]')).to_have_value("accounts")
   stand.answers.clear()
@@ -225,3 +225,22 @@ def test_show_yaml_and_its_modal_are_in_portuguese_on_both_screens(still_page, s
   page.evaluate(f"window.location.hash = '#/organizations/organizations/{ORG}'")
   edits.known(page, expect, "organizations", "data-can-edit-organization")
   in_portuguese(page, edits.item_edit(page, expect, "org"), expect, "example")
+
+
+@pytest.mark.parametrize("done", [True, False])
+def test_a_rename_that_ended_unknown_is_read_before_it_is_told_or_sent_again(still_page, done):
+  opened, expect = still_page
+  stand = edits.edit_stand()
+  page, sheet = opened_sheet(opened, expect, stand)
+  if done:
+    stand.unknown.add(("PATCH", AT))
+  else:
+    stand.answers[("PATCH", AT)] = edits.org.WRITE_UNKNOWN
+  typed(sheet, "name", "books")
+  edits.save(sheet)
+  if not done:
+    edits.red_in(expect, sheet, "Project ledger may not have been saved", edits.org.BROKE["en"])
+    stand.answers.clear()
+    sheet.locator('.nk-outcome [data-act="again"]').click()
+  saved(page, expect, "Project books saved")
+  assert [method for method, _, _ in edits.writes(stand)] == ["PATCH"] * (1 if done else 2)

@@ -73,11 +73,12 @@ export function roomStream(open, tell, { timers = globalThis, now = () => Date.n
   const holds = new Set();
   const say = (name, value) => tell[name]?.(value);
 
+  // What the room kept is the first batch however late it comes: after a try that failed, or once the page is in sight.
   const begin = (why) => {
-    batch = batch || { why, events: [], count: 0, gap: false, anew: false, open: false };
+    batch = batch || { why: last === null ? "first" : why, events: [], count: 0, gap: false, anew: false, open: false };
   };
   const give = () => {
-    if (!batch || batch.open || holds.size) {
+    if (!batch || batch.open || holds.size || last === null) {
       return;
     }
     const { open: _, ...whole } = batch;

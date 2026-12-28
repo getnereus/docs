@@ -5,9 +5,9 @@
  "line": "Say what happened, why, and what comes next.",
  "maturity": "Alpha",
  "version": "0.1.2",
- "proposed": {
-  "by": "aruru",
-  "date": "2026-12-24"
+ "approved": {
+  "by": "owner",
+  "date": "2026-12-27"
  },
  "summary": "A message says what happened, why and what comes next. A success names its action and its object (actions.js's snack); a refusal, or \"nothing changed\", gives its reason and offers the next step (actions.js's refused); a control that cannot work gives its place to the step that fixes it.",
  "rules": [

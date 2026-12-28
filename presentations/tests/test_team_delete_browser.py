@@ -56,11 +56,11 @@ class Stand(new.Stand):
       return 404, {"error": {"code": "NotFound", "message": f"team {team} does not exist: see 'nereus teams list'"}}
     bindings = [each["metadata"]["name"] for each in self.reads["/v1/authorization/bindings"][1]["items"] if each["spec"].get("team") == team]
     if team == ADMINS:
-      return 409, {"error": {"code": "Refused", "message": "teams/teams/administrators: an Organization keeps its administrators", "keeps": "administrators"}}
+      return 409, {"error": {"code": "Refused", "message": "teams/teams/administrators: an Organization keeps its administrators, so the team stays. Nothing was changed.", "keeps": "administrators"}}
     holds = [{"plural": "members", "id": each["metadata"]["name"], "name": each["spec"]["user"]} for each in self.members[team]]
     holds += [{"plural": "bindings", "id": name, "name": name} for name in bindings]
     if holds:
-      return 409, {"error": {"code": "Refused", "message": f"teams/teams/{team} has members: delete them first:\n  nereus teams member delete x", "holds": holds}}
+      return 409, {"error": {"code": "Refused", "message": f"teams/teams/{team} has members: delete them first:\n  nereus teams member delete x\n  Nothing was changed.", "holds": holds}}
     stopped = [each["metadata"]["name"] for each in self.invitations if each["spec"]["team"] == team and not each.get("status")]
     more = {"invitations": stopped} if stopped else {}
     if found[2]:

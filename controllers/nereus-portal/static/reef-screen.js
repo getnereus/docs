@@ -14,7 +14,7 @@ import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released } from "./listrow.js";
 import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, asked } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, asked, sure } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
 import { purge } from "./purge.js";
 import { deploy } from "./reef-deploy.js";
@@ -580,10 +580,10 @@ function failureOf(answer, name, words) {
   return answer.status === 409 && why === words.refused ? sentenceOf(answer.message, why) : why;
 }
 
-// What the API answers to a delete it may have done: a failure of its own says no more than a silence, but for the two that say
-// what became of it.
+// What the API answers to a delete it may have done: a failure of its own says no more than a silence, but for onboard.js's
+// rule and the two that say what became of it.
 const SURE = new Set(["ReefMissing", "Incomplete"]);
-const unsureOf = (answer) => !answer.ok && (!answer.status || answer.status >= 500) && !SURE.has(answer.code);
+const unsureOf = (answer) => !(answer.status < 500) && !sure(answer) && !SURE.has(answer.code);
 
 const DELETION_STATES = new Map([["NotFound", "gone"], ["Changed", "changed"], ["InUse", "held"]]);
 
@@ -1759,6 +1759,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       answer = await deleteDialog(from.isConnected ? from : this.#barButton(id) || this.#parts.pane, { doc, kit: { busy, commandButton, field, modal, settle: settled }, lang, icon: (each) => icon(doc, each) }, {
         name, shown: name, command, heldCommand, cli: wordsOf(lang).command, words, exact: true, glyph,
         known: { lines: said.length ? said : [words.final], rows: [] },
+        knows: (done) => !unsureOf(done),
         read: (done) => deletionRead(done, name, { lang, reefs: this.#around().reefs, words }),
         send: () => (ends ? ends.send(told) : this.#send(kind, object, { lines: told, act, going })),
         ...(ends ? { check: ends.check, feedback: ends.feedback, landed: ends.landed } : {}),

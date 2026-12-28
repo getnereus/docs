@@ -23,7 +23,7 @@ import { amendment, deletion, replacement } from "./actions.js";
 import { itemHeader } from "./item-header.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { SORT_DEFAULT, compare, grouped, groupMenu, groupOf, nextSort, sortMenu, sortOf } from "./listview.js";
-import { ACT_FOR, CHECK_FOR, answered, asked, lastAdministratorOf, nextOf, whyOf } from "./onboard.js";
+import { ACT_FOR, CHECK_FOR, asked, heldUnknown, lastAdministratorOf, nextOf, sayHeld, sure, whyOf, whyUnsure } from "./onboard.js";
 import { PROJECTS, READ_FOR, TEAMS, lettersOf, readRequest, refId } from "./organizations.js";
 import { deleteDialog, nextRow, textOf as deleteTextOf } from "./project-delete.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -633,8 +633,8 @@ export function reasonOf(found, act, user, words) {
 // The red of a write that did not go through (outcome.js's answer): why, and what comes next; known: false when no answer of
 // the API's says whether it did.
 export function failureOf(found, act, user, words) {
-  if (!answered(found)) {
-    return { known: false, why: whyOf(found, words.lang), next: words.after.check };
+  if (!sure(found)) {
+    return { known: false, why: whyUnsure(found, words.lang, whyOf(found, words.lang)), next: words.after.check };
   }
   const step = nextOf(found);
   return { signin: step === "signin", why: reasonOf(found, act, user, words), next: step === "ask" || found.code === "Refused" ? words.askAdmin : words.after[step] };
@@ -913,7 +913,7 @@ export function usersScreen(deps) {
       const done = () => kit.snack(anchor(from), (off ? words.disabled : words.enabled)(user.id));
       const said = (found, maybe) => kit.refused(anchor(from), {
         what: (maybe ? (off ? words.maybeDisabled : words.maybeEnabled) : (off ? words.notDisabled : words.notEnabled))(user.id),
-        why: maybe && found.unread ? words.unread : answered(found) ? reasonOf(found, off ? "disable" : "enable", user.id, words) : whyOf(found, words.lang),
+        why: maybe && found.unread ? words.unread : sure(found) ? reasonOf(found, off ? "disable" : "enable", user.id, words) : whyUnsure(found, words.lang, whyOf(found, words.lang)),
         next: nextStep(found, () => toggle(user, from, maybe)),
       }).catch((error) => console.error(error));
       if (lost) {
@@ -937,14 +937,14 @@ export function usersScreen(deps) {
         kit.snack(anchor(from), words.waits(user.id));
         return;
       }
-      if (found.ok || !answered(found)) {
+      if (found.ok || !sure(found)) {
         await load();
       }
-      if (found.ok || (!answered(found) && landed())) {
+      if (found.ok || (!sure(found) && landed())) {
         done();
         return;
       }
-      said(found, !answered(found));
+      said(found, !sure(found));
     }, { key: stateKey(user.id) }).catch((error) => console.error(error));
   }
 
@@ -962,7 +962,7 @@ export function usersScreen(deps) {
       // What was asked for is there already: another administrator's doing, or a try before whose answer was lost.
       const already = act === "join" ? found.code === "AlreadyExists" : found.code === "NotFound";
       if (heldBy(found)) {
-        held.push({ team, act, name: names.get(team) || team });
+        held.push({ team, act, name: names.get(team) || team, hold: found.ok && found.body.held });
       } else if (!found.ok && !already) {
         const red = failureOf(found, act, user, words);
         failed.push({ team, act, name: names.get(team) || team, why: red.why, red, lost: red.known === false });
@@ -975,8 +975,8 @@ export function usersScreen(deps) {
     for (const team of [...sent.add, ...sent.drop].filter((id) => !failed.some((each) => each.team === id))) {
       waiting.delete(team);
     }
-    for (const { team, act, name } of held) {
-      waiting.set(team, { act, name });
+    for (const { team, act, name, hold } of held) {
+      waiting.set(team, { act, name, hold });
     }
   };
   // The changes with no answer, team -> join or leave: one is forgotten when it is seen as landed, or done by a later try. One
@@ -998,6 +998,18 @@ export function usersScreen(deps) {
     const named = (act) => [...waiting.values()].filter((each) => each.act === act).map((each) => each.name).join(", ");
     const [joins, leaves] = [named("join"), named("leave")];
     return [joins && words.joinWaits(user, joins), leaves && words.leaveWaits(user, leaves)].filter(Boolean).join(" ");
+  };
+  // Says the teams that wait for an approval, then those of which nobody knows whether theirs was asked for. said: other words for the first.
+  const tellWaiting = async (at, user, waiting, words, said = "") => {
+    const entries = [...waiting];
+    const doubts = entries.filter(([, each]) => heldUnknown(each.hold));
+    const sureOnes = new Map(entries.filter(([, each]) => !heldUnknown(each.hold)));
+    if (sureOnes.size) {
+      await kit.snack(at, (!doubts.length && said) || waitingSaid(user, sureOnes, words));
+    }
+    if (doubts.length) {
+      await sayHeld(kit, at, { hold: doubts[0][1].hold, name: `${user} (${doubts.map(([, each]) => each.name).join(", ")})`, waits: "", lang: words.lang, undo: "member" });
+    }
   };
   // One red for all the teams that were not done.
   const failedTeams = (failed, words) => {
@@ -1062,7 +1074,7 @@ export function usersScreen(deps) {
           return now.code === "NotFound" || now.status === 401 ? now : { ok: false, message: null, late: Boolean(now.late) };
         }
         const found = await sent(false, ACT_FOR);
-        lost = lost || !answered(found);
+        lost = lost || !sure(found);
         return found.ok && found.body.held ? { ok: false, status: 409, code: "Held", message: null } : found;
       };
       answer = await deleteDialog(anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
@@ -1273,8 +1285,8 @@ export function usersScreen(deps) {
       if (found.ok) {
         return took();
       }
-      lost = lost || !answered(found);
-      if (!answered(found) || found.code === "NotFound") {
+      lost = lost || !sure(found);
+      if (!sure(found) || found.code === "NotFound") {
         reading = load();
       }
       return { ...failureOf(found, "email", user.id, words), check: lost ? check : null };
@@ -1440,7 +1452,7 @@ export function usersScreen(deps) {
     const done = await shown;
     refocus(from, user.id);
     if (waiting.size) {
-      kit.snack(anchor(from), done === "held" ? words.waits(user.id) : waitingSaid(user.id, waiting, words));
+      tellWaiting(anchor(from), user.id, waiting, words, done === "held" ? words.waits(user.id) : "").catch((error) => console.error(error));
     }
     if (touched) {
       await (reading || load());
@@ -1458,8 +1470,9 @@ export function usersScreen(deps) {
     // made: the User, once the API holds it: what is left then is its teams, those asked for, those joined and those whose
     // answer never came.
     // lost: the handles whose create had no answer, read before they are sent again.
-    const st = { step: 0, furthest: 0, sending: false, lost: new Set(), made: "", joined: [], unjoined: [], asked: new Set(), unsure: new Map(), waiting: new Map() };
-    const answerOf = (end) => (end === "held" ? { user: handleNow(), held: true, waiting: new Map() } : st.made ? { user: st.made, held: false, waiting: st.waiting } : null);
+    // hold: the answer's held field, of a User that waits for an approval.
+    const st = { hold: true, step: 0, furthest: 0, sending: false, lost: new Set(), made: "", joined: [], unjoined: [], asked: new Set(), unsure: new Map(), waiting: new Map() };
+    const answerOf = (end) => (end === "held" ? { user: handleNow(), held: st.hold, waiting: new Map() } : st.made ? { user: st.made, held: false, waiting: st.waiting } : null);
     let handleNow = () => "";
     return kit.modal(anchor(from), (box, close) => {
       box.className = "env-wiz";
@@ -1660,11 +1673,12 @@ export function usersScreen(deps) {
           if (!now) {
             const found = await ask(createRequest(user, email.input.value, deps.token()), ACT_FOR);
             if (heldBy(found)) {
+              st.hold = (found.ok && found.body.held) || true;
               return found.ok ? { held: true } : failing(words.waits(user));
             }
             if (found.ok) {
               made(user);
-            } else if (!answered(found) || (st.lost.has(user) && found.code === "AlreadyExists")) {
+            } else if (!sure(found) || (st.lost.has(user) && found.code === "AlreadyExists")) {
               // Its answer was lost: it may be there already.
               st.lost.add(user);
               const there = await settled(user);
@@ -1672,7 +1686,7 @@ export function usersScreen(deps) {
                 return there;
               }
               if (there !== true) {
-                return { ...failureOf(answered(found) ? {} : found, "create", user, words), check };
+                return { ...failureOf(sure(found) ? {} : found, "create", user, words), check };
               }
             } else if (found.code === "AlreadyExists") {
               return takenNow(user);
@@ -1776,9 +1790,9 @@ export function usersScreen(deps) {
     await (reading || load());
     const words = t();
     if (answer.held) {
-      kit.snack(anchor(null), words.waits(answer.user));
+      sayHeld(kit, anchor(null), { hold: answer.held, name: answer.user, waits: words.waits(answer.user), lang: words.lang });
     } else if (answer.waiting.size) {
-      kit.snack(anchor(null), waitingSaid(answer.user, answer.waiting, words));
+      tellWaiting(anchor(null), answer.user, answer.waiting, words).catch((error) => console.error(error));
     }
   }
 

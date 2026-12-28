@@ -34,7 +34,7 @@
 // The pure part runs in node (test_teams.mjs); teamsScreen draws the section. Every text through textContent.
 
 import { INVITE_CHIPS, expiryChips, inviteExpiry, inviteExpiryOf } from "./expiry.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, answered, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, shareOrCopy, whyOf } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, INVITATIONS, asked, copy, lastAdministratorOf, linkOf, messageOf, nextOf, sayHeld, shareOrCopy, sure, whyOf, whyUnsure } from "./onboard.js";
 import { SORT_DEFAULT as LIST_SORT, groupMenu, nextSort, sortMenu, sortOf } from "./listview.js";
 import { factsFold, released, swipeList, swipeRow } from "./listrow.js";
 import { removeBinding, textOf as bindWords } from "./binding-form.js";
@@ -1597,7 +1597,7 @@ export function teamsScreen(deps) {
     try {
       const found = await ask(sent, ACT_FOR);
       if (!found.ok) {
-        const silent = found.status === undefined;
+        const silent = !sure(found);
         if (silent) {
           await load();
         }
@@ -1617,9 +1617,9 @@ export function teamsScreen(deps) {
 
   function tellRefused(found, about, from, again, silent = false) {
     if (pick && pick.id === about.id) {
-      state.notice = lastAdministratorOf(found, deps.lang()) || messageOf(found, t());
+      state.notice = silent ? `${about.maybe}. ${whyUnsure(found, deps.lang(), messageOf(found, t()))}` : lastAdministratorOf(found, deps.lang()) || messageOf(found, t());
     } else {
-      kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
+      kit.refused(anchor(from), { what: silent ? about.maybe : about.what, why: silent ? whyUnsure(found, deps.lang(), whyOf(found, deps.lang())) : whyOf(found, deps.lang()), next: nextStep(found, about.team, again) });
     }
   }
 
@@ -1630,8 +1630,8 @@ export function teamsScreen(deps) {
   // next, a question's or a form's.
   const failureOf = (found, team, next) => {
     const words = t();
-    if (!answered(found)) {
-      return { known: false, why: found.late ? words.silent : words.lost, next: next.check };
+    if (!sure(found)) {
+      return { known: false, why: whyUnsure(found, deps.lang(), found.late ? words.silent : words.lost), next: next.check };
     }
     const lead = words.askLead(team);
     const step = nextOf(found);
@@ -1686,18 +1686,22 @@ export function teamsScreen(deps) {
         }
         // Read before it is told (#3516): the write may have been done, or its item be gone already.
         const again = lost;
-        const done = (again || !answered(found) || found.status === 404) && await reads();
+        const done = (again || !sure(found) || found.status === 404) && await reads();
         if (done) {
           return done;
         }
-        lost = again || !answered(found);
+        lost = again || !sure(found);
         if (again && !listsRead()) {
           return unsure(found, about.team, t().next, reads);
         }
         return { ...failureOf(found, about.team, t().next), check: lost ? reads : nextOf(found) === "change" ? () => load().then(() => null) : null };
       } });
       if (ended === "held") {
-        kit.snack(anchor(from), waits.ok ? t().waits(about.name) : messageOf(waits, t()));
+        if (waits.ok) {
+          sayHeld(kit, anchor(from), { hold: waits.body && waits.body.held, name: about.name, waits: t().waits(about.name), lang: deps.lang(), undo: "member" });
+        } else {
+          kit.snack(anchor(from), messageOf(waits, t()));
+        }
         await load();
       }
       await reading;
@@ -2209,7 +2213,7 @@ export function teamsScreen(deps) {
                 return unsure(answer, target.name, words.nextForm, check);
               }
             }
-            if (!answered(answer)) {
+            if (!sure(answer)) {
               unanswered.set(key, { before, expires: typed.expires });
             }
             return { ...failureOf(answer, target.name, words.nextForm), check: lost() ? check : null };
@@ -2223,7 +2227,7 @@ export function teamsScreen(deps) {
           if (hold.written === false && inviting) {
             kit.refused(anchor(from), { what: words.notAskable(target.name), why: words.notAskableWhy, next: words.notAskableNext });
           } else {
-            kit.snack(anchor(from), inviting ? words.invitedHeld(target.name) : words.waits(who));
+            sayHeld(kit, anchor(from), { hold, name: who, waits: inviting ? words.invitedHeld(target.name) : words.waits(who), lang: deps.lang(), undo: inviting ? "invitation" : "member" });
           }
         }
         await reading;

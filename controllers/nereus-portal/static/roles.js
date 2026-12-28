@@ -11,7 +11,7 @@
 
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
-import { CHECK_FOR, asked } from "./onboard.js";
+import { CHECK_FOR, asked, sayHeld } from "./onboard.js";
 import { nextRow } from "./project-delete.js";
 import { PROJECTS, READ_FOR, TEAMS, canIRequest, organizationsOf, readRequest } from "./organizations.js";
 import { keepFocus, lost } from "./refresh.js";
@@ -307,7 +307,7 @@ export function rolesScreen(deps) {
     if (made) {
       await after(made.name);
       if (made.held) {
-        kit.snack(anchor(null), formWords(deps.lang()).waits(made.name));
+        sayHeld(kit, anchor(null), { hold: made.held, name: made.name, waits: formWords(deps.lang()).waits(made.name), lang: deps.lang() });
       }
     }
   });
@@ -319,7 +319,7 @@ export function rolesScreen(deps) {
     if (saved) {
       await (reading || load());
       if (saved.held) {
-        kit.snack(anchor(from), formWords(deps.lang()).waits(role.name));
+        sayHeld(kit, anchor(from), { hold: saved.held, name: role.name, waits: formWords(deps.lang()).waits(role.name), lang: deps.lang() });
       }
     }
   });
@@ -371,7 +371,7 @@ export function rolesScreen(deps) {
     if (given) {
       await after(given.role);
       if (given.held) {
-        kit.snack(anchor(null), bindWords(deps.lang()).waits(given.role, given.who));
+        sayHeld(kit, anchor(null), { hold: given.held, name: given.role, waits: bindWords(deps.lang()).waits(given.role, given.who), lang: deps.lang(), undo: "access" });
       }
     }
   });

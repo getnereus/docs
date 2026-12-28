@@ -26,7 +26,8 @@ still_page, org = users.still_page, users.org
 USERS, MEMBERS, ADMINS, PAYMENTS, CHECKOUT = users.USERS, users.MEMBERS, users.ADMINS, users.PAYMENTS, users.CHECKOUT
 PHONE, DESK = users.PHONE, users.DESK
 covered, whole, shot, next_red = teams.covered, teams.whole, teams.shot, teams.next_red
-FAILED = (500, {"error": {"code": "Internal", "message": "The API failed to write it."}})
+# Answered before anything is written (onboard.js, sure): any other 5xx may have been written (#4546).
+FAILED = (503, {"error": {"code": "AuditUnavailable", "message": "The API failed to write it."}})
 HELD = (200, {"result": "created", "held": {"gate": "users", "approval": "a-1"}})
 WHY = {"en": "The API failed: try again.", "pt-BR": "A API falhou: tente de novo."}
 
@@ -231,11 +232,12 @@ def test_an_answer_that_never_came_claims_nothing_and_the_api_is_read_before_the
 
 
 @EACH
+@pytest.mark.parametrize("how", ["dropped", "unknown"])
 @pytest.mark.parametrize("way", ["again", "form"])
-def test_a_write_done_with_its_answer_lost_turns_green_and_is_sent_once(still_page, name, way):
+def test_a_write_done_with_its_answer_lost_turns_green_and_is_sent_once(still_page, name, way, how):
   opened, expect = still_page
   stand = the_stand()
-  stand.dropped.add(ACTS[name][2])
+  getattr(stand, how).add(ACTS[name][2])
   page, box = asked(opened, stand, name)
   # New user reads by itself what became of its create: not while the API cannot be read.
   gate = f"**{READS[name]}"
@@ -589,7 +591,7 @@ def test_a_save_that_lands_after_the_browser_s_back_leaves_the_person_where_they
   org.until(page, "() => document.activeElement && document.activeElement !== document.body && document.activeElement.getClientRects().length")
 
 
-@pytest.mark.parametrize("answer, said", [((502, {}), "carla may not have been disabled"), (HELD, "carla waits for an approval"), (FAILED, "carla was not disabled")], ids=["lost", "held", "failed"])
+@pytest.mark.parametrize("answer, said", [((502, {}), "carla may not have been disabled"), (org.WRITE_UNKNOWN, "carla may not have been disabled"), (HELD, "carla waits for an approval"), (FAILED, "carla was not disabled")], ids=["lost", "unknown", "held", "failed"])
 def test_disable_a_switch_keeps_its_snack_and_claims_nothing_it_does_not_know(still_page, answer, said):
   opened, expect = still_page
   stand = the_stand()
@@ -605,3 +607,33 @@ def test_disable_a_switch_keeps_its_snack_and_claims_nothing_it_does_not_know(st
     page.locator('.nk-snack [data-act="run"], .nk-snack-action').first.click()
     expect(page.locator(".nk-snack")).to_contain_text("carla disabled: cannot sign in")
     assert len(stand.sent("PATCH", f"{USERS}/carla")) == 1
+
+
+@EACH
+def test_a_write_that_ended_unknown_and_was_never_done_is_sent_again_once_it_was_read(still_page, name):
+  opened, expect = still_page
+  stand = the_stand()
+  stand.answers[ACTS[name][2]] = org.WRITE_UNKNOWN
+  page, box = asked(opened, stand, name)
+  send(box)
+  red = covered(expect, box, "failed", ACTS[name][3]["en"][2])
+  expect(red.locator("p").first).to_have_text(("checkout: " if name == "edit-teams" else "") + org.BROKE["en"])
+  del stand.answers[ACTS[name][2]]
+  with page.expect_request(lambda request: request.method == "GET" and READS[name] in request.url):
+    red.locator('[data-act="again"]').click()
+  covered(expect, box, "saved", ACTS[name][3]["en"][0])
+  assert len(sent(stand, name)) == 2
+
+
+@pytest.mark.parametrize("name", ["new-user", "edit-teams"])
+def test_a_hold_whose_approval_nobody_knows_is_never_said_to_wait(still_page, name):
+  opened, expect = still_page
+  stand = the_stand()
+  stand.answers[ACTS[name][2]] = (200, {"result": "created", "held": {"approval": "hold-1", "written": None, "reason": "ApprovalUnknown"}})
+  page, box = asked(opened, stand, name)
+  send(box)
+  who = "ana" if name == "new-user" else "bruno (checkout)"
+  expect(page.locator(".nk-snack[data-refused] p").first).to_have_text(f"It is not known whether {who} waits for approval")
+  undo = "delete it and create it again." if name == "new-user" else "remove the person from the team and add them again."
+  expect(page.locator(".nk-snack[data-refused] p").last).to_contain_text(undo)
+  expect(box).to_have_count(0)

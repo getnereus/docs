@@ -55,6 +55,13 @@ const TEXTS = {
     invite: "Create an invitation link",
     inviteHeld: "Waiting for approval: the link lets no one in until its request is approved. Keep it, it is shown only now.",
     inviteStuck: "The invitation waits for an approval, and its request was not written, so nobody can approve it: revoke it in Teams and invite again.",
+    inviteUnknown: "It is not known whether its approval was asked for: the link may let no one in. Ask an administrator to look for the request; with none, revoke it in Teams and invite again.",
+    inviteMaybe: (why) => `${why} The invitation may have been created: press again, and it is looked for first.`,
+    inviteUnread: "The invitations could not be read, so no other was made: try again in a moment.",
+    inviteLost: "The invitation was created, but its link was lost: revoke it in Teams. Press again for another.",
+    inviteSeveral: "The invitation may have been created: resend it in Teams to get its link. Press again for another.",
+    createMaybe: (why, name) => `${why} ${name} may have been created, so its names stay: press Create again, and what was made is kept. If this goes on, try later or ask an administrator.`.trim(),
+    createTheirs: (name) => `${name} may be yours already, from the try before: ask an administrator before you choose another name.`,
     inviting: "Creating…",
     qr: "QR code of the invitation link",
     ready: (organization, project) => `${organization} and its Project ${project} are ready.`,
@@ -95,6 +102,13 @@ const TEXTS = {
     invite: "Criar um link de convite",
     inviteHeld: "Esperando aprovação: o link não deixa ninguém entrar até o pedido ser aprovado. Guarde-o, ele aparece só agora.",
     inviteStuck: "O convite espera uma aprovação, e o pedido não foi gravado, então ninguém pode aprová-lo: revogue-o em Times e convide de novo.",
+    inviteUnknown: "Não se sabe se a aprovação foi pedida: o link pode não deixar ninguém entrar. Peça a quem administra que procure o pedido; se não houver, revogue-o em Times e convide de novo.",
+    inviteMaybe: (why) => `${why} O convite pode ter sido criado: aperte de novo, e ele é procurado antes.`,
+    inviteUnread: "Não foi possível ler os convites, então nenhum outro foi criado: tente de novo daqui a pouco.",
+    inviteLost: "O convite foi criado, mas o link se perdeu: revogue-o em Times. Aperte de novo para criar outro.",
+    inviteSeveral: "O convite pode ter sido criado: reenvie-o em Times para ter o link. Aperte de novo para criar outro.",
+    createMaybe: (why, name) => `${why} ${name} pode ter sido criada, então os nomes ficam: aperte Criar de novo, e o que já foi feito é mantido. Se continuar, tente mais tarde ou fale com quem administra.`.trim(),
+    createTheirs: (name) => `${name} pode já ser sua, da tentativa anterior: fale com quem administra antes de escolher outro nome.`,
     inviting: "Criando…",
     qr: "QR code do link de convite",
     ready: (organization, project) => `${organization} e o seu Projeto ${project} estão prontos.`,
@@ -211,6 +225,8 @@ export async function outcome(response) {
     ok: false, status: response.status, code: error.code || "", message: typeof error.message === "string" && error.message ? error.message : null,
     // What an object that cannot be deleted still holds (409 InUse, #3722).
     ...(Array.isArray(error.holds) ? { holds: error.holds } : {}),
+    // What a failure says of what was written, "Nothing was changed." when nothing was (ADR 0012, sure below).
+    ...(typeof error.changed === "string" ? { changed: error.changed } : {}),
     // What the platform keeps whatever it holds: an Organization's administrators (#3697).
     ...(typeof error.keeps === "string" ? { keeps: error.keeps } : {}),
     // Why the last administrator stays (409 Refused, api/last_administrator.py): only, endsSooner or neverSignedIn.
@@ -234,11 +250,11 @@ export function messageOf(done, texts) {
 const WHY = {
   en: {
     ended: "Your sign-in ended", late: "The API did not answer in time.", unreachable: "The API could not be reached: check the connection.",
-    failed: "The API failed.", forbidden: "You are not allowed to do this.", refused: "The API refused it.",
+    failed: "The API failed.", broke: "The API failed before it said whether it was done.", forbidden: "You are not allowed to do this.", refused: "The API refused it.",
   },
   pt: {
     ended: "Seu login acabou", late: "A API não respondeu a tempo.", unreachable: "Não foi possível falar com a API: confira a conexão.",
-    failed: "A API falhou.", forbidden: "Você não pode fazer isto.", refused: "A API recusou.",
+    failed: "A API falhou.", broke: "A API falhou antes de dizer se foi feito.", forbidden: "Você não pode fazer isto.", refused: "A API recusou.",
   },
 };
 
@@ -278,9 +294,70 @@ export function whyOf(done, lang) {
   return messageOf(status && !done.message ? { message: silent } : done, words);
 }
 
-// Whether the API said what became of a write: its own refusal or failure, never a silence, a dropped connection or a
-// gateway's page (#4461). What it did not say may still have been done.
-export const answered = (done) => Boolean(done.ok || done.message || done.code || (done.status >= 400 && done.status < 500));
+// ---- What became of a write (#4546): the one rule of every screen.
+// The API's word for a failure that wrote nothing (api/authorization.py and the services). Any other text in changed says what was.
+const NOTHING_CHANGED = "Nothing was changed.";
+// Whether the API says that nothing was changed: in changed, which wins, else at the end of its message, where many refusals say it
+// alone (one's own User disabled, a team with members). The API takes it off where it is no longer true (halfway,
+// cli/src/nereus/onboarding_service.py), and never says it of a write whose answer was lost. The message goes from here once every
+// such refusal of the API has the field.
+const unchanged = (done) => (done.changed ? done.changed === NOTHING_CHANGED
+  : done.code !== "WriteUnknown" && String(done.message || "").trimEnd().endsWith(NOTHING_CHANGED));
+// The 5xx whose code alone says that nothing was written: the audit takes the event first (api/server.py, unaudited), and on each
+// route the portal writes to the check comes before the write (api/environment_routes.py; in api/invitation_routes.py it is the
+// list that answers it so, never a write). A new code goes here only once each of its routes was read.
+const BEFORE = new Set(["AuditUnavailable", "AuthorizationDown"]);
+// A Refused with no mark of a check of the API's own (the last administrator, what the platform keeps, nothing changed): the
+// cluster's. An API older than #4553 answers it for a write whose connection was lost too, so it settles nothing. This
+// goes, and a 409 Refused is a refusal as any other, once no portal is served beside such an API.
+const unmarked = (done) => done.status === 409 && done.code === "Refused" && !done.lastAdministrator && !done.keeps && !unchanged(done);
+
+// Whether an answer (outcome's or asked's) says for sure what became of a write: done, or not written at all. Anything else (WriteUnknown,
+// every other 5xx, a gateway's page, a timeout, no answer) may have been written: the screen says so, and reads before it sends again.
+export const sure = (done) => Boolean(done.ok) || unchanged(done)
+  || (!done.changed && (BEFORE.has(done.code) || (done.status >= 400 && done.status < 500 && done.status !== 408 && !unmarked(done))));
+
+// Why nobody knows, for an answer that is not sure: the cluster's own words, that the API failed, or silent, the screen's words for no
+// answer at all. WriteUnknown's own message is written for the CLI.
+export function whyUnsure(done, lang, silent) {
+  if (unmarked(done) && done.message) {
+    return done.message;
+  }
+  return done.status ? (WHY[String(lang || "").slice(0, 2)] || WHY.en).broke : silent;
+}
+
+// Whether nobody knows if the approval a hold waits for was asked for: written is null (ApprovalUnknown, api/holds.py).
+export const heldUnknown = (hold) => Boolean(hold) && hold.written === null;
+
+const HELD_UNKNOWN = {
+  en: {
+    what: (name) => `It is not known whether ${name} waits for approval`, why: "It was saved, but the API could not tell whether its approval was asked for.",
+    next: (undo) => `Ask an administrator to look for the request. With none, ${undo}.`,
+    undo: {
+      made: "delete it and create it again", access: "remove the access and give it again",
+      member: "remove the person from the team and add them again", invitation: "revoke the invitation and invite again",
+    },
+  },
+  pt: {
+    what: (name) => `Não se sabe se ${name} espera aprovação`, why: "Foi salvo, mas a API não soube dizer se a aprovação foi pedida.",
+    next: (undo) => `Peça a quem administra que procure o pedido. Se não houver, ${undo}.`,
+    undo: {
+      made: "exclua e crie de novo", access: "remova o acesso e dê de novo",
+      member: "remova a pessoa do time e adicione de novo", invitation: "revogue o convite e convide de novo",
+    },
+  },
+};
+
+// Says that what was made waits for an approval (waits, the screen's words), or that this is not known and what to do. kit: actions.js;
+// hold: the answer's held field, or anything for one that was read as held.
+// undo: what to undo then: made, the object itself, or the access, the member or the invitation that name was given.
+export function sayHeld(kit, anchor, { hold, name, waits, lang, undo = "made" }) {
+  if (!heldUnknown(hold)) {
+    return kit.snack(anchor, waits);
+  }
+  const words = HELD_UNKNOWN[String(lang || "").slice(0, 2)] || HELD_UNKNOWN.en;
+  return kit.refused(anchor, { what: words.what(name), why: words.why, next: words.next(words.undo[undo]) });
+}
 
 // What can help after it (#3516): "signin" (the sign-in ended), "ask" (another person's right), "change" (the same
 // request would be refused again) or "again" (no answer, a failure of the API, or too many requests).
@@ -343,6 +420,7 @@ export async function mayCreate(fetcher, accessToken, wait = CHECK_FOR) {
 // ended, the home opens; ready(view): the view as soon as it shows.
 export function onboardScreen({ doc, section, lang, fetcher, me, next: first, recheck, token, base, wide, nav, qr, icon, finish, ready }) {
   let texts = textOf(lang);
+  let spoken = lang;
   const part = (id) => doc.getElementById(id);
   const form = part("onboard-form");
   const organization = part("onboard-organization");
@@ -352,6 +430,11 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
   const inviteButton = part("onboard-invite");
   let next = first;
   const state = { step: "empty", busy: false, inviting: false, checking: false, refusal: null, inviteRefusal: null, created: null, invitations: [], copied: null };
+  // What a write with no sure answer left to look for before the next is sent (#4546): the names of the Organization sent, which stay, and whether
+  // an invitation may be there. known: the invitations this screen made, by name.
+  const doubt = { names: null, invitation: false };
+  const known = new Set();
+  const why = (done) => (sure(done) ? whyOf(done, spoken) : whyUnsure(done, spoken, whyOf(done, spoken)));
   const userName = String(me.user || "");
 
   const say = (id, text) => {
@@ -410,7 +493,7 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
         waits.className = "nk-notice";
         waits.dataset.tone = "warning";
         waits.dataset.role = "held";
-        waits.textContent = texts.inviteHeld;
+        waits.textContent = item.held === "unknown" ? texts.inviteUnknown : texts.inviteHeld;
         row.prepend(waits);
       }
       if (isWide && !item.qr && !item.qrAsked && qr) {
@@ -479,8 +562,7 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
     say("onboard-organization-hint", texts.nameHint);
     say("onboard-project-hint", texts.teamHint);
     const created = Boolean(state.created);
-    organization.disabled = created || state.busy;
-    project.disabled = created || state.busy;
+    organization.disabled = project.disabled = created || state.busy || Boolean(doubt.names);
     say("onboard-invite-lead", created ? texts.inviteLead(state.created.team.name) : texts.inviteFirst);
     say("onboard-ready", created ? texts.ready(state.created.organization, state.created.project) : "");
     part("onboard-ready").hidden = !created;
@@ -503,7 +585,8 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
   };
   const go = (step) => {
     state.step = step;
-    state.refusal = null;
+    const kept = doubt.names;
+    state.refusal = kept && !state.created ? (t) => t.createMaybe("", kept.organization) : null;
     paint();
     const field = { organization, project }[step] || (step === "invite" ? inviteButton : null);
     if (field && !field.disabled) {
@@ -532,28 +615,86 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
     const team = done.ok ? teamOf(done.body, names.project) : null;
     if (!team) {
       // A failure midway leaves objects a retry of the same names completes (the API converges): the form stays.
-      state.refusal = () => messageOf(done, texts);
+      // Its Organization is written first, then its team and the person's Member, so these two may be answered with it made, whatever they
+      // say of nothing changed. /v1/me lists it only after the Member: no read settles it, only a retry of the same names, which the API
+      // completes, answered for good.
+      const unknown = !sure(done) || ["IdTaken", "Conflict"].includes(done.code);
+      // Taken after an unknown end: the try before may have made it, up to the person's Member, or still be running. A Project's name
+      // taken is the API's own words.
+      const theirs = Boolean(doubt.names) && done.code === "AlreadyExists" && !String(done.message).includes("tenancy/projects/");
+      if (unknown) {
+        doubt.names = names;
+      } else if (["change", "ask"].includes(nextOf(done))) {
+        doubt.names = null;
+      }
+      const stay = Boolean(doubt.names);
+      const said = () => (unknown ? whyUnsure(done, spoken, whyOf(done, spoken)) : whyOf(done, spoken));
+      state.refusal = (t) => (stay ? t.createMaybe(said().replace(/[^.!?]$/, "$&."), names.organization) : theirs ? t.createTheirs(names.organization) : said());
       paint();
       return;
     }
     state.created = { ...names, team };
     go("invite");
   };
+  // The invitation a try with no sure answer made: this person's, into this team, that this screen did not know of.
+  // Answers the names of those that may be it, null when the list was not read.
+  const lostInvitation = async () => {
+    const list = await asked(fetcher, { url: INVITATIONS, init: { headers: { Authorization: `Bearer ${token()}` }, cache: "no-store" } }, CHECK_FOR);
+    if (!list.ok || !Array.isArray(list.body.items)) {
+      return null;
+    }
+    return list.body.items.filter((each) => each.spec.team === state.created.team.id && each.spec.createdBy === userName && !known.has(each.metadata.name))
+      .map((each) => each.metadata.name);
+  };
   const invite = async () => {
     state.inviting = true;
     state.inviteRefusal = null;
     paint();
-    const done = await asked(fetcher, inviteRequest(state.created.team.id, token()), ACT_FOR);
-    state.inviting = false;
-    const hold = done.ok ? done.body.held : null;
-    const stuck = Boolean(hold) && hold.written === false;
-    const link = done.ok && !stuck ? linkOf(base, done.body.token) : null;
-    if (!link) {
-      state.inviteRefusal = () => (stuck ? texts.inviteStuck : messageOf(done, texts));
+    const refuse = (told) => {
+      state.inviting = false;
+      state.inviteRefusal = told;
       paint();
+    };
+    const found = doubt.invitation ? await lostInvitation() : [];
+    if (!found) {
+      refuse((t) => t.inviteUnread);
       return;
     }
-    state.invitations.push({ link, held: Boolean(hold), qr: null, qrAsked: false });
+    // Which one is the lost one cannot be told: a new link would end the one of another.
+    if (found.length > 1) {
+      found.forEach((name) => known.add(name));
+      doubt.invitation = false;
+      refuse((t) => t.inviteSeveral);
+      return;
+    }
+    const [there = ""] = found;
+    // Its link was answered to nobody, and the API keeps none: it gets a new one, never a second invitation.
+    // The kit that does not load is a send that never left.
+    const kit = there ? await import("./actions.js").catch(() => null) : null;
+    const sent = kit ? kit.replacement(`${INVITATIONS}/${encodeURIComponent(there)}`, { spec: {} }, token()) : inviteRequest(state.created.team.id, token());
+    const done = there && !kit ? { ok: false, message: null } : await asked(fetcher, sent, ACT_FOR);
+    if (!done.ok) {
+      const unknown = !sure(done);
+      // Refused for good (it waits for an approval, or the person may give no new link): the next press makes another.
+      const lost = Boolean(there) && !unknown && ["change", "ask"].includes(nextOf(done));
+      if (lost) {
+        known.add(there);
+      }
+      doubt.invitation = unknown || (Boolean(there) && !lost);
+      refuse((t) => (unknown ? t.inviteMaybe(why(done)) : lost ? t.inviteLost : why(done)));
+      return;
+    }
+    doubt.invitation = false;
+    known.add(there || ((done.body.object || {}).metadata || {}).name);
+    state.inviting = false;
+    const hold = done.body.held;
+    const stuck = Boolean(hold) && hold.written === false;
+    const link = stuck ? null : linkOf(base, done.body.token);
+    if (!link) {
+      refuse((t) => (stuck ? t.inviteStuck : t.inviteLost));
+      return;
+    }
+    state.invitations.push({ link, held: heldUnknown(hold) ? "unknown" : Boolean(hold), qr: null, qrAsked: false });
     paint();
   };
 
@@ -626,6 +767,7 @@ export function onboardScreen({ doc, section, lang, fetcher, me, next: first, re
   const view = {
     redraw(nextLang) {
       texts = textOf(nextLang);
+      spoken = nextLang;
       paint();
     },
     resize() {

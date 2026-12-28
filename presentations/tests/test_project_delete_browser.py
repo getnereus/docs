@@ -451,8 +451,9 @@ def test_a_refresh_asks_no_right_again_and_a_failed_question_is_asked_at_the_nex
 
 
 @pytest.mark.parametrize("status, code, words", [
-  (500, "Internal", "The API failed: try again."),
-  (502, "", "The connection dropped before the API answered."),
+  (503, "AuditUnavailable", "The API failed: try again."),
+  (503, "WriteUnknown", "The API failed before it said whether it was done."),
+  (502, "", "The API failed before it said whether it was done."),
   (429, "TooManyRequests", "Too many requests: wait a moment and try again."),
   (409, "Conflict", "It changed meanwhile: try again."),
 ])
@@ -467,7 +468,7 @@ def test_a_delete_that_failed_says_why_and_can_be_pressed_again(still_page, stat
   reads = len(stand.got("/v1/tenancy/projects"))
   confirm(page, "ledger")
   red = box.locator('.nk-outcome[data-kind="failed"]')
-  expect(red).to_have_accessible_name("ledger may not have been deleted" if status == 502 else "ledger was not deleted")
+  expect(red).to_have_accessible_name("ledger may not have been deleted" if code in ("", "WriteUnknown") else "ledger was not deleted")
   expect(red.locator("p").first).to_have_text(words)
   # A 5xx may have deleted it: the lists are read again. A refusal changed nothing.
   if status >= 500:

@@ -31,7 +31,8 @@ ORG, PAY, LEDGER, EMPTY, NOW = org.ORG, org.PAY, org.LEDGER, changes.EMPTY, org.
 PROJECTS, ORGANIZATIONS, ENVIRONMENTS = "/v1/tenancy/projects", "/v1/tenancy/organizations", "/v1/environment/environments"
 MADE, MADE_ORG, NEW_ENV = "prj-5c5c5c5c5c", "org-6d6d6d6d6d", "payments-vcluster-1"
 CLOCK = datetime.datetime.fromisoformat(NOW)
-FAILED = (500, {"error": {"code": "Internal", "message": "The API failed to write it."}})
+# Answered before anything is written (onboard.js, sure): any other 5xx may have been written (#4546).
+FAILED = (503, {"error": {"code": "AuditUnavailable", "message": "The API failed to write it."}})
 GATEWAY = (504, {})
 ENDED = teams.ENDED
 YES = (200, {"allowed": True})
@@ -321,26 +322,29 @@ def test_an_answer_that_never_came_says_so_and_the_api_is_read_before_the_box_is
 
 
 @EACH
-def test_a_gateway_s_answer_is_no_answer(still_page, name):
+@pytest.mark.parametrize("answer", [GATEWAY, org.WRITE_UNKNOWN], ids=["gateway", "unknown"])
+def test_an_answer_that_does_not_know_is_no_refusal(still_page, name, answer):
   opened, expect = still_page
   act, stand = ACTS[name], outcome_stand()
-  stand.answers[act.write] = GATEWAY
+  stand.answers[act.write] = answer
   page, box = asked(opened, expect, stand, name, DESK)
   send(box, act)
-  covered(expect, box, "failed", act.titles["en"][2])
+  red = covered(expect, box, "failed", act.titles["en"][2])
+  expect(red.locator("p").first).to_have_text(org.BROKE["en"])
 
 
 @EACH
+@pytest.mark.parametrize("how", ["dropped", "unknown"])
 @pytest.mark.parametrize("way", ["again", "form"])
-def test_a_write_done_with_its_answer_lost_turns_green_and_is_sent_once(still_page, name, way):
+def test_a_write_done_with_its_answer_lost_turns_green_and_is_sent_once(still_page, name, way, how):
   opened, expect = still_page
   act, stand = ACTS[name], outcome_stand()
-  stand.dropped.add(act.write)
+  getattr(stand, how).add(act.write)
   page, box = asked(opened, expect, stand, name, DESK)
   back = cut_once_written(page, stand, act)
   send(box, act)
   red = covered(expect, box, "failed", act.titles["en"][2])
-  stand.dropped.clear()
+  getattr(stand, how).clear()
   back()
   red.locator(f'[data-act="{way}"]').click()
   covered(expect, box, "saved", act.titles["en"][0])
@@ -686,3 +690,16 @@ def test_a_created_environment_opens(still_page):
   send(box, act)
   covered(expect, box, "saved", act.titles["en"][0])
   expect(page).to_have_url(f"{stand.url}/#/environments/{NEW_ENV}")
+
+
+@pytest.mark.parametrize("name", CREATES)
+def test_a_create_held_with_no_word_on_its_approval_is_never_said_to_wait(still_page, name):
+  opened, expect = still_page
+  act, stand = ACTS[name], outcome_stand()
+  stand.answers[act.write] = (200, {"result": "created", "id": MADE, "held": {"approval": "hold-1", "written": None, "reason": "ApprovalUnknown"}})
+  page, box = asked(opened, expect, stand, name, DESK)
+  send(box, act)
+  said = page.locator(".nk-snack[data-refused] p")
+  expect(said.first).to_contain_text("It is not known whether")
+  expect(said.last).to_have_text("Ask an administrator to look for the request. With none, delete it and create it again.")
+  expect(box).to_have_count(0)

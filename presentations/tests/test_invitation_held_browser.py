@@ -246,12 +246,12 @@ def test_an_invitation_nobody_can_approve_says_so_and_shows_no_link(still_page):
   expect(page.locator('[data-role="link-card"]')).to_have_count(0)
 
 
-@pytest.mark.parametrize("written", [True, False])
+@pytest.mark.parametrize("written", [True, False, None])
 def test_the_first_invitations_after_a_new_organization_say_it_too(still_page, written):
   opened, expect = still_page
   stand = onboard.Stand()
   page = onboard.opened_on(opened, stand, PHONE)
-  held = {"approval": "authorization/approvals/inv-1ab2cd-create-0a1b", **({} if written else {"written": False})}
+  held = {"approval": "authorization/approvals/inv-1ab2cd-create-0a1b", **({} if written else {"written": written})}
   body = {"result": "created", "object": {"metadata": {"name": "inv-1ab2cd"}}, "token": onboard.TOKENS[0], "held": held}
   page.route(f"**{INVITATIONS}", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
   page.locator("#onboard-start").click()
@@ -260,7 +260,9 @@ def test_the_first_invitations_after_a_new_organization_say_it_too(still_page, w
   page.locator("#onboard-project").fill("payments")
   page.locator('[data-step-action="submit"]').click()
   page.locator("#onboard-invite").click()
-  if written:
+  if written is None:
+    expect(page.locator('.onboard-link [data-role="held"]')).to_contain_text("It is not known whether its approval was asked for")
+  elif written:
     expect(page.locator('.onboard-link [data-role="held"]')).to_contain_text("Waiting for approval")
     expect(page.locator(".onboard-link-text")).to_contain_text("/invitations/accept#")
   else:
