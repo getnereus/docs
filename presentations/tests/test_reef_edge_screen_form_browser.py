@@ -75,7 +75,7 @@ def test_each_kind_is_created_from_the_plus_and_opens(lists_page, size, plural, 
   forms.fits(page, expect, sheet)
   fill(sheet, **values)
   if choice:
-    expect(sheet.get_by_role("radio")).to_have_text(["None", "authentication/realmkeycloak", "portal/webnereus-portal"])
+    expect(sheet.get_by_role("radio")).to_have_text(["The entrance", "authentication/realmkeycloak", "portal/webnereus-portal"])
     sheet.get_by_role("radio", name=choice).click()
   forms.shot(page, f"create-{plural}-{'choice' if choice else next(iter(spec), 'name')}-{size[0]}")
   forms.save(sheet)
@@ -194,4 +194,6 @@ def test_the_forms_speak_portuguese(lists_page, start, one, says):
   sheet = forms.create(page)
   expect(sheet.locator(".nk-sheet-title")).to_have_text(f"Criar {one}")
   expect(sheet.locator(".nk-field-help")).to_have_text(says)
+  if start == "routes":
+    expect(sheet.get_by_role("radio").first).to_have_text("A entrada")
   forms.shot(page, f"pt-{start}")

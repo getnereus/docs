@@ -9290,6 +9290,7 @@
 <li><code>from</code> reads only an item's own keys, and does not offer an item with a <code>/</code> inside a part it joins.</li>
 <li>The box follows the field: a reference, <code>from</code>, <code>options</code> or a boolean is a choice; a list with <code>options</code> is chips; any other list or map is one box, one element a line; the rest is a text box.</li>
 <li>A required list with <code>options</code>, or an <code>enum</code>, whose field has a <code>none</code> gets that word as one more chip: it sends <code>[]</code>. With no chip pressed the form says that the field is missing, so an answer nobody gave is never sent.</li>
+<li>A choice that may be left out has one more option for that, worded by its field's <code>none</code>, or "None" when the field has none.</li>
 <li>The type and whether it is required come from the CRD, in <code>GET /v1/screens</code>.</li>
 <li><code>once</code> is asked at creation and shown locked on Edit. <code>confirm</code> asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.</li>
 <li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy. An <code>apply</code> or a <code>file</code> replaces an object of the same name, which the form refuses, so the line beside the command says it.</li>

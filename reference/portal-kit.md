@@ -183,6 +183,7 @@ form:
 - `from` reads only an item's own keys, and does not offer an item with a `/` inside a part it joins.
 - The box follows the field: a reference, `from`, `options` or a boolean is a choice; a list with `options` is chips; any other list or map is one box, one element a line; the rest is a text box.
 - A required list with `options`, or an `enum`, whose field has a `none` gets that word as one more chip: it sends `[]`. With no chip pressed the form says that the field is missing, so an answer nobody gave is never sent.
+- A choice that may be left out has one more option for that, worded by its field's `none`, or "None" when the field has none.
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
 - `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy. An `apply` or a `file` replaces an object of the same name, which the form refuses, so the line beside the command says it.

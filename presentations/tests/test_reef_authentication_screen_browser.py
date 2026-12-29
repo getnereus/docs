@@ -1,7 +1,8 @@
 """The authentication Reef's Tokens in the real portal (#3746), drawn by static/reef-screen.js from the declaration this repository ships
 (reefs/authentication/screen.yaml), on a stand-in API: the list with its states, an opened Token with its facts, the name of the
-Secret that holds it and why it is not Ready; it is only read, whoever looks, and no value of a token is there to show; a read that
-fails says why. What the module does for any Reef is held by test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
+Secret that holds it and why it is not Ready; who has no right to change one only reads it, and no value of a token is there to show; a
+read that fails says why. Create, Edit and Delete are in test_reef_authentication_screen_form_browser.py, and what the module does for
+any Reef in test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
 NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step. Skips
 when there is no browser."""
 import copy
@@ -67,7 +68,8 @@ ENTRY = {"name": "authentication", "icon": "fingerprint", "screen": SCREEN, "kin
 
 
 class Api:
-  """GET /v1/authentication/tokens; reads is what it answers when it is no list. sent holds every request that is no read."""
+  """GET /v1/authentication/tokens, for a person who may only read; reads is what it answers when it is no list. sent holds every
+  request that is no read."""
 
   def __init__(self, page, reads=None):
     self.items, self.reads, self.asked, self.sent = copy.deepcopy(TOKENS), reads, [], []
@@ -76,7 +78,7 @@ class Api:
 
   def can_i(self, route):
     self.asked.append(route.request.post_data_json)
-    route.fulfill(status=200, json={"allowed": True})
+    route.fulfill(status=200, json={"allowed": False})
 
   def answer(self, route):
     if route.request.method != "GET":
@@ -142,12 +144,12 @@ def test_a_token_says_what_it_reaches_until_when_and_what_holds_it(lists_page, s
     "mirror-docs", "example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026"), "token-mirror-docs", "github", re.compile("Dec 22, 2026")])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}", re.IGNORECASE), use_inner_text=True)
-  # Only read, for whoever may do everything: no action, and no right is asked.
+  # No action for who has no right to one.
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
   for word in ("Create", "Edit"):
     expect(screen.get_by_role("button", name=word)).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
-  assert not [each for each in stand.asked if each["reef"] == "authentication"] and stand.sent == []
+  assert {"verb": "delete", "reef": "authentication", "kinds": "tokens"} in stand.asked and stand.sent == []
   deletes.shot(page, "token", size)
 
 

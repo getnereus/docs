@@ -9407,8 +9407,8 @@ Nothing changed (--dry-run).
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
 catalog  example/app  contents=read  github   1h       Ready
 </code></pre></div>
-<p>The portal lists the same Tokens under <strong>Security</strong>, in <strong>Authentication</strong>, and only reads them. An opened one says its repository, its permissions, when it expires, the Secret that holds it by name and why it is not Ready.</p>
-<p>A Token of another namespace is not in the portal: <code>--namespace</code> lists it here. The CLI deletes one.</p>
+<p>The portal lists these Tokens under <strong>Security</strong>, in <strong>Authentication</strong>, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.</p>
+<p>These are the platform's own. A Token of another namespace is not in the portal: <code>--namespace</code> lists it here, and the CLI creates, changes and deletes it.</p>
 <h3 id="invitation-create">invitation-create<a class="headerlink" href="#invitation-create" title="Permanent link">&para;</a></h3>
 <p>Into the team of the Project payments, as a backend member: the link goes to one person.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>

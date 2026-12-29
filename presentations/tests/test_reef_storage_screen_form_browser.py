@@ -63,6 +63,8 @@ def test_a_locked_bucket_is_created_at_the_project_of_the_bar(lists_page, size, 
   expect(sheet.locator(".nk-field-label")).to_have_text([said["name"], said["owner"], *words["labels"]])
   expect(sheet.locator(".nk-field-help")).to_have_text([said["name-help"], said["owner-help"], *words["helps"]])
   expect(sheet.get_by_role("radiogroup", name=words["labels"][1]).locator(".nk-pick-line")).to_have_text(words["lock-lines"])
+  # The field's own word, as its help and the opened Bucket say it.
+  expect(sheet.get_by_role("radiogroup", name=words["labels"][1]).locator(".nk-pick-title").first).to_have_text({"en": "None", "pt-BR": "Nenhum"}[lang])
   expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop")
   expect(sheet).not_to_contain_text(re.compile(rf"namespace|{buckets.SYSTEM}|prj-", re.IGNORECASE), use_inner_text=True)
   forms.fits(page, expect, sheet)

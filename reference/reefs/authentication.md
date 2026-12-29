@@ -270,9 +270,9 @@ TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
 catalog  example/app  contents=read  github   1h       Ready
 ```
 
-The portal lists the same Tokens under **Security**, in **Authentication**, and only reads them. An opened one says its repository, its permissions, when it expires, the Secret that holds it by name and why it is not Ready.
+The portal lists these Tokens under **Security**, in **Authentication**, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.
 
-A Token of another namespace is not in the portal: `--namespace` lists it here. The CLI deletes one.
+These are the platform's own. A Token of another namespace is not in the portal: `--namespace` lists it here, and the CLI creates, changes and deletes it.
 
 ### invitation-create
 

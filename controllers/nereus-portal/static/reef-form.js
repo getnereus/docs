@@ -6,7 +6,7 @@
 // command instead). A form with anything it does not know is not drawn: a form half understood could write a wrong object.
 //
 // A required list may be empty, and says so in the contract's word (none): a chip of its own, so "nobody" is never what an
-// untouched box means.
+// untouched box means. A choice that may be left out says it in the same word.
 //
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
 import { textOf as meanwhileOf } from "./meanwhile.js";
@@ -133,7 +133,7 @@ function entryOf(value, fields, types) {
   }
   const type = { type: given.type, items: given.items, enum: listOf(given.enum), default: given.default };
   const control = controlOf(field, type, from);
-  return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type), none: control === "chips" && given.required === true ? field.none || null : null } : null;
+  return control ? { id, path: field.path, label: field.label, help, example: example || "", once: once === true, confirm, from: from || null, to: field.to || null, type, control, required: given.required === true, options: optionsOf(field, type), none: control === "pick" || (control === "chips" && given.required === true) ? field.none || null : null } : null;
 }
 
 // The entry of a form that is one document, which the API reads whole (reef-document.js): null when anything of it is not known,
@@ -371,6 +371,9 @@ export function blamed(message, entries, lang) {
 
 // ---- The choices.
 
+// The choice of none, in the field's own word for it (a Target with no Environment: "This cluster"), else in the form's.
+export const leftOut = (entry, words, lang) => ({ value: "", title: entry.none ? said(entry.none, lang) : words.none, line: "" });
+
 // What a list of the API that is no kind of a screen offers: [{ value, title, line }], a value once. An item with no value of its
 // own offers nothing, nor one with a slash inside a part of several: two items would then give one value.
 export function listedIn(items, { value, line }) {
@@ -501,7 +504,7 @@ export function boxes(doc, kit, words, lang) {
     let [now, state, listed] = [value, load ? "reading" : "read", load ? [] : fixed];
     const first = value;
     const options = () => {
-      const none = entry.required || entry.type.default !== undefined || (!load && entry.type.type === "boolean") ? [] : [{ value: "", title: words.none, line: "" }];
+      const none = entry.required || entry.type.default !== undefined || (!load && entry.type.type === "boolean") ? [] : [leftOut(entry, words, lang)];
       // The value the object has stays a choice, listed or not.
       const lost = [...new Set([now, first])].filter((each) => each && !listed.some((one) => one.value === each)).map((each) => ({ value: each, title: each, line: state === "read" ? words.unlisted : words.now }));
       return [...none, ...lost, ...listed];
