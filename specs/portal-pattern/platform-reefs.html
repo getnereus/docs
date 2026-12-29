@@ -68,6 +68,15 @@
       <li><b>Three sheets in one item:</b> a Profile’s steps, Reefs and gates, each scrolling in its own card.</li>
       <li><b>A long text in a card:</b> a room’s protocol is read here and changed with the CLI, since the kit has no box of several lines.</li>
     </ul>
+    <h2>The MCP tools (#4705)</h2>
+    <ul>
+      <li><b>A row is a rule:</b> one tool, or every tool of a Reef. Its switch turns it on or off.</li>
+      <li><b>The API takes one rule at a time,</b> so several tools change together only as a whole Reef.</li>
+      <li><b>It always asks first,</b> on and off, also for a tool that only reads and when no tool changes.</li>
+      <li><b>A right of its own:</b> who may apply core/tools sees the switches. Who may change the Installation does not get them with it.</li>
+      <li><b>May only read</b> (State): the same card, with no switch.</li>
+      <li><b>Try it:</b> turn <i>authentication_*</i> off and on: one tool keeps its own rule. Choose “MCP tools: change refused” and turn one off.</li>
+    </ul>
     <h2>What each delete takes</h2>
     <ul>
       <li><b>Machine:</b> the bindings that give it a role, deleted first. Its key signs in no more.</li>
@@ -77,12 +86,15 @@
     </ul>
     <h2>Served by the API, not drawn</h2>
     <ul>
-      <li><b>Changing an Installation</b> (its alias, its address, the names given): the issue says read only.</li>
+      <li><b>Changing the names given</b> of an Installation: it stays with the CLI.</li>
       <li><b>Writing a Peer:</b> its agent’s session does it when it joins a room.</li>
       <li><b>Replacing a Machine’s key:</b> a key is made on the machine, and the CLI has no command for it.</li>
     </ul>
     <h2>Missing in the API</h2>
     <ul>
+      <li><b>No rule can be removed:</b> a tool with a rule is on or off, never back to its default.</li>
+      <li><b>Nothing says who uses an MCP tool,</b> so the question before a change names no person and no count.</li>
+      <li><b>No tool is protected:</b> even the core’s own, such as <i>status</i>, can be turned off.</li>
       <li><b>A room’s messages have no route:</b> the screen shows the command that reads them.</li>
       <li><b>Nothing says how much a room holds,</b> and a session counts its messages only when it ends.</li>
       <li><b>The list of Machines has no filter by User.</b></li>
@@ -736,6 +748,127 @@ button.nk-row { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .nk-refresh .nk-icon-action[aria-busy="true"] svg { animation: none; }
   .nk-refresh .nk-icon-action[aria-busy="true"] { opacity: 0.6; }
+}
+/* A settings row: a label and its line, a control at the end. */
+.nk-setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 16px;
+}
+
+.nk-setting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-setting-label {
+  font: var(--nereus-body-large, 16px/24px system-ui, sans-serif);
+}
+
+.nk-setting-line {
+  color: var(--nk-on-surface-variant);
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+/* A card of settings rows (#4373): the rows keep to the card, a line between two. */
+.nk-settings .nk-setting {
+  padding: 10px 0;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-settings > .nk-card-title + .nk-setting,
+.nk-settings > .nk-setting-line + .nk-setting,
+.nk-settings > .nk-notice + .nk-setting {
+  border-top: 0;
+}
+
+.nk-settings > .nk-card-title + .nk-setting {
+  padding-top: 0;
+}
+
+.nk-settings .nk-setting-label {
+  font: var(--nereus-body-medium, 14px/20px system-ui, sans-serif);
+}
+
+.nk-settings .nk-setting-line {
+  margin: 0;
+  font: var(--nereus-body-small, 12px/16px system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+.nk-settings .nk-setting .nk-button {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  font-weight: 500;
+}
+.nk-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--nk-mono-outline);
+  border-radius: var(--nk-full);
+  background: var(--nk-mono-highest);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.nk-switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--nk-mono-outline);
+  transform: translateY(-50%);
+  transition: left 0.2s ease, background-color 0.2s ease;
+}
+
+.nk-switch[aria-checked="true"] {
+  border-color: var(--nk-primary);
+  background: var(--nk-primary);
+}
+
+.nk-switch[aria-checked="true"]::after {
+  left: 20px;
+  background: var(--nk-on-primary);
+}
+
+.nk-switch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Under the skeleton (#2946) a switch has no state to show yet. */
+[data-loading] .nk-switch {
+  visibility: hidden;
+}
+
+.nk-switch:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-switch,
+  .nk-switch::after {
+    transition: none;
+  }
+}
+.nk-setting {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+.nk-setting > .nk-setting-text {
+  flex-basis: 10em;
 }
 </script>
 <script type="text/plain" id="screen-css">
@@ -3293,7 +3426,7 @@ const sample = () => {
   Object.assign(ROLES, { "shop-ci": [["shop-ci-deployer", "deployer", "environment/shop-prod"], ["shop-ci-builder", "builder", "project/shop"]], "shop-prometheus": [["shop-prometheus-reader", "metrics-reader", "project/shop"]] });
   return {
     installations: [
-      { name: "nereus-local", alias: "Example Platform", id: "3d6f0a1c-7b2e-4c58-9a4d-5e1f2b3c4d5e", url: "https://nereus.example.com", publicUrl: "https://nereus.example.com", timeZone: "Europe/Lisbon", audited: true, naming: [["examplenereusissuer", "Issuer storage"], ["example-nereus-kv", "Secrets vault"]], tools: { enabled: ["rooms_*", "workloads_deploy"], disabled: ["secrets_*"] }, created: "2026-11-02", ...QUIET },
+      { name: "nereus-local", alias: "Example Platform", id: "3d6f0a1c-7b2e-4c58-9a4d-5e1f2b3c4d5e", url: "https://nereus.example.com", publicUrl: "https://nereus.example.com", timeZone: "Europe/Lisbon", audited: true, naming: [["examplenereusissuer", "Issuer storage"], ["example-nereus-kv", "Secrets vault"]], tools: { enabled: ["authentication_*", "rooms_*", "tenancy_project_create"], disabled: ["authentication_invitation_revoke", "authorization_*"] }, created: "2026-11-02", ...QUIET },
     ],
     profiles: [
       { name: "nereus", profile: "internal-developer-platform", exclude: ["victoriametrics"], ingress: { gatewayAPI: "1.3.0", istio: "1.26.2" }, reefs: PROFILE_REEFS, gates: [["prod-deploys", "delivery", "deliveries", "organization/example", "ana, bruno"]], steps: stepsOf(), mandate: "thetis", nereid: "thetis", created: "2026-11-02", state: "Ready", reason: "Installed", message: "" },
@@ -3427,6 +3560,157 @@ const some = (list, none = "None") => (list && list.length ? list.join(", ") : n
 const stepsDone = (o) => `${o.steps.filter(([, state]) => state === "Done").length} of ${o.steps.length} done`;
 const rolesOf = (o) => ROLES[o.name] || [];
 const hostOf = (url) => (url ? url.replace(/^https?:\/\//, "") : "None");
+// The MCP tools (#4705): what GET /v1/tools answers, [the Reef, the tool, whether it writes], and the rules of the Installation's
+// spec.mcp.tools, read as the API reads them: a tool's own name beats a `<reef>_*` pattern, and with no rule a tool that only reads is on.
+const TOOLS = [
+  ["core", "nereus_get", false], ["core", "nereus_kinds", false], ["core", "nereus_list", false], ["core", "status", false],
+  ["authentication", "authentication_invitation_create", true], ["authentication", "authentication_invitation_renew", true], ["authentication", "authentication_invitation_revoke", true],
+  ["authorization", "authorization_approval_approve", true], ["authorization", "authorization_approval_list", false], ["authorization", "authorization_approval_reject", true], ["authorization", "authorization_binding_list_by_user", false],
+  ["tenancy", "tenancy_organization_create", true], ["tenancy", "tenancy_project_create", true],
+].map(([reef, name, writes]) => ({ reef, name, writes }));
+const isPattern = (rule) => rule.endsWith("_*");
+const matching = (rule) => TOOLS.filter(({ name }) => name === rule || (isPattern(rule) && name.startsWith(rule.slice(0, -1))));
+function toolOn(tool, { enabled, disabled }) {
+  if (disabled.includes(tool.name)) return false;
+  if (enabled.includes(tool.name)) return true;
+  const hit = (rules) => rules.some((rule) => isPattern(rule) && tool.name.startsWith(rule.slice(0, -1)));
+  return hit(disabled) ? false : hit(enabled) || !tool.writes;
+}
+const withRule = ({ enabled, disabled }, rule, on) => {
+  const rest = (rules) => rules.filter((each) => each !== rule);
+  return { enabled: [...rest(enabled), ...(on ? [rule] : [])], disabled: [...rest(disabled), ...(on ? [] : [rule])] };
+};
+const toolCommand = (rule, on) => `nereus mcp tool ${on ? "enable" : "disable"} ${isPattern(rule) ? `'${rule}'` : rule}`;
+const kindOfTool = (tool) => (tool.writes ? "It writes" : "It only reads");
+function ruleLine(rule, rules) {
+  const tools = matching(rule);
+  if (!tools.length) return "No tool of this name is installed now";
+  if (!isPattern(rule)) return kindOfTool(tools[0]);
+  return `Every tool of ${tools[0].reef} · ${tools.filter((tool) => toolOn(tool, rules)).length} of ${tools.length} on`;
+}
+// By name, so a row stays where it is when it turns on or off.
+const rulesOf = (o) => [...o.tools.enabled.map((rule) => [rule, true]), ...o.tools.disabled.map((rule) => [rule, false])].sort(([a], [b]) => a.localeCompare(b));
+function toolsCard(o) {
+  const rules = rulesOf(o);
+  const title = `MCP tools · ${rules.length}`;
+  const without = foot("With no rule, a tool that only reads is on, and one that writes is off.");
+  if (!mayWrite()) return card(title, namesList(rules.map(([rule, on]) => [rule, on ? "On" : "Off"])), without);
+  const refused = h("p", "nk-notice", o.toolRefused || "");
+  refused.dataset.tone = "error";
+  refused.setAttribute("role", "alert");
+  const add = button("Choose another tool", "", (from) => chooseTool(from, o.name));
+  add.dataset.act = "tool-add";
+  add.classList.add("used-more");
+  const box = card(title, o.toolRefused ? refused : null, ...rules.map(([rule, on], n) => {
+    const label = h("div", "nk-setting-label", rule);
+    const line = h("div", "nk-setting-line", ruleLine(rule, o.tools));
+    [label.id, line.id] = [`tool-${n}`, `tool-${n}-line`];
+    const turn = h("button", "nk-switch");
+    turn.dataset.act = "tool-switch";
+    turn.setAttribute("role", "switch");
+    turn.setAttribute("aria-checked", String(on));
+    turn.setAttribute("aria-labelledby", label.id);
+    turn.setAttribute("aria-describedby", line.id);
+    turn.addEventListener("click", () => turnTool(turn, o.name, rule, !on));
+    const row = h("div", "nk-setting", h("div", "nk-setting-text", label, line), turn);
+    row.dataset.key = rule;
+    return row;
+  }), without, add);
+  box.classList.add("nk-settings");
+  return box;
+}
+const TOOL_REFUSED = "You may no longer change the MCP tools. Ask an administrator for that right.";
+// What the API's dry run says a rule would change, in a person's words. Every change asks first, also one that changes nothing now.
+function toolWarning(rules, rule, on) {
+  const next = withRule(rules, rule, on);
+  const moved = matching(rule).filter((tool) => toolOn(tool, rules) !== toolOn(tool, next));
+  const writes = moved.filter((tool) => tool.writes);
+  // A tool the Reef brings later is under the rule too, whatever changes now.
+  const later = on && isPattern(rule) ? ["A tool that comes later under this name is on too, also one that writes."] : [];
+  if (!moved.length) return ["No tool changes now.", ...later];
+  const which = isPattern(rule) ? [`${many(moved.length, "tool")} ${moved.length === 1 ? "turns" : "turn"} ${on ? "on" : "off"}: ${moved.map((tool) => tool.name).join(", ")}.`] : [];
+  return on
+    ? [...which, writes.length ? `A model may then change the platform with ${writes.length === 1 ? (isPattern(rule) ? writes[0].name : "it") : "them"}.` : `A model can then read with ${moved.length === 1 ? "it: it changes" : "them: they change"} nothing.`, ...later, "It acts as the person who connected it, with that person's rights.", `A model connected now sees ${moved.length === 1 ? "it" : "them"} when it connects again.`]
+    : [...which, `No model can use ${moved.length === 1 ? "it" : "them"} any more.`, "A model connected now is refused at its next call."];
+}
+// One PUT /v1/tools/{name}: the dry run first, so a refusal comes before the question. Answers "" once written, the refusal, or null on Cancel.
+async function writeTool(from, name, rule, on) {
+  const turn = ui.turn;
+  await wait(500);
+  if (turn !== ui.turn) return null;
+  if (ui.asked === "toolsrefused") return TOOL_REFUSED;
+  const lines = toolWarning(named("installations", name).tools, rule, on);
+  if (!(await confirm(from, { verb: on ? "turn on" : "turn off", name: rule, what: lines, command: toolCommand(rule, on), icon: on ? "edit" : "stop-circle", tone: "primary" }))) return null;
+  await wait(600);
+  const o = named("installations", name);
+  if (turn !== ui.turn || !o) return null;
+  o.tools = withRule(o.tools, rule, on);
+  return "";
+}
+function toolDone(name, rule, on) {
+  const { tools } = named("installations", name);
+  const apart = matching(rule).filter((tool) => toolOn(tool, tools) !== on).map((tool) => tool.name);
+  snack(doc.body, `${rule} turned ${on ? "on" : "off"}${apart.length ? `. ${apart.join(", ")} ${apart.length === 1 ? "stays" : "stay"} ${on ? "off, by its own rule" : "on, by its own rule"}` : ""}`);
+}
+// The item is drawn anew, and stays scrolled where the person was.
+function drawInPlace() {
+  const places = () => [$("one"), $("one").querySelector(".nk-item-body")];
+  const tops = places().map((node) => (node ? node.scrollTop : 0));
+  draw();
+  places().forEach((node, n) => { if (node) node.scrollTop = tops[n]; });
+}
+let turning = false;
+async function turnTool(from, name, rule, on) {
+  if (turning) return;
+  turning = true;
+  from.setAttribute("aria-busy", "true");
+  named("installations", name).toolRefused = "";
+  try {
+    const said = await writeTool(from, name, rule, on);
+    if (said) named("installations", name).toolRefused = `${rule} is still ${on ? "off" : "on"}. ${said}`;
+    drawInPlace();
+    if (said === "") toolDone(name, rule, on);
+  } finally {
+    turning = false;
+    from.removeAttribute("aria-busy");
+  }
+}
+// Another tool, or every tool of a Reef: the ones with no rule yet, since the others have their row.
+async function chooseTool(from, name) {
+  const o = named("installations", name);
+  const free = (rule) => !rulesOf(o).some(([each]) => each === rule);
+  const reefs = [...new Set(TOOLS.map((tool) => tool.reef))];
+  const options = reefs.flatMap((reef) => {
+    const tools = TOOLS.filter((tool) => tool.reef === reef);
+    const every = { id: `${reef}_*`, title: `Every tool of ${reef}`, line: `${many(tools.length, "tool")}, and the ones it brings later` };
+    // The core's tools do not start with its name, so no pattern takes them all.
+    return [...(reef === "core" ? [] : [every]), ...tools.map((tool) => ({ id: tool.name, title: tool.name, line: `${kindOfTool(tool)} · ${toolOn(tool, o.tools) ? "On" : "Off"} now` }))];
+  }).filter((option) => free(option.id));
+  const refusal = h("p", "nk-notice told");
+  refusal.dataset.tone = "error";
+  refusal.setAttribute("role", "alert");
+  refusal.hidden = true;
+  const body = h("div", "", refusal,
+    choices("state", "Turn it", [{ id: "on", title: "On", line: "A model can use it" }, { id: "off", title: "Off", line: "No model can use it" }], "on"),
+    choices("tool", "Tool", options, ""));
+  const picked = () => ({ rule: valueOf(body, "tool"), on: valueOf(body, "state") === "on" });
+  const refuse = (words) => { refusal.textContent = words; refusal.hidden = false; refusal.scrollIntoView({ block: "nearest" }); return false; };
+  const saved = await sheet(from, {
+    title: "Choose another tool", body, verb: "Save",
+    command: () => toolCommand(picked().rule || "<tool>", picked().on),
+    save: () => {
+      refusal.hidden = true;
+      const { rule, on } = picked();
+      if (!rule) return refuse("Choose a tool first.");
+      return writeTool(from, name, rule, on).then((said) => (said === null ? false : said ? refuse(`Nothing changed. ${said}`) : true));
+    },
+  });
+  if (!saved) return;
+  const { rule, on } = picked();
+  named("installations", name).toolRefused = "";
+  drawInPlace();
+  toolDone(name, rule, on);
+}
 const INSTALLATION = {
   installations: {
     one: "installation", kind: "Installation", title: "Installations", icon: "laptop", path: "installation/installations", cli: "installation", noCreate: true, mayDelete: () => false, admins: true, getCommand: () => "nereus config installation show",
@@ -3438,9 +3722,9 @@ const INSTALLATION = {
     used: () => [],
     cards: (o) => [
       card(`Names given · ${o.naming.length}`, o.naming.length ? namesList(o.naming) : says("Every name is the generated one.")),
-      card(`MCP tools · ${o.tools.enabled.length + o.tools.disabled.length}`, namesList([...o.tools.enabled.map((each) => [each, "On"]), ...o.tools.disabled.map((each) => [each, "Off"])]), foot("With no rule, a tool that only reads is on.")),
+      toolsCard(o),
     ],
-    fixed: "The CLI changes the names given and the MCP tools.",
+    fixed: "The CLI changes the names given.",
     // Edit (#4075): the alias and the public address alone. Another address asks for the name first, the alias alone does not.
     form: (o) => [
       field(doc, { name: "alias", label: "Alias", value: o.alias, required: true, help: "The name people see for this platform." }),
@@ -4289,9 +4573,9 @@ ready = true;
 <script>
 const $ = (id) => document.getElementById(id);
 const text = (id) => $(id).textContent.replaceAll("<\\/script", "</" + "script").replaceAll("<\\!--", "<!" + "--");
-const STATES = { ready: "In use", loading: "Loading", empty: "Empty", failed: "Failed read", stale: "Failed refresh", reader: "May only read", person: "Not an administrator", noaccess: "No access", waiting: "A profile that waits", blocked: "A profile that is blocked", nonereid: "No Nereid", nonereidadmin: "No Nereid, administrator", limit: "No room left" };
+const STATES = { ready: "In use", loading: "Loading", empty: "Empty", failed: "Failed read", stale: "Failed refresh", reader: "May only read", person: "Not an administrator", noaccess: "No access", waiting: "A profile that waits", blocked: "A profile that is blocked", nonereid: "No Nereid", nonereidadmin: "No Nereid, administrator", limit: "No room left", toolsrefused: "MCP tools: change refused" };
 // The Reef a state belongs to: picked on the other one, it moves there.
-const HOME = { person: "installation", waiting: "installation", blocked: "installation", nonereid: "rooms", nonereidadmin: "rooms", limit: "rooms" };
+const HOME = { toolsrefused: "installation", person: "installation", waiting: "installation", blocked: "installation", nonereid: "rooms", nonereidadmin: "rooms", limit: "rooms" };
 const REEFS = { installation: "Installation", profile: "Your profile", rooms: "Rooms", backup: "A Reef with no screen" };
 const asked = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const pick = (key, known, other) => (known.includes(asked[key]) ? asked[key] : other);
@@ -4346,6 +4630,8 @@ $("screen").addEventListener("load", () => {
   inner().mockChanged = (now) => { Object.assign(ui, { reef: now.reef, state: now.state, theme: now.theme, page: now.page }); draw(); };
   inner().addEventListener("pointerdown", () => panel(false));
   send();
+  // #...&item=nereus-local opens that item, on a phone too.
+  if (asked.item) inner().mock.choose(asked.item);
 });
 draw();
 const tag = (name, body, more = "") => `<${name}${more}>${body}</${name}>`;

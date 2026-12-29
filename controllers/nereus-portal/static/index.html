@@ -32,6 +32,8 @@
   <header class="app-bar" id="app-bar" hidden>
     <div class="app-path" id="app-path">
       <button type="button" class="menu" id="menu" aria-controls="tabs" aria-expanded="false" data-label="menu" hidden></button>
+      <span class="app-brand" translate="no">Nereus</span>
+      <span class="app-brand" aria-hidden="true">/</span>
       <nav class="context-crumb" id="context-crumb" aria-label="Context" hidden></nav>
       <button type="button" class="avatar" id="avatar"><span class="avatar-face" id="avatar-face"></span><span class="nk-said" data-text="profile"></span></button>
     </div>
@@ -47,7 +49,7 @@
         <a class="icon-button" id="env-wall-open" href="#/wall/environments" data-label="wallOpen"></a>
       </div>
       <div class="app-search" id="app-search">
-        <button type="button" class="icon-button jump-open" id="jump-open" data-label="jump" data-icon="search" aria-controls="jump-text"></button>
+        <button type="button" class="icon-button jump-open" id="jump-open" data-label="jump" aria-controls="jump-text"><span class="jump-open-icon" data-icon="search" aria-hidden="true"></span><span class="jump-open-word" id="jump-open-word" data-text="jumpHint"></span><span class="jump-key" id="jump-open-key" aria-hidden="true"></span></button>
         <div class="jump" id="jump" role="search">
           <span class="jump-icon" data-icon="search" aria-hidden="true"></span>
           <input type="text" id="jump-text" role="combobox" aria-expanded="false" aria-controls="jump-list" aria-autocomplete="list" aria-haspopup="listbox" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" data-label="jump" data-placeholder="jumpHint">
@@ -61,8 +63,11 @@
       </div>
     </div>
   </header>
-  <div class="reef-tabs" id="reef-tabs" role="tablist" hidden></div>
-  <div class="reef-arrange" id="reef-arrange" hidden></div>
+  <div class="shell-row" id="shell-row">
+    <div class="reef-tabs" id="reef-tabs" role="tablist" hidden></div>
+    <div class="shell-commands" id="shell-commands" hidden></div>
+    <div class="reef-arrange" id="reef-arrange" hidden></div>
+  </div>
   <main class="card">
     <header class="mark">
       <img src="/icons/honeycomb.svg" alt="" width="40" height="27" class="logo">

@@ -19,6 +19,8 @@
     .nds-demo section { min-width: 0; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-demo .nk-split { max-width: 100%; height: 300px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .nds-demo .shell-commands { display: block; }
+    .nds-demo .shell-commands :is(.nk-item-widen, .nk-item-widen + .nk-item-rule, .nk-item-close) { display: none; }
     .nds-demo .nk-pane-list { padding: 16px; color: var(--muted); }
     .nds-demo .nk-item-main p { margin: 0 0 160px; }
   </style>
@@ -27,7 +29,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
+    import { commandsRow, itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
     import { commandButton, commandModal } from "../../../controllers/nereus-portal/static/actions.js";
     import { factsFold } from "../../../controllers/nereus-portal/static/listrow.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
@@ -54,7 +56,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.5.0 · proposed by ellie on 2026-12-29"),
+    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.6.0 · proposed by ellie on 2026-12-29"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // One chosen Registry beside its list: what a writer may do (Edit, Purge, Delete) and what every item has.
@@ -141,7 +143,19 @@
       row.append(name, node);
       path.append(h("h2", "", "Previous and next, beside the item's name in the shell's path"), row);
       show("charts");
-      shown.append(path, ...demos.map((each) => each.box));
+      // The bar the shell draws from a screen's heading, for an item that is a screen of its own.
+      const shell = h("section");
+      shell.dataset.ndsState = "in-the-shell";
+      const commands = commandsRow(doc);
+      commands.draw({ name: "images", run: () => {}, commands: [
+        { id: "edit", label: "Edit", icon: "edit" }, { id: "delete", label: "Delete", icon: "delete", danger: true },
+        { id: "yaml", label: "Show YAML", icon: "code" }, { id: "command", label: "Command", icon: "terminal" },
+      ] });
+      // Shown at every width here; the shell itself draws it from 840 px.
+      const row_ = h("div", "shell-commands");
+      row_.append(commands.bar);
+      shell.append(h("h2", "", "An item that is a screen of its own: the bar in the shell's row"), row_);
+      shown.append(path, shell, ...demos.map((each) => each.box));
       main.append(head, shown);
       for (const each of demos) each.wire();
     }

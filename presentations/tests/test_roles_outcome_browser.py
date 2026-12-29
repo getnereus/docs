@@ -65,8 +65,8 @@ def edit_role(page, language):
 
 
 def bar_act(page, act):
-  """An action of the opened role's bar, or of its More when the bar has no room for it."""
-  button = page.locator(f'#roles-one [data-role="{act}"]')
+  """An action of the opened role, in the shell's row on a desktop (#4691) and in its own bar on a phone, or of the More of either when it has no room."""
+  button = page.locator(f'#shell-commands [data-act="{act}"], #roles-split[data-list="rows"] #roles-one [data-role="{act}"]')
   button.wait_for(state="attached")
   button.evaluate("(node) => node.click()")
 
@@ -438,7 +438,7 @@ def test_one_made_again_under_the_name_is_never_deleted_by_a_retry(still_page, n
   covered(expect, box, "saved", "Role auditor was deleted, then created again" if name == "delete" else "release-manager was removed from payments, then given again")
   expect(box).to_have_count(0)
   # Its screen is still the one open (#4687: an item takes the place of the table).
-  expect(page.locator("#roles-name", has_text="auditor") if name == "delete" else roles.holder(page, "rm-payments", DESK)[0]).to_be_visible()
+  expect(page.locator("#app-title", has_text="auditor") if name == "delete" else roles.holder(page, "rm-payments", DESK)[0]).to_be_visible()
   assert sent(stand, name) == []
 
 

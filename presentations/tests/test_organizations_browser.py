@@ -847,22 +847,23 @@ def tree_stand(me=BOTH):
 # True once the bar is option G of the mockup (#3323) and fits: the context's path on the top row, after the drawer's menu
 # when it shows and before the avatar when it shows, each part a 44 px target, no name cut; under it the screen's name,
 # large and visible, then the search as a 44 px icon at the row's end, the field closed; nothing past the window and no
-# sideways scroll.
+# sideways scroll. From 840 px the bar is one row (#4691): the screen's name comes after the path, on its line.
 CRUMB_FITS = """(width) => {
   const box = (el) => el.getBoundingClientRect();
   const shows = (id) => document.getElementById(id).checkVisibility();
   const path = box(document.getElementById("app-path")), head = box(document.getElementById("app-head"));
   const start = shows("menu") ? box(document.getElementById("menu")).right : path.left;
   const end = shows("avatar") ? box(document.getElementById("avatar")).left : Math.min(width, path.right);
-  const parts = [...document.querySelectorAll("#context-crumb .context-part")];
-  const names = [...document.querySelectorAll("#context-crumb .context-part-name")];
+  const parts = [...document.querySelectorAll("#context-crumb .context-part")].filter((el) => el.checkVisibility());
+  const names = [...document.querySelectorAll("#context-crumb .context-part-name")].filter((el) => el.checkVisibility());
+  const row = width >= 840;
   const title = box(document.getElementById("app-title")), search = box(document.getElementById("jump-open"));
   // A pixel of room for the sub-pixel widths the flex layout gives.
-  return parts.length > 1 && head.top >= path.bottom - 1
+  return parts.length > 1 && (row ? head.left >= path.right - 1 && Math.abs(head.top - path.top) <= 1 : head.top >= path.bottom - 1)
     && parts.every((el) => { const b = box(el); return b.left >= start - 1 && b.right <= end + 1 && b.top >= path.top - 1 && b.bottom <= path.bottom + 1 && b.width >= 44 && b.height >= 44; })
     && names.every((el) => el.scrollWidth <= el.clientWidth + 1)
     && title.width > 0 && title.top >= head.top - 1 && title.bottom <= head.bottom + 1 && title.right <= search.left + 1
-    && parseFloat(getComputedStyle(document.getElementById("app-title")).fontSize) >= 20
+    && parseFloat(getComputedStyle(document.getElementById("app-title")).fontSize) >= (row ? 17 : 20)
     && search.width >= 44 && search.height >= 44 && search.right <= width && search.top >= head.top - 1 && search.bottom <= head.bottom + 1
     && !shows("jump") && document.scrollingElement.scrollWidth <= width;
 }"""
@@ -977,7 +978,7 @@ def test_the_context_panel_drills_into_a_project_and_keeps_the_one_picked(still_
   crumb = page.locator("#context-crumb")
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text("payments-api")
   # The whole path while it fits its row; on a phone it folds to `org / … / project` (#3323).
-  expect(crumb.locator(".context-part-name")).to_have_text(["example", "payments", "payments-api"] if size == DESK else ["example", "…", "payments-api"])
+  expect(crumb.locator(".context-part-name:visible")).to_have_text(["example", "payments", "payments-api"] if size == DESK else ["example", "…", "payments-api"])
   stored(page, "nereus.project", {ORG: API})
   page.locator(".nk-snack-close").click()
   crumb_fits(page, size)
@@ -1198,9 +1199,10 @@ def test_the_context_is_whole_on_a_tablet_with_all_projects_a_project_open_and_a
     panel.locator(f'.nk-pick-choose[data-id="{HOOKS if case == "deep" else PAY}"]').click()
     page.locator(".nk-snack-close").click()
   crumb_fits(page, size)
-  parts = crumb.locator(".context-part")
-  # The Organization, the parents (or their fold) and the Project: a deep path never loses a part.
-  expect(parts).to_have_count({"all": 2, "project": 2, "deep": 4}[case])
+  parts = crumb.locator(".context-part:visible")
+  # The Organization, the parents (or their fold) and the Project: a deep path never loses a part. From 840 px it shares one row
+  # with the screen's name and the search, so its parents fold first (#4691).
+  expect(parts).to_have_count({"all": 2, "project": 2, "deep": 4 if width < 840 else 3}[case])
   want = {"all": {"en": "All Projects", "pt-BR": "Todos os Projects"}, "project": {"en": "payments", "pt-BR": "payments"}, "deep": {"en": "webhooks", "pt-BR": "webhooks"}}[case][lang]
   expect(crumb.locator('[aria-current="true"] .context-part-name')).to_have_text(want)
   if width == 768:
@@ -1238,10 +1240,10 @@ def test_the_bar_is_option_g_at_every_width(still_page, width):
   expect(current.locator(".context-part-name")).to_have_text("webhooks")
   page.locator(".nk-snack-close").click()
   crumb_fits(page, size)
-  names = crumb.locator(".context-part-name").all_inner_texts()
+  names = crumb.locator(".context-part-name:visible").all_inner_texts()
   assert names in (["example", "payments", "payments-api", "webhooks"], ["example", "…", "webhooks"]), names
   if names[1] == "…":
-    expect(crumb.locator('[data-kind="fold"]')).to_have_attribute("aria-label", "Context: payments / payments-api")
+    expect(crumb.locator('[data-kind="fold"]:visible')).to_have_attribute("aria-label", "Context: payments / payments-api")
   if width <= 412:
     assert names[1] == "…"
   if width == 1440:

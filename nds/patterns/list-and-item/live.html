@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List and item · Nereus Design System</title>
+  <!-- The NDS's pattern of a kind's list and its item (#4691, as the approved mockup docs/specs/portal-pattern/desktop-table.html
+       draws it): the shell's two rows, on the portal's own stylesheets and modules (bar-fit.js, item-header.js's commandsRow,
+       stepper.js, data-table.js), never a copy. Opened with ?theme=<id> it is the live page: the list, an item, an item with tabs, and
+       a bar with no room; with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. The first one
+       works: a name opens its item. Under 840 px it is what a phone shows. Nothing here reaches an API. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 1500px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
+    .nds-demo h2.nds-title { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-stage { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .nds-stage > .nk-split { height: 360px; }
+    @media (max-width: 839.98px) { .nds-stage .context-crumb :is([data-kind="parent"], [data-before="parent"]) { display: none; } }
+    /* On a phone the shell's path row says the name and the way back: the item's own header keeps its state and its bar. */
+    .nds-stage :is(.nk-item-back, .nk-item-tile, .nk-item-title > span:first-child, .nk-item-line) { display: none; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { followBar } from "../../../controllers/nereus-portal/static/bar-fit.js";
+    import { dataTable } from "../../../controllers/nereus-portal/static/data-table.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { commandsRow, itemHeader } from "../../../controllers/nereus-portal/static/item-header.js";
+    import { splitFrame } from "../../../controllers/nereus-portal/static/split.js";
+    import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
+    import { stepper, stepperIn } from "../../../controllers/nereus-portal/static/stepper.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", ...inside) => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (tag === "button") node.type = "button";
+      node.append(...inside);
+      return node;
+    };
+    const wide = window.matchMedia("(min-width: 840px)");
+    const LONG = "shop-checkout-incident-escalation-service-level-1";
+    const ITEMS = ["builds", "charts", "images", LONG].map((name, at) => ({ name, images: (at + 1) * 12 }));
+    const COMMANDS = [{ id: "edit", label: "Edit", icon: "edit" }, { id: "delete", label: "Delete", icon: "delete", danger: true }, { id: "yaml", label: "Show YAML", icon: "code" }, { id: "command", label: "Command", icon: "terminal" }];
+
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "List and item"), h("p", "", "Pattern · Alpha · 0.1.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    // The shell's rows over one frame. path: the Organization and the Projects; tabs: an item's own.
+    const stage = (state, title, { path = ["example", "payments"], opened = null, tabs = [] } = {}) => {
+      const section = h("section", "", h("h2", "nds-title", title));
+      const bar = h("header", "app-bar");
+      const crumb = h("nav", "context-crumb");
+      crumb.setAttribute("aria-label", `Context, ${title}`);
+      const part = (kind, label) => {
+        const node = h("button", "context-part", h("span", "context-part-name", label));
+        node.dataset.kind = kind;
+        if (kind === "project") node.setAttribute("aria-current", "true");
+        if (kind === "fold") node.setAttribute("aria-label", path.slice(1, -1).join(" / "));
+        return node;
+      };
+      const parts = path.map((label, at) => [at === 0 ? "org" : at === path.length - 1 ? "project" : "parent", label]);
+      if (path.length > 2) parts.splice(1, 0, ["fold", "…"]);
+      parts.forEach(([kind, label], at) => {
+        if (at) {
+          const sep = h("span", "context-sep", "/");
+          sep.setAttribute("aria-hidden", "true");
+          sep.dataset.before = kind;
+          crumb.append(sep);
+        }
+        crumb.append(part(kind, label));
+      });
+      const back = h("button", "icon-button app-back", icon(doc, "back"));
+      back.setAttribute("aria-label", "All Registries");
+      back.title = "All Registries";
+      const name = h("p", "app-title");
+      const parent = h("p", "app-subtitle");
+      const slash = h("span", "app-sep", "/");
+      slash.setAttribute("aria-hidden", "true");
+      const place = h("div", "app-step");
+      const titles = h("div", "app-titles", name, slash, parent, place);
+      const word = h("span", "jump-open-word", "Search or jump to…");
+      const lens = h("span", "jump-open-icon", icon(doc, "search"));
+      const search = h("button", "icon-button jump-open", lens, word);
+      search.setAttribute("aria-label", "Search or jump to");
+      const last = h("div", "app-search", search);
+      bar.append(h("div", "app-path", crumb), h("div", "app-head", back, titles, last));
+
+      const tabsRow = h("div", "reef-tabs");
+      tabsRow.setAttribute("role", "tablist");
+      tabsRow.append(...tabs.map((label, at) => {
+        const tab = h("button", "", label);
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(at === 0));
+        return tab;
+      }));
+      const buttons = h("div", "shell-commands");
+      const row = h("div", "shell-row", tabsRow, buttons);
+      const commands = commandsRow(doc);
+      buttons.append(commands.bar);
+
+      const frame = h("div", "nk-split");
+      const rows = h("div", "nk-pane-rows");
+      const tools = h("div", "nk-pane-head");
+      const list = h("section", "nk-pane-list", tools, rows);
+      const own = itemHeader(doc);
+      own.tile.append(icon(doc, "storage"));
+      own.line.textContent = "Registry";
+      const facts = h("dl", "nk-about");
+      const subjects = h("div", "nk-subjects", h("div", "nk-subjects-side", h("section", "nk-card", h("h3", "nk-card-title", "Fields"), facts)));
+      subjects.dataset.alone = "";
+      const item = h("section", "nk-pane-item", own.head, own.bar, h("div", "nk-item-body nk-subjects-body", subjects));
+      frame.append(list, item);
+      const box = h("div", "nds-stage", bar, row, frame);
+      section.append(box);
+
+      let shown = opened;
+      const table = dataTable(doc, {
+        kind: "registry", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
+        columns: [{ id: "name", label: () => "Name", value: (each) => each.name }, { id: "images", label: () => "Images", value: (each) => each.images }],
+      });
+      tools.append(table.tools);
+      const show = (id) => {
+        shown = id;
+        draw();
+      };
+      const steps = stepper(doc, place, (hash) => show(hash.split("/").at(-1)));
+      const draw = () => {
+        const one = wide.matches;
+        const at = ITEMS.find((each) => each.name === shown);
+        name.textContent = at ? at.name : "Registries";
+        name.title = name.textContent;
+        parent.textContent = at ? "Registries" : "";
+        parent.hidden = !at;
+        back.hidden = !at;
+        tools.hidden = !one;
+        if (one) {
+          table.draw({ items: ITEMS, label: `Registries, ${title}`, actions: [{ id: "registry", label: "New registry", main: true }] });
+          if (table.node.parentNode !== rows) rows.replaceChildren(table.node);
+        } else {
+          rows.replaceChildren(...ITEMS.map((each) => {
+            const line = h("button", "nk-pane-row", h("span", "nk-pane-row-tile", icon(doc, "storage")), h("span", "nk-pane-row-name", each.name), h("span", "nk-pane-row-meta", `${each.images} images`));
+            Object.assign(line.dataset, { kind: "registry", id: each.name });
+            return line;
+          }));
+        }
+        steps.draw(at && one ? stepperIn(ITEMS.map((each) => each.name), at.name, (each) => `#/registries/${each}`) : null, "en");
+        const drawn = at && one ? COMMANDS : [];
+        buttons.hidden = !drawn.length;
+        commands.draw({ name: at ? at.name : "", commands: drawn, run: () => {} });
+        tabsRow.hidden = !tabs.length;
+        own.head.hidden = !at || one;
+        own.name.textContent = at ? at.name : "";
+        own.tags.replaceChildren(stateChip(doc, "Ready", "Ready"));
+        own.act({ others: COMMANDS.map((each) => ({ ...each, run: () => {} })) });
+        own.say({ close: "Close", back: "All Registries" });
+        const state_ = h("dd", "", stateChip(doc, "Ready", "Ready"));
+        facts.replaceChildren(...(at ? [h("div", "", h("dt", "", "State"), state_), h("div", "", h("dt", "", "Images"), h("dd", "", String(at.images)))] : []));
+        split.set({ chosen: Boolean(at) });
+      };
+      let split = { set: () => {} };
+      rows.addEventListener("click", (event) => {
+        const found = event.target.closest('[data-kind="registry"]');
+        if (found) {
+          event.preventDefault();
+          show(found.dataset.id);
+        }
+      });
+      back.addEventListener("click", () => show(null));
+      return { section, box, wire() {
+        split = splitFrame(frame, { list: "table", onClose: () => show(null), onLayout: () => draw(), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
+        draw();
+        followBar(bar, { titles, last, wide });
+        wide.addEventListener("change", draw);
+      } };
+    };
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const DEEP = ["example", "payments-and-settlements", "payments-partners", "payments-partners-marketplace-integrations"];
+      const stages = [
+        stage("list", "The list: the bar names the screen, the row has its tabs", { tabs: ["Registries", "Repositories"] }),
+        stage("item", "An item: its name in the bar, its buttons in the row under it", { opened: "images" }),
+        stage("item-with-tabs", "An item with tabs: the buttons after them and a line", { opened: "charts", tabs: ["Overview", "Repositories"] }),
+        stage("short", "No room: the parents behind …, the path cut, the name last", { opened: LONG, path: DEEP }),
+      ];
+      stages[0].box.dataset.ndsState = "list";
+      stages[1].box.dataset.ndsState = "item";
+      stages[2].box.dataset.ndsState = "item-with-tabs";
+      stages[3].box.dataset.ndsState = "short";
+      const shown = h("div", "nds-demo", ...stages.map((each) => each.section));
+      main.append(head, shown);
+      stages.forEach((each) => each.wire());
+    }
+  </script>
+</body>
+</html>

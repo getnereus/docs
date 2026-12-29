@@ -9276,6 +9276,7 @@
 <li><code>used-by</code>: a Secret's card of the Workloads that receive it, and the form that gives it to one.</li>
 <li><code>give</code>: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.</li>
 <li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (<code>room-sheet.js</code>, #4485) shows its agents (those here now, or those of the last 24 hours, for Triton deletes a Peer 24 hours after it leaves), with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (<code>room-search.js</code>) opens from the bar's.</li>
+<li><code>tools</code>: the Installation's card of its MCP tools, a switch per rule of <code>.spec.mcp.tools</code>, for who may <code>apply</code> <code>core/tools</code>, and the form that gives a rule to another tool or a whole Reef. Anyone else reads On or Off.</li>
 </ul>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">pieces</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">purge</span><span class="p p-Indicator">]</span>
 </code></pre></div>
@@ -9318,7 +9319,7 @@
 <span class="w">    </span><span class="nt">cleared</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The portal shows no login line until the next release.</span><span class="p p-Indicator">}</span>
 <span class="w">    </span><span class="nt">replaced</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">machine</span><span class="nv"> </span><span class="s">that</span><span class="nv"> </span><span class="s">signs</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">{old}</span><span class="nv"> </span><span class="s">may</span><span class="nv"> </span><span class="s">be</span><span class="nv"> </span><span class="s">refused."</span><span class="p p-Indicator">}</span>
 <span class="nt">changeWith</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">config installation set</span>
-<span class="nt">note</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The CLI changes the names given and the MCP tools.</span><span class="p p-Indicator">}</span>
+<span class="nt">note</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The CLI changes the names given.</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <ul>
 <li>An Edit sends <code>PUT</code> with the changed fields alone, an emptied one as <code>""</code>, so each is a text directly under <code>.spec</code>.</li>
@@ -9670,7 +9671,7 @@
 <tr>
 <td><code>title</code></td>
 <td>the item's name, or nothing for the screen's own name</td>
-<td>the path row</td>
+<td>the page's one <code>h1</code>, after the screen's name, in the top bar</td>
 <td></td>
 </tr>
 <tr>
@@ -9722,6 +9723,12 @@
 <td>nothing: the address changes</td>
 </tr>
 <tr>
+<td><code>commands</code></td>
+<td>the opened item's buttons while its list is a table (#4691), up to ten <code>{id, label, icon, danger}</code>; send <code>[]</code> when it is rows, or has no item</td>
+<td>the NDS item header's bar in the row under the top bar, after the tabs and a line: the item's own in the order sent, the destructive ones after them, Delete last, then <code>yaml</code> and <code>command</code>; what does not fit goes under More</td>
+<td><code>element.act(id, from)</code>, <code>from</code> the button pressed, for a dialog's or a menu's anchor</td>
+</tr>
+<tr>
 <td><code>find</code></td>
 <td>the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing</td>
 <td>the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own</td>
@@ -9735,6 +9742,9 @@
 </tr>
 </tbody>
 </table>
+<p>From a window of 840 px the shell is two rows (#4691, <code>nds/patterns/list-and-item</code>): the top bar, and the row of the tabs and the item's buttons.</p>
+<p>Where it says the place and the item's name is the shell's: a screen never reads it.</p>
+<p>In a short bar <code>static/bar-fit.js</code> says what gives way first, the item's name last.</p>
 <p>A field left out keeps what was declared; <code>null</code> clears it. The screen owns its state: after <code>tab(id)</code> it sends the event again with the new <code>tab</code>. The older <code>action: {id, label}</code> still reads as a list of one.</p>
 <h3 id="the-whole-window-and-a-view-of-its-own">The whole window and a view of its own<a class="headerlink" href="#the-whole-window-and-a-view-of-its-own" title="Permanent link">&para;</a></h3>
 <p>A screen offers full screen with <code>full: "off"</code> in its heading and the button of <code>element.fullKit</code> (<code>full.js</code>) in a row of its own, since the shell's bars go:</p>
@@ -9797,6 +9807,7 @@
 </ul>
 <h3 id="the-items-actions-the-kits-menu">The item's actions: the kit's menu<a class="headerlink" href="#the-items-actions-the-kits-menu" title="Permanent link">&para;</a></h3>
 <p>Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.</p>
+<p>An item that is a screen of its own on a desktop has its buttons in the row under the top bar (#4691, <code>commands</code>).</p>
 <p><code>menu(anchor, groups)</code>, from <code>element.actionKit</code> (<code>actions.js</code>), draws <code>.nk-menu</code> and resolves with the id picked, or <code>null</code>:</p>
 <div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">menu</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">actionKit</span><span class="p">);</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">picked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">menu</span><span class="p">(</span><span class="nx">more</span><span class="p">,</span><span class="w"> </span><span class="p">[</span>

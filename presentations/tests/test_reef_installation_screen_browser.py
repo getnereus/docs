@@ -75,10 +75,36 @@ ENTRY["kinds"]["installations"].update(apiVersion="installation.getnereus.dev/v1
                                        form={"alias": {"type": "string", "required": True}, "public-url": {"type": "string", "required": False}})
 
 
+# What GET /v1/tools lists of the tools, and the Installation's rules, as the approved mockup draws them (#4705).
+TOOLS = [{"reef": reef, "name": name, "route": {"method": method, "path": f"/v1/{reef}/x"}} for reef, name, method in (
+  ("core", "nereus_get", "GET"), ("core", "nereus_kinds", "GET"), ("core", "nereus_list", "GET"), ("core", "status", "GET"),
+  ("authentication", "authentication_invitation_create", "POST"), ("authentication", "authentication_invitation_renew", "POST"), ("authentication", "authentication_invitation_revoke", "POST"),
+  ("authorization", "authorization_approval_approve", "POST"), ("authorization", "authorization_approval_list", "GET"), ("authorization", "authorization_approval_reject", "POST"),
+  ("authorization", "authorization_binding_list_by_user", "GET"), ("tenancy", "tenancy_organization_create", "POST"), ("tenancy", "tenancy_project_create", "POST"))]
+TOOL_RULES = {"enabled": ["authentication_*", "rooms_*", "tenancy_project_create"], "disabled": ["authentication_invitation_revoke", "authorization_*"]}
+
+
+def reached(rule, name):
+  return rule == name or (rule.endswith("_*") and name.startswith(rule[:-1]))
+
+
+def tool_state(tool, rules):
+  """As the API reads the rules (nereus.tools.state)."""
+  for exact in (True, False):
+    for key, state in (("disabled", "off"), ("enabled", "on")):
+      if any((rule == tool["name"]) == exact and reached(rule, tool["name"]) for rule in rules[key]):
+        return state
+  return "on" if tool["route"]["method"] == "GET" else "off"
+
+
+INSTALLATION["spec"]["mcp"] = {"tools": TOOL_RULES}
+
+
 def opened_at(opened, size, name="", item=READY, scheme="light", answer=None, may=True):
   """The portal on the Profile; the person may do everything, unless told: who may, still gets no action on it."""
   asked = []
-  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), ROUTE: answer or (200, {"items": [item]}), INSTALLATIONS: (200, {"items": [INSTALLATION]})})
+  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), ROUTE: answer or (200, {"items": [item]}), INSTALLATIONS: (200, {"items": [INSTALLATION]}),
+                                       "/v1/tools": (200, {"items": [{**each, "state": tool_state(each, TOOL_RULES)} for each in TOOLS], "hidden": 0})})
   page.on("request", lambda request: asked.append((request.method, request.url)) if "/v1/installation/" in request.url else None)
   page.route(f"**{deletes.CAN_I}", lambda route: route.fulfill(status=200, json={"allowed": may}))
   page.locator('#tabs [data-tab="installation"]').wait_for(state="attached")
@@ -248,6 +274,9 @@ def at_the_installation(opened, size, scheme="light", may=True):
   page, asked = opened_at(opened, size, scheme=scheme, may=may)
   page.evaluate("() => { location.hash = '#/installation/installations/nereus-local'; }")
   page.locator(f"{SCREEN_AT} .nk-item-title", has_text="nereus-local").wait_for()
+  if may:
+    # The tools' own list comes after the item.
+    page.locator(f"{SCREEN_AT} .reef-tools .nk-setting-line", has_text="2 of 3 on").wait_for()
   return page, asked
 
 
@@ -266,7 +295,7 @@ def test_the_installation_says_who_it_is_and_has_no_state(lists_page, size):
   expect(screen.locator(".nk-state-chip")).to_have_count(0)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   expect(screen.locator(".nk-reef-unserved")).to_be_hidden()
-  expect(screen.locator(".nk-card-foot")).to_have_text(["The CLI changes the names given and the MCP tools."])
+  expect(screen.locator(".nk-card-foot")).to_have_text(["With no rule, a tool that only reads is on, and one that writes is off.", "The CLI changes the names given."])
   for name in ("Create", "Delete"):
     expect(screen.get_by_role("button", name=name)).to_have_count(0)
   assert {method for method, _ in asked} == {"GET"}

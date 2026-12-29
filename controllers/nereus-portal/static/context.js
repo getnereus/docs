@@ -398,6 +398,7 @@ export function inProject(items, id) {
 
 // Draws the breadcrumb into its nav and answers { draw(), reload(), current(), project(), place() }. deps: doc, nav
 // (#context-crumb), kit (actions.js: modal, snack), icon(name), me() (GET /v1/me's answer now), hash() (the location's),
+// one (a MediaQueryList, or null: there the top bar is one row, and app.css shows the parents or their fold, as bar-fit.js says),
 // storage (localStorage, or null), go(hash), fetcher, token(), lang(), wide (a MediaQueryList of min-width 600 px: a
 // popover there, a bottom sheet under it), changed() (the active Project changed: what reads it draws again), placed() (whose a new object is changed, its name
 // read or its Organization included, or the path of any owner). draw() runs
@@ -528,6 +529,13 @@ export function contextPanel(deps) {
     }
     // The path folds to `org / … / project` only when it does not fit its row whole (a deep path, a phone, a narrow
     // window): the row overflows, or a part's name is cut.
+    if (deps.one && deps.one.matches) {
+      if (shownPath.length > 1) {
+        const [org, ...rest] = crumbsOf(now, shownPath, false, texts);
+        lay([org, crumbsOf(now, shownPath, true, texts)[1], ...rest], texts, several);
+      }
+      return;
+    }
     const cut = () => nav.scrollWidth > nav.clientWidth + 1 || [...nav.querySelectorAll(".context-part-name")].some((name) => name.scrollWidth > name.clientWidth + 1);
     if (shownPath.length > 1 && cut()) {
       lay(crumbsOf(now, shownPath, true, texts), texts, several);
@@ -540,6 +548,7 @@ export function contextPanel(deps) {
       if (at) {
         const sep = el("span", "context-sep", "/");
         sep.setAttribute("aria-hidden", "true");
+        sep.dataset.before = each.kind;
         children.push(sep);
       }
       const button = part(each.label, each.kind, each.current);
@@ -599,6 +608,7 @@ export function contextPanel(deps) {
     }
   }
 
+  deps.one?.addEventListener("change", drawCrumb);
   nav.addEventListener("click", (event) => {
     const button = event.target.closest(".context-part");
     if (!button) {

@@ -8,6 +8,8 @@
 // Once the title scrolls away there, the compact header takes its place over the bar (#3776): the same way back, the name
 // and its state; at the top it is gone and the whole header is back. It shows only where the top bar does not name the
 // item already: an item opened inside a Project, an Organization or a team, whose bar names the outer one.
+// Where the item is a screen of its own on a desktop (#4691) the shell names it in the top bar and has its bar alone, in the row under
+// it (commandsRow below); the screen then hides this head, and with it the bar.
 // Both closes carry data-split-close, so split.js's splitFrame closes the item from either. Every text through textContent.
 
 import { menu } from "./actions.js";
@@ -19,6 +21,8 @@ const GAP = 8;
 const RULE = 1;
 // The compact header's height, as kit.css draws it: where the bar stays while it shows (--nk-item-top).
 const COMPACT = 44;
+// What every item has, whichever its kind, in its order: after the item's own actions.
+const STANDARD = ["yaml", "command"];
 
 const WORDS = {
   en: { command: "Command", more: "More", bar: (name) => `Commands of ${name}` },
@@ -398,14 +402,15 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
         node.textContent = each.label;
         dress(node, { danger: each.danger });
         node.addEventListener("click", () => each.run(away.has(node) ? more : node));
-        return { id: each.id, kind: "action", node, danger: Boolean(each.danger) };
+        return { id: each.id, kind: each.standard ? "standard" : "action", node, icon: each.icon, danger: Boolean(each.danger) };
       });
-      const mine = actionsInOrder({ primary: first, secondary: secondary.map((node, at) => given(node, first.length + at)), others: made });
+      const mine = actionsInOrder({ primary: first, secondary: secondary.map((node, at) => given(node, first.length + at)), others: made.filter((each) => each.kind === "action") });
       if (mine.length && !mine[0].danger) {
         mine[0].main = true;
       }
       const standard = [
         ...(yaml ? [{ id: "yaml", kind: "standard", node: dress(yaml, { icon: "code" }), icon: "code" }] : []),
+        ...made.filter((each) => each.kind === "standard").sort((a, b) => STANDARD.indexOf(a.id) - STANDARD.indexOf(b.id)),
         ...(command ? [{ id: "command", kind: "standard", node: dress(command, { word: wordsOf(doc).command }), icon: "terminal" }] : []),
       ];
       drawn = [...mine, ...standard];
@@ -422,6 +427,36 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
       close.title = closeText;
       backWord.textContent = backWords(list, closeText);
       measure();
+    },
+  };
+}
+
+// The bar alone, in the shell's row under the top bar (#4691): the opened item's buttons as its screen declares them ({ id, label, icon,
+// danger }, screens.js), in the same order and form, with the same More for what does not fit. draw({ name, commands, run }) makes the
+// buttons again only when they changed, so a read takes no focus, and a button that goes
+// leaves it on the row's first, else on beside(); run(id, from) is called with the button pressed.
+export function commandsRow(doc, { beside = () => doc.body, ...options } = {}) {
+  const header = itemHeader(doc, options);
+  let key = "";
+  let pressed = () => {};
+  return {
+    bar: header.bar,
+    draw({ name, commands, run }) {
+      pressed = run;
+      const now = JSON.stringify([doc.documentElement.lang, name, commands]);
+      if (key === now) {
+        return;
+      }
+      key = now;
+      const held = header.bar.contains(doc.activeElement);
+      const act = held && doc.activeElement.dataset.act;
+      header.name.textContent = name;
+      header.act({ item: name, others: commands.map((each) => ({ ...each, standard: STANDARD.includes(each.id), run: (from) => pressed(each.id, from) })) });
+      // The focus on the same button; when it went, on the row's first, and with none on what the shell has beside it.
+      if (held && !header.bar.contains(doc.activeElement)) {
+        const buttons = [...header.bar.querySelectorAll("[data-act]")];
+        (buttons.find((each) => each.dataset.act === act) || buttons[0] || beside()).focus();
+      }
     },
   };
 }

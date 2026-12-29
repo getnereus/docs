@@ -4254,6 +4254,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   column-gap: 24px;
 }
 
+/* An item that is a screen of its own on a desktop (#4691): what it holds has tables, so what it is keeps 320 px. */
+.nk-split[data-list="table"] .nk-pane-item[data-width~="760"] .nk-subjects:not([data-alone]) {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
 .nk-pane-item[data-width~="760"] .nk-subjects[data-alone] {
   max-width: 720px;
 }

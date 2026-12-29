@@ -3180,13 +3180,13 @@ def test_at_390_px_the_menu_is_a_64_px_bar_at_the_bottom_under_the_status_line(p
   shot(page, f"shell-390-{scheme}")
 
 
-def test_the_top_bar_s_title_row_is_56_px_and_says_the_path_and_the_account_is_at_the_menu_s_foot(portal_page):
+def test_the_top_bar_is_56_px_and_says_the_path_and_the_account_is_at_the_menu_s_foot(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], width=1440, height=900)
   menu_width(page, 244)
   top = rect(page, "#app-bar")
-  # Option G (#3323) with no Organization in /v1/me: the title's 56 px row alone, the path's row has nothing to hold.
-  assert top["x"] == pytest.approx(244, abs=1) and top["y"] == 0 and top["height"] == pytest.approx(56 + 1, abs=1) and top["x"] + top["width"] == pytest.approx(1440, abs=1)
+  # One bar of 56 px with its line (#4691); with no Organization in /v1/me it starts with the path.
+  assert top["x"] == pytest.approx(244, abs=1) and top["y"] == 0 and top["height"] == pytest.approx(56, abs=0.5) and top["x"] + top["width"] == pytest.approx(1440, abs=1)
   # The path: the screen and, with an item chosen (a desktop's home shows its first Nereid beside the list), the item after it.
   expect(page.locator("#app-subtitle")).to_have_text("Status")
   expect(page.locator("#app-title")).to_have_text("flux")
@@ -3196,7 +3196,7 @@ def test_the_top_bar_s_title_row_is_56_px_and_says_the_path_and_the_account_is_a
   expect(page.locator("#app-title")).to_have_text("Tide")
   expect(page.locator("#app-subtitle")).to_be_hidden()
   expect(page.locator("#app-bar .app-sep")).to_be_hidden()
-  # The search (#2953): an icon at the end of the title's row (#3323).
+  # The search (#2953), at the bar's end.
   assert page.locator("#app-search").count() == 1
   # From 600 px the account is the menu's foot (#4374); the avatar leaves the top bar.
   expect(page.locator("#avatar")).to_be_hidden()
@@ -3228,11 +3228,12 @@ def test_a_reef_s_tabs_sit_in_one_42_px_row_under_the_top_bar_at_the_left(portal
   # At the left, each as wide as its name asks: never stretched across the window.
   first, last = rect(page, '#reef-tabs [role=tab] >> nth=0'), rect(page, '#reef-tabs [role=tab] >> nth=1')
   assert first["x"] <= 244 + 24 and last["x"] + last["width"] < 244 + 400
-  assert rect(page, "main.card")["y"] == pytest.approx(row["y"] + row["height"], abs=1)
+  # Under the row's line.
+  assert rect(page, "main.card")["y"] == pytest.approx(row["y"] + row["height"] + 1, abs=1)
   # A reef of one screen has no row, and the content takes its room.
   through_the_menu(page, "ideas")
   expect(page.locator("#reef-tabs")).to_be_hidden()
-  assert rect(page, "main.card")["y"] == pytest.approx(56 + 1, abs=1)
+  assert rect(page, "main.card")["y"] == pytest.approx(56, abs=0.5)
 
 
 @pytest.mark.parametrize("locale,language", [("en-US", "English"), ("pt-BR", "Português")])

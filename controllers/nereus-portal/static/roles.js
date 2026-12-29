@@ -30,6 +30,8 @@ const USERS = "/v1/core/users";
 const EVERY = 30;
 // The Bindings of an opened role drawn before "Show all".
 const MOST = 20;
+// The width of the pane from which the Fields card stands beside the others, as kit.css draws it.
+const ROOMY = 760;
 
 const TEXTS = {
   en: {
@@ -42,7 +44,7 @@ const TEXTS = {
     lineOwn: (place) => `Created here · ${place}`, lineLocked: "Built in · it never changes", lineEditable: "Built in · it may be edited",
     things: (n) => `${n} ${n === 1 ? "role" : "roles"}`, notDeleted: "Not deleted", removeMany: (n) => `Delete ${n} ${n === 1 ? "role" : "roles"}`,
     able: (n, all) => (n ? `${n} of ${all} can be deleted` : all === 1 ? "you cannot delete it here" : "you cannot delete any of them here"),
-    factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", anywhere: "Anywhere",
+    factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", factState: "State", fields: "Fields", command: "Command", anywhere: "Anywhere",
     colAllows: "In words", colRule: "Rule", colWho: "Who", colWhere: "Where", oneByOne: "remove access from one at a time", mayNotRemove: "you cannot remove it here",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
     bindingsUnread: "Who has it could not be read.", newRole: "New role", more: "More", edit: "Edit", remove: "Delete",
@@ -61,7 +63,7 @@ const TEXTS = {
     lineOwn: (place) => `Criado aqui · ${place}`, lineLocked: "Da plataforma · nunca muda", lineEditable: "Da plataforma · pode ser editado",
     things: (n) => `${n} ${n === 1 ? "papel" : "papéis"}`, notDeleted: "Não apagado", removeMany: (n) => `Apagar ${n} ${n === 1 ? "papel" : "papéis"}`,
     able: (n, all) => (n ? `${n} de ${all} ${n === 1 ? "pode" : "podem"} ser ${n === 1 ? "apagado" : "apagados"}` : all === 1 ? "você não pode apagá-lo aqui" : "você não pode apagar nenhum deles aqui"),
-    factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", anywhere: "Em qualquer lugar",
+    factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", factState: "Estado", fields: "Campos", command: "Comando", anywhere: "Em qualquer lugar",
     colAllows: "Em palavras", colRule: "Regra", colWho: "Quem", colWhere: "Onde", oneByOne: "tire o acesso de um por vez", mayNotRemove: "você não pode tirá-lo aqui",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
     bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", more: "Mais", edit: "Editar", remove: "Apagar",
@@ -222,6 +224,9 @@ export function rolesScreen(deps) {
     onClose: () => closeItem(),
     onLayout: () => draw(),
   });
+
+  // Beside the role's cards or over them, by the pane's own width: the Fields card is written where it is seen.
+  split.measure(one, [ROOMY], () => pick && frame.table() && draw());
 
   // The table as it is stays in the browser's entry (#4689, NDS NV7), for a reload; within the page it is the table's own.
   const keepTable = () => {
@@ -539,6 +544,8 @@ export function rolesScreen(deps) {
       newBinding(role, from);
     } else if (id === "new") {
       newRole(from);
+    } else if (id === "command") {
+      kit.commandModal(from, getCommand(role.name), cli());
     }
   };
 
@@ -776,7 +783,10 @@ export function rolesScreen(deps) {
     header.say({ close: words.close, back: words.allRoles });
     // On a phone the top bar has the role's name, its line and the way back: app.css leaves them out of this head there, which
     // keeps the marks and the facts, and is a title no more.
-    header.head.hidden = !pick;
+    // On a desktop the role is a screen of its own (#4691): the top bar names it, the row under it has its buttons, and what it is
+    // is a card. On a phone its head is all of it.
+    const own = frame.table();
+    header.head.hidden = !pick || own;
     body.hidden = !pick;
     if (!pick) {
       for (const node of [main, header.tile, header.name, header.tags, header.line, header.facts]) {
@@ -787,17 +797,26 @@ export function rolesScreen(deps) {
     const role = pick;
     header.tile.replaceChildren(roleIcon(role));
     header.name.textContent = role.name;
+    const facts = [
+      fact(words.factRules, String(role.rules.length)), ...(state.bindings ? [fact(words.factBindings, String(givenBy(role)))] : []), fact(words.factGiven, role.owner ? cap(placed(role.owner).below) : words.anywhere),
+    ];
+    main.className = own ? "nk-subjects" : "nk-item-main";
+    body.classList.toggle("nk-subjects-body", own);
+    header.facts.className = own ? "nk-about" : "nk-facts";
     header.tags.replaceChildren(...(role.platform ? [h("span", "projects-active", words.builtIn)] : []), ...(role.held ? [heldChip(words)] : []));
     header.top.toggleAttribute("data-bare", !role.platform && !role.held);
-    if (frame.table()) {
-      header.title.removeAttribute("role");
-    } else {
-      header.title.setAttribute("role", "presentation");
-    }
+    header.title.setAttribute("role", "presentation");
     header.line.textContent = lineOf(role, words);
-    header.facts.replaceChildren(
-      fact(words.factRules, String(role.rules.length)), ...(state.bindings ? [fact(words.factBindings, String(givenBy(role)))] : []), fact(words.factGiven, role.owner ? cap(placed(role.owner).below) : words.anywhere),
-    );
+    if (own) {
+      const from = fact(words.colFrom, lineOf(role, words));
+      from.className = "nk-about-wide";
+      const waits = role.held ? [fact(words.factState, "")] : [];
+      waits.forEach((each) => each.lastChild.append(heldChip(words)));
+      header.facts.replaceChildren(...waits, from, ...facts);
+    } else {
+      header.facts.replaceChildren(...facts);
+      header.head.append(header.facts);
+    }
     const acts = actionsOf(role, words);
     const barOf = (wanted) => acts.filter(wanted).map((each) => {
       const node = button("nk-button", each.label, { role: each.id, icon: each.icon, ...(each.id === "bind" ? { variant: "filled" } : {}) });
@@ -810,7 +829,16 @@ export function rolesScreen(deps) {
     note.dataset.tone = "neutral";
     header.act({ item: role.name, primary: barOf((each) => each.id === "bind"), secondary: barOf((each) => each.id !== "bind"), command: kit.commandButton(doc, getCommand(role.name), { compact: true, words: cli() }) });
     const at = doc.activeElement;
-    main.replaceChildren(...(readOnly ? [note] : []), rulesCard(role, words), holdersCard(role, words));
+    const cards = [...(readOnly ? [note] : []), rulesCard(role, words), holdersCard(role, words)];
+    if (own) {
+      const lead = h("div", "nk-subjects-lead");
+      lead.append(...cards);
+      const side = h("div", "nk-subjects-side");
+      side.append(card("fields", words.fields, null, header.facts));
+      main.replaceChildren(...(one.dataset.width ? [lead, side] : [side, lead]));
+    } else {
+      main.replaceChildren(...cards);
+    }
     // The tables are the same ones, taken out and put back: what had the focus in one has it again.
     if (at !== doc.activeElement && main.contains(at)) {
       at.focus({ preventScroll: true });
@@ -851,8 +879,8 @@ export function rolesScreen(deps) {
       pick = choose();
       const held = one.contains(doc.activeElement);
       const listed = rows.contains(doc.activeElement);
-      // On the shell's stepper, which goes with the item.
-      const stepped = deps.stepper().contains(doc.activeElement);
+      // On what the shell draws of the item, which goes with it.
+      const shell = deps.bars().some((each) => each.contains(doc.activeElement));
       frame.set({ chosen: Boolean(pick) });
       drawList(words);
       drawItem(words);
@@ -861,19 +889,22 @@ export function rolesScreen(deps) {
         one.scrollTop = 0;
         split.settle(one);
       }
+      // The shell draws the role's name, its way back and its buttons, and takes them away.
+      changed();
       // Opened from the table, which is gone with the name that had the focus: on the way back to it.
       if (!left && pick && frame.table() && listed) {
-        header.back.focus({ preventScroll: true });
+        deps.arrow().focus({ preventScroll: true });
       }
       // Back on the table: the focus on the name that was opened, in sight, when what held it is gone; on the filter when the
       // role itself is gone.
-      if (left && !pick && frame.table() && (held || stepped || doc.activeElement === doc.body)) {
+      if (left && !pick && frame.table() && (held || shell || doc.activeElement === doc.body)) {
         const name = rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(left.name)}"]`);
         (name || filter).focus({ preventScroll: true });
         if (name) {
           name.scrollIntoView({ block: "nearest" });
         }
       }
+      return;
     }
     changed();
   }
@@ -936,17 +967,21 @@ export function rolesScreen(deps) {
     redraw: () => !section.hidden && draw(),
     declared() {
       return {
-        title: pick ? pick.name : "", line: pick && !frame.table() ? lineOf(pick, t()) : "", back: "", arrow: Boolean(pick) && !frame.table(), tabs: [], tab: "",
+        title: pick ? pick.name : "", line: pick && !frame.table() ? lineOf(pick, t()) : "", back: pick && frame.table() ? t().allRoles : "", arrow: Boolean(pick), tabs: [], tab: "",
         // The shell leaves its + out over a table (#4690), which draws the same actions.
         list: frame.table() ? "table" : "rows",
         // An opened role has its own bar, and on a phone the + would cover its rows' buttons.
         actions: pick ? [] : makes(),
         live: { ...state.live, on: deps.polls(), every: EVERY },
         stepper: pick && frame.table() ? stepperIn(table.ids(), pick.name, hashOf) : null,
+        commands: pick && frame.table() ? [...actionsOf(pick, t()).sort((a, b) => (b.id === "bind") - (a.id === "bind")), { id: "command", label: t().command, icon: "terminal" }] : [],
       };
     },
-    act(id) {
-      if (id === "role") {
+    act(id, from = null) {
+      if (from && pick) {
+        // One of the opened role's buttons, in the shell's row.
+        run(id, pick, from);
+      } else if (id === "role") {
         newRole(null);
       } else if (id === "binding") {
         newBinding(pick, null);

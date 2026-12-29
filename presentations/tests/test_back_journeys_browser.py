@@ -190,7 +190,9 @@ def test_an_item_s_table_comes_back_as_it_was_left_in_one_step(still_page, journ
     control.click()
   is_at(page, expect, journey["opens"])
   expect(page.locator("#roles-name")).to_have_text(journey["opens"].rsplit("/", 1)[1])
-  expect(page.locator("#app-back")).to_be_hidden()
+  # The way back is the top bar's, one alone (#4691).
+  expect(page.locator("#app-back")).to_be_visible()
+  expect(page.locator("#roles-back")).to_be_hidden()
   page.reload()
   expect(page.locator("#app-step")).to_be_visible()
   if by == "link" or not journey["clicks"]:

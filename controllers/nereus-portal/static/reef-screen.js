@@ -2,7 +2,7 @@
 // item, drawn from what the Reef's contract declares as data (spec.screen of the Reef, GET /v1/screens). It names no Reef
 // and no Nereid. Create, Edit (reef-form.js) and Delete are drawn where the kind declares them, and the button of a piece it
 // names (a Registry's purge, purge.js; a Delivery's deploy and logs, reef-deploy.js and reef-logs.js), each where can-i allows it; a
-// Table's rows (reef-rows.js) are a card, where the API allows each read; a Room's messages live (reef-live.js) are a card, a button and a view that takes the item's pane.
+// Table's rows (reef-rows.js) are a card, where the API allows each read; a Room's messages live (reef-live.js) are a card, a button and a view that takes the item's pane; the Installation's MCP tools (reef-tools.js) are a card of switches.
 //
 // A declaration and an object are both untrusted. Every text reaches the page through textContent; a path is plain keys,
 // walked over own properties; a link opens only an https address; the addresses asked of the API are built here, from the
@@ -26,6 +26,7 @@ import { logs } from "./reef-logs.js";
 import { rows as tableRows } from "./reef-rows.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { give, usedBy, workloadSecrets } from "./reef-secrets.js";
+import { tools } from "./reef-tools.js";
 import { keepFocus, lost } from "./refresh.js";
 import { loading, measure, settle, splitFrame } from "./split.js";
 import { stateChip } from "./state.js";
@@ -135,7 +136,7 @@ const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
 // A part of a shown name: never a flag, a path or two words, since the command names the object by it.
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
 // The pieces of the portal's kit a kind may ask for by name (ADR 0022); one a newer contract names is not drawn.
-const PIECES = [purge, deploy, live, logs, tableRows, workloadSecrets, usedBy, give];
+const PIECES = [purge, deploy, live, logs, tableRows, workloadSecrets, usedBy, give, tools];
 // Of a kind in an Environment, only one that knows its objects by it (#4599), and that one of no other kind.
 const piecesOf = (names, scoped) => PIECES.filter((each) => Boolean(each.placed) === scoped && names.includes(each.id));
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
@@ -1262,7 +1263,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     if (chosen) {
       this.#relate();
     }
-    this.#own?.card.redraw();
+    this.#own?.card.redraw(chosen);
     this.#lead();
   }
 
@@ -1288,24 +1289,29 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     };
   }
 
-  // The open item's own card, made anew for another item, spec or language: what the last one read goes with it.
-  #keepOwn(key, make = null) {
+  // The open item's own card, made anew for another item, spec or language: what the last one read goes with it. One whose piece follows
+  // its object (follows) stays over another spec, which redraw(object) gives it.
+  #keepOwn(key, make = null, item = "") {
     if ((this.#own?.key ?? "") === key) {
       return;
     }
     this.#own?.card.end();
     this.#own?.card.element.remove();
-    this.#own = key ? { key, card: make() } : null;
+    this.#own = key ? { key, item, card: make() } : null;
   }
 
   #ownCard(kind, object, context) {
     const piece = object && kind.pieces.find((each) => each.card && each.shows(object, this.#around()));
-    this.#keepOwn(piece ? JSON.stringify([kind.plural, metaName(object), valueAt(object, ".metadata.uid"), object.spec, context.lang, context.clock]) : "", () => piece.card(object, {
+    // The same item in another language: its card takes over what the last one had to say.
+    const item = piece ? JSON.stringify([piece.id, kind.plural, metaName(object), valueAt(object, ".metadata.uid")]) : "";
+    const kept = piece && this.#own?.item === item ? this.#own.card.kept?.() : null;
+    this.#keepOwn(piece ? JSON.stringify([kind.plural, metaName(object), valueAt(object, ".metadata.uid"), piece.follows ? null : object.spec, context.lang, context.clock]) : "", () => piece.card(object, {
       h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, lang: this.lang, cli: wordsOf(this.lang).command,
       time: (value) => asTime(value, context), ask: () => this.#leads(piece.needs, object),
       path: objectAt(this.reef, kind, object), may: () => this.#answered(piece, object), items: (reef, plural) => this.#around().items(reef, plural),
+      ...(piece.follows ? { kit: { confirm, field, legend, sheet }, again: () => this.refresh(), say: (line) => snack(this, line), kept } : {}),
       ...(piece.gives ? this.#giving(piece.gives) : {}),
-    }));
+    }), item);
   }
 
   // What a card needs of the kind whose objects it lists and makes (gives, <reef>/<kind>): its lists' states, a row that opens one, and

@@ -58,7 +58,7 @@ doto left the room ops
 
 **The CLI is the agent's MCP server, with groups of tools** (owner, 2026-11-22: "the Nereus MCP server with different tools that can be turned on or not by calling the CLI"). Today `session create` passes the bridge (`--mcp-config`) and the pull hooks (`--settings`) to each Claude Code it opens, so a session already open cannot join. Instead:
 
-- `nereus mcp local add` registers, once and in the user's scope, one MCP server, `nereus mcp local serve`, and the hooks, as `claude mcp add` does for any server; `nereus rooms join` runs it when it is missing.
+- `nereus mcp local add` registers, once and in the user's scope, one MCP server, `nereus mcp local serve`, and the hooks, as `claude mcp add` does for any server; `nereus rooms join` runs it when it is missing. The server is `nereus-local` unless `add --name` chose another name (#4730).
 - The server's tools come in groups, `rooms` the first; `nereus mcp local list` shows them, `nereus mcp local enable` and `disable` turn one on or off, and `join` turns `rooms` on for its session. When a group changes, the server tells Claude Code (`notifications/tools/list_changed`, of the MCP protocol), so tools appear and go with the session open.
 - The hooks call the CLI and print nothing while the session is in no room.
 - The `rooms` group is today's bridge: it holds the person's token (refreshed, never in the session's argv or environment), names the agent in `Nereus-Agent`, lets through the peer tools only, and sends the heartbeat that makes the Peer `Ready`; with the session in no room it sends none.

@@ -167,6 +167,7 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `used-by`: a Secret's card of the Workloads that receive it, and the form that gives it to one.
 - `give`: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.
 - `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents (those here now, or those of the last 24 hours, for Triton deletes a Peer 24 hours after it leaves), with the filter, one agent, and a message whole. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
+- `tools`: the Installation's card of its MCP tools, a switch per rule of `.spec.mcp.tools`, for who may `apply` `core/tools`, and the form that gives a rule to another tool or a whole Reef. Anyone else reads On or Off.
 
 ```yaml
 pieces: [purge]
@@ -218,7 +219,7 @@ form:
     cleared: {en: The portal shows no login line until the next release.}
     replaced: {en: "A machine that signs in at {old} may be refused."}
 changeWith: config installation set
-note: {en: The CLI changes the names given and the MCP tools.}
+note: {en: The CLI changes the names given.}
 ```
 
 - An Edit sends `PUT` with the changed fields alone, an emptied one as `""`, so each is a text directly under `.spec`.
@@ -464,7 +465,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 
 | Field | What it is | The shell draws | The shell calls |
 | --- | --- | --- | --- |
-| `title` | the item's name, or nothing for the screen's own name | the path row | |
+| `title` | the item's name, or nothing for the screen's own name | the page's one `h1`, after the screen's name, in the top bar | |
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
@@ -473,8 +474,15 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `full` | for a screen that offers the whole window (#4484, NDS NV6): `"off"`, or `"on"` while it has it | nothing: the button is the screen's; `"on"` takes the shell's bars away | `element.full(on)` |
 | `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |
 | `stepper` | on a desktop, the opened item's place in its table's order (#4689, NDS NV7): `{at, of, before, after}`, each side `{hash, name}` or `null` at an end; `stepperIn(ids, id, hashOf)` of `static/stepper.js` makes it | "5 of 6" beside the title, with a link to the item before and after; a step takes the item's place in the browser's entry | nothing: the address changes |
+| `commands` | the opened item's buttons while its list is a table (#4691), up to ten `{id, label, icon, danger}`; send `[]` when it is rows, or has no item | the NDS item header's bar in the row under the top bar, after the tabs and a line: the item's own in the order sent, the destructive ones after them, Delete last, then `yaml` and `command`; what does not fit goes under More | `element.act(id, from)`, `from` the button pressed, for a dialog's or a menu's anchor |
 | `find` | the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing | the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own | `element.find()` |
 | `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
+
+From a window of 840 px the shell is two rows (#4691, `nds/patterns/list-and-item`): the top bar, and the row of the tabs and the item's buttons.
+
+Where it says the place and the item's name is the shell's: a screen never reads it.
+
+In a short bar `static/bar-fit.js` says what gives way first, the item's name last.
 
 A field left out keeps what was declared; `null` clears it. The screen owns its state: after `tab(id)` it sends the event again with the new `tab`. The older `action: {id, label}` still reads as a list of one.
 
@@ -565,6 +573,8 @@ The same drag moves the rows of any list (#4432): `dragOrder(box, { pick, onDrop
 ### The item's actions: the kit's menu
 
 Changing and deleting live on the item, never in the top bar (#3153): at most two actions in its header, the rest in its ⋮, and the same ⋮ on its row.
+
+An item that is a screen of its own on a desktop has its buttons in the row under the top bar (#4691, `commands`).
 
 `menu(anchor, groups)`, from `element.actionKit` (`actions.js`), draws `.nk-menu` and resolves with the id picked, or `null`:
 

@@ -1509,7 +1509,7 @@ slides:
         **Ele roda o CLI do próprio agente** (`claude mcp add | list | get | remove`), nunca escreve as configurações dele e nunca copia o seu token: o Claude Code faz login para `aud: nereus-mcp` sozinho (#1880). `--reef edge,catalog` adiciona um servidor próprio, `nereus-edge-catalog`, em `/mcp?reefs=edge,catalog`: só as ferramentas desses Reefs e as do core (#2296); `--reef edge --reef catalog` é o mesmo. O client OAuth `claude-code` e sua porta fixa de callback vêm do `/.well-known/nereus-configuration` da instância, já que o Claude Code escuta em `http://localhost:<porta>/callback` e o realm aceita só esse endereço exato.
   - name: mcp-local
     act: mcp
-    topic: "mcp local add | list | enable | disable"
+    topic: "mcp local add | name | list | enable | disable"
     status: built
     message: "The CLI as the agent's own MCP server, its tools in groups"
     accent: "in groups"
@@ -1537,15 +1537,29 @@ slides:
           run: "nereus mcp local disable rooms"
           output: |-
             ✓ rooms off
+        - comment: "Choose the name the session shows before each room message"
+          run: "nereus mcp local add"
+          options: ["--name triton-agent"]
+          output: |-
+            ✓ triton-agent added to claude-code (user scope): MCP server `mcp local serve --name triton-agent`, hooks PostToolUse, UserPromptSubmit, Stop
+            ✓ nereus-local removed from claude-code; restart the open sessions: they still answer as nereus-local
+
+            Next steps:
+
+              nereus rooms join    # inside a Claude Code session, from the agent's Bash tool
+        - comment: "The name, for a script"
+          run: "nereus mcp local name"
+          output: |-
+            triton-agent
     dependsOn: [mcp-client-add]
     notes: |-
-      **Local, not the instance's `/mcp`** (#2101, ADR 0030): `add` registers this CLI in Claude Code's user scope as the server `nereus-local` (`claude mcp add`, once; `nereus` stays the instance's `/mcp`), and the hooks that run `nereus rooms pull`. Each session keeps its groups in `~/.local/state/nereus/sessions/<claude pid>.json`; the server, started by the same Claude Code, watches it and sends `notifications/tools/list_changed`, so the tools come and go with the session open. With `rooms` off, no tool, no heartbeat and no call to Triton; on, it is the bridge to Triton: the peer tools only, the person's token, the agent named in `Nereus-Agent`. To take the server out: `claude mcp remove nereus-local`.
+      **Local, not the instance's `/mcp`** (#2101, ADR 0030): `add` registers this CLI in Claude Code's user scope as the server `nereus-local` (`claude mcp add`, once; `nereus` stays the instance's `/mcp`), and the hooks that run `nereus rooms pull`. Each session keeps its groups in `~/.local/state/nereus/sessions/<claude pid>.json`; the server, started by the same Claude Code, watches it and sends `notifications/tools/list_changed`, so the tools come and go with the session open. With `rooms` off, no tool, no heartbeat and no call to Triton; on, it is the bridge to Triton: the peer tools only, the person's token, the agent named in `Nereus-Agent`. `add --name` chooses another name (#4730), kept in the CLI's config and used by the server, the hooks and `nereus rooms join`; the former registration is removed, and `nereus` is refused. To take the server out: `claude mcp remove nereus-local`, or the name chosen.
     pt:
-      topic: "mcp local add | list | enable | disable"
+      topic: "mcp local add | name | list | enable | disable"
       message: "O CLI como o servidor MCP do próprio agente, suas ferramentas em grupos"
       accent: "em grupos"
       notes: |-
-        **Local, não o `/mcp` da instância** (#2101, ADR 0030): o `add` registra este CLI no escopo de usuário do Claude Code como o servidor `nereus-local` (`claude mcp add`, uma vez; `nereus` segue sendo o `/mcp` da instância), e os hooks que rodam `nereus rooms pull`. Cada sessão guarda seus grupos em `~/.local/state/nereus/sessions/<pid do claude>.json`; o servidor, iniciado pelo mesmo Claude Code, observa o arquivo e manda `notifications/tools/list_changed`, então as ferramentas vêm e vão com a sessão aberta. Com `rooms` desligado, nenhuma ferramenta, nenhum heartbeat e nenhuma chamada ao Triton; ligado, ele é a ponte para o Triton: só as ferramentas de peer, o token da pessoa, o agente nomeado em `Nereus-Agent`. Para tirar o servidor: `claude mcp remove nereus-local`.
+        **Local, não o `/mcp` da instância** (#2101, ADR 0030): o `add` registra este CLI no escopo de usuário do Claude Code como o servidor `nereus-local` (`claude mcp add`, uma vez; `nereus` segue sendo o `/mcp` da instância), e os hooks que rodam `nereus rooms pull`. Cada sessão guarda seus grupos em `~/.local/state/nereus/sessions/<pid do claude>.json`; o servidor, iniciado pelo mesmo Claude Code, observa o arquivo e manda `notifications/tools/list_changed`, então as ferramentas vêm e vão com a sessão aberta. Com `rooms` desligado, nenhuma ferramenta, nenhum heartbeat e nenhuma chamada ao Triton; ligado, ele é a ponte para o Triton: só as ferramentas de peer, o token da pessoa, o agente nomeado em `Nereus-Agent`. O `add --name` escolhe outro nome (#4730), guardado na configuração do CLI e usado pelo servidor, pelos hooks e pelo `nereus rooms join`; o registro anterior é removido, e `nereus` é recusado. Para tirar o servidor: `claude mcp remove nereus-local`, ou o nome escolhido.
 
   - name: audit-list
     act: audit

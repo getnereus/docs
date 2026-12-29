@@ -85,8 +85,8 @@ def chosen(page):
   return page.locator(f"#{active} .jump-option-name").inner_text()
 
 
-def test_the_search_is_an_icon_at_the_end_of_the_title_row_and_ctrl_k_a_name_and_enter_open_that_environment(portal_page):
-  """#3323 (option G): no field in the bar until it is asked for; the icon, or Ctrl K, puts it over the title's row."""
+def test_the_search_is_at_the_end_of_the_top_bar_and_ctrl_k_a_name_and_enter_open_that_environment(portal_page):
+  """#3323 (option G): no field in the bar until it is asked for; what looks like one (#4691), or Ctrl K, puts it over the bar's end."""
   opened, expect = portal_page
   page = portal(opened)
   navigation.menu_width(page, 244)
@@ -96,7 +96,10 @@ def test_the_search_is_an_icon_at_the_end_of_the_title_row_and_ctrl_k_a_name_and
   expect(opener).to_be_visible()
   expect(opener).to_have_attribute("aria-label", "Search or jump to")
   icon, head = rect(page, "#jump-open"), rect(page, "#app-head")
-  assert icon["width"] >= 44 and icon["height"] >= 44 and icon["x"] + icon["width"] <= 1440 and icon["x"] > 1200
+  assert icon["width"] >= 44 and icon["height"] >= 44 and 1440 - 24 <= icon["x"] + icon["width"] <= 1440
+  # It says what it does and its shortcut, in its one name.
+  expect(page.locator("#jump-open-word")).to_have_text("Search or jump to…")
+  expect(opener.locator(".jump-key")).to_have_attribute("data-key", "Ctrl K")
   assert head["y"] <= icon["y"] and icon["y"] + icon["height"] <= head["y"] + head["height"]
   expect(field).to_have_attribute("placeholder", "Search or jump to…")
   expect(field).to_have_attribute("aria-label", "Search or jump to")
@@ -105,7 +108,7 @@ def test_the_search_is_an_icon_at_the_end_of_the_title_row_and_ctrl_k_a_name_and
   expect(field).to_have_attribute("aria-controls", "jump-list")
   expect(page.locator("#jump-key")).to_have_text("Ctrl K")
   expect(page.locator("#jump-results")).to_be_hidden()
-  # Ctrl K from the page puts the keyboard in the field, over the title's row, with the shortcut's name.
+  # Ctrl K from the page puts the keyboard in the field, over the bar's end, with the shortcut's name.
   page.keyboard.press("Control+k")
   expect(field).to_be_focused()
   expect(page.locator("#jump-key")).to_be_visible()

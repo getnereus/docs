@@ -91,4 +91,8 @@ Who may change it edits its alias and the address people log in at there. Anothe
 - a machine that signs in at the old address may be refused;
 - the DNS and the entrance do not change.
 
-The portal only reads the Profile. The steps, the names given and the MCP tools stay with the CLI: see `nereus config installation set`.
+Who may `apply` `core/tools` turns the MCP tools on and off there too, one tool or every tool of a Reef, as `nereus mcp tool enable` and `disable` do.
+
+The portal asks before each change and says which tools it changes.
+
+The portal only reads the Profile. The steps and the names given stay with the CLI: see `nereus config installation set`.

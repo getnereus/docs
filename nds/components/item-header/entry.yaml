@@ -9,6 +9,7 @@
 # draws them; accepted by the owner in its review (2026-12-17).
 # 0.5.0 (#4689): previous and next beside the item's name, and on a phone two main actions in words with the rest under More, for a
 # kind whose list is a table on a desktop; proposed by ellie on 2026-12-29. 0.4.0 stays approved by the owner (2026-12-22).
+# 0.6.0 (#4691): the buttons of an item that is a screen of its own, drawn by the shell in its row under the top bar; proposed too.
 name: item-header
 title: Item header
 kind: component
@@ -21,13 +22,14 @@ since:
   one-pane-scrolled: 0.4.0
   stepper: 0.5.0
   one-pane-in-words: 0.5.0
+  in-the-shell: 0.6.0
 drawing: >-
   <span class="nds-box">
   <span class="nds-pad"><span class="nds-row"><b>images</b><span class="nk-state-chip" data-tone="ok">Ready</span></span></span>
   <span class="nds-pad nds-rule-top"><span class="nds-row"><span class="nds-command">{icon:edit}Edit</span><span class="nds-command">{icon:close}Close</span></span></span>
   </span>
 maturity: Beta
-version: 0.5.0
+version: 0.6.0
 proposed:
   by: ellie
   date: 2026-12-29
@@ -61,12 +63,14 @@ usage:
     - "one-pane-scrolled: once the title scrolls away, a compact header (the way back, the name, its state) stays over the bar, where the top bar does not name the item already (one opened inside another); at the top the whole header is back."
     - "stepper: on a desktop, beside the item's name in the shell's path, its place in its table's order (5 of 6) and a link to the item before and after; at an end the link leads nowhere and keeps the focus."
     - "one-pane-in-words: on a phone, for a kind whose list is a table on a desktop, two main actions in words and all the rest under More, Delete last."
+    - "in-the-shell: on a desktop, an item that is a screen of its own has its bar in the shell's row, with no fold and no Close: its own actions, a line, Show YAML and Command."
   content:
     - The tile, the name with its state chip, the line under them, the facts.
     - The bar, the fold, the item's own actions, Show YAML, Command, Close, each an icon and a word but the fold.
     - The fold says Hide the list and Show the list; the close names the list it returns to on one pane.
   do:
     - Declare the stepper in the heading (stepperIn over the table's ids()), and let the shell draw it.
+    - Declare the buttons of an item that is a screen of its own in the heading too (commands), and hide head; the shell draws the same bar (commandsRow).
     - Put head and then bar in the item's pane, before the body, and hide both by hiding head.
     - Draw the controls with act({ primary, secondary, others, yaml, command }), so the order and the form are the kit's.
     - Give each action its icon in data-icon, and data-danger when it destroys (Delete, Purge with the broom, Revoke), so its word and icon take the error colour, in the bar and in More.

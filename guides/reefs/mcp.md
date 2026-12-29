@@ -25,7 +25,7 @@ presentations  presentations_list  on
 
 ### 2. Choose the tools the installation offers
 
-An admin turns tools off or on with [`nereus mcp tool disable` and `enable`](../../specs/cli/core.html#mcp-tool-switch), by name or every tool of a Reef (`<reef>_*`). An exact name beats a pattern.
+An admin turns tools off or on with the portal or [`nereus mcp tool disable` and `enable`](../../specs/cli/core.html#mcp-tool-switch), by name or a whole Reef (`<reef>_*`). An exact name beats a pattern.
 
 ```bash
 nereus mcp tool disable presentations_list

@@ -8776,6 +8776,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="6. The rollout and the end">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-screens-still-say-their-items-name-or-state-themselves-on-a-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which screens still say their item's name or state themselves on a desktop
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9211,6 +9228,70 @@
 <li><strong>The check, from the pilots on</strong>: <code>scripts/checks/side-by-side-allowlist</code>, a new counter of <code>frame-ratchet</code>: every screen with a Split that does not ask for <code>list: "table"</code>, seeded with today's screens, which only shrinks (the repository's ratchet shape). A new screen is not on it, so a new screen cannot be side by side. This is the deterministic check from day one, not at the end.</li>
 <li><strong>The end, one PR</strong>: the allowlist is empty and deleted; <code>frame-ratchet</code> refuses a Split without the table outright; <code>split.js</code> loses the two-pane branch, the fold, <code>data-wide</code>, <code>opensFirst</code>, <code>SIDE_BY_SIDE</code>; <code>kit.css</code> loses <code>[data-panes="two"]</code>; the heading contract loses <code>back: false</code>; <code>list: "table"</code> becomes the only behaviour and the option is deleted; <code>TABLE_REEFS</code> and the preview switch are deleted; <code>item-header</code> drops Close; <code>docs/reference/portal-kit.md</code>, <code>portal-ui.md</code>, ADR 0038 say it; the entries go Stable (approval 3).</li>
 </ul>
+<h3 id="which-screens-still-say-their-items-name-or-state-themselves-on-a-desktop">Which screens still say their item's name or state themselves on a desktop<a class="headerlink" href="#which-screens-still-say-their-items-name-or-state-themselves-on-a-desktop" title="Permanent link">&para;</a></h3>
+<p>Since step 5b (#4691) the top bar names the opened item on every screen. A screen that has not moved to the table still draws the name, the state and the buttons in its item's own header as well, until its step:</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Drawn by</th>
+<th>The step that moves it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A Reef's declared screen</td>
+<td><code>reef-screen.js</code></td>
+<td>8, #4694 (a Reef's screen draws its kinds in a table, the messaging Reef's Rooms first), then 11 for the others</td>
+</tr>
+<tr>
+<td>Projects, with "Not the active Project"</td>
+<td><code>projects.js</code></td>
+<td>9, #4695 (Projects list in a table, the tree as a path before the name)</td>
+</tr>
+<tr>
+<td>Organizations</td>
+<td><code>organizations.js</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td><code>teams.js</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td>Users</td>
+<td><code>users.js</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td>Environments</td>
+<td><code>app.js</code>, <code>environments.js</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td>Status, a Nereid and a Workload</td>
+<td><code>app.js</code>, <code>status.js</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td>Approvals</td>
+<td><code>controllers/openfga/ui/approvals.js</code></td>
+<td>17</td>
+</tr>
+<tr>
+<td>Decks, Staff and Drive</td>
+<td><code>controllers/leagore/ui/frame.js</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td>Usage, Checks and Devices</td>
+<td><code>controllers/reference/ui/</code>, <code>controllers/webpush/ui/devices.js</code></td>
+<td>19</td>
+</tr>
+</tbody>
+</table>
+<p>Roles moved with step 5b. Your profile's sections are cards, no list of a kind, and stay.</p>
 <h2 id="7-risks-each-with-its-cheapest-early-test">7. Risks, each with its cheapest early test<a class="headerlink" href="#7-risks-each-with-its-cheapest-early-test" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

@@ -129,7 +129,7 @@
    ],
    "opens": "#/roles/role-30",
    "says": "role-30",
-   "leave": "#roles-back",
+   "leave": "#app-back",
    "back": [
     "#/roles"
    ],
@@ -147,7 +147,7 @@
    ],
    "opens": "#/roles/role-32",
    "says": "Next: role-32",
-   "leave": "#roles-back",
+   "leave": "#app-back",
    "back": [
     "#/roles"
    ],
@@ -159,7 +159,7 @@
    "start": "#/roles/role-40",
    "clicks": [],
    "opens": "#/roles/role-40",
-   "leave": "#roles-back",
+   "leave": "#app-back",
    "back": [
     "#/roles"
    ],

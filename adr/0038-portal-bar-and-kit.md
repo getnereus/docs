@@ -130,6 +130,10 @@ The owner approved the mockup `docs/specs/portal-pattern/desktop-table.html` on 
 
 **Over a table the screen's actions are the table's buttons, not the FAB,** from the same `actions` a screen draws a phone's FAB from. A row has no action of its own.
 
-Screens move one at a time, Roles first (#4687); a screen that has not moved keeps the list beside its item. The two-pane layout leaves when the last one has moved. The shell's own rows (the bar with the item's name) are decided in a later amendment.
+Screens move one at a time, Roles first (#4687); a screen that has not moved keeps the list beside its item. The two-pane layout leaves when the last one has moved.
 
-*Origin: the owner's approval of the mockup and its plan on 2026-12-28 (#4685, #4686).*
+**From a window of 840 px the shell has two rows over a screen** (#4691), in place of the path row, the title row and the tabs row. The top bar says where the person is: the menu button, the Organization and the Projects, a line, then the way back, the path, the opened item's name (the page's one `h1`) and previous and next, with the search at its right. The row under it has the tabs and, after a line, the opened item's buttons, on every tab. The item's state and facts are in its Fields card, never in the bar. In a short bar the Projects' parents go behind "…" first, then the path is cut, and the item's name last. Under 840 px the shell is as it was.
+
+**A screen declares its item's buttons and the shell draws them:** `commands` in the same `nereus-heading`, up to ten `{id, label, icon, danger}`, drawn with the NDS item header's bar and answered by `act(id, from)`. They move there where the list is a table, not at every width from 840 px: with the menu pinned the frame of a window up to about 900 px is under 748 px, so the list is rows and the item keeps its own header and bar. A screen whose list still stands beside its item keeps its buttons in the item's own header, since the row spans both. Where the shell says the place and the item's name is the shell's: a screen never reads it.
+
+*Origin: the owner's approval of the mockup and its plan on 2026-12-28 (#4685, #4686, #4691).*

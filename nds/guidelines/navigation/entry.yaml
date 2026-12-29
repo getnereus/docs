@@ -91,7 +91,7 @@ journeys:
       - '#roles-rows [data-kind="role"][data-id="role-30"]'
     opens: "#/roles/role-30"
     says: role-30
-    leave: "#roles-back"
+    leave: "#app-back"
     back: ["#/roles"]
     shows: Page 2 of 3
   - name: a role, then the next one twice
@@ -104,7 +104,7 @@ journeys:
       - '#app-step a[href="#/roles/role-32"]'
     opens: "#/roles/role-32"
     says: "Next: role-32"
-    leave: "#roles-back"
+    leave: "#app-back"
     back: ["#/roles"]
     shows: Page 2 of 3
   - name: a role's link opened cold
@@ -112,6 +112,6 @@ journeys:
     start: "#/roles/role-40"
     clicks: []
     opens: "#/roles/role-40"
-    leave: "#roles-back"
+    leave: "#app-back"
     back: ["#/roles"]
     shows: Page 2 of 3

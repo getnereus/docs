@@ -412,6 +412,7 @@ export async function open(screen, panel, deps) {
 // untrusted, so each text is trimmed and capped and the tabs are a handful.
 export const TABS_MOST = 6;
 export const ACTIONS_MOST = 6;
+export const COMMANDS_MOST = 10;
 const TITLE_MOST = 200;
 const LABEL_MOST = 40;
 const ID_MOST = 64;
@@ -451,6 +452,18 @@ function actionsOf(value) {
   return actions;
 }
 
+// The opened item's buttons (#4691), in the order they are drawn: an action each, danger on one that destroys.
+function commandsOf(value) {
+  const commands = [];
+  for (const each of Array.isArray(value) ? value : []) {
+    const command = actionOf(each);
+    if (command && !commands.some((kept) => kept.id === command.id) && commands.length < COMMANDS_MOST) {
+      commands.push({ ...command, ...(each.danger === true ? { danger: true } : {}) });
+    }
+  }
+  return commands;
+}
+
 // What a section of the profile says of its row in the hub (#4373): { text }, or { state } while it is reading or its read failed.
 function summaryOf(value) {
   const said = value && typeof value === "object" ? value : {};
@@ -487,6 +500,8 @@ function liveOf(value) {
 // { at, of, before, after }, the opened item's place in its list's order and the ones beside it, each { hash, name } or null.
 // list (#4690) is "table" while the screen's frame shows its list as a table (split.js's table()), which then draws the actions
 // over itself in the FAB's place; anything else is rows.
+// commands (#4691) are the opened item's buttons, while its list is a table: [{ id, label, icon, danger }], which the shell draws in
+// the row under the top bar, after the tabs; it calls the screen's act(id, from), from the button pressed.
 export function declared(before, detail) {
   const had = before || NOTHING_DECLARED;
   const sent = detail && typeof detail === "object" ? detail : {};
@@ -497,6 +512,7 @@ export function declared(before, detail) {
   const full = has("full") ? sent.full : had.full;
   const step = has("step") ? text(sent.step, ID_MOST) : had.step;
   const stepper = has("stepper") ? stepperOf(sent.stepper) : had.stepper;
+  const commands = has("commands") ? commandsOf(sent.commands) : had.commands || [];
   const list = has("list") ? sent.list : had.list;
   const find = has("find") ? text(sent.find, TITLE_MOST) : had.find;
   return {
@@ -514,6 +530,7 @@ export function declared(before, detail) {
     ...(find ? { find } : {}),
     ...(stepper ? { stepper } : {}),
     ...(list === "table" ? { list } : {}),
+    ...(commands.length ? { commands } : {}),
   };
 }
 

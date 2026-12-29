@@ -747,7 +747,23 @@ body:has(#app-bar:not([hidden])) .mark {
   white-space: nowrap;
 }
 
-.app-sep {
+.app-sep,
+.app-brand,
+.jump-open-word,
+.jump-open > .jump-key {
+  display: none;
+}
+
+.jump-open-icon {
+  display: contents;
+}
+
+/* The row under the top bar (#4691) is one from 840 px; under it, its pieces are the shell's own. */
+.shell-row {
+  display: contents;
+}
+
+.shell-commands {
   display: none;
 }
 
@@ -2161,7 +2177,7 @@ body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) {
   overflow: visible;
 }
 
-body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) :is(.lang, .mark, #app-bar, #tabs, #menu, #reef-tabs, #reef-arrange, #status-bar) {
+body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) :is(.lang, .mark, #app-bar, #tabs, #menu, #shell-row, #status-bar) {
   display: none;
 }
 
@@ -2173,6 +2189,301 @@ body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) .card {
   background: none;
 }
 
+/* From 840 px the shell is two rows over a screen (#4691, the mockup desktop-table.html, nds/patterns/list-and-item): the top bar,
+   which says where the person is (the context, then the way back, the path, the opened item's name and its stepper) with the search at
+   its right, and the row of the tabs and the item's buttons. What gives way in a short bar is bar-fit.js's data-short. */
+@media (min-width: 840px) {
+  .app-bar {
+    box-sizing: content-box;
+    flex-direction: row;
+    align-items: center;
+    height: 55px;
+    padding-right: 16px;
+  }
+
+  .tabs .drawer-head {
+    min-height: 56px;
+  }
+
+  .app-path,
+  .app-head {
+    height: 100%;
+    padding: 0;
+  }
+
+  .app-path {
+    flex: none;
+    padding-left: 16px;
+  }
+
+  .app-head {
+    position: static;
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+
+  .app-path:has(> .context-crumb[hidden]) + .app-head {
+    padding-left: 24px;
+  }
+
+  html[data-menu="away"] .app-path,
+  html[data-menu="away"] .app-path:has(> .context-crumb[hidden]) + .app-head {
+    padding-left: calc(56px + env(safe-area-inset-left));
+  }
+
+  /* The word beside a menu that is away; a pinned one says it in its own head, on the same line. */
+  html[data-menu="away"] .app-brand {
+    display: block;
+    color: var(--nereus-on-surface-variant);
+    font: 600 15px/20px var(--nereus-font);
+  }
+
+  html[data-menu="away"] .app-brand[translate] {
+    color: var(--nereus-on-surface);
+  }
+
+  html[data-menu="away"] .app-bar[data-short~="brand"] .app-brand {
+    display: none;
+  }
+
+  .context-crumb,
+  .context-part,
+  .context-part[data-kind="org"],
+  .context-part[aria-current="true"] {
+    flex: none;
+  }
+
+  .app-bar:not([data-short~="parents"]) .context-crumb :is([data-kind="fold"], [data-before="fold"]),
+  .app-bar[data-short~="parents"] .context-crumb :is([data-kind="parent"], [data-before="parent"]) {
+    display: none;
+  }
+
+  .app-bar[data-short~="project"] .context-part-name {
+    max-width: 22ch;
+  }
+
+  .app-bar[data-short~="name"] .context-part-name {
+    max-width: 12ch;
+  }
+
+  .app-bar[data-short~="name"] .context-part[data-kind="org"] .context-part-name {
+    display: none;
+  }
+
+  .app-path:has(> .context-crumb:not([hidden])) + .app-head::before {
+    flex: none;
+    width: 1px;
+    height: 24px;
+    margin: 0 4px 0 12px;
+    background: var(--nereus-outline-variant);
+    content: "";
+  }
+
+  .app-bar .app-back {
+    margin: 0 -4px 0 -8px;
+  }
+
+  .app-titles {
+    flex: 0 1 auto;
+  }
+
+  .app-titles > * {
+    flex: none;
+  }
+
+  .app-title,
+  .app-titles:has(.app-subtitle:not([hidden])) .app-title {
+    font: 700 17px/24px var(--nereus-font);
+  }
+
+  .app-subtitle,
+  .app-titles:has(.app-subtitle:not([hidden])) .app-sep {
+    font: 400 15px/24px var(--nereus-font);
+  }
+
+  .app-bar[data-short~="path"] .app-subtitle {
+    flex: 0 1 auto;
+    min-width: 2ch;
+  }
+
+  .app-bar[data-short~="name"] .app-title {
+    flex: 0 1 auto;
+    min-width: 6ch;
+  }
+
+  .app-step {
+    margin-left: 4px;
+  }
+
+  /* The search is a field to press: a 36 px pill in the 44 px a finger needs. */
+  .app-search .jump-open {
+    position: relative;
+    z-index: 0;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 264px;
+    height: 44px;
+    min-height: 0;
+    padding: 0 8px 0 12px;
+    border-radius: 22px;
+    background: none;
+    color: var(--nereus-on-surface-variant);
+    font: 400 14px/20px var(--nereus-font);
+  }
+
+  .app-search .jump-open::before {
+    position: absolute;
+    z-index: -1;
+    inset: 4px 0;
+    border: 1px solid var(--nereus-outline-variant);
+    border-radius: 18px;
+    background: var(--nereus-surface-container-low);
+    content: "";
+  }
+
+  .app-search .jump-open:hover::before {
+    border-color: var(--nereus-outline);
+  }
+
+  .app-search .jump-open svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  .jump-open-word {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jump-open > .jump-key {
+    display: block;
+  }
+
+  .jump-open > .jump-key::before {
+    content: attr(data-key);
+  }
+
+  .app-bar[data-short~="search"] .jump-open {
+    width: 144px;
+  }
+
+  .app-bar[data-short~="lens"] .jump-open {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .app-bar[data-short~="lens"] .jump-open::before {
+    inset: 4px;
+  }
+
+  .app-bar[data-short~="lens"] .jump-open > :is(.jump-open-word, .jump-key) {
+    display: none;
+  }
+
+  /* Its field opens in the button's place, a piece of the row: it gives way down to 320 px before the path and the name do, and to
+     160 px, with the path gone, before the name is cut; the results hang from it, as wide as it is. */
+  .app-head > .app-search {
+    position: relative;
+  }
+
+  .app-bar[data-jump] .app-search {
+    flex: 0 1000 560px;
+    min-width: 320px;
+  }
+
+  .app-bar[data-jump][data-short~="name"] .app-search {
+    min-width: 160px;
+  }
+
+  .app-bar[data-jump] .app-search > .jump-open,
+  .app-bar[data-jump][data-short~="name"] :is(.app-step, .app-subtitle, .app-sep) {
+    display: none;
+  }
+
+  .app-bar[data-jump] .app-search > .jump {
+    position: static;
+    flex: 1;
+  }
+
+  .app-search > .jump-results {
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+
+  .shell-row {
+    position: relative;
+    display: flex;
+    grid-area: tabs;
+    min-width: 0;
+    background: var(--nereus-surface);
+  }
+
+  .shell-row:has(> :is(.reef-tabs, .shell-commands):not([hidden])) {
+    height: 43px;
+    border-bottom: 1px solid var(--nereus-outline-variant);
+  }
+
+  .shell-row > .reef-tabs {
+    flex: 1 1 auto;
+    border-bottom: 0;
+  }
+
+  .shell-commands:not([hidden]) {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 160px;
+  }
+
+  /* After the tabs, a line; with none, the buttons start the row. */
+  .shell-row > .reef-tabs:not([hidden]):has(+ .shell-commands:not([hidden])) {
+    flex: 0 1 auto;
+    padding-right: 8px;
+  }
+
+  .reef-tabs:not([hidden]) + .shell-commands::before {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    background: var(--nereus-outline-variant);
+    content: "";
+  }
+
+  .shell-commands > .nk-item-bar {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+  }
+
+  .shell-commands :is(.nk-item-widen, .nk-item-widen + .nk-item-rule, .nk-item-close) {
+    display: none;
+  }
+
+  .shell-row > .reef-arrange {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    border-bottom: 0;
+  }
+
+  .shell-row > .reef-arrange[data-mode="on"] {
+    left: 0;
+  }
+}
+
 /* A screen in full screen, by the person's choice (#4484, NDS NV6, full.js): the top bar, the tabs' row, the status bar and
    a phone's menu give their place, and the content keeps clear of the device's own edges. From 600 px a menu pinned at the
    side stays, the person's own choice; one put away goes with its button, which would cover the screen's row. */
@@ -2180,7 +2491,7 @@ html[data-full] body:has(#app-bar:not([hidden])) {
   --nereus-shell-bottom: 0px;
 }
 
-html[data-full] :is(#app-bar, #reef-tabs, #reef-arrange, #status-bar),
+html[data-full] :is(#app-bar, #shell-row, #status-bar),
 html[data-full][data-menu="away"] #tabs {
   display: none;
 }
@@ -6352,6 +6663,18 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 
 .reef-given-act {
   margin: 12px 0 0;
+}
+
+/* The MCP tools (reef-tools.js): a notice under the title with its button, and a switch a finger reaches. */
+.reef-tools > .nk-notice {
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+
+.reef-tools .nk-switch::before {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
 }
 
 .reef-given-act[hidden],

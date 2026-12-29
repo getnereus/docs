@@ -34,12 +34,12 @@ SAID = {
          "helps": ["It cannot change.", "The name people see for this platform.", "Empty clears it; the DNS and the entrance do not change here."],
          "another": ["The login line shows platform.example.com from now on.", "A machine that signs in at nereus.example.com may be refused."],
          "cleared": ["The portal shows no login line until the next release.", "A machine that signs in at nereus.example.com may be refused."],
-         "note": "The CLI changes the names given and the MCP tools."},
+         "note": "The CLI changes the names given."},
   "pt-BR": {"title": "Editar nereus-local", "labels": ["Nome", "Alias", "As pessoas fazem login em"], "saved": "Item salvo: nereus-local", "ask": "Alterar nereus-local?", "type": "Digite nereus-local para confirmar",
             "helps": ["Este campo não muda.", "O nome que as pessoas veem para esta plataforma.", "Vazio, apaga o endereço; o DNS e a entrada não mudam aqui."],
             "another": ["A linha de login mostra platform.example.com a partir de agora.", "Uma máquina que entra por nereus.example.com pode ser recusada."],
             "cleared": ["O portal fica sem linha de login até o próximo release.", "Uma máquina que entra por nereus.example.com pode ser recusada."],
-            "note": "A CLI altera os nomes dados e as ferramentas MCP."},
+            "note": "A CLI altera os nomes dados."},
 }
 # The API's own line (nereus.installation.checked_public_url).
 REASON = "'https://nereus.example.com/portal' is not a public URL: an origin, with no user, path, query or fragment, like https://nereus.example.com"
@@ -384,6 +384,6 @@ def test_who_may_not_change_it_sees_no_edit_and_nobody_a_create(lists_page, size
   assert {"verb": "apply", "reef": "installation", "kinds": "installations"} in stand.asked
   expect(shown.locator('.nk-item-bar [data-act="edit"]')).to_have_count(0)
   # What the CLI changes is said to who may edit.
-  expect(shown.locator(".nk-card-foot")).to_have_count(0)
+  expect(shown.locator(".nk-subjects-side .nk-card-foot")).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
   assert "create" not in {question["verb"] for question in stand.asked if question.get("reef") == "installation"}

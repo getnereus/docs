@@ -1,0 +1,70 @@
+{
+ "name": "list-and-item",
+ "title": "List and item",
+ "kind": "pattern",
+ "line": "A list at the whole width, its item a screen of its own, two rows over both.",
+ "drawing": "<span class=\"nds-box\"> <span class=\"nds-pad\"><span class=\"nds-row\"><span class=\"nds-bar nds-short\"></span><b>images</b></span></span> <span class=\"nds-pad nds-rule-top\"><span class=\"nds-row\"><span class=\"nds-command\">{icon:edit}Edit</span><span class=\"nds-command\">{icon:delete}Delete</span></span></span> <span class=\"nds-pad nds-rule-top\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar\"></span></span> </span>",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2026-12-29"
+ },
+ "mockup": "docs/specs/portal-pattern/desktop-table.html",
+ "modules": [
+  "controllers/nereus-portal/static/app.css",
+  "controllers/nereus-portal/static/bar-fit.js",
+  "controllers/nereus-portal/static/item-header.js",
+  "controllers/nereus-portal/static/stepper.js",
+  "controllers/nereus-portal/static/data-table.js",
+  "controllers/nereus-portal/static/split.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "From a window of 840 px the shell has two rows over a screen. The top bar says where the person is: the menu button, the Organization and the Projects, a line, then the way back, the path, the opened item's name and the items before and after, with the search at its right. The row under it has the tabs and, after a line, the item's buttons. Under them the kind's list is a table at the whole width, and a name opens the item at the whole width. On a phone the list is rows and the item has its own header.",
+ "usage": {
+  "when": [
+   "The items of a kind, listed and opened, in the portal's shell."
+  ],
+  "not-when": [
+   "A screen of cards (Your profile, a Workload): it has the top bar, and no item's buttons.",
+   "A screen that has not moved to the table yet: its list stands beside its item, whose own header keeps the buttons."
+  ],
+  "states": [
+   "list: the top bar names the screen, the row under it has its tabs, and the table is under both.",
+   "item: the name, the page's one h1, with the way back before it and its place in the table after it; the item's buttons start the row under it.",
+   "item-with-tabs: the buttons come after the item's tabs and a line, on every tab.",
+   "short: in a bar with no room the word Nereus goes first, then the parents behind \u2026, the search to one word, the names of the context to 22 characters, the path, the search to its icon, and the item's name last."
+  ],
+  "content": [
+   "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, its stepper, the search.",
+   "The row: the tabs, a line, the item's own buttons with Delete last, a line, Show YAML and Command, and More for what does not fit.",
+   "The item: what it holds, and a Fields card with its state and its facts, at the right where there is room and first where there is not."
+  ],
+  "do": [
+   "Declare the name, the way back, the stepper and the buttons (commands) in the heading, and let the shell place them.",
+   "Show the item's own header on a phone alone.",
+   "Say the item's state in its Fields card.",
+   "Keep the buttons of ticked rows in the table's strip."
+  ],
+  "dont": [
+   "Read where the shell says the place or the item's name; it is the shell's.",
+   "Draw the item's name, its state or its buttons again under the shell's rows.",
+   "Move the menu button, whatever the bar has to say."
+  ]
+ },
+ "follows": [
+  "navigation",
+  "accessibility",
+  "layout",
+  "refresh-and-live"
+ ],
+ "components": [
+  "data-table",
+  "item-header",
+  "list-head",
+  "list-row",
+  "fab",
+  "refresh",
+  "state-chip"
+ ]
+}

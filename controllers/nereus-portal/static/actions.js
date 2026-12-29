@@ -1007,7 +1007,7 @@ function actionButton(doc, label, act, variant, tone) {
 }
 
 // The confirmation (.nk-dialog): an icon, "Delete <name>?", what goes with it, the command behind a button, and Cancel
-// beside a button that repeats the verb. send() and feedback (#4470, NDS AF5): the dialog stays while the write runs and
+// beside a button that repeats the verb. words: COMMAND_WORDS's, in the screen's language. send() and feedback (#4470, NDS AF5): the dialog stays while the write runs and
 // ends in the outcome that fills it, green or red (settle's); it then resolves "held" for a write an approval holds, which
 // the caller says. By default a delete: the trash icon and a red button (spec.icon and spec.tone
 // "primary" draw another icon and the filled primary button, #3527). Cancel holds the focus first, so Enter never
@@ -1035,7 +1035,7 @@ export function confirm(anchor, spec) {
       p.textContent = line;
       box.append(p);
     }
-    const shows = said.command ? commandButton(doc, said.command) : null;
+    const shows = said.command ? commandButton(doc, said.command, { words: spec.words || {} }) : null;
     if (shows) {
       box.append(shows);
     }
