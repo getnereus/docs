@@ -8887,7 +8887,13 @@ ready: Waiting: nereid triton: nereid triton requires the messaging reef, whose 
 </code></pre></div>
 <p>The portal shows the installed Profile to administrators, under <strong>Installation</strong>: its profile, its Reefs, its gates, what it leaves out and why it is not Ready.</p>
 <p>A second tab, <strong>Installations</strong>, shows who the installation is: its alias, its id, its addresses, its time zone and its audit.</p>
-<p>The portal only reads both. The steps, the names given and the MCP tools stay with the CLI.</p>
+<p>Who may change it edits its alias and the address people log in at there. Another address, or a cleared one, asks for the installation's name first:</p>
+<ul>
+<li>the login line shows the new address at once; with none, it is gone until the next release;</li>
+<li>a machine that signs in at the old address may be refused;</li>
+<li>the DNS and the entrance do not change.</li>
+</ul>
+<p>The portal only reads the Profile. The steps, the names given and the MCP tools stay with the CLI: see <code>nereus config installation set</code>.</p>
 
 
 

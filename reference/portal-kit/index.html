@@ -9101,7 +9101,7 @@
 </tr>
 <tr>
 <td>FAB and speed dial</td>
-<td><code>.nk-fab-menu</code> (#3509, the NDS's <code>fab</code>): a <code>.nk-fab-menu-items</code> (<code>role="menu"</code>) of <code>.nk-fab-menu-item</code> choices (a label each, 44 px, no icon) over its <code>.nk-fab</code>, always the round 56 × 56 plus with no label; <code>data-open</code> turns the plus into a close in ink over a scrim; <code>.nk-fab[aria-busy="true"]</code> shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's <code>actions</code>; a screen draws none</td>
+<td><code>.nk-fab-menu</code> (#3509, the NDS's <code>fab</code>): a <code>.nk-fab-menu-items</code> (<code>role="menu"</code>) of <code>.nk-fab-menu-item</code> choices (a label each, 44 px, no icon) over its <code>.nk-fab</code>, always the round 56 × 56 plus with no label; <code>data-open</code> turns the plus into a close in ink over a scrim; <code>.nk-fab[aria-busy="true"]</code> shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's <code>actions</code>, and leaves it out while the screen says <code>list: "table"</code> (#4690); a screen draws none</td>
 </tr>
 <tr>
 <td>Menu</td>
@@ -9263,6 +9263,8 @@
 <p>A kind whose objects sit in an Environment says so, as a secret's Bindings do. The portal shows each as <code>dev/app</code>, filters by the Environment and gives the fact <code>environment</code>:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">in</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">environment</span>
 </code></pre></div>
+<p>A kind that lists the Environments it allows, as a Vault does, declares no <code>in</code>. Its field on <code>.spec.allowedEnvironments</code>, <code>as: reference</code>, shows their names, and a form asks for them as boxes to tick.</p>
+<p>Only the kinds the API gives so may have that field (<code>reef_screen.LISTS_ENVIRONMENTS</code>).</p>
 <p><code>nereus reef apply</code> refuses it on a kind the API does not list by Environment, and refuses such a kind without it. The kind has no <code>form</code> and no <code>name</code>, and of the pieces below it takes <code>give</code> alone.</p>
 <p>A reason is a code: a screen shows the <code>word</code> its <code>states</code> give it, never the code, which is in Show YAML.</p>
 <p>What only one Reef has is a piece of the portal, which a kind names, drawn where can-i allows it. An unknown name draws nothing:</p>
@@ -9293,9 +9295,11 @@
 <li>A choice that may be left out has one more option for that, worded by its field's <code>none</code>, or "None" when the field has none.</li>
 <li>The type and whether it is required come from the CRD, in <code>GET /v1/screens</code>.</li>
 <li><code>once</code> is asked at creation and shown locked on Edit. <code>confirm</code> asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.</li>
+<li><code>confirm</code> may name the value that comes, <code>{new}</code>, with a <code>cleared</code> to say in its place when the box is emptied. <code>replaced</code> is said after either when there was a value, which it may name as <code>{old}</code>. A link is named by its host.</li>
 <li><code>createWith</code> is the command Create shows: <code>create</code> (the default), <code>apply</code>, or <code>file</code>. With <code>command</code> there is no form: the plus opens the command to copy. An <code>apply</code> or a <code>file</code> replaces an object of the same name, which the form refuses, so the line beside the command says it.</li>
 <li><code>applyWith</code> is whose <code>apply --from-file</code> an Edit shows: <code>reef</code> (the default, <code>nereus registry apply</code>), or <code>kind</code> for a Reef with no apply of its own (<code>nereus audit hold apply</code>).</li>
 <li><code>fixed</code> keeps Create and takes Edit away.</li>
+<li><code>note</code> says under the fields what an Edit does not change, to who may edit.</li>
 <li><code>apiWrites</code> lists what the API writes when nobody gives it, as <code>[.spec.mandate]</code>: the form need not ask for it, one it asks may stay empty, and with <code>.spec.mandate</code> the form asks for no Mandate.</li>
 </ul>
 <p>An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.</p>
@@ -9303,9 +9307,24 @@
 <p>A name is a guess: mark a secret's field with <code>format: password</code> in the CRD, which is always refused.</p>
 <p>A kind with a <code>name</code> of parts has no form, nor one whose name alone is no address to write at. <code>nereus reef apply</code> says why:</p>
 <ul>
-<li>an authentication Token: two namespaces may share its name.</li>
 <li>a secret's Binding: two Environments may share its name.</li>
-<li>the Installation: its route never makes one.</li>
+<li>a messaging Reader or Writer: the same.</li>
+</ul>
+<p>A kind the API only changes, as the Installation, has an Edit and no Create. <code>GET /v1/screens</code> says so with <code>changes</code>, which no Reef declares, and the contract names the command:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span class="nt">form</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="nv">alias</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">public-url</span>
+<span class="w">    </span><span class="nt">confirm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">login</span><span class="nv"> </span><span class="s">line</span><span class="nv"> </span><span class="s">shows</span><span class="nv"> </span><span class="s">{new}</span><span class="nv"> </span><span class="s">from</span><span class="nv"> </span><span class="s">now</span><span class="nv"> </span><span class="s">on."</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">cleared</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The portal shows no login line until the next release.</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">replaced</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"A</span><span class="nv"> </span><span class="s">machine</span><span class="nv"> </span><span class="s">that</span><span class="nv"> </span><span class="s">signs</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">{old}</span><span class="nv"> </span><span class="s">may</span><span class="nv"> </span><span class="s">be</span><span class="nv"> </span><span class="s">refused."</span><span class="p p-Indicator">}</span>
+<span class="nt">changeWith</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">config installation set</span>
+<span class="nt">note</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="nv">The CLI changes the names given and the MCP tools.</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<ul>
+<li>An Edit sends <code>PUT</code> with the changed fields alone, an emptied one as <code>""</code>, so each is a text directly under <code>.spec</code>.</li>
+<li>A change that asks for the name is first sent as a dry run. A refusal shows before the name is asked, and the value saved is the one the API gave back.</li>
+<li>The command has a flag for every field of the form. The YAML shows what the form writes.</li>
+<li>It takes no <code>once</code>, <code>createWith</code> or <code>applyWith</code>.</li>
 </ul>
 <p>A Namespaced kind may have one. The form writes <code>PUT /v1/&lt;reef&gt;/&lt;plural&gt;/&lt;name&gt;</code>, where the API keeps the object, and a Create never replaces one that exists.</p>
 <p>A Build may be created with no name: the form sends <code>POST /v1/build/builds</code> with the spec alone, and opens the one the API named. <code>GET /v1/screens</code> says so with <code>nameless</code>, which no Reef declares.</p>
@@ -9671,6 +9690,12 @@
 <td>up to six <code>{id, label, icon}</code>, what the screen creates (#3153); <code>icon</code> a name of <code>icons.js</code></td>
 <td>the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's <code>aria-label</code> and tooltip; two to six the speed dial "Create"</td>
 <td><code>element.act(id)</code></td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td><code>"table"</code> while the screen's list is a table (#4690): what its frame's <code>table()</code> answers, sent again from <code>onLayout</code>; anything else is rows. A heading that leaves it out keeps the last one, so a screen that stops drawing a table sends <code>"rows"</code></td>
+<td>no FAB: the screen gives the same <code>actions</code> to its data table, which draws them as buttons over it. As rows, in a window under 840 px or a frame under 748 px, the FAB is back</td>
+<td>nothing</td>
 </tr>
 <tr>
 <td><code>arrange</code></td>

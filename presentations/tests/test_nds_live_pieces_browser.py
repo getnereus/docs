@@ -176,10 +176,10 @@ def test_a_fact_is_40_px_or_more_and_a_row_that_opens_something_is_a_button_of_4
   page.wait_for_function("""() => { const { height } = document.querySelector('[data-nds-state="fact"]').getBoundingClientRect(); return height >= 44 && height <= 45; }""")
   expect(page.locator('button.nk-fact[type="button"]:has(> svg.nk-fact-end)')).to_have_count(3)
   expect(page.locator("button.nk-fact")).to_have_count(3)
-  page.wait_for_function("[...document.querySelectorAll('button.nk-fact')].every((row) => row.getBoundingClientRect().height >= 48)")
+  page.wait_for_function("() => [...document.querySelectorAll('button.nk-fact')].every((row) => row.getBoundingClientRect().height >= 48)")
   expect(page.locator("div.nk-fact > svg.nk-fact-end")).to_have_count(0)
   # The heights are the row's own, whatever its padding and its words give.
-  page.wait_for_function("""[...document.querySelectorAll('.nk-fact')].every((row) => { row.style.padding = '0'; return row.getBoundingClientRect().height >= (row.matches('button') ? 48 : 40); })""")
+  page.wait_for_function("""() => [...document.querySelectorAll('.nk-fact')].every((row) => { row.style.padding = '0'; return row.getBoundingClientRect().height >= (row.matches('button') ? 48 : 40); })""")
   page.locator('[data-nds-state="target"]').focus()
   page.keyboard.press("Enter")
   expect(page.locator(".nds-said")).to_have_text("Opens the claim")
@@ -278,7 +278,7 @@ MORE = """() => { const all = [...document.querySelectorAll('.nds-demo .nk-messa
 def test_show_more_stands_only_over_seven_lines_and_opens_the_whole_text(opened):
   from playwright.sync_api import expect
   page = opened("message")
-  page.wait_for_function("document.querySelector('[data-nds-state=\"long\"] .nk-message-more').hidden === false")
+  page.wait_for_function("() => document.querySelector('[data-nds-state=\"long\"] .nk-message-more').hidden === false")
   page.wait_for_function(MORE)
   long = page.locator('[data-nds-state="long"]')
   more = long.get_by_role("button", name="Show more")
@@ -315,7 +315,7 @@ def test_a_text_that_grows_is_measured_again_and_it_settles(opened):
     copy.id = 'later'; copy.style.display = 'none'; copy.querySelector('.nk-message-more').hidden = true; list.append(copy); }""")
   page.evaluate("() => new Promise((done) => setTimeout(done, 100))")
   page.evaluate("document.querySelector('#later').style.display = ''")
-  page.wait_for_function("!document.querySelector('#later .nk-message-more').hidden")
+  page.wait_for_function("() => !document.querySelector('#later .nk-message-more').hidden")
   writes = page.evaluate("""async () => { await new Promise((done) => setTimeout(done, 100)); let count = 0;
     const seen = new MutationObserver((all) => { count += all.length; }); seen.observe(document.querySelector('.nds-demo'), { attributes: true, childList: true, subtree: true });
     await new Promise((done) => setTimeout(done, 200)); return count; }""")
@@ -341,7 +341,7 @@ def test_a_touch_opens_the_message_and_its_mark_the_agent_and_the_keyboard_does_
   page.mouse.down()
   page.mouse.move(box["x"] + 120, box["y"] + 10, steps=4)
   page.mouse.up()
-  page.wait_for_function("String(getSelection())")
+  page.wait_for_function("() => String(getSelection())")
   expect(said).to_be_empty()
   # Triton is no agent to open; its message opens all the same.
   expect(page.locator(".nk-message", has=page.locator('[data-who="triton"]')).first.get_by_role("button", name="Details")).to_have_count(0)
@@ -556,7 +556,7 @@ def test_the_search_says_which_of_how_many_steps_and_is_closed_by_escape(opened)
   hidden.get_by_role("button", name="Show them").click()
   expect(said).to_have_text("Shows all")
   # Every target is 44 px or more.
-  page.wait_for_function("![...document.querySelectorAll('.nds-demo button, .nds-demo .nk-find')].some((each) => each.getClientRects().length && each.getBoundingClientRect().height < 44)")
+  page.wait_for_function("() => ![...document.querySelectorAll('.nds-demo button, .nds-demo .nk-find')].some((each) => each.getClientRects().length && each.getBoundingClientRect().height < 44)")
 
 
 def test_a_screen_reader_hears_one_sentence_for_what_came_and_never_the_history(opened):

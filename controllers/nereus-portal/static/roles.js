@@ -628,9 +628,9 @@ export function rolesScreen(deps) {
     return [...(given ? [String(given)] : !waiting && may("list", "bindings") ? [cap(words.nobodyShort)] : []), ...(waiting ? [words.waitShort(waiting)] : [])].join(" · ");
   };
 
-  // What may be made here: the shell's + on a phone, the buttons over the table on a desktop.
+  // What may be made here, one list for both: the shell's + on a phone, the buttons over the table on a desktop, its main one filled.
   const makes = () => (state.loaded && state.roles ? [
-    ...(startsFor("bindings").length ? [{ id: "binding", label: bindWords(deps.lang()).newBinding, icon: "person-add" }] : []), ...(startsFor("roles").length ? [{ id: "role", label: t().newRole, icon: "key" }] : []),
+    ...(startsFor("bindings").length ? [{ id: "binding", label: bindWords(deps.lang()).newBinding, icon: "person-add" }] : []), ...(startsFor("roles").length ? [{ id: "role", label: t().newRole, icon: "add", main: true }] : []),
   ] : []);
 
   function drawTable(words) {
@@ -638,7 +638,7 @@ export function rolesScreen(deps) {
     const lacks = [...(roles.some((each) => !each.platform) ? [] : [words.noOwn]), ...(roles.some((each) => each.platform) ? [] : [words.platformHidden])].join(" ");
     table.draw({
       items: roles, keep: (role) => matches(role, state.query, deps.lang()), filter: state.query.trim(), current: pick && pick.name, loading: !state.loaded, label: words.roles,
-      actions: makes().map((each) => (each.id === "role" ? { ...each, icon: "add", main: true } : each)), note: roles.length ? lacks : "", empty: lacks, noMatch: words.noMatch,
+      actions: makes(), note: roles.length ? lacks : "", empty: lacks, noMatch: words.noMatch,
     });
     if (table.node.parentNode !== rows) {
       rows.replaceChildren(table.node);
@@ -937,8 +937,10 @@ export function rolesScreen(deps) {
     declared() {
       return {
         title: pick ? pick.name : "", line: pick && !frame.table() ? lineOf(pick, t()) : "", back: "", arrow: Boolean(pick) && !frame.table(), tabs: [], tab: "",
-        // A phone's opened role has its own bar, and the + would cover its rows' buttons; the table draws its own buttons.
-        actions: pick || frame.table() ? [] : makes(),
+        // The shell leaves its + out over a table (#4690), which draws the same actions.
+        list: frame.table() ? "table" : "rows",
+        // An opened role has its own bar, and on a phone the + would cover its rows' buttons.
+        actions: pick ? [] : makes(),
         live: { ...state.live, on: deps.polls(), every: EVERY },
         stepper: pick && frame.table() ? stepperIn(table.ids(), pick.name, hashOf) : null,
       };

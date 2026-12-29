@@ -66,7 +66,7 @@ def test_link_goes_to_the_sign_in_with_the_parameters_the_api_gave(card):
   page, box, expect = card(ways(GOOGLE, NOT_LINKED))
   box.get_by_role("button", name="Link Microsoft").click()
   expect(box.get_by_role("button", name="Link Microsoft")).to_be_disabled()
-  asked = json.loads(page.wait_for_function("sessionStorage.getItem('asked')").json_value())
+  asked = json.loads(page.wait_for_function("() => sessionStorage.getItem('asked')").json_value())
   assert asked["ui_locales"] == "en" and asked["extraQueryParams"] == LINK["parameters"] and asked["state"]["route"] == "#/profile/sign-in"
 
 

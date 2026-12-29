@@ -1,5 +1,6 @@
 # The NDS's fab (#3509): the one round plus the shell draws on every screen, a speed dial when the screen creates more
 # than one thing. Approved by the owner on 2026-12-20; it replaces #3153's extended FAB (owner, 2026-12-19).
+# 0.2.0 (#4690): left out over a table on a desktop; proposed by ellie on 2026-12-29. 0.1.0 stays approved by the owner (2026-12-20).
 name: fab
 title: FAB
 kind: component
@@ -7,10 +8,10 @@ line: The one round plus that starts everything a screen creates.
 drawing: >-
   <span class="nk-fab">{icon:add}</span>
 maturity: Alpha
-version: 0.1.0
-approved:
-  by: owner
-  date: 2026-12-20
+version: 0.2.0
+proposed:
+  by: ellie
+  date: 2026-12-29
 mockup: docs/specs/0017-user-onboarding/project-picker-v2.html
 modules:
   - controllers/nereus-portal/static/actions.js
@@ -24,16 +25,17 @@ summary: >-
   the list's own.
 usage:
   when:
-    - A screen or a tab creates something; creating always starts from this FAB.
+    - A screen or a tab creates something; creating starts from this FAB, but for a table on a desktop.
     - An item is chosen and something is created inside it; its action joins the dial, before the list's own.
   not-when:
+    - "A table on a desktop (data-table): the same actions are buttons over it, the kind's own New filled; the screen says list table in its heading and the shell leaves the FAB out."
     - Changing or deleting the chosen item; those live in its header and its rows' actions (list-row).
     - A tab that creates nothing; it has no FAB, never one that answers "not here".
   states:
     - "closed: the plain round plus, 56 x 56, with no label, whatever the number of actions."
     - "open: the plus turned into a close, each choice a small labelled button over it, a scrim under them."
     - "busy: disabled and marked aria-busy while the action it started runs, a spinner in place of the plus."
-    - "hidden: not drawn, when the screen declares no action or a dialog covers the screen."
+    - "hidden: not drawn, when the screen declares no action, its list is a table, or a dialog covers the screen."
   content:
     - The plus alone; a choice's label is the action's name, a verb and its thing ("New team").
     - What is created inside the chosen item first, then the list's own, at most six choices.

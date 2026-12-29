@@ -120,7 +120,7 @@ def test_a_phone_walks_every_step_of_a_shared_deck_on_its_own_with_no_csp_violat
       page.on("request", lambda request: None if request.url.startswith(stand.url) else outside.append(request.url))
       page.add_init_script(LISTENER)
       page.goto(f"{stand.url}/d/{LINK}", wait_until="load")
-      page.wait_for_function("document.documentElement.dataset.mode === 'view' && document.querySelector('.slide.on')", timeout=5000)
+      page.wait_for_function("() => document.documentElement.dataset.mode === 'view' && document.querySelector('.slide.on')", timeout=5000)
       assert page.locator("#status").text_content() == ""
       # The engine's own controls, the ones a follower does not have, are there.
       assert page.locator("#nextBtn").count() == 1

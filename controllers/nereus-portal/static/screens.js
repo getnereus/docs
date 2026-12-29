@@ -485,6 +485,8 @@ function liveOf(value) {
 // whole window: "off", or "on" while it has it; step, the id of a view of its own that a phone's back leaves (a room's Live). find (#4485) is the name of the bar's
 // search while a view of the screen's has one of its own, which the shell then opens with element.find(). stepper (#4689, stepper.js) is
 // { at, of, before, after }, the opened item's place in its list's order and the ones beside it, each { hash, name } or null.
+// list (#4690) is "table" while the screen's frame shows its list as a table (split.js's table()), which then draws the actions
+// over itself in the FAB's place; anything else is rows.
 export function declared(before, detail) {
   const had = before || NOTHING_DECLARED;
   const sent = detail && typeof detail === "object" ? detail : {};
@@ -495,6 +497,7 @@ export function declared(before, detail) {
   const full = has("full") ? sent.full : had.full;
   const step = has("step") ? text(sent.step, ID_MOST) : had.step;
   const stepper = has("stepper") ? stepperOf(sent.stepper) : had.stepper;
+  const list = has("list") ? sent.list : had.list;
   const find = has("find") ? text(sent.find, TITLE_MOST) : had.find;
   return {
     title: has("title") ? text(sent.title, TITLE_MOST) : had.title,
@@ -510,6 +513,7 @@ export function declared(before, detail) {
     ...(step ? { step } : {}),
     ...(find ? { find } : {}),
     ...(stepper ? { stepper } : {}),
+    ...(list === "table" ? { list } : {}),
   };
 }
 

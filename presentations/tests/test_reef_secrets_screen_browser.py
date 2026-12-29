@@ -54,12 +54,14 @@ def thing(kind, name, created, spec):
           "metadata": {"name": name, "namespace": SYSTEM, "uid": f"uid-{kind}-{name}", "creationTimestamp": created, "generation": 1}}
 
 
-def vault(name, created, holds=None, key=None, version=1, mandate="openbao", **spec):
-  """A Vault as its Nereid writes it, with no phase; holds None: not looked at yet."""
-  item = thing("Vault", name, created, spec)
+def vault(name, created, holds=None, key=None, version=1, mandate="openbao", allows=(), **more):
+  """A Vault as its Nereid writes it, with no phase, and as the API answers it by the Environments it allows (nereus.secrets_service, vaults_in): no
+  namespace, and more, what it says of the rest. holds None: not looked at yet."""
+  item = thing("Vault", name, created, {"allowedEnvironments": list(allows)})
+  del item["metadata"]["namespace"]
   if holds is None:
-    return item
-  status = {"nereid": "openbao", "mandate": mandate, "secrets": holds}
+    return {**item, "status": more}
+  status = {"nereid": "openbao", "mandate": mandate, "secrets": holds, **more}
   if not key:
     return ready(item, status, False, "KeyMissing", WAITS)
   return ready(item, {**status, "publicKey": {"fingerprint": key, "version": version}}, True, "KeyPublished", f"Secrets are encrypted with the key of Mandate {mandate} and stored in OpenBao. {PERSISTENT}.")
@@ -77,10 +79,10 @@ def secret(of, name, created, keys, version=None, reason="Stored", message="", u
 
 
 VAULTS = [
-  vault("default", "2026-11-02T10:00:00Z", 2, KEY_A),
-  vault("new", "2026-12-24T11:00:00Z"),
-  vault("payments", "2026-12-24T10:00:00Z", 0, mandate="fresh", allowedNamespaces=["payments"]),
-  vault("team-a", "2026-12-01T10:00:00Z", 1, KEY_B, version=2, allowedNamespaces=["identity", "tools"]),
+  vault("default", "2026-11-02T10:00:00Z", 2, KEY_A, allowsPlatform=True),
+  vault("new", "2026-12-24T11:00:00Z", allowsPlatform=True),
+  vault("payments", "2026-12-24T10:00:00Z", 0, mandate="fresh", allows=["dev"]),
+  vault("team-a", "2026-12-01T10:00:00Z", 1, KEY_B, version=2, allows=["dev", "staging"], allowsOthers=True),
 ]
 SECRETS = [
   secret("default", "github-app", "2026-11-02T10:14:00Z", ["APP_ID", "private-key"], "1", updated="2026-11-02T10:14:10Z"),
@@ -113,7 +115,7 @@ NO_ENVIRONMENT = "Not in an Environment"
 VAULT_NAMES = [each["metadata"]["name"] for each in VAULTS]
 SECRET_NAMES = ["default/github-app", "default/google-oauth", "old/webhook", "team-a/smtp"]
 SERVED = {"owner": False, "served": True, "mandates": [{"name": "openbao", "nereid": "openbao", "default": True}]}
-ENTRY = {"name": "secrets", "icon": "shield", "screen": SCREEN, "kinds": {"vaults": {"kind": "Vault", **SERVED}, "secrets": {"kind": "Secret", **SERVED}, "secretbindings": {"kind": "SecretBinding", "route": "bindings", "in": "environment", **SERVED}}}
+ENTRY = {"name": "secrets", "icon": "shield", "screen": SCREEN, "kinds": {"vaults": {"kind": "Vault", "environments": ".spec.allowedEnvironments", **SERVED}, "secrets": {"kind": "Secret", **SERVED}, "secretbindings": {"kind": "SecretBinding", "route": "bindings", "in": "environment", **SERVED}}}
 # What the API answers of a delete it refuses (nereus.secrets_service, vault_delete and refuse_used).
 HOLDS = (409, {"error": {"code": "InUse", "message": "secrets/vaults/default holds secrets github-app, google-oauth. Delete them first:\n  nereus secrets delete default/github-app\n  nereus secrets delete default/google-oauth"}})
 USED = (409, {"error": {"code": "InUse", "message": "secrets/vaults/default/secrets/google-oauth is used by 1 binding: identity/keycloak-google. Delete it first:\n  nereus secrets binding delete keycloak-google --namespace identity"}})
@@ -126,7 +128,7 @@ class Api(deletes.Api):
     self.items, self.may, self.held, self.stays, self.reads = copy.deepcopy({"vaults": VAULTS, "secrets": SECRETS, "bindings": BINDINGS}), may, held, stays, None
     self.asked, self.sent, self.waiting, self.hold = [], [], [], False
     page.route(f"**{deletes.CAN_I}", self.can_i)
-    page.route(re.compile(r"/v1/secrets/(vaults|secrets)(/[^/?]+)?$"), self.answer)
+    page.route(re.compile(r"/v1/secrets/(vaults|secrets)(/[^/?]+)?(\?.*)?$"), self.answer)
     page.route(re.compile(r"/v1/secrets/bindings"), self.by_environment)
 
   def can_i(self, route):
@@ -137,7 +139,9 @@ class Api(deletes.Api):
     return route.fulfill(status=200, json={"allowed": self.asked[-1]["verb"] == self.may})
 
   def answer(self, route):
-    plural, name = re.search(r"/v1/secrets/(\w+)(?:/([^/?]+))?$", route.request.url).groups()
+    plural, name, query = re.search(r"/v1/secrets/(\w+)(?:/([^/?]+))?(\?.*)?$", route.request.url.replace("%2A", "*")).groups()
+    # A list of Vaults is asked by the Environments they allow alone.
+    assert query == ("?environment=*" if plural == "vaults" and not name else None), route.request.url
     if route.request.method == "DELETE":
       self.sent.append(f"{plural}/{name}")
       self.deleted(route, plural, name)
@@ -165,7 +169,7 @@ class Api(deletes.Api):
 
 def opened_at(opened, size, at="vaults", may=True, scheme="light", reads=None, **api):
   """at: a kind, or <kind>/<object name>."""
-  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/secrets/vaults": (200, {"items": VAULTS}), "/v1/secrets/secrets": (200, {"items": SECRETS}), "/v1/secrets/bindings": (200, {"items": BINDINGS})})
+  page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/secrets/vaults?environment=*": (200, {"items": VAULTS}), "/v1/secrets/secrets": (200, {"items": SECRETS}), "/v1/secrets/bindings": (200, {"items": BINDINGS})})
   page.locator('#tabs [data-tab="secrets"]').wait_for(state="attached")
   stand = Api(page, may, **api)
   stand.reads = reads
@@ -210,7 +214,7 @@ def test_the_vaults_are_listed_with_their_states_and_what_they_hold(lists_page, 
   expect(deletes.rows(page)).to_have_text(VAULT_NAMES)
   chips = screen.locator(".nk-pane-row .nk-state-chip")
   expect(chips).to_have_text(["Ready", "Pending", "Waiting", "Ready"])
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["secrets: 2 · key version 1", "", "secrets: 0", "secrets: 1 · key version 2"])
+  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["secrets: 2 · The platform only", "The platform only", "secrets: 0 · dev", "secrets: 1 · dev, staging, others not shown"])
   # One that waits for its key has the tone of what is on its way.
   done, pending, waits, _ = [colour(chip) for chip in chips.all()]
   assert waits == pending != done
@@ -238,10 +242,10 @@ def test_a_vault_says_its_key_and_opens_its_secrets(lists_page, size):
   page, _ = opened_at(opened, size, "vaults/default")
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-item-title")).to_contain_text("default")
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Key version"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["2", "1"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Secrets", "Key version", "Key fingerprint", "Mandate", "Created"])
-  expect(screen.locator(".nk-about dd")).to_have_text(["default", "2", "1", KEY_A, "openbao", re.compile("Nov 2, 2026")])
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Environments", "Key version"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["2", "The platform only", "1"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Secrets", "Environments", "Key version", "Key fingerprint", "Mandate", "Created"])
+  expect(screen.locator(".nk-about dd")).to_have_text(["default", "2", "The platform only", "1", KEY_A, "openbao", re.compile("Nov 2, 2026")])
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   held = screen.locator("a.nk-row", has_text="Lives in this vault")
   expect(held).to_have_text(["secret/default/github-appLives in this vault", "secret/default/google-oauthLives in this vault"])
@@ -253,6 +257,19 @@ def test_a_vault_says_its_key_and_opens_its_secrets(lists_page, size):
 
 
 @pytest.mark.parametrize("size", SIZES)
+def test_a_vault_says_the_environments_it_allows_and_that_there_are_others(lists_page, size):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, size, "vaults/team-a")
+  screen = page.locator(SCREEN_AT)
+  expect(screen.locator(".nk-facts dd").nth(1)).to_have_text("dev, staging, others not shown")
+  expect(screen.locator(".nk-row", has_text="Its secrets may be given there")).to_have_count(2)
+  in_portuguese(page)
+  expect(screen.locator(".nk-facts dd").nth(1)).to_have_text("dev, staging, outros não mostrados")
+  expect(screen).not_to_contain_text(re.compile("namespace", re.IGNORECASE), use_inner_text=True)
+  deletes.shot(page, "vault-others", size)
+
+
+@pytest.mark.parametrize("size", SIZES)
 def test_a_vault_that_waits_for_its_key_says_so_and_is_no_failure(lists_page, size):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "vaults/payments")
@@ -261,7 +278,7 @@ def test_a_vault_that_waits_for_its_key_says_so_and_is_no_failure(lists_page, si
   expect(chip).to_have_text("Waiting")
   expect(notice).to_have_text(f"Waiting. {WAITS}")
   expect(notice).to_have_attribute("data-tone", "neutral")
-  expect(screen.locator(".nk-facts dd")).to_have_text(["0", "None yet"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["0", "dev", "None yet"])
   deletes.shot(page, "vault-waits", size)
   # Then its Nereid publishes the key.
   stand.items["vaults"][2]["status"] = copy.deepcopy(VAULTS[0]["status"])
@@ -525,18 +542,18 @@ def test_a_vault_in_portuguese(lists_page, size):
   page, stand = opened_at(opened, size, "vaults/default")
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Versão da chave"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Secrets", "Versão da chave", "Fingerprint da chave", "Mandate", "Criação"])
+  expect(screen.locator(".nk-facts dt")).to_have_text(["Secrets", "Ambientes", "Versão da chave"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Secrets", "Ambientes", "Versão da chave", "Fingerprint da chave", "Mandate", "Criação"])
   expect(screen.locator("a.nk-row", has_text="Fica neste vault")).to_have_count(2)
   expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Pronto", "Pendente", "Aguardando", "Pronto"])
-  expect(screen.locator(".nk-pane-row-meta").first).to_have_text("secrets: 2 · versão da chave 1")
+  expect(screen.locator(".nk-pane-row-meta").first).to_have_text("secrets: 2 · Só a plataforma")
   deletes.press(page)
   box = deletes.dialog_in(page, expect)
   expect(box.locator(".project-delete-text")).to_have_text("Só um vault vazio é apagado. Nada mais é apagado junto.")
   deletes.fits(page, expect, box)
   box.locator('[data-act="cancel"]').click()
   page.evaluate("() => { location.hash = '#/secrets/vaults/payments'; }")
-  expect(screen.locator(".nk-facts dd")).to_have_text(["0", "Nenhuma ainda"])
+  expect(screen.locator(".nk-facts dd")).to_have_text(["0", "dev", "Nenhuma ainda"])
   stand.reads = (200, {"items": []})
   read_again(page)
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Um vault guarda os secrets de um time, criptografados.")

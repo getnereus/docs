@@ -33,6 +33,8 @@ The [settings file](settings.md) also holds the id, so a cluster recreated from 
 
 What listings show; free text, at most 63 characters, no control characters. It may change; the name and id stay, and the settings file follows: [`nereus config installation set --alias "Acme Prod"`](../specs/cli/core.html#installation-set).
 
+An administrator changes it in the portal too, with the address people log in at, on the opened Installation (#4075). The portal has no settings file to change: a cluster made again from one takes the values of the file.
+
 ## Address
 
 `spec.url` is the address the API is published at: the chart's `ingress.address`, rewritten on every release, so it is not a setting. An instance with none (no Gateway, only port-forward) has no `url`.

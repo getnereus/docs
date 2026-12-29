@@ -29,7 +29,7 @@ PHONE, SHORT, DESKTOP, SIZES = forms.PHONE, forms.SHORT, forms.DESKTOP, forms.SI
 AT = "nereus-reef-screen:visible"
 WORKLOAD, SECRET, BINDINGS = "#/catalog/workloads/hello", "#/secrets/secrets/team-a.smtp", "#/secrets/bindings"
 LISTS = {"bindings": "/v1/secrets/bindings?environment=*", "secrets": "/v1/secrets/secrets", "workloads": "/v1/catalog/workloads", "deliveries": "/v1/delivery/deliveries", "environments": "/v1/environment/environments",
-         **{each: f"/v1/catalog/{each}" for each in ("packages", "workloadtypes", "packagetypes")}, "vaults": "/v1/secrets/vaults"}
+         **{each: f"/v1/catalog/{each}" for each in ("packages", "workloadtypes", "packagetypes")}, "vaults": "/v1/secrets/vaults?environment=*"}
 FORBIDDEN = refusal(403, "Forbidden", "you may not list this")
 BROKEN = refusal(502, "ClusterError", "the cluster did not answer")
 WORKLOADS = [catalog.made("Workload", name, {"owner": catalog.SHOP, "type": "web-app", "audience": []}, "2026-12-01T10:00:00Z", "True", "NotApplicable", catalog.NO_RUNTIME) for name in ("hello", "idle", "report")]

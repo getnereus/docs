@@ -14,11 +14,12 @@ const text = (value, most) => (typeof value === "string" ? value.trim().slice(0,
 // The shell's FAB for a screen's declared actions (screens.js declared(): a list of {id, label, icon}), the NDS's fab
 // (#3509, nds/components/fab): none, no FAB; one, the round plus that acts at once, the action's name its label (its
 // aria-label and tooltip); or the speed dial, the plus opening at most six labelled choices. Closed it is always the plus
-// alone, whether an item is chosen or not: the extended FAB of #3153 is retired.
+// alone, whether an item is chosen or not: the extended FAB of #3153 is retired. A screen that says its list is a table now
+// (list, #4690) has no FAB: the table draws these same actions as buttons over it (data-table.js).
 const FAB_MOST = 6;
 
-export function fabOf(actions) {
-  const entries = (Array.isArray(actions) ? actions : []).slice(0, FAB_MOST);
+export function fabOf(actions, list = "") {
+  const entries = (Array.isArray(actions) && list !== "table" ? actions : []).slice(0, FAB_MOST);
   if (!entries.length) {
     return { kind: "none", label: "", entries: [] };
   }

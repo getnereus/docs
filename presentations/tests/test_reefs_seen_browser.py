@@ -224,15 +224,15 @@ def test_the_same_answer_is_not_applied_and_one_that_failed_to_be_drawn_is_again
   page.evaluate("window.__told = 0")
   api.back()
   api.asked(2)
-  page.wait_for_function("window.__told === 0")
+  page.wait_for_function("() => window.__told === 0")
   # The menu's tabs refuse the new Reef once: the same answer, read again, draws it.
   page.evaluate("""() => { const row = document.getElementById("reef-tabs");
     row.append = () => { delete row.append; throw new Error("once"); }; }""")
   api.says(answer(more=[LATER]))
   api.back()
   api.asked(3)
-  page.wait_for_function("window.__told > 0")
-  page.wait_for_function("!Object.hasOwn(document.getElementById('reef-tabs'), 'append')")
+  page.wait_for_function("() => window.__told > 0")
+  page.wait_for_function("() => !Object.hasOwn(document.getElementById('reef-tabs'), 'append')")
   expect(page.locator('#tabs [data-tab="tide"]')).not_to_be_attached()
   api.back()
   expect(page.locator('#tabs [data-tab="tide"]')).to_be_attached()
@@ -240,7 +240,7 @@ def test_the_same_answer_is_not_applied_and_one_that_failed_to_be_drawn_is_again
   page.evaluate("window.__told = 0")
   api.back()
   api.asked(5)
-  page.wait_for_function("window.__told === 0")
+  page.wait_for_function("() => window.__told === 0")
 
 
 @SIZES
@@ -275,7 +275,7 @@ def test_the_focus_stays_on_a_row_of_the_menu_that_stays(lists_page):
   api.back()
   expect(page.locator('#tabs [data-tab="tide"]')).to_be_attached()
   expect(row).to_be_focused()
-  page.wait_for_function("window.__left === 0")
+  page.wait_for_function("() => window.__left === 0")
   # In the order of the answer, though the row that stays never moved.
   ids = page.locator("#tabs [data-tab]").evaluate_all("(all) => all.map((each) => each.dataset.tab)")
   assert [each for each in ids if each in ("aaa", "reefb", "tide")] == ["aaa", "reefb", "tide"]

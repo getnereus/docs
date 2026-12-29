@@ -98,10 +98,10 @@ def usage_page():
       servers.append(server)
       page = browser.new_context(viewport={"width": width, "height": 900}, color_scheme=scheme, timezone_id=timezone_id).new_page()
       page.goto(f"http://127.0.0.1:{server.server_port}/?lang={lang}")
-      page.wait_for_function("document.querySelector('nereus-usage')?.shadowRoot?.querySelector('.hero .corridor svg')")
+      page.wait_for_function("() => document.querySelector('nereus-usage')?.shadowRoot?.querySelector('.hero .corridor svg')")
       if view:
         page.evaluate(f"document.querySelector('nereus-usage').shadowRoot.querySelector('[data-view={view}]').click()")
-        page.wait_for_function(f"document.querySelector('nereus-usage')?.shadowRoot?.querySelector('.hero .corridor.{view} svg')")
+        page.wait_for_function(f"() => document.querySelector('nereus-usage')?.shadowRoot?.querySelector('.hero .corridor.{view} svg')")
       return page
 
     yield opened

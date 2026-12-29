@@ -1,8 +1,8 @@
 """The installation Reef's Profile and Installation in the real portal (#3748), drawn by static/reef-screen.js from the declaration this repository
 ships (reefs/installation/screen.yaml), on a stand-in API: the one Profile with its state, opened with its Reefs, its gates and what
-it leaves out, and why it is not Ready; nobody gets an action, whatever they may do; a read that fails or is refused says so. What
+it leaves out, and why it is not Ready; nobody gets an action on it, whatever they may do; a read that fails or is refused says so. What
 the module does for any Reef is held by test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
-NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step.
+The Installation's Edit is held by test_reef_installation_screen_form_browser.py. NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step.
 Skips when there is no browser."""
 import copy
 import functools
@@ -70,10 +70,13 @@ INSTALLATION = {"apiVersion": "installation.getnereus.dev/v1alpha1", "kind": "In
                 "spec": {"id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "alias": "Acme platform", "url": "https://nereus.example.com", "timeZone": "America/Sao_Paulo", "audited": True}}
 ENTRY = {"name": "installation", "icon": None, "screen": SCREEN, "kinds": {
   plural: {"kind": kind, "owner": False, "served": True, "mandates": []} for plural, kind in (("profiles", "Profile"), ("installations", "Installation"))}}
+# What GET /v1/screens joins for the form, from the CRD and the API's routes: held by cli/tests/test_reef_screen.py.
+ENTRY["kinds"]["installations"].update(apiVersion="installation.getnereus.dev/v1alpha1", mandate=False, changes=True,
+                                       form={"alias": {"type": "string", "required": True}, "public-url": {"type": "string", "required": False}})
 
 
 def opened_at(opened, size, name="", item=READY, scheme="light", answer=None, may=True):
-  """The portal on the Profile; the person may do everything, unless told: who may, still gets no action here."""
+  """The portal on the Profile; the person may do everything, unless told: who may, still gets no action on it."""
   asked = []
   page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), ROUTE: answer or (200, {"items": [item]}), INSTALLATIONS: (200, {"items": [INSTALLATION]})})
   page.on("request", lambda request: asked.append((request.method, request.url)) if "/v1/installation/" in request.url else None)
@@ -241,8 +244,8 @@ def test_the_screen_in_portuguese(lists_page, size):
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Um profile é o que esta instalação roda: os seus Reefs e as Nereids deles.")
 
 
-def at_the_installation(opened, size, scheme="light"):
-  page, asked = opened_at(opened, size, scheme=scheme)
+def at_the_installation(opened, size, scheme="light", may=True):
+  page, asked = opened_at(opened, size, scheme=scheme, may=may)
   page.evaluate("() => { location.hash = '#/installation/installations/nereus-local'; }")
   page.locator(f"{SCREEN_AT} .nk-item-title", has_text="nereus-local").wait_for()
   return page, asked
@@ -256,14 +259,15 @@ def test_the_installation_says_who_it_is_and_has_no_state(lists_page, size):
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(["Alias", "Time zone", "Audit"])
   expect(screen.locator(".nk-facts dd")).to_have_text(["Acme platform", "America/Sao_Paulo", "On"])
-  # publicUrl is not set, so it has no row.
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Alias", "Id", "Address of the API", "Time zone", "Audit", "Created"])
+  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Alias", "Id", "Address of the API", "People log in at", "Time zone", "Audit", "Created"])
+  # publicUrl is not set.
+  expect(screen.locator(".nk-about dd").nth(4)).to_have_text("None")
   expect(screen.locator(".nk-about a")).to_have_attribute("href", re.compile("^https://nereus.example.com/?$"))
   expect(screen.locator(".nk-state-chip")).to_have_count(0)
   expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
   expect(screen.locator(".nk-reef-unserved")).to_be_hidden()
-  expect(screen.locator(".nk-card-foot")).to_have_text(["The chart and the CLI write it: nothing here changes it."])
-  for name in ("Create", "Edit", "Delete"):
+  expect(screen.locator(".nk-card-foot")).to_have_text(["The CLI changes the names given and the MCP tools."])
+  for name in ("Create", "Delete"):
     expect(screen.get_by_role("button", name=name)).to_have_count(0)
   assert {method for method, _ in asked} == {"GET"}
   deletes.shot(page, "installation", size)

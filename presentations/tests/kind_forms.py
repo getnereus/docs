@@ -22,6 +22,8 @@ rooms = load("reef_rooms_screen_browser", HERE / "test_reef_rooms_screen_browser
 ORG, SHOP, BILLING = rooms.ORG, rooms.SHOP, rooms.BILLING
 SCREEN_AT, DIALOG = rooms.SCREEN_AT, "dialog.nk-dialog"
 LANGS = ["en", "pt-BR"]
+# What the address of a list and of a form's write may ask.
+QUERY = r"(?:\?(?:environment=(?:\*|%2A)&?)?(?:create=true)?)?"
 # The form's own words in each language: the name's label and its help, the owner's, the title of a new one and what is said once it is made.
 SAID = {
   "en": {"name": "Name", "name-help": "Lowercase letters, digits and '-'.", "owner": "Owner", "owner-help": "The place chosen in the bar.", "new": "New {}", "made": "{} created",
@@ -40,7 +42,7 @@ class Stand(forms.Api):
     self.creatable, self.products = creatable, products
     super().__init__(page, may, **api)
     self.items.update(copy.deepcopy(items))
-    page.route(re.compile(rf"/v1/{entry['name']}/(\w+)(/[^/?]+)?(\?create=true)?$"), self.answer)
+    page.route(re.compile(rf"/v1/{entry['name']}/(\w+)(/[^/?]+)?{QUERY}$"), self.answer)
     page.route(re.compile(rf"/v1/{of}\?creates="), self.offers)
 
   def offers(self, route):
@@ -57,7 +59,14 @@ class Stand(forms.Api):
     route.fulfill(status=200, json={"allowed": self.places.get((question.get("owner") or {}).get("id"), False)})
 
   def answer(self, route):
-    plural, name = re.search(r"/v1/\w+/(\w+)(?:/([^/?]+))?(?:\?create=true)?$", route.request.url).groups()
+    plural, name = re.search(rf"/v1/\w+/(\w+)(?:/([^/?]+))?{QUERY}$", route.request.url).groups()
+    asked, lists = "environment=" in route.request.url, "environments" in self.entry["kinds"].get(plural, {})
+    if asked and not lists:
+      # A kind that sits in an Environment, as the Bindings: the page's own answers have it.
+      route.fallback()
+      return
+    # One that lists Environments is always asked with them.
+    assert asked == lists, route.request.url
     if route.request.method == "POST":
       # A create with no name: the API makes one from the Workload and the commit, as a Build's, the only kind it names.
       assert plural == "builds", f"a POST of {plural}"
@@ -71,7 +80,7 @@ class Stand(forms.Api):
       route.fulfill(status=status, json=body)
       return
     self.sent.append((f"{plural}/{name}", route.request.post_data_json))
-    self.marks.append(route.request.url.endswith("?create=true"))
+    self.marks.append(route.request.url.endswith("create=true"))
     self.put(route, plural, name)
 
   def written(self, plural, name, spec):

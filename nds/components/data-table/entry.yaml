@@ -55,7 +55,7 @@ usage:
     - Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted.
     - List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.
     - Mark the column a narrow frame can do without as wide.
-    - Fill one button over the table, the kind's own New.
+    - Fill one button over the table, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows.
   dont:
     - Give a row an action of its own; an item is changed in its own screen, and the strip acts on the ticked ones.
     - Hide the strip when nothing is ticked; the rows would move at the first tick.

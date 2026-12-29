@@ -85,4 +85,10 @@ The portal shows the installed Profile to administrators, under **Installation**
 
 A second tab, **Installations**, shows who the installation is: its alias, its id, its addresses, its time zone and its audit.
 
-The portal only reads both. The steps, the names given and the MCP tools stay with the CLI.
+Who may change it edits its alias and the address people log in at there. Another address, or a cleared one, asks for the installation's name first:
+
+- the login line shows the new address at once; with none, it is gone until the next release;
+- a machine that signs in at the old address may be refused;
+- the DNS and the entrance do not change.
+
+The portal only reads the Profile. The steps, the names given and the MCP tools stay with the CLI: see `nereus config installation set`.

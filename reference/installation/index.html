@@ -8855,6 +8855,7 @@
 <p>The <a href="../settings/">settings file</a> also holds the id, so a cluster recreated from it is the same installation. A cluster recreated without it is a new installation with a new id.</p>
 <h2 id="alias">Alias<a class="headerlink" href="#alias" title="Permanent link">&para;</a></h2>
 <p>What listings show; free text, at most 63 characters, no control characters. It may change; the name and id stay, and the settings file follows: <a href="../../specs/cli/core.html#installation-set"><code>nereus config installation set --alias "Acme Prod"</code></a>.</p>
+<p>An administrator changes it in the portal too, with the address people log in at, on the opened Installation (#4075). The portal has no settings file to change: a cluster made again from one takes the values of the file.</p>
 <h2 id="address">Address<a class="headerlink" href="#address" title="Permanent link">&para;</a></h2>
 <p><code>spec.url</code> is the address the API is published at: the chart's <code>ingress.address</code>, rewritten on every release, so it is not a setting. An instance with none (no Gateway, only port-forward) has no <code>url</code>.</p>
 <p><code>nereus status --output json</code> and <code>GET /v1/status</code> answer it as <code>installation.url</code>, <code>null</code> when absent. The portal's profile page (#2952) shows it with the <code>nereus login &lt;url&gt;</code> line, drawn as a terminal.</p>

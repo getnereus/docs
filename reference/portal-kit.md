@@ -25,7 +25,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
-| FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`; a screen draws none |
+| FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`, and leaves it out while the screen says `list: "table"` (#4690); a screen draws none |
 | Menu | `.nk-menu` (#3153, Material 3 Expressive): `.nk-menu-group` boxes of `.nk-menu-item` entries, the destructive ones last in red (`data-danger`), `aria-checked` for a radio. Drawn by `menu(anchor, groups)` of `actions.js` |
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command behind a "Show CLI command" button (`commandButton`, which opens the `.nk-cli` modal over the dialog, #3528), and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]` (with `spec.tone: "primary"` the filled button has no tone and the dialog's `data-tone="primary"` colours the icon, which `spec.icon` names, #3527). Drawn by `confirm(anchor, spec)` of `actions.js` |
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
@@ -150,6 +150,10 @@ A kind whose objects sit in an Environment says so, as a secret's Bindings do. T
 in: environment
 ```
 
+A kind that lists the Environments it allows, as a Vault does, declares no `in`. Its field on `.spec.allowedEnvironments`, `as: reference`, shows their names, and a form asks for them as boxes to tick.
+
+Only the kinds the API gives so may have that field (`reef_screen.LISTS_ENVIRONMENTS`).
+
 `nereus reef apply` refuses it on a kind the API does not list by Environment, and refuses such a kind without it. The kind has no `form` and no `name`, and of the pieces below it takes `give` alone.
 
 A reason is a code: a screen shows the `word` its `states` give it, never the code, which is in Show YAML.
@@ -186,9 +190,11 @@ form:
 - A choice that may be left out has one more option for that, worded by its field's `none`, or "None" when the field has none.
 - The type and whether it is required come from the CRD, in `GET /v1/screens`.
 - `once` is asked at creation and shown locked on Edit. `confirm` asks for the object's name before a changed field is saved, whichever way it changed: the form tells no less from more.
+- `confirm` may name the value that comes, `{new}`, with a `cleared` to say in its place when the box is emptied. `replaced` is said after either when there was a value, which it may name as `{old}`. A link is named by its host.
 - `createWith` is the command Create shows: `create` (the default), `apply`, or `file`. With `command` there is no form: the plus opens the command to copy. An `apply` or a `file` replaces an object of the same name, which the form refuses, so the line beside the command says it.
 - `applyWith` is whose `apply --from-file` an Edit shows: `reef` (the default, `nereus registry apply`), or `kind` for a Reef with no apply of its own (`nereus audit hold apply`).
 - `fixed` keeps Create and takes Edit away.
+- `note` says under the fields what an Edit does not change, to who may edit.
 - `apiWrites` lists what the API writes when nobody gives it, as `[.spec.mandate]`: the form need not ask for it, one it asks may stay empty, and with `.spec.mandate` the form asks for no Mandate.
 
 An edit sends the object's whole spec with the changed fields alone, so what the form does not show stays. When the API's answer holds another value than the one asked for, the form stays open and names the field.
@@ -199,9 +205,26 @@ A name is a guess: mark a secret's field with `format: password` in the CRD, whi
 
 A kind with a `name` of parts has no form, nor one whose name alone is no address to write at. `nereus reef apply` says why:
 
-- an authentication Token: two namespaces may share its name.
 - a secret's Binding: two Environments may share its name.
-- the Installation: its route never makes one.
+- a messaging Reader or Writer: the same.
+
+A kind the API only changes, as the Installation, has an Edit and no Create. `GET /v1/screens` says so with `changes`, which no Reef declares, and the contract names the command:
+
+```yaml
+form:
+  - {field: alias}
+  - field: public-url
+    confirm: {en: "The login line shows {new} from now on."}
+    cleared: {en: The portal shows no login line until the next release.}
+    replaced: {en: "A machine that signs in at {old} may be refused."}
+changeWith: config installation set
+note: {en: The CLI changes the names given and the MCP tools.}
+```
+
+- An Edit sends `PUT` with the changed fields alone, an emptied one as `""`, so each is a text directly under `.spec`.
+- A change that asks for the name is first sent as a dry run. A refusal shows before the name is asked, and the value saved is the one the API gave back.
+- The command has a flag for every field of the form. The YAML shows what the form writes.
+- It takes no `once`, `createWith` or `applyWith`.
 
 A Namespaced kind may have one. The form writes `PUT /v1/<reef>/<plural>/<name>`, where the API keeps the object, and a Create never replaces one that exists.
 
@@ -445,6 +468,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
 | `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
+| `list` | `"table"` while the screen's list is a table (#4690): what its frame's `table()` answers, sent again from `onLayout`; anything else is rows. A heading that leaves it out keeps the last one, so a screen that stops drawing a table sends `"rows"` | no FAB: the screen gives the same `actions` to its data table, which draws them as buttons over it. As rows, in a window under 840 px or a frame under 748 px, the FAB is back | nothing |
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
 | `full` | for a screen that offers the whole window (#4484, NDS NV6): `"off"`, or `"on"` while it has it | nothing: the button is the screen's; `"on"` takes the shell's bars away | `element.full(on)` |
 | `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |

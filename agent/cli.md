@@ -180,7 +180,7 @@ nereus config set check_interval 24h
 | `-c` | `--channels-unset`, `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
-| `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
+| `-E` | `--allow-environment`, `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
 | `-f` | `--file`, `--fix`, `--follow`, `--for`, `--from`, `--from-file` |
 | `-F` | `--force`, `--from-env` |
 | `-g` | `--generate-file`, `--registry` |

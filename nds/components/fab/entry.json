@@ -5,10 +5,10 @@
  "line": "The one round plus that starts everything a screen creates.",
  "drawing": "<span class=\"nk-fab\">{icon:add}</span>",
  "maturity": "Alpha",
- "version": "0.1.0",
- "approved": {
-  "by": "owner",
-  "date": "2026-12-20"
+ "version": "0.2.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2026-12-29"
  },
  "mockup": "docs/specs/0017-user-onboarding/project-picker-v2.html",
  "modules": [
@@ -19,10 +19,11 @@
  "summary": "The shell draws one FAB from the actions a screen declares: closed, always the plain round plus, 56 x 56, with no label. One action acts at once, its name the plus's aria-label and tooltip. Several are the speed dial: a tap turns the plus into a close and each choice rises as a small labelled button; the close, Escape or a tap outside shuts it. The choices follow the tab and the chosen item: with an item chosen the dial holds what is created inside it, then the list's own.",
  "usage": {
   "when": [
-   "A screen or a tab creates something; creating always starts from this FAB.",
+   "A screen or a tab creates something; creating starts from this FAB, but for a table on a desktop.",
    "An item is chosen and something is created inside it; its action joins the dial, before the list's own."
   ],
   "not-when": [
+   "A table on a desktop (data-table): the same actions are buttons over it, the kind's own New filled; the screen says list table in its heading and the shell leaves the FAB out.",
    "Changing or deleting the chosen item; those live in its header and its rows' actions (list-row).",
    "A tab that creates nothing; it has no FAB, never one that answers \"not here\"."
   ],
@@ -30,7 +31,7 @@
    "closed: the plain round plus, 56 x 56, with no label, whatever the number of actions.",
    "open: the plus turned into a close, each choice a small labelled button over it, a scrim under them.",
    "busy: disabled and marked aria-busy while the action it started runs, a spinner in place of the plus.",
-   "hidden: not drawn, when the screen declares no action or a dialog covers the screen."
+   "hidden: not drawn, when the screen declares no action, its list is a table, or a dialog covers the screen."
   ],
   "content": [
    "The plus alone; a choice's label is the action's name, a verb and its thing (\"New team\").",

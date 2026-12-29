@@ -154,7 +154,7 @@ Age       10s
 
 The portal lists Vaults, Secrets and Bindings under **Security**, in **Secrets**. An opened Secret says its vault, keys' names, version and why it is not Ready, never a value, with **Delete** for who may.
 
-The **+** creates a Vault by its name. Where it delivers, and values, stay with the CLI.
+The **+** creates a Vault by its name and the Environments it allows, and **Edit** changes them. What it allows beside the ones you see is said, by no name, and stays. Values stay with the CLI.
 
 The **Bindings** tab lists each binding by its Environment, as `dev/app`, with a filter by it and **Delete** for who may. The CLI creates and changes them.
 

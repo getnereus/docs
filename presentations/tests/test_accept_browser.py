@@ -201,7 +201,7 @@ def test_sign_in_keeps_the_token_in_the_tab_and_asks_for_google(still_page):
   opened, expect = still_page
   page = opened(Stand(), (390, 844), "light", NOW, f"invitations/accept#{TOKEN}")
   page.locator("#accept-signin").click()
-  page.wait_for_function("window.__signin !== undefined")
+  page.wait_for_function("() => window.__signin !== undefined")
   asked = page.evaluate("window.__signin")
   assert asked["state"] == {"invitation": True} and asked["extraQueryParams"] == {"kc_idp_hint": "google"}
   assert TOKEN not in json.dumps(asked)
@@ -335,7 +335,7 @@ def test_the_wrong_account_can_sign_in_with_another_one_and_the_token_is_kept(st
   expect(page).to_have_url(f"{stand.url}/invitations/accept")
   assert page.locator("#accept-form").is_hidden() and page.locator("#accept-signin").is_hidden()
   page.locator("#accept-other").click()
-  page.wait_for_function("window.__signout !== undefined")
+  page.wait_for_function("() => window.__signout !== undefined")
   asked = page.evaluate("window.__signout")
   assert asked == {"id_token_hint": "id"}
   assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation.other')"))["token"] == TOKEN
@@ -395,7 +395,7 @@ def test_signed_in_another_account_is_one_click_away_and_signs_the_first_one_out
   page = back_from_sign_in(opened, Stand())
   expect(page.locator("#accept-other")).to_have_text("Use another account")
   page.locator("#accept-other").click()
-  page.wait_for_function("window.__signout !== undefined")
+  page.wait_for_function("() => window.__signout !== undefined")
   asked = page.evaluate("window.__signout")
   assert asked == {"id_token_hint": "id"}
   assert json.loads(page.evaluate("sessionStorage.getItem('nereus.invitation.other')"))["token"] == TOKEN

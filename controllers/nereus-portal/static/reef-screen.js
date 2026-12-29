@@ -36,7 +36,7 @@ export { said, valueAt };
 
 const TEXT = {
   en: {
-    yes: "Yes", no: "No", name: "Name", environment: "Environment", nowhere: "Not in an Environment", where: "Where it runs", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created",
+    yes: "Yes", no: "No", name: "Name", environment: "Environment", nowhere: "Not in an Environment", allows: { only: "The platform only", platform: "the platform", others: "others not shown" }, keeps: (what) => `It also allows ${what}: that stays.`, where: "Where it runs", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created",
     states: { ready: "Ready", pending: "Pending", failed: "Failed", rejected: "Rejected", expired: "Expired", deleting: "Deleting" },
     list: (many) => `The list of ${many.toLowerCase()}`, item: (one) => `The chosen ${one}`,
     filter: (many) => `Filter ${many.toLowerCase()}`, sort: (field) => `Sort: ${field}`, sortLabel: (field, dir) => `Sort: ${field}, ${dir}`,
@@ -77,7 +77,7 @@ const TEXT = {
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
-    yes: "Sim", no: "Não", name: "Nome", environment: "Ambiente", nowhere: "Fora de um Ambiente", where: "Onde ele roda", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação",
+    yes: "Sim", no: "Não", name: "Nome", environment: "Ambiente", nowhere: "Fora de um Ambiente", allows: { only: "Só a plataforma", platform: "a plataforma", others: "outros não mostrados" }, keeps: (what) => `Ele também permite ${what}: isso continua.`, where: "Onde ele roda", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação",
     states: { ready: "Pronto", pending: "Pendente", failed: "Falhou", rejected: "Rejeitado", expired: "Expirado", deleting: "Apagando" },
     list: (many) => `A lista: ${many}`, item: () => "O item escolhido",
     filter: (many) => `Filtrar ${many}`, sort: (field) => `Ordem: ${field}`, sortLabel: (field, dir) => `Ordem: ${field}, ${dir}`,
@@ -191,6 +191,8 @@ function kindOf(reef, value, joined) {
   if (!matches(NAME, plural) || own(value, "in") !== own(joins, "in") || (own(value, "in") !== undefined && !scoped)) {
     return null;
   }
+  const lists = own(joins, "environments");
+  const environments = !scoped && matches(PATH, lists) && lists.startsWith(".spec.") ? lists : null;
   const command = own(value, "command");
   if (!title || !one || !empty || typeof name !== "string" || !matches(COMMAND, command) || command.split(" ")[0] !== reef) {
     return null;
@@ -215,7 +217,7 @@ function kindOf(reef, value, joined) {
   const whole = parts.at(-1) === "name" && new Set(parts).size === parts.length && parts.every((id) => id === "name" || fields.some((each) => each.id === id));
   const nereids = listOf(own(joins, "mandates")).map((each) => own(each, "nereid")).filter((each) => matches(NAME, each));
   return {
-    scoped, parts: whole && !scoped ? parts : [], form: scoped ? null : formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")),
+    scoped, environments, parts: whole && !scoped ? parts : [], form: scoped ? null : formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")), note: textOf(own(value, "note")),
     stateless: own(value, "stateless") === true, identified: own(joins, "identified") === true,
     pieces: piecesOf(listOf(own(value, "pieces")), scoped),
     plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false, unserved: unservedOf(own(joins, "unserved")),
@@ -377,8 +379,27 @@ function builtIn(object, kind, id, context) {
   }[id]();
 }
 
+// What an object that lists Environments allows beside the ones it names (#3743), as the API tells it: never which. [] for nothing.
+const besides = (object, { lang }) => [["allowsPlatform", "platform"], ["allowsOthers", "others"]].filter(([key]) => valueAt(object, `.status.${key}`) === true).map(([, word]) => wordsOf(lang).allows[word]);
+
+const namesListed = (object, kind) => listOf(valueAt(object, kind.environments)).filter((each) => matches(NAME, each));
+
+// The Environments it allows, then the rest in words; null when the API tells of none.
+function allowed(object, kind, context) {
+  const [names, rest] = [namesListed(object, kind).join(", "), besides(object, context)];
+  const { only, platform } = wordsOf(context.lang).allows;
+  const line = !names && rest.length === 1 && rest[0] === platform ? only : [names, ...rest].filter(Boolean).join(", ");
+  return line ? (names ? line : line.replace(/^./, (first) => first.toUpperCase())).slice(0, VALUE_MOST) : null;
+}
+// The fields that name them: one line of an item, whatever a form calls the second.
+const listsThem = (kind, field) => kind.environments !== null && field.path === kind.environments;
+const drawnOnce = (kind) => kind.fields.filter((field) => !listsThem(kind, field) || kind.fields.find((each) => each.path === field.path) === field);
+
 function named(object, kind, id, context) {
   const field = kind.fields.find((each) => each.id === id);
+  if (field && listsThem(kind, field)) {
+    return allowed(object, kind, context);
+  }
   const value = field ? valueOf(object, field, context) : null;
   return field ? (field.to && value !== null && context.called?.(field, value)) || value : builtInOf(kind.scoped).includes(id) ? builtIn(object, kind, id, context) : null;
 }
@@ -439,7 +460,7 @@ export function fieldsOf(object, kind, context) {
   };
   // What was asked and what it got, under one label, is one line: what it got (a Build's commit).
   const got = (field) => field.path.startsWith(".spec.") && kind.fields.some((each) => each.path === `.status.${field.path.slice(6)}` && each.label.en === field.label.en);
-  const fields = kind.fields.filter((each) => each.as !== "list" && !each.linkOnly && !got(each)).map((each) => each.id);
+  const fields = drawnOnce(kind).filter((each) => each.as !== "list" && !each.linkOnly && !got(each)).map((each) => each.id);
   return ["name", ...(kind.scoped ? [ENVIRONMENT] : []), ...fields, "owner", "mandate", "created"].filter((id) => !without.includes(id))
     .flatMap((id) => [line(id), ...(own(after, id) ? [{ ...after[id], href: null }] : [])]).filter((each) => each.text !== null);
 }
@@ -507,12 +528,13 @@ export function calledBy(field, value, around) {
 // Whether a reference's value names an object: by its own name or by the one shown, unless several may show that one.
 const names = (value, object, kind) => typeof value === "string" && value !== "" && (kind.scoped ? value === idOf(object, kind) : value === metaName(object) || (!kind.identified && value === nameShown(object, kind)));
 // What an object of a kind may point at: the references its contract declares, and its Environment.
-const pointing = (kind, lang) => [...kind.fields.filter((each) => each.to), ...(kind.scoped ? [{ ...WHERE, line: { en: wordsOf(lang).where } }] : [])];
+const pointing = (kind, lang) => [...drawnOnce(kind).filter((each) => each.to), ...(kind.scoped ? [{ ...WHERE, line: { en: wordsOf(lang).where } }] : [])];
 
 export function pointsOf(object, kind, reef, around, context) {
   const rows = [];
-  for (const field of pointing(kind, context.lang)) {
-    const value = valueOf(object, { path: field.path, as: "reference" }, context);
+  // A list of Environments points at each.
+  const named = pointing(kind, context.lang).flatMap((field) => (listsThem(kind, field) ? namesListed(object, kind).slice(0, ROWS_MOST) : [valueOf(object, { path: field.path, as: "reference" }, context)]).map((value) => [field, value]));
+  for (const [field, value] of named) {
     if (value === null) {
       continue;
     }
@@ -677,8 +699,13 @@ const sameObject = (one, other) => ["uid", "creationTimestamp"].every((key) => v
 
 // ---- What is asked of the API, the route, and the item as code.
 
-// A kind's list, of every Environment the person sees when it is in one, and one of its objects.
-export const addressOf = (reef, kind) => `/v1/${reef.name}/${kind.plural}${kind.scoped ? "?environment=*" : ""}`;
+// A kind's list, of every Environment the person sees when it is in one or lists them, and one of its objects.
+export const addressOf = (reef, kind) => `/v1/${reef.name}/${kind.plural}${kind.scoped || kind.environments ? "?environment=*" : ""}`;
+// Where a form writes one by its name: with the Environments it lists by name, for a kind that lists them.
+export const writeAt = (reef, kind, name, create, dryRun = false) => {
+  const asks = [...(kind.environments ? ["environment=*"] : []), ...(create ? ["create=true"] : []), ...(dryRun ? ["dryRun=true"] : [])].join("&");
+  return `/v1/${reef.name}/${kind.plural}/${name}${asks && `?${asks}`}`;
+};
 export const objectAt = (reef, kind, object) => `/v1/${reef.name}/${kind.plural}/${metaName(object)}${kind.scoped ? `?environment=${placeIn(object, kind) ?? ""}` : ""}`;
 // Whether a hash is the Reef's own address, with no kind: #/scm or #/scm/.
 const isReefs = (hash, reef) => hash === `#/${reef.name}` || hash === `#/${reef.name}/`;
@@ -1506,7 +1533,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     cards.own = this.#own?.key;
     cards.pieces = kind.pieces.map((each) => [each.id, each.read(object, this.lang, (value, as) => valueOf({ value }, { path: ".value", as }, context))]).filter(([, read]) => read);
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
-    cards.fixed = nowhere(object, kind) ? words.away(kind.command) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
+    cards.fixed = nowhere(object, kind) ? words.away(kind.command) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : mayEdit && kind.note ? said(kind.note, this.lang) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
     const acts = [mayEdit ? "edit" : "", ...pieces.map((each) => each.id), may ? "delete" : ""].join();
     // The owner as shown, not every path there is; and the facts, where a name may come after the object.
     const facts = factsOf(object, kind, context);
@@ -1721,10 +1748,11 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
         choices: (entry) => this.#choices(entry, object ? null : kind),
+        beside: (entry, of) => (listsThem(kind, entry) && besides(of, context).length ? wordsOf(lang).keeps(besides(of, context).join(", ")) : ""),
         read, had,
         is: sameObject,
         called: (each) => nameShown(each, kind),
-        send: async (name, body) => {
+        send: async (name, body, dryRun = false) => {
           // The API gives the id of a kind that has one, and refuses a NAME its owner has (ADR 0039). Else both marks of a create: a route reads one alone, some the address's, and would take a create with the other for an apply,
           // which writes over the object of that name (api/test_screen_forms.py).
           // With no name, the API makes one for the kinds it names: it takes the spec alone.
@@ -1732,7 +1760,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
             if (!name && kind.form.nameless) {
               return askBy(this.api, path, { spec: body.spec });
             }
-            return kind.identified && body.mustNotExist ? createBy(this.api, path, { name, spec: body.spec }) : putBy(this.api, `${path}/${name}${body.mustNotExist ? "?create=true" : ""}`, body);
+            return kind.identified && body.mustNotExist ? createBy(this.api, path, { name, spec: body.spec }) : putBy(this.api, writeAt(this.reef, kind, name, body.mustNotExist, dryRun), body);
           };
           const done = await asked(write, {}, ACT_FOR);
           // The place is gone, or no longer the person's to see: the right to create there is too.

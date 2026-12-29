@@ -181,7 +181,7 @@ def test_a_phone_and_a_projector_follow_every_step_of_the_engine_within_a_second
     with sync_api.sync_playwright() as playwright:
       browser, pages, console, errors = open_pages(playwright, stand)
       for name, page in pages.items():
-        page.wait_for_function("document.documentElement.dataset.mode === 'follow' && document.querySelector('.slide.on')", timeout=5000)
+        page.wait_for_function("() => document.documentElement.dataset.mode === 'follow' && document.querySelector('.slide.on')", timeout=5000)
         assert shows(page, 0) < WITHIN / 1000, name
       for step in range(1, stand.steps):
         stand.go(step)
@@ -223,7 +223,7 @@ def test_a_plus_changes_one_follower_only_and_stays_on_its_device_and_its_keys_n
       browser, pages, _, errors = open_pages(playwright, stand)
       phone, projector = pages["phone"], pages["projector"]
       for page in pages.values():
-        page.wait_for_function("window.__step === 0", timeout=5000)
+        page.wait_for_function("() => window.__step === 0", timeout=5000)
       size = "() => getComputedStyle(document.body).fontSize"
       before = {name: page.evaluate(size) for name, page in pages.items()}
       phone.locator("#zoomIn").click()
@@ -237,7 +237,7 @@ def test_a_plus_changes_one_follower_only_and_stays_on_its_device_and_its_keys_n
       # The size stays on this device, through a reload.
       grown = phone.evaluate(size)
       phone.reload(wait_until="load")
-      phone.wait_for_function("window.__step === 0", timeout=5000)
+      phone.wait_for_function("() => window.__step === 0", timeout=5000)
       assert phone.evaluate(size) == grown
       browser.close()
   finally:
@@ -257,7 +257,7 @@ def test_the_watchdog_listener_sees_a_violation_the_policy_raises(tmp_path):
       page.add_init_script(LISTENER)
       page.goto(f"{stand.url}/p/{CODE}", wait_until="load")
       page.evaluate("() => { const s = document.createElement('script'); s.textContent = 'window.x = 1'; document.head.appendChild(s); }")
-      page.wait_for_function("window.__csp.length > 0", timeout=2000)
+      page.wait_for_function("() => window.__csp.length > 0", timeout=2000)
       assert page.evaluate("window.__csp")[0].startswith("script-src")
       browser.close()
   finally:

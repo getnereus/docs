@@ -301,7 +301,7 @@ def redraw(page, change):
   page.locator("nereus-usage").evaluate(f"(node) => {{ const found = structuredClone(node.found); {change}; node.found = found; node.render(); }}")
 
 
-FOCUS = "document.activeElement !== document.body && (document.activeElement.shadowRoot ? document.activeElement.shadowRoot.activeElement !== null : true)"
+FOCUS = "() => document.activeElement !== document.body && (document.activeElement.shadowRoot ? document.activeElement.shadowRoot.activeElement !== null : true)"
 
 
 @pytest.mark.parametrize("back", ["menu", "browser"])

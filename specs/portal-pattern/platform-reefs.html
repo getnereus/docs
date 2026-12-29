@@ -3426,21 +3426,39 @@ const reading = { steps: { shown: PAGE }, reefs: { shown: PAGE }, gates: { shown
 const some = (list, none = "None") => (list && list.length ? list.join(", ") : none);
 const stepsDone = (o) => `${o.steps.filter(([, state]) => state === "Done").length} of ${o.steps.length} done`;
 const rolesOf = (o) => ROLES[o.name] || [];
+const hostOf = (url) => (url ? url.replace(/^https?:\/\//, "") : "None");
 const INSTALLATION = {
   installations: {
-    one: "installation", kind: "Installation", title: "Installations", icon: "laptop", path: "installation/installations", cli: "installation", readOnly: true, admins: true, getCommand: () => "nereus config installation show",
+    one: "installation", kind: "Installation", title: "Installations", icon: "laptop", path: "installation/installations", cli: "installation", noCreate: true, mayDelete: () => false, admins: true, getCommand: () => "nereus config installation show",
     empty: "An installation is this platform's own name, address and time zone.",
-    line: (o) => `${o.alias} · ${o.url.replace("https://", "")}`,
-    facts: (o) => [["Alias", o.alias], ["Address", o.url.replace("https://", "")], ["Time zone", o.timeZone]],
-    fields: (o) => [["Name", o.name], ["Alias", o.alias], ["ID", o.id], ["Address", o.url], ...(o.publicUrl ? [["People log in at", o.publicUrl]] : []), ["Time zone", o.timeZone], ["Audit", o.audited ? "On, for good" : "Off"], ["Created", day(o.created)]],
+    line: (o) => `${o.alias} · ${hostOf(o.url)}`,
+    facts: (o) => [["Alias", o.alias], ["Address", hostOf(o.url)], ["Time zone", o.timeZone]],
+    fields: (o) => [["Name", o.name], ["Alias", o.alias], ["ID", o.id], ["Address", o.url || "None"], ["People log in at", o.publicUrl || "None"], ["Time zone", o.timeZone], ["Audit", o.audited ? "On, for good" : "Off"], ["Created", day(o.created)]],
     points: () => [linkTo("laptop", "profile/nereus", "The profile it runs", ["installation", "profiles", "nereus"])],
     used: () => [],
     cards: (o) => [
       card(`Names given · ${o.naming.length}`, o.naming.length ? namesList(o.naming) : says("Every name is the generated one.")),
       card(`MCP tools · ${o.tools.enabled.length + o.tools.disabled.length}`, namesList([...o.tools.enabled.map((each) => [each, "On"]), ...o.tools.disabled.map((each) => [each, "Off"])]), foot("With no rule, a tool that only reads is on.")),
     ],
-    fixed: "Read only here: the CLI changes its alias and its address.",
-    yaml: (o) => yamlOf("installation", "Installation", o.name, [`id: ${o.id}`, `alias: ${o.alias}`, `url: ${o.url}`, `publicUrl: ${o.publicUrl}`, `timeZone: ${o.timeZone}`, `audited: ${o.audited}`]),
+    fixed: "The CLI changes the names given and the MCP tools.",
+    // Edit (#4075): the alias and the public address alone. Another address asks for the name first, the alias alone does not.
+    form: (o) => [
+      field(doc, { name: "alias", label: "Alias", value: o.alias, required: true, help: "The name people see for this platform." }),
+      field(doc, { name: "publicUrl", label: "People log in at", value: o.publicUrl, placeholder: "https://nereus.example.com", help: "Empty clears it. The DNS and the entrance do not change here." }),
+    ],
+    read: (body, o) => { const publicUrl = valueOf(body, "publicUrl").replace(/\/$/, ""); return { ...o, alias: valueOf(body, "alias"), publicUrl, url: publicUrl === o.publicUrl ? o.url : publicUrl }; },
+    refuse(o) {
+      if (!o.alias.trim() || o.alias.length > 63) return "The alias takes 1 to 63 characters.";
+      if (o.publicUrl && !/^https?:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i.test(o.publicUrl)) return `'${o.publicUrl}' is not a public address: give only http or https, the host and a port, such as https://nereus.example.com.`;
+      return "";
+    },
+    sure: (o, before) => (o.publicUrl === before.publicUrl ? null : [
+      o.publicUrl ? `The login line shows ${hostOf(o.publicUrl)} from now on.` : "The portal shows no login line until the next release.",
+      ...(before.publicUrl ? [`A machine that signs in at ${hostOf(before.publicUrl)} may be refused.`] : []),
+    ]),
+    command: (verb, o) => ["nereus config installation set", `--alias "${o.alias}"`, `--public-url "${o.publicUrl}"`].join(" "),
+    editVerb: "set",
+    yaml: (o) => yamlOf("installation", "Installation", o.name, [`id: ${o.id}`, `alias: ${o.alias}`, ...(o.url ? [`url: ${o.url}`] : []), ...(o.publicUrl ? [`publicUrl: ${o.publicUrl}`] : []), `timeZone: ${o.timeZone}`, `audited: ${o.audited}`]),
   },
   profiles: {
     one: "profile", kind: "Profile", title: "Profiles", icon: "laptop", path: "installation/profiles", readOnly: true, admins: true,
@@ -3775,7 +3793,7 @@ function drawBar() {
   }));
   const fab = $("shell-fab-zone");
   // NDS fab: a screen that declares no action has none. An item alone on a phone declares none: nothing is created inside it.
-  fab.hidden = Boolean(alone) || !kind || !mayWrite() || !(kind.form || kind.createCommand) || ["loading", "failed", "noaccess"].includes(ui.state) || noNereid() || ui.tab === "none";
+  fab.hidden = Boolean(alone) || !kind || kind.noCreate || !mayWrite() || !(kind.form || kind.createCommand) || ["loading", "failed", "noaccess"].includes(ui.state) || noNereid() || ui.tab === "none";
   // As the portal's shell does: a + that comes back while a message shows sits above it.
   kit.actions.snackRoom(doc);
   if (kind) {
@@ -4063,17 +4081,21 @@ async function form(anchor, o) {
       refusal.hidden = true;
       if (!checked(body)) return false;
       const next = made();
-      return wait(900).then(() => {
+      // A change that people feel asks for the item's name first; a wrong value is refused before the question.
+      const lines = o && kind.sure && !kind.refuse(next) ? kind.sure(next, o) : null;
+      const yes = lines ? confirm(anchor, { verb: "change", name: o.name, what: lines, icon: "edit", tone: "primary", typeName: true }) : Promise.resolve(true);
+      return yes.then((go) => go && wait(900).then(() => {
         const said = kind.refuse(next);
         if (said) return refuse(said);
         if (!o && named(tab, next.name)) return refuse(kind.exists ? kind.exists(next) : `${kind.path}/${next.name} already exists: open it in the list, or choose another name.`);
         const written = kind.before ? kind.before(next) : next;
-        const [reason, message] = kind.waiting(written);
-        const kept = { ...written, word: kind.pendingWord, created: next.created || new Date().toISOString().slice(0, 10), state: "Pending", reason, message };
+        // A kind with no status is written at once: nothing waits for a Nereid.
+        const [reason, message] = kind.waiting ? kind.waiting(written) : ["", ""];
+        const kept = { ...written, word: kind.pendingWord, created: next.created || new Date().toISOString().slice(0, 10), ...(kind.waiting ? { state: "Pending", reason, message } : QUIET) };
         data[tab] = [...data[tab].filter((each) => each.name !== next.name), kept];
         if (kind.done) later(2600, () => { if (kept.state !== "Pending") return; const end = kind.done(kept); if (!end) return; if (kept.word === kind.pendingWord) kept.word = undefined; [kept.reason, kept.message] = end; kept.state = "Ready"; });
         return true;
-      });
+      }));
     },
   });
   if (!saved) return;

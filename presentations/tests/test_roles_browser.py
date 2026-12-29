@@ -565,6 +565,36 @@ def test_the_table_turns_into_rows_in_a_window_of_a_phone_and_back(still_page):
   baseline.assert_no_overflow(page)
 
 
+CREATES = """() => [...document.querySelectorAll('.nk-data-table-tools button, #shell-fab')]
+  .filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => node.getAttribute("aria-label") || node.textContent)"""
+
+
+def test_what_is_created_is_over_the_table_or_in_the_fab_never_in_both(still_page):
+  """The same actions, on each side of the 840 px (#4690), with no reload; an opened role has neither, on a desktop as on a phone."""
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), (840, 900))
+  for width, creates in ((840, ["New binding", "New role"]), (839, ["Create"]), (840, ["New binding", "New role"])):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.wait_for_function(f"creates => JSON.stringify(({CREATES})()) === JSON.stringify(creates)", arg=creates)
+  # New is the last thing before the table's own controls for the keyboard, and no Tab from there leads to a FAB.
+  page.locator(".nk-data-table-tools button", has_text="New role").focus()
+  page.keyboard.press("Tab")
+  expect(page.locator(".nk-data-table input[data-act=tick-page]")).to_be_focused()
+  page.set_viewport_size({"width": 839, "height": 900})
+  page.locator("#shell-fab").click()
+  expect(page.get_by_role("menuitem")).to_have_text(["New binding", "New role"])
+  # The dial left open goes with the FAB.
+  page.set_viewport_size({"width": 840, "height": 900})
+  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  page.set_viewport_size({"width": 839, "height": 900})
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-expanded", "false")
+  row(page, "auditor").click()
+  for width in (839, 840):
+    page.set_viewport_size({"width": width, "height": 900})
+    expect(page.locator("#roles-one")).to_be_visible()
+    page.wait_for_function(f"() => !({CREATES})().length")
+
+
 # ---- The ticked rows (#4688).
 MINE = [role(name, "build:builds:list") for name in ("auditor", "builder", "shipper")]
 IN_USE = "Role release-manager is used by binding rm-bruno, rm-lead, rm-payments, rm-waits."
@@ -1407,6 +1437,10 @@ def test_who_may_only_see_the_roles_has_no_button_and_is_told_why(still_page):
   page = opened_on(opened, stand, DESK, "#/roles/auditor")
   expect(page.locator(".role-note")).to_have_text("You may see the roles, not change them: ask an administrator.")
   expect(page.locator("#roles-one [data-role]")).to_have_count(0)
+  expect(page.locator("#shell-fab")).to_be_hidden()
+  page.locator("#roles-back").click()
+  expect(page.locator("#roles-rows .nk-data-table")).to_be_visible()
+  expect(page.locator(".nk-data-table-tools button")).to_have_count(0)
   expect(page.locator("#shell-fab")).to_be_hidden()
 
 
