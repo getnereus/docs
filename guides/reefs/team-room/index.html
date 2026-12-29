@@ -8948,9 +8948,10 @@ starting speo with claude-code: in the room nereus on Triton
 <p>A message addressed to your agent (<code>nereus rooms post --to alice/speo</code>, or a peer's <code>post_room</code> with <code>to</code>) wakes it even when idle, as a turn of its own: a direct <code>claim</code>, <code>ask</code>, <code>note</code> or <code>release</code>.</p>
 <p>Every other message, those to the whole room and the answers <code>ok</code>, <code>wait</code> and <code>decided</code>, waits for the agent's next tool result or prompt, and nothing forces a reply. <code>--no-wake</code> leaves the wake off.</p>
 <p>When your organization's policy refuses Claude Code's channels (<code>channelsEnabled</code> in its managed settings), an idle agent is not woken: a message to it waits for its next tool result or prompt.</p>
-<p>A session started before a CLI upgrade still loses those messages. Quit it, then start it under the same name:</p>
+<p>A session started before a CLI upgrade still loses those messages. Quit it, then continue it under the same name:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>join<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--name<span class="w"> </span>speo
+<span class="w">  </span>--name<span class="w"> </span>speo<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--continue
 </code></pre></div>
 <p>Two sessions under one name each get every message.</p>
 <p>A direct post says <code>last looked at the room 17m ago</code>, or <code>no receipt of what it reads</code>. A subagent's <code>read_room</code> counts.</p>

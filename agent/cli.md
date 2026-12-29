@@ -177,7 +177,7 @@ nereus config set check_interval 24h
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--app`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--access-expires`, `--approve-access`, `--arg` |
 | `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
-| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--create-cluster`, `--cursor`, `--secret-value` |
+| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
@@ -199,7 +199,7 @@ nereus config set check_interval 24h
 | `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--prefix`, `--publish` |
 | `-q` | `--questions`, `--queue` |
-| `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--role`, `--role-admin`, `--room`, `--rule`, `--runs` |
+| `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--resume`, `--role`, `--role-admin`, `--room`, `--rule`, `--runs` |
 | `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
 | `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
 | `-S` | `--secret`, `--set`, `--since`, `--staff` |
