@@ -176,6 +176,36 @@ def cell(page, name, column):
   return page.locator("#roles-rows tbody tr", has=page.locator(f'[data-id="{name}"]')).locator(f"td:nth-child({at})")
 
 
+def allows(page, size):
+  """What the opened role allows, in words, and the exact rules: a table on a desktop (#4689), rows on a phone."""
+  if size == DESK:
+    return page.locator("#roles-allows [data-kind=rule]"), page.locator("#roles-allows td code")
+  return page.locator("#roles-allows .role-rule-words"), page.locator("#roles-allows .role-rule-exact")
+
+
+def holders(page, size):
+  return page.locator("#roles-holders " + ("tbody tr" if size == DESK else ".nk-row"))
+
+
+def holder(page, name, size):
+  """One Binding: its row, who has it and where."""
+  if size == DESK:
+    line = page.locator("#roles-holders tbody tr", has=page.locator(f'[data-kind=binding][data-id="{name}"]'))
+    return line, line.locator("[data-kind=binding]"), line.locator("td").last
+  line = page.locator(f'[data-binding="{name}"]')
+  return line, line.locator(".nk-row-title"), line.locator(".nk-row-line")
+
+
+def unbinds(page, name, said, size):
+  """Asks to remove one access: ticked in the table and removed in its strip on a desktop, by its row's menu on a phone."""
+  if size == DESK:
+    holder(page, name, size)[0].get_by_role("checkbox").check()
+    page.locator("#roles-holders").get_by_role("button", name="Remove access").click()
+  else:
+    page.get_by_role("button", name=f"More: {said}").click()
+    page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", SIZES)
 def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page, size, scheme):
@@ -202,18 +232,19 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
   if size != SHORT:
     baseline.matches(page, baseline.split_name("roles-list", size, scheme))
   row(page, "release-manager").click()
-  expect(page.locator("#roles-allows .role-rule-words")).to_have_text(["See, create, change and delete Releases.", "See and deploy Deliveries."])
-  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["release:releases:list,get,create,apply,delete", "delivery:deliveries:deploy,get,list"])
+  said, rule = allows(page, size)
+  turn = -1 if size == DESK else 1  # the table is by its first column
+  expect(said).to_have_text(["See, create, change and delete Releases.", "See and deploy Deliveries."][::turn])
+  expect(rule).to_have_text(["release:releases:list,get,create,apply,delete", "delivery:deliveries:deploy,get,list"][::turn])
   # The Bindings that give it now, the same count everywhere; the one that waits for approval is said apart.
   expect(page.locator("#roles-holders")).to_contain_text("Who has it3 · 1 waits for approval")
   expect(page.locator("#roles-facts dd").nth(1)).to_have_text("3")
-  held = page.locator("#roles-holders .nk-row")
-  expect(held).to_have_count(4)
-  expect(page.locator('[data-binding="rm-payments"] .nk-row-title')).to_have_text("Every member of payments")
-  expect(page.locator('[data-binding="rm-payments"] .nk-row-line')).to_have_text("Project payments and everything under it")
-  expect(page.locator('[data-binding="rm-lead"] .nk-row-title')).to_have_text("Whoever is tech-lead in checkout")
-  expect(page.locator('[data-binding="rm-waits"]')).to_contain_text("Only Environment staging")
-  expect(page.locator('[data-binding="rm-waits"] .nk-state-chip')).to_have_text("Waits for approval")
+  expect(holders(page, size)).to_have_count(4)
+  expect(holder(page, "rm-payments", size)[1]).to_have_text("Every member of payments")
+  expect(holder(page, "rm-payments", size)[2]).to_have_text("Project payments and everything under it")
+  expect(holder(page, "rm-lead", size)[1]).to_have_text("Whoever is tech-lead in checkout")
+  expect(holder(page, "rm-waits", size)[0]).to_contain_text("Only Environment staging")
+  expect(holder(page, "rm-waits", size)[0].locator(".nk-state-chip")).to_have_text("Waits for approval")
   # On a phone the button may be in the bar's More: pressed there or in the bar, it opens the same sheet.
   page.locator('#roles-one .nk-item-bar [data-act="cli"]').evaluate("(node) => node.click()")
   expect(page.locator(".nk-cli .nk-term").last).to_contain_text("nereus authorization role get release-manager")
@@ -232,7 +263,7 @@ def test_a_role_opened_from_page_two_comes_back_to_page_two(still_page):
   """#4687: the page, the sort and the filter stay while a role is open, and the focus is back on its name."""
   opened, expect = still_page
   page = opened_on(opened, many_stand(), DESK)
-  status = page.locator(".nk-data-table-foot [role=status]")
+  status = page.locator("#roles-rows .nk-data-table-foot [role=status]")
   expect(status).to_have_text("Showing 1 to 25 of 64")
   page.get_by_role("button", name="Next page").click()
   expect(status).to_have_text("Showing 26 to 50 of 64")
@@ -257,6 +288,176 @@ def test_a_role_opened_from_page_two_comes_back_to_page_two(still_page):
   expect(status).to_have_text("Showing 1 to 10 of 10 (64 in all)")
 
 
+def stepper(page):
+  return page.locator("#app-step")
+
+
+def step(page, way):
+  return page.locator(f'#app-step [data-step="{way}"]')
+
+
+def test_previous_and_next_follow_the_table_s_order_and_add_no_step_to_back(still_page):
+  """#4689 (NDS NV7): the shell says the place in what the filter leaves, by the table's own sort; one Back gives the table."""
+  opened, expect = still_page
+  page = opened_on(opened, many_stand(), DESK)
+  page.locator("#roles-filter").fill("role-")
+  page.get_by_role("button", name="Name", exact=True).click()
+  expect(page.locator("#roles-rows [data-kind=role]").first).to_have_text("role-60")
+  row(page, "role-37").click()
+  expect(stepper(page).get_by_role("status")).to_have_text("24 of 60")
+  expect(step(page, "after")).to_have_accessible_name("Next: role-36")
+  step(page, "after").focus()
+  page.keyboard.press("Enter")
+  expect(page.locator("#roles-name")).to_have_text("role-36")
+  expect(page.locator("#app-title")).to_have_text("role-36")
+  # The link pressed keeps the focus, so Enter goes on, over the page's end too.
+  expect(step(page, "after")).to_be_focused()
+  page.keyboard.press("Enter")
+  expect(page.locator("#roles-name")).to_have_text("role-35")
+  expect(stepper(page).get_by_role("status")).to_have_text("26 of 60")
+  step(page, "before").click()
+  expect(page.locator("#roles-name")).to_have_text("role-36")
+  step(page, "after").click()
+  expect(page.locator("#roles-name")).to_have_text("role-35")
+  page.go_back()
+  expect(page.locator("#roles-list")).to_be_visible()
+  expect(page.locator("#roles-rows .nk-data-table-foot [role=status]")).to_have_text("Showing 26 to 50 of 60 (64 in all)")
+  expect(row(page, "role-35")).to_be_focused()
+  expect(stepper(page)).to_be_hidden()
+
+
+def test_at_the_end_of_the_list_the_step_leads_nowhere_and_keeps_the_focus(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), DESK, "#/roles/auditor")
+  expect(stepper(page).get_by_role("status")).to_have_text("2 of 6")
+  step(page, "before").focus()
+  page.keyboard.press("Enter")
+  expect(page.locator("#roles-name")).to_have_text("administrator")
+  expect(step(page, "before")).to_be_focused()
+  expect(step(page, "before")).to_have_attribute("aria-disabled", "true")
+  page.keyboard.press("Enter")
+  expect(page.locator("#roles-name")).to_have_text("administrator")
+  expect(stepper(page)).to_have_attribute("aria-label", "The item before or after, in the list's order")
+
+
+def test_a_reload_brings_the_table_back_as_it_was_left(still_page):
+  """The page, the sort, the filter and the ticks are in the browser's entry, and across the sign-in's redirect in the tab's
+  storage; a role made again under a ticked name is not ticked."""
+  opened, expect = still_page
+  stand = many_stand()
+  page = opened_on(opened, stand, DESK)
+  status = page.locator("#roles-rows .nk-data-table-foot [role=status]")
+  page.locator("#roles-filter").fill("role-")
+  page.get_by_role("button", name="Name", exact=True).click()
+  page.get_by_role("button", name="Next page").click()
+  tick(page, "role-30").check()
+  tick(page, "role-31").check()
+  expect(said(page)).to_contain_text("2 selected")
+  again = next(each for each in stand.roles if each["metadata"]["name"] == "role-31")
+  again["metadata"] = {**again["metadata"], "uid": "uid-made-again"}
+  stand.publish()
+  for crossed in (False, True):
+    if crossed:
+      page.evaluate('() => window.history.replaceState(null, "", window.location.href)')
+    page.reload()
+    expect(status).to_have_text("Showing 26 to 50 of 60 (64 in all)")
+    expect(page.locator("#roles-filter")).to_have_value("role-")
+    expect(page.locator("#roles-rows [data-kind=role]").first).to_have_text("role-35")
+    expect(tick(page, "role-30")).to_be_checked()
+    expect(tick(page, "role-31")).not_to_be_checked()
+    expect(said(page)).to_contain_text("1 no longer exists")
+  # An opened role reloaded still has its place, and gives the same table.
+  row(page, "role-30").click()
+  expect(stepper(page).get_by_role("status")).to_have_text("31 of 60")
+  page.reload()
+  expect(stepper(page).get_by_role("status")).to_have_text("31 of 60")
+  page.locator("#roles-back").click()
+  expect(status).to_have_text("Showing 26 to 50 of 60 (64 in all)")
+  expect(tick(page, "role-30")).to_be_checked()
+
+
+def signs_in(page, stand, subject):
+  """The next load is this account's: its ID token, as oidc-client-ts gives it, and /v1/me."""
+  page.unroute("**/vendor/oidc-client-ts-3.5.0.min.js")
+  page.route("**/vendor/oidc-client-ts-3.5.0.min.js", lambda route: route.fulfill(content_type="text/javascript", body=org.navigation.OIDC.replace(
+    'id_token: "id"', f'id_token: "id", profile: {{ sub: "{subject}" }}')))
+  stand.me = {**stand.me, "sub": subject}
+
+
+# What the tab keeps, its storage and the entry shown, holds a word.
+IN_THE_TAB = "(word) => JSON.stringify([sessionStorage.getItem('nereus.back'), window.history.state]).includes(word)"
+NOT_IN_THE_TAB = IN_THE_TAB.replace("=> ", "=> !", 1)
+
+
+@pytest.mark.parametrize("way", ["the session ended", "signed out", "an older entry", "the same account"])
+def test_a_table_kept_is_never_another_account_s(still_page, way):
+  """#4689: on one tab, ana filters and ticks; whoever signs in next finds neither, on the address it lands on or by Back to an
+  older entry, and nothing of them stays in the tab. The same account signing in again finds its table."""
+  opened, expect = still_page
+  stand = many_stand()
+  page = opened_on(opened, stand, DESK)
+  signs_in(page, stand, "sub-ana")
+  page.reload()
+  page.locator("#roles-filter").fill("role-3")
+  for name in ("role-30", "role-31", "role-32"):
+    tick(page, name).check()
+  expect(strip(page).get_by_role("button", name="Delete 3 roles")).to_be_visible()
+  page.wait_for_function(IN_THE_TAB, arg="role-30")
+  signs_in(page, stand, "sub-ana" if way == "the same account" else "sub-bruno")
+  if way == "an older entry":
+    # Another page of the tab, as the sign-in's: Back reads the entry ana left with bruno signed in.
+    page.goto(f"{stand.url}/?signed-in#/projects")
+    page.locator("#projects:not([hidden])").wait_for()
+    page.go_back()
+  else:
+    if way == "signed out":
+      page.evaluate("() => sessionStorage.removeItem('nereus.back')")
+    else:
+      # The sign-in's redirect comes back on an entry with no state.
+      page.evaluate('() => window.history.replaceState(null, "", window.location.href)')
+    page.reload()
+  page.locator("#roles-split:not([data-loading])").wait_for()
+  if way == "the same account":
+    expect(page.locator("#roles-filter")).to_have_value("role-3")
+    expect(strip(page).get_by_role("button", name="Delete 3 roles")).to_be_visible()
+    return
+  expect(said(page)).to_have_text("64 roles · Tick rows to act on them")
+  expect(page.locator("#roles-filter")).to_have_value("")
+  expect(strip(page).get_by_role("button", name="Delete")).to_have_count(0)
+  for word in ("role-3", "sub-ana"):
+    page.wait_for_function(NOT_IN_THE_TAB, arg=word)
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_a_phone_s_role_has_no_stepper_and_its_main_actions_in_words(still_page, size):
+  """#4689: New binding and Edit in words, the rest under More, Delete last; the arrow is the one way back."""
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), size, "#/roles/auditor")
+  bar = page.locator("#roles-one .nk-item-bar")
+  expect(bar.locator("button:visible")).to_have_text(["New binding", "Edit", "More"])
+  expect(stepper(page)).to_be_hidden()
+  bar.get_by_role("button", name="More").click()
+  items = page.locator('.nk-menu [role="menuitem"]')
+  expect(items).to_have_count(2)
+  expect(items.last).to_contain_text("Delete")
+
+
+def test_an_opened_role_s_own_tables_keep_the_focus_and_the_sort_across_a_read(still_page):
+  opened, expect = still_page
+  stand = roles_stand()
+  page = opened_on(opened, stand, DESK, "#/roles/release-manager")
+  where = page.locator("#roles-holders").get_by_role("button", name="Where")
+  where.click()
+  where.click()
+  expect(page.locator("#roles-holders th[data-sorted]")).to_have_attribute("aria-sort", "descending")
+  stand.bindings.append(binding("rm-zoe", "release-manager", user="zoe"))
+  stand.publish()
+  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
+  expect(page.locator("#roles-holders tbody tr")).to_have_count(5)
+  expect(where).to_be_focused()
+  expect(page.locator("#roles-holders th[data-sorted]")).to_have_attribute("aria-sort", "descending")
+
+
 def test_a_role_opened_cold_comes_back_to_the_page_that_holds_it(still_page):
   opened, expect = still_page
   page = opened_on(opened, many_stand(), DESK, "#/roles/role-40")
@@ -264,7 +465,7 @@ def test_a_role_opened_cold_comes_back_to_the_page_that_holds_it(still_page):
   page.locator("#roles-back").click()
   expect(row(page, "role-40")).to_be_focused()
   expect(row(page, "role-40")).to_be_in_viewport(ratio=1)
-  expect(page.locator(".nk-data-table-foot")).to_contain_text("Page 2 of 3")
+  expect(page.locator("#roles-rows .nk-data-table-foot")).to_contain_text("Page 2 of 3")
 
 
 def test_the_last_row_of_a_page_is_in_sight_when_its_role_closes(still_page):
@@ -330,7 +531,7 @@ def test_the_pager_never_breaks_in_two_lines(still_page):
   page = opened_on(opened, many_stand(), (860, 800))
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   expect(page.get_by_role("button", name="Próxima página")).to_be_visible()
-  tops = page.locator(".nk-data-table-pager button").evaluate_all("nodes => nodes.map((node) => Math.round(node.getBoundingClientRect().top))")
+  tops = page.locator("#roles-rows .nk-data-table-pager button").evaluate_all("nodes => nodes.map((node) => Math.round(node.getBoundingClientRect().top))")
   assert len(tops) == 3 and len(set(tops)) == 1, tops
 
 
@@ -353,13 +554,13 @@ def test_a_header_sorts_the_table_and_says_so(still_page):
 def test_the_table_turns_into_rows_in_a_window_of_a_phone_and_back(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), DESK)
-  expect(page.locator(".nk-data-table")).to_be_visible()
+  expect(page.locator("#roles-rows .nk-data-table")).to_be_visible()
   page.set_viewport_size({"width": 700, "height": 900})
-  expect(page.locator(".nk-data-table")).to_have_count(0)
+  expect(page.locator("#roles-rows .nk-data-table")).to_have_count(0)
   expect(page.locator("#roles-rows .nk-pane-row")).to_have_count(6)
   expect(page.locator("#shell-fab")).to_be_visible()
   page.set_viewport_size({"width": 1024, "height": 768})
-  expect(page.locator(".nk-data-table")).to_be_visible()
+  expect(page.locator("#roles-rows .nk-data-table")).to_be_visible()
   expect(page.locator("#shell-fab")).to_be_hidden()
   baseline.assert_no_overflow(page)
 
@@ -374,7 +575,7 @@ def tick(page, name):
 
 
 def strip(page):
-  return page.locator(".nk-data-table-strip")
+  return page.locator("#roles-rows .nk-data-table-strip")
 
 
 def said(page):
@@ -404,7 +605,7 @@ def test_the_strip_is_always_there_and_says_what_is_ticked(still_page, scheme):
   page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
   expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
   expect(strip(page).locator("button:visible")).to_have_count(0)
-  top = page.locator(".nk-data-table-scroll").bounding_box()["y"]
+  top = page.locator("#roles-rows .nk-data-table-scroll").bounding_box()["y"]
   tick(page, "auditor").check()
   expect(said(page)).to_have_text("1 selected")
   expect(strip(page).locator("button:visible")).to_have_text(["Clear selection", "Delete"])
@@ -681,12 +882,14 @@ def test_a_rule_that_gives_everything_shows_a_notice_and_one_with_no_words_is_th
   opened, expect = still_page
   stand = roles_stand(own=[role("odd", "*:projects:list,get")])
   page = opened_on(opened, stand, DESK, "#/roles/administrator")
-  expect(page.locator('.role-rule[data-tone="warning"] .role-rule-words')).to_have_text("Do everything, in every Reef, but not connect to an Environment.")
+  expect(page.locator("#roles-allows td", has=page.locator(".role-rule-warned"))).to_have_text("Do everything, in every Reef, but not connect to an Environment.")
+  expect(page.locator("#roles-allows .role-rule-warned")).to_be_visible()
   page.locator("#roles-back").click()
   expect(cell(page, "administrator", "Gives")).to_have_text("Everything")
   row(page, "odd").click()
-  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["*:projects:list,get"])
-  expect(page.locator("#roles-allows .role-rule-words")).to_have_count(0)
+  for each in allows(page, DESK):
+    expect(each).to_have_text(["*:projects:list,get"])
+  expect(page.locator("#roles-allows .role-rule-warned")).to_have_count(0)
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -696,9 +899,16 @@ def test_a_long_name_many_bindings_and_markup_stay_inside_and_are_text(still_pag
   stand.bindings = [binding(f"b-{at:02}", LONG, node("project", org.PAY), user=f"person-{at:02}") for at in range(30)]
   stand.publish()
   page = opened_on(opened, stand, size, f"#/roles/{LONG}")
-  expect(page.locator("#roles-holders .nk-row")).to_have_count(20)
+  expect(holders(page, size)).to_have_count(25 if size == DESK else 20)
   expect(page.locator("#roles-main img")).to_have_count(0)
   baseline.assert_no_overflow(page)
+  if size == DESK:
+    # The table pages; under one page it has no foot.
+    expect(page.locator("#roles-allows .nk-data-table-foot")).to_be_hidden()
+    page.locator("#roles-holders").get_by_role("button", name="Next page").click()
+    expect(holders(page, size)).to_have_count(5)
+    page.wait_for_function("() => window.bad === undefined")
+    return
   everyone = page.get_by_role("button", name="Show all")
   everyone.click()
   expect(page.locator("#roles-holders .nk-row")).to_have_count(30)
@@ -718,7 +928,7 @@ def test_the_filter_reads_names_and_what_a_rule_says(still_page):
 def test_with_no_role_of_your_own_the_table_says_it_and_none_opens_alone(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(own=[]), DESK)
-  expect(page.locator(".nk-data-table-note")).to_have_text("No role of your own yet.")
+  expect(page.locator("#roles-rows .nk-data-table-note")).to_have_text("No role of your own yet.")
   expect(page.locator("#roles-one")).to_be_hidden()
 
 
@@ -752,7 +962,7 @@ def test_an_organization_s_administrator_sees_theirs_and_that_the_platform_s_are
   # A Binding elsewhere is not theirs to read: the screen says only what it saw.
   expect(page.locator("#roles-holders .role-none")).to_have_text("Nobody you can see has it.")
   page.locator("#roles-back").click()
-  expect(page.locator(".nk-data-table-note")).to_have_text("You may not see the platform's roles.")
+  expect(page.locator("#roles-rows .nk-data-table-note")).to_have_text("You may not see the platform's roles.")
   expect(cell(page, "auditor", "Bindings").get_by_label("Not known")).to_have_count(1)
 
 
@@ -825,10 +1035,10 @@ def test_the_screen_speaks_portuguese(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), DESK, "#/roles/auditor")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  expect(page.locator("#roles-allows .role-rule-words")).to_have_text("Ver tudo, em todos os Reefs.")
+  expect(allows(page, DESK)[0]).to_have_text("Ver tudo, em todos os Reefs.")
   page.locator("#roles-back").click()
   expect(page.locator("#roles-rows thead th[aria-sort]")).to_have_text(["Nome", "Origem", "Dá", "Bindings", "Pode ser dado"])
-  expect(page.locator(".nk-data-table-foot")).to_contain_text("Mostrando 1 a 6 de 6")
+  expect(page.locator("#roles-rows .nk-data-table-foot")).to_contain_text("Mostrando 1 a 6 de 6")
   expect(said(page)).to_have_text("6 papéis · Marque linhas para agir sobre elas")
 
 
@@ -918,7 +1128,7 @@ def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
   page.locator(f'{SHEET} [data-act="ok"]').click()
   expect(page.locator(SHEET)).to_have_count(0)
   green(page, expect, "Role shipper created")
-  expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["environment:environments:list,get", "release:releases:list,get,create"])
+  expect(allows(page, size)[1]).to_have_text(["environment:environments:list,get", "release:releases:list,get,create"][::-1 if size == DESK else 1])
   assert users.writes(stand) == [("PUT", f"{ROLES}/shipper", {"spec": {"rules": rules("environment:environments:list,get", "release:releases:list,get,create")}, "mustNotExist": True})]
 
 
@@ -1238,7 +1448,7 @@ def test_a_role_is_given_to_a_team_and_the_foot_says_it_before_the_button(still_
   page.keyboard.press("Escape")
   page.locator(f'{SHEET} [data-act="ok"]').click()
   green(page, expect, "release-manager given to payments-oncall")
-  expect(page.locator("#roles-holders .nk-row")).to_have_count(5)
+  expect(holders(page, size)).to_have_count(5)
   [(method, path, body)] = users.writes(stand)
   assert method == "PUT" and path.startswith(f"{BINDINGS}/payments-oncall-release-manager-")
   assert body == {"spec": {"role": "release-manager", "team": users.ONCALL, "owner": {"kind": "Project", "id": org.PAY}}, "mustNotExist": True}
@@ -1320,8 +1530,7 @@ def test_an_access_is_removed_from_its_row_with_what_is_lost_said_first(still_pa
   opened, expect = still_page
   stand = roles_stand()
   page = opened_on(opened, stand, size, "#/roles/release-manager")
-  page.get_by_role("button", name="More: Every member of payments").click()
-  page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+  unbinds(page, "rm-payments", "Every member of payments", size)
   dialog = page.locator(".project-delete[data-state=ready]")
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Remove release-manager from payments?")
   expect(dialog.locator(".nk-dialog-text")).to_have_text("Its members lose this role in Project payments and everything under it.")
@@ -1329,7 +1538,11 @@ def test_an_access_is_removed_from_its_row_with_what_is_lost_said_first(still_pa
   users.shot(page, "role-unbind", size)
   dialog.locator('[data-act="ok"]').click()
   green(page, expect, "release-manager removed from payments")
-  expect(page.locator("#roles-holders .nk-row")).to_have_count(3)
+  expect(holders(page, size)).to_have_count(3)
+  if size == DESK:
+    # Nothing stays ticked, and the focus is on the row that took its place.
+    expect(page.locator("#roles-holders [data-ticked]")).to_have_count(0)
+    expect(page.locator("#roles-holders [data-act=tick]").nth(2)).to_be_focused()
   assert [each[:2] for each in users.writes(stand)] == [("DELETE", f"{BINDINGS}/rm-payments?dryRun=true"), ("DELETE", f"{BINDINGS}/rm-payments")]
 
 
@@ -1339,12 +1552,28 @@ def test_the_last_administrator_stays_and_the_dialog_says_so_plainly(still_page,
   stand = roles_stand()
   stand.answers[("DELETE", f"{BINDINGS}/platform-admin?dryRun=true")] = (409, {"error": {"code": "Refused", "message": LAST, "lastAdministrator": "only"}})
   page = opened_on(opened, stand, size, "#/roles/administrator")
-  page.get_by_role("button", name="More: dora-lima").click()
-  page.locator('.nk-menu [role="menuitem"]', has_text="Remove access").click()
+  unbinds(page, "platform-admin", "dora-lima", size)
   dialog = page.locator(".project-delete[data-state=failed]")
   expect(dialog.locator(".nk-dialog-text")).to_have_text("The last administrator stays: make somebody else one first.")
   expect(dialog.locator("button")).to_have_count(1)
   in_view(page, expect, ".project-delete button")
+
+
+def removable(page, expect, names):
+  """Of the opened role's Bindings, the table's strip offers to remove the access of these alone, each ticked alone; two are not removed at once."""
+  strip_of = page.locator("#roles-holders .nk-data-table-strip")
+  boxes = page.locator("#roles-holders [data-act=tick]")
+  for box in boxes.all():
+    box.check()
+    mine = box.get_attribute("data-id") in names
+    if not mine:
+      expect(strip_of.get_by_role("status")).to_contain_text("you cannot remove it here")
+    expect(strip_of.get_by_role("button", name="Remove access")).to_have_count(1 if mine else 0)
+    box.uncheck()
+  for box in boxes.all()[:2]:
+    box.check()
+  expect(strip_of.get_by_role("status")).to_contain_text("2 selected · remove access from one at a time")
+  expect(strip_of.get_by_role("button", name="Remove access")).to_have_count(0)
 
 
 def test_a_button_shows_only_at_the_place_where_the_person_may(still_page):
@@ -1354,8 +1583,7 @@ def test_a_button_shows_only_at_the_place_where_the_person_may(still_page):
   # A yes at one Project alone: the Binding at the other, and the one on an Environment, keep no button.
   stand.can[("delete", "bindings", org.PAY)] = YES
   page = opened_on(opened, stand, DESK, "#/roles/release-manager")
-  expect(page.locator("#roles-holders .role-more")).to_have_count(2)
-  expect(page.locator('[data-binding="rm-lead"] .role-more, [data-binding="rm-waits"] .role-more')).to_have_count(0)
+  removable(page, expect, ["rm-bruno", "rm-payments"])
   # No right to give a role anywhere: neither the item nor the + offers it.
   expect(page.locator('#roles-one [data-role="bind"]')).to_have_count(0)
   page.locator("#roles-back").click()
@@ -1369,8 +1597,7 @@ def test_an_environment_s_access_is_removed_by_who_may_at_that_environment(still
   stand.bindings[-1]["metadata"]["annotations"]["environment.getnereus.dev/environment-uid"] = "u-1"
   stand.can.update({("roles", org.ORG): YES, ("delete", "bindings", "staging.u-1"): YES})
   page = opened_on(opened, stand, DESK, "#/roles/release-manager")
-  expect(page.locator("#roles-holders .role-more")).to_have_count(1)
-  expect(page.locator('[data-binding="rm-waits"] .role-more')).to_have_count(1)
+  removable(page, expect, ["rm-waits"])
 
 
 def test_new_binding_shows_only_on_a_role_the_person_may_give(still_page):

@@ -57,7 +57,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.3.0 · approved by the owner on 2026-12-27"));
+    head.append(h("h1", "", "Navigation"), h("p", "", "Guideline · Alpha · 0.4.0 · proposed by ellie on 2026-12-29"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // One side of NV1: a phone's top bar three levels down. The arrow goes up one level; the ☰ opens the destinations, and
     // one tap on one leaves for it. keeps: whether the ☰ stays below the first level.
@@ -214,6 +215,7 @@
         block("NV4", closes("do", "All Projects"), closes("dont", "Back")),
         block("NV5", tabs("do", true), tabs("dont", false)),
         block("NV6", whole("do", true), whole("dont", false)),
+        block("NV7", figureOf("do", h("p", "", "role-30, then Next twice: one step back shows page 2 of 3, sorted and filtered as it was, with its ticks.")), figureOf("dont", h("p", "", "The table is back at page 1 with nothing ticked, or Back goes through role-31 and role-30 first."))),
       );
       main.append(head, demo);
     }

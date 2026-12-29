@@ -36,7 +36,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.2.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.3.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -99,6 +99,17 @@
       stage("one-selected", "One selected", { ticks: ["role-1"] }).dataset.ndsState = "one-selected";
       stage("many-selected", "Several selected", { ticks: ["role-1", "role-2", "role-4"] }).dataset.ndsState = "many-selected";
       stage("gone-selected", "One selected is gone", { ticks: ["role-1", "role-4"], gone: "role-4" }).dataset.ndsState = "gone-selected";
+      const own = h("section");
+      own.dataset.ndsState = "own";
+      const card = h("section", "nk-card");
+      const rules = dataTable(doc, {
+        kind: "rule", own: true, lang: () => "en", idOf: (each) => each.rule,
+        columns: [{ id: "words", label: () => "In words", value: (each) => each.words }, { id: "rule", code: true, label: () => "Rule", value: (each) => each.rule }],
+      });
+      rules.draw({ label: "What it allows", items: [{ words: "See and deploy Deliveries.", rule: "delivery:deliveries:deploy,get,list" }, { words: "See, create, change and delete Releases.", rule: "release:releases:list,get,create,apply,delete" }] });
+      card.append(h("h3", "nk-card-title", "What it allows"), rules.node);
+      own.append(h("h2", "", "A list of the opened item's, in its card"), card);
+      demo.append(own);
       stage("empty", "Empty", { items: [] }).dataset.ndsState = "empty";
       stage("loading", "Loading", { first: true }).dataset.ndsState = "loading";
     }

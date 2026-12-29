@@ -17,8 +17,9 @@ import { CHECK_FOR, asked, sayHeld } from "./onboard.js";
 import { nextRow } from "./project-delete.js";
 import { PROJECTS, READ_FOR, TEAMS, canIRequest, organizationsOf, readRequest } from "./organizations.js";
 import { keepFocus, lost } from "./refresh.js";
-import { BINDINGS, NAME, ROLES, bindingsOf, cap, exact, placeWords, placesOf, question, reachOf, rightNode, rightsOf, rolesOf, ruleRow, ruleWords, whoOf } from "./role-rules.js";
+import { BINDINGS, NAME, ROLES, bindingsOf, cap, everything, exact, placeWords, placesOf, question, reachOf, rightNode, rightsOf, rolesOf, ruleRow, ruleWords, whoOf } from "./role-rules.js";
 import { stateChip } from "./state.js";
+import { stepperIn } from "./stepper.js";
 import { bindSheet, removeBinding, textOf as bindWords, within } from "./binding-form.js";
 import { deleteRole, deleteRoles, roleSheet, textOf as formWords } from "./role-form.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
@@ -42,6 +43,7 @@ const TEXTS = {
     things: (n) => `${n} ${n === 1 ? "role" : "roles"}`, notDeleted: "Not deleted", removeMany: (n) => `Delete ${n} ${n === 1 ? "role" : "roles"}`,
     able: (n, all) => (n ? `${n} of ${all} can be deleted` : all === 1 ? "you cannot delete it here" : "you cannot delete any of them here"),
     factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", anywhere: "Anywhere",
+    colAllows: "In words", colRule: "Rule", colWho: "Who", colWhere: "Where", oneByOne: "remove access from one at a time", mayNotRemove: "you cannot remove it here",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
     bindingsUnread: "Who has it could not be read.", newRole: "New role", more: "More", edit: "Edit", remove: "Delete",
     lockedHint: "To give less than this, make a role of your own.",
@@ -60,6 +62,7 @@ const TEXTS = {
     things: (n) => `${n} ${n === 1 ? "papel" : "papéis"}`, notDeleted: "Não apagado", removeMany: (n) => `Apagar ${n} ${n === 1 ? "papel" : "papéis"}`,
     able: (n, all) => (n ? `${n} de ${all} ${n === 1 ? "pode" : "podem"} ser ${n === 1 ? "apagado" : "apagados"}` : all === 1 ? "você não pode apagá-lo aqui" : "você não pode apagar nenhum deles aqui"),
     factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", anywhere: "Em qualquer lugar",
+    colAllows: "Em palavras", colRule: "Regra", colWho: "Quem", colWhere: "Onde", oneByOne: "tire o acesso de um por vez", mayNotRemove: "você não pode tirá-lo aqui",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
     bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", more: "Mais", edit: "Editar", remove: "Apagar",
     lockedHint: "Para dar menos do que isto, crie um papel seu.",
@@ -170,7 +173,7 @@ export function rolesScreen(deps) {
   frameNode.append(list, one);
   // The roles on a desktop: what each column says, and what it sorts by.
   const table = dataTable(doc, {
-    kind: "role", lang: deps.lang, idOf: (role) => role.name, hrefOf: (role) => hashOf(role.name),
+    kind: "role", lang: deps.lang, onChange: () => keepTable(), idOf: (role) => role.name, hrefOf: (role) => hashOf(role.name),
     act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : id === "role" ? newRole(from) : newBinding(null, from)),
     select: { things: (n) => t().things(n), acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
@@ -182,6 +185,32 @@ export function rolesScreen(deps) {
     ],
   });
   head.append(table.tools);
+  // The opened role's own lists on a desktop (#4689), one pair per role: each starts at its own sort, with nothing ticked.
+  let own = { role: null };
+  const ownOf = (role) => {
+    if (own.role !== role.name) {
+      own = {
+        role: role.name,
+        rules: dataTable(doc, {
+          kind: "rule", own: true, lang: deps.lang, idOf: exact,
+          columns: [
+            { id: "allows", label: () => t().colAllows, value: (rule) => ruleWords(rule, deps.lang()), marks: (rule) => (everything(rule) ? [warned()] : []) },
+            { id: "rule", code: true, label: () => t().colRule, value: exact },
+          ],
+        }),
+        holders: dataTable(doc, {
+          kind: "binding", own: true, lang: deps.lang, idOf: (binding) => binding.name,
+          act: (id, from, [binding]) => unbind(binding, from),
+          select: { things: (n) => t().bindingCount(n), acts: (ticked) => holderActs(ticked), madeOf: (binding) => binding.made },
+          columns: [
+            { id: "who", label: () => t().colWho, value: (binding) => whoOf(binding, teamName, deps.lang()).said, marks: (binding) => chipsOf(binding, t()) },
+            { id: "where", label: () => t().colWhere, value: (binding) => placed(binding.owner).line },
+          ],
+        }),
+      };
+    }
+    return own;
+  };
   // In the Split's place when nothing may be read, or nothing was.
   const whole = h("div", "role-whole");
   whole.id = "roles-whole";
@@ -193,6 +222,23 @@ export function rolesScreen(deps) {
     onClose: () => closeItem(),
     onLayout: () => draw(),
   });
+
+  // The table as it is stays in the browser's entry (#4689, NDS NV7), for a reload; within the page it is the table's own.
+  const keepTable = () => {
+    if (!section.hidden && routeOf(view.location.hash)) {
+      deps.trail.keepView("roles", table.state());
+    }
+  };
+  let brought = false;
+  const bringTable = () => {
+    const kept = brought ? null : deps.trail.view("roles");
+    brought = true;
+    if (kept && frame.table()) {
+      table.restore(kept);
+      filter.value = table.state().filter;
+      filter.dispatchEvent(new view.Event("input"));
+    }
+  };
 
   const go = (hash) => {
     if (view.location.hash === hash) {
@@ -335,15 +381,20 @@ export function rolesScreen(deps) {
   // Whether the person may delete a role from the list, asked of can-i as it is ticked: null until the first answer, which then holds while
   // it is asked again. The platform's own are never deleted here; what the API refuses is told once it did.
   const told = new Map();
-  const mayDelete = (role) => {
-    if (role.platform) {
-      return false;
-    }
-    const yes = may("delete", "roles", role.owner);
+  const answered = (key, yes) => {
     if (yes || !state.asking) {
-      told.set(role.name, yes);
+      told.set(key, yes);
     }
-    return told.get(role.name) ?? null;
+    return told.get(key) ?? null;
+  };
+  const mayDelete = (role) => (role.platform ? false : answered(`role ${role.name}`, may("delete", "roles", role.owner)));
+  // What the strip over who has the role offers: the access of one, taken away as from its row on a phone.
+  const holderActs = (ticked) => {
+    if (ticked.length > 1) {
+      return { note: t().oneByOne };
+    }
+    const yes = answered(`binding ${ticked[0].name}`, may("delete", "bindings", rightNode(ticked[0])));
+    return yes ? { actions: [{ id: "unbind", label: bindWords(deps.lang()).removeAccess, icon: "delete", danger: true }] } : yes === false ? { note: t().mayNotRemove } : {};
   };
   // What the table's strip offers for the ticked roles, and how many of them it is for.
   const tickedActs = (ticked) => {
@@ -436,12 +487,17 @@ export function rolesScreen(deps) {
   });
   const unbind = (binding, from) => writing(from, async () => {
     let reread = null;
-    const index = [...one.querySelectorAll(".role-more")].indexOf(from);
+    // The control of a Binding's row: its ⋮ on a phone, its checkbox in the table.
+    const controls = () => [...one.querySelectorAll('.role-more, #roles-holders [data-act="tick"]')];
+    const index = controls().findIndex((each) => each === from || each.dataset.id === binding.name);
     // Out of the card at once, under the green; then everything read again.
     let taken = false;
     const landed = () => {
       if (!taken) {
         taken = true;
+        if (own.holders) {
+          own.holders.ended(binding.name, { done: true });
+        }
         state.bindings = (state.bindings || []).filter((each) => each.name !== binding.name);
         draw();
       }
@@ -455,7 +511,7 @@ export function rolesScreen(deps) {
         landed();
       }
       // The focus on the next row's button.
-      const rest = [...one.querySelectorAll(".role-more")];
+      const rest = controls();
       const next = rest[Math.min(Math.max(index, 0), rest.length - 1)];
       if (next) {
         next.focus({ preventScroll: true });
@@ -633,8 +689,15 @@ export function rolesScreen(deps) {
   };
 
   function rulesCard(role, words) {
-    const rules = h("ul", "role-rules");
-    rules.append(...role.rules.map((rule) => ruleRow(doc, deps.icon, rule, deps.lang())));
+    let rules;
+    if (frame.table()) {
+      const { rules: listed } = ownOf(role);
+      listed.draw({ items: role.rules, label: words.allows });
+      rules = listed.node;
+    } else {
+      rules = h("ul", "role-rules");
+      rules.append(...role.rules.map((rule) => ruleRow(doc, deps.icon, rule, deps.lang())));
+    }
     const hint = [];
     if (role.locked && startsFor("roles").length) {
       hint.push(h("p", "role-card-foot", words.lockedHint));
@@ -642,6 +705,16 @@ export function rolesScreen(deps) {
     }
     return card("allows", words.allows, null, role.rules.length ? rules : h("p", "role-none", words.noRule), ...hint);
   }
+
+  // What a Binding's name wears: that it waits, and that who has it is gone.
+  const chipsOf = (binding, words) => [...(binding.held ? [heldChip(words)] : []), ...(gone(binding) ? [stateChip(doc, "attention", words.notFound)] : [])];
+  // A rule that gives everything: the words say it, the mark makes it seen.
+  const warned = () => {
+    const mark = h("span", "role-rule-warned");
+    mark.setAttribute("aria-hidden", "true");
+    mark.append(deps.icon("attention"));
+    return mark;
+  };
 
   // One row per Binding: who, and where.
   function holderRow(binding, words) {
@@ -655,7 +728,7 @@ export function rolesScreen(deps) {
     const text = h("div", "nk-row-text");
     text.append(h("div", "nk-row-title", who.said), h("div", "nk-row-line", placed(binding.owner).line));
     const end = h("div", "nk-row-end");
-    end.append(...(binding.held ? [heldChip(words)] : []), ...(gone(binding) ? [stateChip(doc, "attention", words.notFound)] : []));
+    end.append(...chipsOf(binding, words));
     if (may("delete", "bindings", rightNode(binding))) {
       const said = bindWords(deps.lang());
       const more = button("nk-icon-action role-more", null, { more: binding.name });
@@ -683,11 +756,17 @@ export function rolesScreen(deps) {
     if (!held.length) {
       return card("holders", words.holders, null, h("p", "role-none", may("list", "bindings") ? words.nobody : words.nobodySeen));
     }
+    const waiting = held.length - givenBy(role);
+    const count = [givenBy(role) || "", waiting ? words.waitCount(waiting) : ""].filter(Boolean).join(" · ");
+    if (frame.table()) {
+      const { holders: listed } = ownOf(role);
+      listed.draw({ items: held, label: words.holders });
+      return card("holders", words.holders, count, listed.node);
+    }
     const shown = state.all === role.name ? held : held.slice(0, MOST);
     const holders = h("ul", "nk-list role-holders");
     holders.append(...shown.map((binding) => holderRow(binding, words)));
-    const waiting = held.length - givenBy(role);
-    return card("holders", words.holders, [givenBy(role) || "", waiting ? words.waitCount(waiting) : ""].filter(Boolean).join(" · "), holders, ...(shown.length < held.length ? [button("nk-button", words.showAll, { variant: "text", role: "all" })] : []));
+    return card("holders", words.holders, count, holders, ...(shown.length < held.length ? [button("nk-button", words.showAll, { variant: "text", role: "all" })] : []));
   }
 
   const lineOf = (role, words) => (role.locked ? words.lineLocked : role.platform ? words.lineEditable : words.lineOwn(placed(role.owner).title));
@@ -730,7 +809,12 @@ export function rolesScreen(deps) {
     const note = h("p", "nk-notice role-note", words.readOnly);
     note.dataset.tone = "neutral";
     header.act({ item: role.name, primary: barOf((each) => each.id === "bind"), secondary: barOf((each) => each.id !== "bind"), command: kit.commandButton(doc, getCommand(role.name), { compact: true, words: cli() }) });
+    const at = doc.activeElement;
     main.replaceChildren(...(readOnly ? [note] : []), rulesCard(role, words), holdersCard(role, words));
+    // The tables are the same ones, taken out and put back: what had the focus in one has it again.
+    if (at !== doc.activeElement && main.contains(at)) {
+      at.focus({ preventScroll: true });
+    }
   }
 
   // The Organization of the bar's context, by its name.
@@ -767,16 +851,23 @@ export function rolesScreen(deps) {
       pick = choose();
       const held = one.contains(doc.activeElement);
       const listed = rows.contains(doc.activeElement);
+      // On the shell's stepper, which goes with the item.
+      const stepped = deps.stepper().contains(doc.activeElement);
       frame.set({ chosen: Boolean(pick) });
       drawList(words);
       drawItem(words);
+      // The item before or after: read from its top.
+      if (left && pick && left.name !== pick.name) {
+        one.scrollTop = 0;
+        split.settle(one);
+      }
       // Opened from the table, which is gone with the name that had the focus: on the way back to it.
       if (!left && pick && frame.table() && listed) {
         header.back.focus({ preventScroll: true });
       }
       // Back on the table: the focus on the name that was opened, in sight, when what held it is gone; on the filter when the
       // role itself is gone.
-      if (left && !pick && frame.table() && (held || doc.activeElement === doc.body)) {
+      if (left && !pick && frame.table() && (held || stepped || doc.activeElement === doc.body)) {
         const name = rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(left.name)}"]`);
         (name || filter).focus({ preventScroll: true });
         if (name) {
@@ -835,6 +926,7 @@ export function rolesScreen(deps) {
     refresh: () => (state.live.reading ? Promise.resolve() : load({ person: true })),
     open(route) {
       state.role = route.role;
+      bringTable();
       if (!state.loaded && !state.live.reading) {
         load({ skeleton: true });
         return;
@@ -848,6 +940,7 @@ export function rolesScreen(deps) {
         // A phone's opened role has its own bar, and the + would cover its rows' buttons; the table draws its own buttons.
         actions: pick || frame.table() ? [] : makes(),
         live: { ...state.live, on: deps.polls(), every: EVERY },
+        stepper: pick && frame.table() ? stepperIn(table.ids(), pick.name, hashOf) : null,
       };
     },
     act(id) {

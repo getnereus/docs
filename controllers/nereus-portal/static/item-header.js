@@ -37,9 +37,9 @@ export function actionsInOrder({ primary = [], secondary = [], others = [] } = {
 // What leaves the bar for More, given the room: controls in the bar's order, each { id, kind, width, main }, kind
 // "action", "standard" (Show YAML, the command, a pane button) or "close". Nothing leaves while all fit. Else More takes its
 // width and they leave in one order until the rest fit: Delete, Show YAML, the command, the other standard ones, then the
-// item's actions from the left; the main action and Close never leave. Returns the ids that left.
-export function leaving(controls, room, more) {
-  const left = new Set();
+// item's actions from the left; the main action and Close never leave. gone, the ids that are under More already. Returns the ids that left.
+export function leaving(controls, room, more, gone = []) {
+  const left = new Set(gone);
   const total = () => {
     const kept = controls.filter((each) => !left.has(each.id));
     const count = kept.length + (left.size ? 1 : 0);
@@ -62,6 +62,16 @@ export function leaving(controls, room, more) {
     left.add(each.id);
   }
   return [...left];
+}
+
+// How many of an item's main actions a phone's bar says in words.
+const IN_WORDS = 2;
+
+// What is under More on a phone whatever fits, where a kind's list is a table on a desktop (#4689, 0.5.0, proposed): all but the first
+// main actions and Close. What destroys is never in words there. Returns the ids.
+export function underMore(controls) {
+  const words = new Set(controls.filter((each) => each.kind === "action" && !each.danger).slice(0, IN_WORDS));
+  return controls.filter((each) => each.kind !== "close" && !words.has(each)).map((each) => each.id);
 }
 
 // The words of the link a phone's close is: the list it returns to, else (a tab with no name) the close's own word, so
@@ -292,7 +302,9 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
     if (inner > 0) {
       const shown = all.map((each) => ({ ...each, width: wide(each.node) })).filter((each) => each.width > 0);
       const fold = wide(widen);
-      const left = new Set(leaving(shown, inner - (fold ? fold + RULE + 2 * GAP : 0), wide(more)));
+      const frame = bar.closest(".nk-split");
+      const under = frame && frame.dataset.list === "rows" ? underMore(shown) : [];
+      const left = new Set(leaving(shown, inner - (fold ? fold + RULE + 2 * GAP : 0), wide(more), under));
       away.clear();
       for (const each of shown.filter((one) => left.has(one.id))) {
         away.add(each.node);

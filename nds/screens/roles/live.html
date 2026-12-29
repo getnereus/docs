@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.3.0 · proposed by aruru on 2026-12-26"),
+    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.4.0 · proposed by aruru on 2026-12-26"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // Made-up roles of a made-up Organization.
@@ -77,7 +77,7 @@
         const screen = rolesScreen({
           doc, section, split, kit, icon: (name) => icons.icon(doc, name), lang: () => "en", token: () => "", fresh: async () => {},
           fetcher: (url) => (url === "/v1/authorization/can-i" ? answer(200, { allowed: false }) : lists[url] ? answer(200, { items: lists[url] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
-          me: () => ({ user: "ana", administrator, organizations: [{ id: "o-example", name: "example" }] }), organization: () => "o-example", active: () => null, choose: null, anchor: () => section, changed: () => {}, trail: { up: () => {} }, again: () => {}, polls: () => false,
+          me: () => ({ user: "ana", administrator, organizations: [{ id: "o-example", name: "example" }] }), organization: () => "o-example", active: () => null, choose: null, anchor: () => section, changed: () => {}, stepper: () => doc.createElement("div"), trail: { up: () => {}, view: () => null, keepView: () => {} }, again: () => {}, polls: () => false,
         });
         screen.open({ role: null });
         return part;

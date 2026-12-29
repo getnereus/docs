@@ -751,6 +751,56 @@ body:has(#app-bar:not([hidden])) .mark {
   display: none;
 }
 
+/* Previous and next of the opened item (#4689, stepper.js), beside its name. */
+.app-step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+  white-space: nowrap;
+}
+
+.app-step[hidden] {
+  display: none;
+}
+
+.app-step .icon-button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin: 0;
+  border: 1px solid var(--nereus-outline-variant);
+}
+
+@media (pointer: coarse) {
+  .app-step .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.app-step .icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app-step .icon-button[data-step="before"] {
+  margin-left: 4px;
+}
+
+.app-step [data-step="before"] svg {
+  transform: rotate(180deg);
+}
+
+.app-step [aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.38;
+}
+
 /* The navigation (#1838, #2944, Material 3 on the --nereus-* roles): the home, the Environments and one destination per reef.
    An entry is an icon in its indicator over an 11 px name (the bar), or a row (the menu at the side, the drawer). nav.js sets the remembered mode and choice on <html> before the first paint (#2943), so
    the menu does not change place on load. */
@@ -7567,6 +7617,14 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   width: 20px;
   height: 20px;
   fill: var(--nk-warn);
+}
+
+/* In the table of the rules (#4689): the mark after the words of one that gives everything. */
+.role-rule-warned svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: var(--md-sys-color-error, currentColor);
 }
 
 .role-card .nk-card-title {

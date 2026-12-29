@@ -1,5 +1,5 @@
 # The NDS's navigation guideline (#3512, #3513, #4484): how a person moves between the portal's screens and out of an item, approved by
-# the owner on 2026-12-27. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
+# the owner on 2026-12-27; NV4 reworded and NV7 (#4689) are proposed by ellie on 2026-12-29. Its rules are cited by id (NDS NV1) in code comments, allowlist reasons and
 # issues. Its journeys: are walked in the portal by docs/presentations/tests/test_back_journeys_browser.py: from start, the
 # clicks (selectors, in order), then Back once for each route of back; {names} are ids of the test's stand-in API.
 name: navigation
@@ -13,11 +13,12 @@ since:
   NV4: 0.2.0
   NV5: 0.2.0
   NV6: 0.3.0
+  NV7: 0.4.0
 maturity: Alpha
-version: 0.3.0
-approved:
-  by: owner
-  date: 2026-12-27
+version: 0.4.0
+proposed:
+  by: ellie
+  date: 2026-12-29
 summary: >-
   However deep a person is (a list, an item chosen, an item opened, one of its own), the main menu is one tap away and the
   back arrow returns where the person came from. Under 600 px the menu is a drawer behind the ☰ with more than five entries, and the bar
@@ -34,7 +35,7 @@ rules:
     rule: "A control that leaves the current context says where it goes (Open in Environments), and Back from there returns."
     check: docs/presentations/tests/test_back_journeys_browser.py
   - id: NV4
-    rule: "Closing a chosen item returns to its list and reads as that (‹ All Projects); it is never called Back."
+    rule: "Leaving an item returns to its list, as it was left, and reads as that (‹ All Projects); it is never called Back."
     check: docs/presentations/tests/test_item_head_phone_browser.py
   - id: NV5
     rule: "The chosen tab is scrolled whole into view, on a tap and on load."
@@ -42,6 +43,9 @@ rules:
   - id: NV6
     rule: "Full screen is the person's choice, never on the first time: the button stands in the screen's own row, Escape and the button leave full screen alone, and back leaves full screen first, then the screen's own view (Live), then the screen."
     check: docs/presentations/tests/test_portal_full_screen_browser.py
+  - id: NV7
+    rule: "The list an item was opened from comes back as it was left: its page, its sort, its filter and its ticked rows; previous and next on an item follow that list's order and add no step to Back."
+    check: docs/presentations/tests/test_back_journeys_browser.py
 journeys:
   - name: a team opened from a Project's Teams tab
     start: "#/projects"
@@ -79,3 +83,35 @@ journeys:
     clicks: []
     opens: "#/teams/open/{oncall}"
     back: ["#/teams/teams/{oncall}"]
+  - name: a role opened from the second page of its table
+    size: desktop
+    start: "#/roles"
+    clicks:
+      - '#roles-rows [data-act="next"]'
+      - '#roles-rows [data-kind="role"][data-id="role-30"]'
+    opens: "#/roles/role-30"
+    says: role-30
+    leave: "#roles-back"
+    back: ["#/roles"]
+    shows: Page 2 of 3
+  - name: a role, then the next one twice
+    size: desktop
+    start: "#/roles"
+    clicks:
+      - '#roles-rows [data-act="next"]'
+      - '#roles-rows [data-kind="role"][data-id="role-30"]'
+      - '#app-step a[href="#/roles/role-31"]'
+      - '#app-step a[href="#/roles/role-32"]'
+    opens: "#/roles/role-32"
+    says: "Next: role-32"
+    leave: "#roles-back"
+    back: ["#/roles"]
+    shows: Page 2 of 3
+  - name: a role's link opened cold
+    size: desktop
+    start: "#/roles/role-40"
+    clicks: []
+    opens: "#/roles/role-40"
+    leave: "#roles-back"
+    back: ["#/roles"]
+    shows: Page 2 of 3

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1860px; }
+    .nds-gallery iframe { height: 2300px; }
     .nds-demo { display: grid; gap: 24px; padding: 16px; }
     .nds-demo section { min-width: 0; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
@@ -32,6 +32,7 @@
     import { factsFold } from "../../../controllers/nereus-portal/static/listrow.js";
     import { icon } from "../../../controllers/nereus-portal/static/icons.js";
     import { splitFrame } from "../../../controllers/nereus-portal/static/split.js";
+    import { stepper, stepperIn } from "../../../controllers/nereus-portal/static/stepper.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
     const doc = document;
@@ -53,17 +54,18 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.4.0 · approved by the owner on 2026-12-22"));
+    head.append(h("h1", "", "Item header"), h("p", "", "Component · Beta · 0.5.0 · proposed by ellie on 2026-12-29"),
+      h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // One chosen Registry beside its list: what a writer may do (Edit, Purge, Delete) and what every item has.
     const YAML = "apiVersion: registry.getnereus.dev/v1alpha1\nkind: Registry\nmetadata:\n  name: images\n";
     const COMMAND = "nereus registry get images";
-    const demo = (title, width, writes, scrolled = false) => {
+    const demo = (title, width, writes, scrolled = false, list_ = undefined) => {
       const box = h("section");
       const frame = h("div", "nk-split");
       frame.style.width = `${width}px`;
       const list = h("section", "nk-pane-list", "The list");
-      list.id = `list-${width}-${writes}-${scrolled}`;
+      list.id = `list-${width}-${writes}-${scrolled}-${list_}`;
       const item = h("section", "nk-pane-item");
       const header = itemHeader(doc);
       header.tile.append(icon(doc, "storage"));
@@ -76,7 +78,7 @@
         return pair;
       };
       header.facts.append(fact("Address", "registry.example.com"), fact("Unused images", "Go after 30 days"));
-      header.facts.id = `facts-${width}-${writes}-${scrolled}`;
+      header.facts.id = `facts-${width}-${writes}-${scrolled}-${list_}`;
       const fold = factsFold(doc, header.facts);
       const body = h("div", "nk-item-body");
       const main_ = h("div", "nk-item-main");
@@ -98,7 +100,7 @@
       });
       header.say({ close: "Close", back: "All Registries" });
       const wire = () => {
-        const split = splitFrame(frame, { onClose: () => {}, onLayout: () => fold.set(!split.two()), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
+        const split = splitFrame(frame, { list: list_, onClose: () => {}, onLayout: () => fold.set(!split.two()), words: () => ({ widen: "Hide the list", narrow: "Show the list" }) });
         split.set({ chosen: true });
         fold.set(!split.two());
         if (scrolled) item.scrollTop = item.scrollHeight;
@@ -116,13 +118,30 @@
         demo("For who may only read", 800, false),
         demo("On one pane (a phone): no fold and no Close, the link names the list, the facts fold", 390, true),
         demo("On one pane, scrolled: the compact header over the bar", 390, true, true),
+        demo("On a phone, a kind whose list is a table on a desktop: the main actions in words, the rest under More", 390, true, false, "table"),
       ];
       demos[0].frame.dataset.ndsState = "beside-a-list";
       demos[1].frame.dataset.ndsState = "does-not-fit";
       demos[2].frame.dataset.ndsState = "reader";
       demos[3].frame.dataset.ndsState = "one-pane";
       demos[4].frame.dataset.ndsState = "one-pane-scrolled";
-      shown.append(...demos.map((each) => each.box));
+      demos[5].frame.dataset.ndsState = "one-pane-in-words";
+      // The shell's own stepper, in the row the shell draws it in.
+      const path = h("section");
+      path.dataset.ndsState = "stepper";
+      const row = h("div", "app-titles");
+      const name = h("p", "app-title");
+      const node = h("div", "app-step");
+      const items = ["builds", "charts", "images"];
+      const show = (id) => {
+        name.textContent = id;
+        steps.draw(stepperIn(items, id, (each) => `#/registries/${each}`), "en");
+      };
+      const steps = stepper(doc, node, (hash) => show(hash.split("/").at(-1)));
+      row.append(name, node);
+      path.append(h("h2", "", "Previous and next, beside the item's name in the shell's path"), row);
+      show("charts");
+      shown.append(path, ...demos.map((each) => each.box));
       main.append(head, shown);
       for (const each of demos) each.wire();
     }

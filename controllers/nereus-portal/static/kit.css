@@ -4689,6 +4689,53 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-decoration-color: currentColor;
 }
 
+/* A list of the opened item's (#4689), in its card, which is its border: each text is read whole, on as many lines as it takes. */
+.nk-data-table[data-own] {
+  margin: 0 calc(-1 * var(--nk-card-pad, 16px));
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+/* The last of its card: the card's own edge and corners end it. */
+.nk-data-table[data-own]:last-child {
+  margin-bottom: calc(-1 * var(--nk-card-pad, 16px));
+  border-bottom: 0;
+  border-radius: 0 0 var(--nk-medium) var(--nk-medium);
+}
+
+/* Its text starts where the card's title does. */
+.nk-data-table[data-own] :is(td:first-child:not([data-tick]), th:first-child button) {
+  padding-left: var(--nk-card-pad, 16px);
+}
+
+.nk-data-table[data-own] td {
+  height: auto;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nk-data-table[data-own] td[data-tick] {
+  padding: 0;
+}
+
+.nk-data-table[data-own] th:is(:first-child:not([data-tick]), [data-tick] + th) {
+  width: 50%;
+}
+
+.nk-data-table[data-own] .nk-data-table-name {
+  color: var(--nk-mono-text);
+}
+
+.nk-data-table[data-own] .nk-data-table-name > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.nk-data-table code {
+  font: 400 13px/20px var(--nk-mono-font);
+}
+
 /* The columns a narrow frame leaves out, never the one the table is sorted by. */
 .nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted]) {
   display: none;

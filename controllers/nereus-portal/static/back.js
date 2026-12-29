@@ -10,6 +10,9 @@ const NAME = "nereusBack";
 const KEPT = "nereus.back";
 // The steps over an address (#4430, #4484): the names an entry holds, the one under first: a screen's own step, its full screen, a sheet.
 const LAYERS = "nereusLayers";
+// What a screen's list looks like (#4689, NDS NV7), by the screen's name: the page, sort, filter and ticks to bring back. Kept as
+// { of, by }: whose they are, the subject signed in, and what each screen left. Another account on the same tab never gets them.
+const VIEWS = "nereusViews";
 // How long a move back may take before the arrow answers again.
 const MOVE_MS = 500;
 
@@ -24,6 +27,7 @@ const layersOf = (win) => {
   const held = win.history.state && win.history.state[LAYERS];
   return Array.isArray(held) ? held : [];
 };
+const ownedBy = (subject, kept) => Boolean(subject && kept && typeof kept === "object" && kept.of === subject && kept.by && typeof kept.by === "object");
 // By window, what its from-stack hears of an entry pushed at the same address: the entry's mark.
 const stacks = new WeakMap();
 
@@ -146,13 +150,23 @@ export function layer(win, gone) {
   };
 }
 
-// The stack over a window's history, made once, before the screens listen to hashchange. Answers from() (the hash the
-// opened item came from, or null), to(parent) (where back(parent) leads), open(hash, here), back(parent), up(list),
-// leave(home) and link(anchor, here); and, for the steps over an address (full.js, #4484), place(), enter(name), out(name),
+// The stack over a window's history, made once, before the screens listen to hashchange. who(): the subject signed in, or null. Answers from() (the hash the
+// opened item came from, or null), to(parent) (where back(parent) leads), open(hash, here), back(parent), up(list), step(hash),
+// view(name), keepView(name, value), leave(home) and link(anchor, here); and, for the steps over an address (full.js, #4484), place(), enter(name), out(name),
 // drop(names), keepAddress(hash), before(), and moving(), ours(), told(run) and landed(run) of the moves
 // on their way.
-export function fromStack(win) {
+export function fromStack(win, who = () => null) {
   const { history, location } = win;
+  const viewed = () => (history.state || {})[VIEWS];
+  const views = () => (ownedBy(who(), viewed()) ? viewed().by : {});
+  // The entry shown loses what another account left in it, or anybody when nobody says who is signed in.
+  const disown = () => {
+    if (viewed() && !ownedBy(who(), viewed())) {
+      const left = { ...history.state };
+      delete left[VIEWS];
+      history.replaceState(left, "", location.href);
+    }
+  };
   const entry = () => (history.state && typeof history.state === "object" ? history.state[NAME] : null) || null;
   const address = (hash) => hash || location.pathname + location.search;
   const marked = (mark) => ({ ...(history.state || {}), [NAME]: mark });
@@ -170,8 +184,9 @@ export function fromStack(win) {
     try {
       const from = step();
       const layers = layersOf(win);
-      if (from || layers.length) {
-        win.sessionStorage.setItem(KEPT, JSON.stringify({ hash: location.hash, ...(from ? { from: from.hash } : {}), ...(layers.length ? { layers } : {}) }));
+      const mine = ownedBy(who(), viewed());
+      if (from || layers.length || mine) {
+        win.sessionStorage.setItem(KEPT, JSON.stringify({ hash: location.hash, ...(from ? { from: from.hash } : {}), ...(layers.length ? { layers } : {}), ...(mine ? { views: viewed() } : {}) }));
       } else {
         win.sessionStorage.removeItem(KEPT);
       }
@@ -197,9 +212,18 @@ export function fromStack(win) {
       return [];
     }
   };
+  const lostViews = () => {
+    try {
+      const found = JSON.parse(win.sessionStorage.getItem(KEPT));
+      return found && found.hash === location.hash && ownedBy(who(), found.views) ? { [VIEWS]: found.views } : {};
+    } catch {
+      return {};
+    }
+  };
   // The entry shown now: one met before says its own place; a new one comes after the last, and keeps the step while it
   // stays inside what was opened (another tab, an item).
   const read = (before) => {
+    disown();
     const met = entry();
     if (met) {
       now = met;
@@ -244,13 +268,14 @@ export function fromStack(win) {
 
   // The steps the sign-in's redirect took with the entry they were in: named once more for the same address (before()).
   let lost = [];
+  disown();
   now = entry();
   if (now) {
     tip = now.at;
   } else {
     lost = lostLayers();
     now = { at: 0, prev: null, from: kept() };
-    history.replaceState(marked(now), "", address(location.hash));
+    history.replaceState({ ...marked(now), ...lostViews() }, "", address(location.hash));
   }
   keep();
   stacks.set(win, (mark) => {
@@ -327,6 +352,23 @@ export function fromStack(win) {
         replace(list);
       }
     }),
+    // From an item to the one before or after it in its list's order (#4689, NDS NV7): in its place, so it is no step of Back.
+    step: (hash) => still(() => replace(hash)),
+    // What a screen keeps of its list in the entry shown, by its name: null, or what keepView was last given there by the account signed in
+    // now. A reload finds it. Nothing is kept while nobody is known.
+    view: (name) => views()[name] ?? null,
+    keepView(name, value) {
+      const [of, by] = [who(), views()];
+      if (!of || JSON.stringify(by[name]) === JSON.stringify(value)) {
+        return;
+      }
+      try {
+        history.replaceState({ ...(history.state || {}), [VIEWS]: { of, by: { ...by, [name]: value } } }, "", location.href);
+      } catch {
+        // A browser that caps the writes of a page: the next change writes it.
+      }
+      keep();
+    },
     // Out of a screen over the others (the wall): the entry before, else home when it was the first or
     // was opened by an address typed over the bare portal (prev is null or empty).
     leave: (home) => still(() => {

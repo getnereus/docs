@@ -24,11 +24,15 @@ def load(name, path):
   return module
 
 
-org = load("organizations_browser", HERE / "test_organizations_browser.py")
+roles = load("roles_browser", HERE / "test_roles_browser.py")
+org = roles.org
 still_page = org.baseline.still_page
 NOW, PHONE, DESK = org.NOW, org.PHONE, org.DESK
 IDS = {"organization": org.ORG, "payments": org.PAY, "oncall": org.ONCALL, "administrators": org.ADMINS}
-JOURNEYS = yaml.safe_load((REPO / "nds/guidelines/navigation/entry.yaml").read_text())["journeys"]
+EVERY = yaml.safe_load((REPO / "nds/guidelines/navigation/entry.yaml").read_text())["journeys"]
+JOURNEYS = [journey for journey in EVERY if "leave" not in journey]
+# From a table to its item and back (#4689, NDS NV7): on a desktop alone, by the item's own way back, on many roles.
+TABLES = [journey for journey in EVERY if "leave" in journey]
 SIZES = pytest.mark.parametrize("size", [PHONE, DESK], ids=["phone", "desktop"])
 SHOTS = os.environ.get("NEREUS_SHOTS")
 
@@ -165,3 +169,34 @@ def test_the_menu_leaves_with_no_step_and_a_later_open_of_the_same_team_is_not_l
   is_at(page, expect, "#/teams/open/{oncall}")
   page.locator("#app-back").click()
   is_at(page, expect, "#/teams/teams/{oncall}")
+
+
+@pytest.mark.parametrize("by", ["link", "browser"])
+@pytest.mark.parametrize("journey", TABLES, ids=[journey["name"] for journey in TABLES])
+def test_an_item_s_table_comes_back_as_it_was_left_in_one_step(still_page, journey, by):
+  """NV7: one way back, the item's own or the browser's, gives the table on its page, with the focus on the item last seen; a reload
+  before it changes nothing."""
+  assert journey["size"] == "desktop"
+  opened, expect = still_page
+  stand = roles.many_stand()
+  page = roles.opened_on(opened, stand, DESK, journey["start"])
+  page.stand_url = stand.url
+  for at, click in enumerate(journey["clicks"], start=1):
+    control = page.locator(click)
+    expect(control).to_be_visible()
+    if at == len(journey["clicks"]):
+      said = f"{control.inner_text()} {control.get_attribute('title') or ''}"
+      assert journey["says"] in said, said
+    control.click()
+  is_at(page, expect, journey["opens"])
+  expect(page.locator("#roles-name")).to_have_text(journey["opens"].rsplit("/", 1)[1])
+  expect(page.locator("#app-back")).to_be_hidden()
+  page.reload()
+  expect(page.locator("#app-step")).to_be_visible()
+  if by == "link" or not journey["clicks"]:
+    page.locator(journey["leave"]).click()
+  else:
+    page.go_back()
+  is_at(page, expect, journey["back"][0])
+  expect(page.locator(".nk-data-table-foot").first).to_contain_text(journey["shows"])
+  expect(roles.row(page, journey["opens"].rsplit("/", 1)[1])).to_be_in_viewport(ratio=1)

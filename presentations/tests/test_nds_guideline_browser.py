@@ -252,7 +252,7 @@ def test_the_messages_page_s_m2_says_what_why_and_the_step_and_gives_the_focus_b
 
 
 @pytest.mark.parametrize("width", [390, 1280])
-def test_nv2_to_nv6_s_do_and_dont_each_show_their_rule(site, width):
+def test_nv2_to_nv7_s_do_and_dont_each_show_their_rule(site, width):
   pytest.importorskip("playwright")
   from playwright import sync_api
   expect = sync_api.expect
@@ -262,7 +262,7 @@ def test_nv2_to_nv6_s_do_and_dont_each_show_their_rule(site, width):
     page = browser.new_page(viewport={"width": width, "height": 844})
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{site}guidelines/navigation/live.html?theme=light")
-    expect(page.locator(".nds-demo [data-nds-rule]")).to_have_count(6)
+    expect(page.locator(".nds-demo [data-nds-rule]")).to_have_count(7)
     side = lambda rule, name: page.locator(f'.nds-demo [data-nds-rule="{rule}"] [data-nds-side="{name}"]')
     # NV2: Back returns to the Project, never to the Teams screen's list.
     for name, lands in (("do", "payments"), ("dont", "Teams")):

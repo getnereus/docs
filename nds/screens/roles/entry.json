@@ -5,7 +5,7 @@
  "line": "What each role allows, and who has it.",
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span>{icon:chevron-right}</span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.3.0",
+ "version": "0.4.0",
  "proposed": {
   "by": "aruru",
   "date": "2026-12-26"
@@ -20,6 +20,7 @@
   "controllers/nereus-portal/static/delete-several.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/item-header.js",
+  "controllers/nereus-portal/static/stepper.js",
   "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/actions.js",
   "controllers/nereus-portal/static/kit.css"
@@ -42,7 +43,7 @@
   ],
   "content": [
    "The row: the role's name, how many rules it has or that it gives everything, and how many Bindings; the table adds where it is from and where it can be given.",
-   "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where.",
+   "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where; both are tables on a desktop (#4689), where the access of a ticked Binding is removed from the strip.",
    "The rule row: the rule in a sentence, the exact rule beside it, and a warning on a rule that gives everything.",
    "The rule editor: a Reef, what of it and what may be done, each a chip, over the sentence they make.",
    "The sheet's foot: what its button does, to whom and where, over the buttons while the form scrolls."

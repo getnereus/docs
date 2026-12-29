@@ -71,6 +71,20 @@ export function sortedBy(sort, id) {
   return { id, dir: sort.id === id && sort.dir === "asc" ? "desc" : "asc" };
 }
 
+// A table left, as state() gave it and the browser's entry kept it (#4689), read again: { sort, page, per, filter, ticked }, what no longer
+// means something at its start; null when nothing was kept. A tick keeps which object it was put on, so one made again is not ticked.
+export function keptOf(saved, columns) {
+  if (!saved || typeof saved !== "object") {
+    return null;
+  }
+  const { sort, page, per, filter, ticked } = saved;
+  const sorts = sort && columns.some((each) => each.id === sort.id) && ["asc", "desc"].includes(sort.dir);
+  return {
+    sort: sorts ? { id: sort.id, dir: sort.dir } : { id: columns[0].id, dir: "asc" }, page: Number.isInteger(page) && page > 0 ? page : 1, per: PER.includes(per) ? per : PER[0], filter: typeof filter === "string" ? filter : "",
+    ticked: new Map((Array.isArray(ticked) ? ticked : []).filter((each) => Array.isArray(each) && typeof each[0] === "string" && each[1] && typeof each[1].made === "string").map(([id, { made, why }]) => [id, { made, why: typeof why === "string" ? why : "" }])),
+  };
+}
+
 // Whether an item is ticked: ticked is a Map from an id to { made, which object of that id was ticked (madeOf's), why, why its last action
 // failed, "" when none did }. One made again under the id is another, and is not ticked.
 const isTicked = (ticked, item, idOf, madeOf) => ticked.has(idOf(item)) && ticked.get(idOf(item)).made === madeOf(item);
@@ -111,13 +125,15 @@ export function stripWords(lang, { count: ticks, away, hidden, gone, total, all,
 }
 
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
-// the name), number, wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen; kind, its data-kind;
+// the name), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
 // lang(); act(id, button, items), what a button does, over the table or, with the items ticked, in the strip. select, for a table whose rows
 // are ticked: { things(n) ("6 roles"), acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
+// own (#4689): a list of the opened item's, inside its card: its texts are read whole, on as many lines as they take, and its foot shows
+// only past the smallest page. onChange() hears each change of what the table shows: state(), which restore(saved) brings back (keptOf).
 // Answers its node, its tools (the buttons, which go beside the screen's filter), draw(what) and ids(), every row the filter leaves
 // in the order shown; and of the ticks: ended(id, end), after an action on one (ticksAfter), why(item), toTick(), the
 // checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again.
-export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select = null }) {
+export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, select = null, own = false, onChange = () => {} }) {
   const h = (tag, className = "", text = null) => {
     const node = doc.createElement(tag);
     if (className) {
@@ -140,6 +156,7 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
   const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null };
 
   const node = h("div", "nk-data-table");
+  node.toggleAttribute("data-own", own);
   const scroll = h("div", "nk-data-table-scroll");
   const table = h("table");
   const head = h("thead");
@@ -351,6 +368,7 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
         boxOf(id).focus({ preventScroll: true });
       } else {
         drawTicks();
+        onChange();
       }
     });
     cell.append(label);
@@ -368,8 +386,10 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
       const value = column.value(item);
       const said = column.text ? column.text(item) : unread(value) ? "" : String(value);
       if (at === 0) {
-        const link = h("a", "", said);
-        link.href = hrefOf(item);
+        const link = h(hrefOf ? "a" : "span", "", said);
+        if (hrefOf) {
+          link.href = hrefOf(item);
+        }
         link.dataset.kind = kind;
         link.dataset.id = idOf(item);
         // The name gives way, never its marks.
@@ -377,7 +397,7 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
         named.append(link, ...(column.marks ? column.marks(item) : []));
         cell.append(named);
       } else if (said) {
-        cell.textContent = said;
+        cell.append(column.code ? h("code", "", said) : said);
       } else {
         const dash = h("span", "", "–");
         dash.setAttribute("role", "img");
@@ -385,7 +405,9 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
         cell.append(dash);
       }
       // One line, cut at the cell's edge: the whole of it is in its tooltip.
-      cell.title = said;
+      if (!own) {
+        cell.title = said;
+      }
       row.append(cell);
     }
     return row;
@@ -466,7 +488,7 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
     }
     none.hidden = view.total > 0;
     write(none, view.total > 0 ? "" : view.all ? what.noMatch : what.empty);
-    foot.hidden = false;
+    foot.hidden = own && view.all <= PER[0];
     write(note, what.note || "");
     write(perWords, words.rows);
     per.value = String(state.per);
@@ -477,6 +499,7 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
       button.setAttribute("aria-label", words.pageOf[id]);
       button.setAttribute("aria-disabled", String(!on));
     }
+    onChange();
   }
 
   return {
@@ -488,6 +511,10 @@ export function dataTable(doc, { columns, idOf, hrefOf, kind, lang, act, select 
     toTick: () => body.querySelector('[data-ticked] [data-act="tick"]'),
     sorted: () => {
       state.order = null;
+    },
+    state: () => ({ sort: state.sort, page: state.page, per: state.per, filter: state.filter, ticked: [...state.ticked] }),
+    restore: (saved) => {
+      Object.assign(state, keptOf(saved, columns));
     },
   };
 }

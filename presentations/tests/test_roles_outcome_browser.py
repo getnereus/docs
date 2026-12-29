@@ -89,9 +89,18 @@ def give(page, language):
   return box
 
 
+def at_a_desk(page):
+  return page.viewport_size["width"] >= 840
+
+
 def unbind(page, language):
-  page.locator('[data-binding="rm-payments"] .role-more').click()
-  page.locator('.nk-menu [role="menuitem"]', has_text=REMOVE[language]).click()
+  if at_a_desk(page):
+    # Ticked in the table and removed in its strip (#4689); on a phone, by its row's menu.
+    roles.holder(page, "rm-payments", DESK)[0].get_by_role("checkbox").check()
+    page.locator("#roles-holders").get_by_role("button", name=REMOVE[language]).click()
+  else:
+    page.locator('[data-binding="rm-payments"] .role-more').click()
+    page.locator('.nk-menu [role="menuitem"]', has_text=REMOVE[language]).click()
   return ready(page)
 
 
@@ -215,15 +224,16 @@ def unread(page, name):
 
 def after(page, expect, name):
   """The screen under the green, once it went: the saved item, or the list without the one deleted."""
+  size = DESK if at_a_desk(page) else PHONE
   if name == "new":
-    expect(page.locator("#roles-allows .role-rule-exact")).to_have_text(["build:builds:list,get"])
+    expect(roles.allows(page, size)[1]).to_have_text(["build:builds:list,get"])
   elif name == "edit":
-    expect(page.locator("#roles-allows .role-rule-exact")).to_have_count(2)
+    expect(roles.allows(page, size)[1]).to_have_count(2)
   elif name == "delete":
     expect(roles.row(page, "auditor")).to_have_count(0)
     expect(roles.row(page, "release-manager")).to_be_visible()
   else:
-    expect(page.locator("#roles-holders .nk-row")).to_have_count(5 if name == "give" else 3)
+    expect(roles.holders(page, size)).to_have_count(5 if name == "give" else 3)
 
 
 @EACH
@@ -428,7 +438,7 @@ def test_one_made_again_under_the_name_is_never_deleted_by_a_retry(still_page, n
   covered(expect, box, "saved", "Role auditor was deleted, then created again" if name == "delete" else "release-manager was removed from payments, then given again")
   expect(box).to_have_count(0)
   # Its screen is still the one open (#4687: an item takes the place of the table).
-  expect(page.locator("#roles-name", has_text="auditor") if name == "delete" else page.locator('[data-binding="rm-payments"]')).to_be_visible()
+  expect(page.locator("#roles-name", has_text="auditor") if name == "delete" else roles.holder(page, "rm-payments", DESK)[0]).to_be_visible()
   assert sent(stand, name) == []
 
 

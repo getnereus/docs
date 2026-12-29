@@ -92,7 +92,7 @@ A code comment, an allowlist reason and an issue cite a rule by its id: `NDS AF1
 
 The maturities keep their meaning for a guideline: Alpha, written, its checks may still be missing; Beta, its checks run, with an allowlist of today's breaches that only shrinks; Stable, only when every allowlist its checks name is empty for the rule's counter (owner, 2026-12-19), so Stable on the `/nds/` page means the portal obeys it.
 
-A guideline about moving between screens may also list `journeys:` (#3513), walked in the portal by one test (`docs/presentations/tests/test_back_journeys_browser.py`): from `start`, the `clicks` (selectors, in order) reach `opens`, the last control says `says`, then each Back reaches the next route of `back`. A `{name}` is an id of the test's stand-in API.
+A guideline about moving between screens may also list `journeys:` (#3513), walked in the portal by one test (`docs/presentations/tests/test_back_journeys_browser.py`): from `start`, the `clicks` (selectors, in order) reach `opens`, the last control says `says`, then each Back reaches the next route of `back`. A `{name}` is an id of the test's stand-in API. A journey from a table to its item (#4689, NDS NV7) is walked at the one `size` it names, goes back by its `leave` control or the browser's own back, and finds the words of `shows` in the table's foot.
 
 ```yaml
 journeys:

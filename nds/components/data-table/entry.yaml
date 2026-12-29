@@ -11,7 +11,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.2.0
+version: 0.3.0
 proposed:
   by: ellie
   date: 2026-12-29
@@ -41,6 +41,7 @@ usage:
     - "one-selected: one row ticked, with a bar, a heavier name and its checkbox; the strip has what acts on it."
     - "many-selected: several ticked; the strip says how many, how many are on another page or hidden by the filter, and how many the action is for."
     - "gone-selected: a ticked item that a read no longer brings stays counted, said as gone, until the selection is cleared; one made again under its name is another, and not ticked."
+    - "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows."
     - "empty: no item at all, said in one sentence where the rows would be."
     - "loading: the first read, three rows of the kit's skeleton under the headers' places."
   content:
@@ -49,7 +50,7 @@ usage:
     - "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them, and what acts on them at its end."
     - "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
   do:
-    - Keep the page, the sort and the filter while an item is open, and come back to them with the focus on its name.
+    - Keep the page, the sort, the filter and the ticks while an item is open and across a reload (NDS NV7), for the same account alone, and come back to them with the focus on the name of the item last seen, brought into view (the scroll itself is not kept).
     - Keep the ticks by id, across a read, a sort, a page and an opened item, and hold the order while rows are ticked.
     - Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted.
     - List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.
