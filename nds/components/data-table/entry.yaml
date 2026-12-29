@@ -1,5 +1,6 @@
 # The NDS's data table (#4687): a kind's list on a desktop, at the whole width. The first slice of the journey #4685. 0.2.0
-# (#4688): ticked rows and the strip that acts on them. Proposed: the owner approves it with the pattern after the pilots.
+# (#4688): ticked rows and the strip that acts on them. 0.4.0
+# (#4692): zebra rows, a choice in Display options. Proposed: the owner approves it with the pattern after the pilots.
 name: data-table
 title: Data table
 kind: component
@@ -11,7 +12,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.3.0
+version: 0.4.0
 proposed:
   by: ellie
   date: 2026-12-29
@@ -21,6 +22,8 @@ modules:
   - controllers/nereus-portal/static/delete-several.js
   - controllers/nereus-portal/static/split.js
   - controllers/nereus-portal/static/icons.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/prefs.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
   A bordered card of one-line rows at the whole width of the frame. A header sorts by its column, the foot pages, what the
@@ -42,9 +45,11 @@ usage:
     - "many-selected: several ticked; the strip says how many, how many are on another page or hidden by the filter, and how many the action is for."
     - "gone-selected: a ticked item that a read no longer brings stays counted, said as gone, until the selection is cleared; one made again under its name is another, and not ticked."
     - "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows."
+    - "zebra: every second row on a ground of its own, chosen in Display options and off until then; a row under the pointer has lines above and below, a ticked one its bar."
     - "empty: no item at all, said in one sentence where the rows would be."
     - "loading: the first read, three rows of the kit's skeleton under the headers' places."
   content:
+    - "Beside the filter, Display options: a menu with how every table looks, kept in this browser; today Zebra rows alone."
     - "The first column: the item's name, a link, with a chip after it only for a state that asks for something."
     - "A cell: a few words or a number, one line; what is cut shows whole in its tooltip."
     - "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them, and what acts on them at its end."

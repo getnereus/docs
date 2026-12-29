@@ -220,7 +220,7 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
     expect(cell(page, "auditor", "From")).to_have_text("Created here")
     expect(cell(page, "administrator", "Gives")).to_have_text("Everything")
     expect(page.locator("#roles-rows button:not([data-act])")).to_have_count(0)
-    expect(page.locator(".nk-data-table-tools button")).to_have_text(["New binding", "New role"])
+    expect(page.locator(".nk-data-table-tools button")).to_have_text(["Display options", "New binding", "New role"])
     expect(page.locator("#shell-fab")).to_be_hidden()
     expect(page.locator("#roles-one")).to_be_hidden()
   else:
@@ -565,7 +565,7 @@ def test_the_table_turns_into_rows_in_a_window_of_a_phone_and_back(still_page):
   baseline.assert_no_overflow(page)
 
 
-CREATES = """() => [...document.querySelectorAll('.nk-data-table-tools button, #shell-fab')]
+CREATES = """() => [...document.querySelectorAll('.nk-data-table-tools button[data-role], #shell-fab')]
   .filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => node.getAttribute("aria-label") || node.textContent)"""
 
 
@@ -610,6 +610,53 @@ def strip(page):
 
 def said(page):
   return strip(page).locator("[role=status]")
+
+
+def stripes(page):
+  """The background of each row of the table's body, as drawn."""
+  return page.locator("#roles-rows tbody tr").evaluate_all("(rows) => rows.map((row) => getComputedStyle(row).backgroundColor)")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_zebra_rows_are_turned_on_by_the_keyboard_and_kept_across_a_reload(still_page, scheme):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
+  off = stripes(page)
+  assert len(set(off)) == 1, off
+  button = page.locator("#roles").get_by_role("button", name="Display options")
+  button.focus()
+  page.keyboard.press("Enter")
+  entry = page.get_by_role("menuitemcheckbox", name="Zebra rows")
+  expect(entry).to_be_focused()
+  expect(entry).to_have_attribute("aria-checked", "false")
+  page.keyboard.press("Enter")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(button).to_be_focused()
+  page.reload()
+  page.locator("#roles-rows tbody tr").first.wait_for()
+  page.locator("#tabs[data-ready]").wait_for(state="attached")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  on = stripes(page)
+  assert on[0] == off[0] and on[1] != on[0] and on == [on[at % 2] for at in range(len(on))], on
+  button.click()
+  expect(entry).to_have_attribute("aria-checked", "true")
+  expect(entry.locator("svg")).to_have_count(1)
+  page.keyboard.press("Escape")
+  expect(button).to_be_focused()
+  # A ticked row, a hovered one and a focused one are told apart by more than the colour: a bar, lines and a ring.
+  tick(page, "builder").check()
+  row(page, "developer").hover()
+  page.wait_for_function("""() => { const rows = [...document.querySelectorAll('#roles-rows tbody tr')];
+    const shadow = (of) => getComputedStyle(of.firstElementChild).boxShadow;
+    const ticked = rows.find((each) => each.matches('[data-ticked]')), hovered = rows.find((each) => each.matches(':hover'));
+    const plain = rows.find((each) => !each.matches('[data-ticked], :hover'));
+    return shadow(plain) === 'none' && shadow(ticked).includes('4px') && shadow(hovered) !== 'none' && shadow(hovered) !== shadow(ticked); }""")
+  tick(page, "auditor").focus()
+  page.keyboard.press("Shift+Tab")
+  page.keyboard.press("Tab")
+  page.wait_for_function("() => getComputedStyle(document.activeElement).outlineStyle !== 'none'")
+  page.evaluate("document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, baseline.split_name("roles-zebra", DESK, scheme))
 
 
 def refuses_in_use(stand):
@@ -1080,7 +1127,7 @@ def new_role(page, alone=False):
   """Presses New role over the desktop's table (#4687), or on a phone the + once it shows the actions the person has: New role alone, or Create, a dial, with New binding too. Read before
   can-i answered it is still hidden, or has one action of the two."""
   if page.locator("#roles-split").get_attribute("data-list") == "table":
-    page.locator(".nk-data-table-tools button").nth(0 if alone else 1).filter(has_text="New role").click()
+    page.locator(".nk-data-table-tools button[data-role]").nth(0 if alone else 1).filter(has_text="New role").click()
   else:
     page.locator(f'#shell-fab[aria-label="{"New role" if alone else "Create"}"]:visible').click()
     if not alone:
@@ -1442,7 +1489,7 @@ def test_who_may_only_see_the_roles_has_no_button_and_is_told_why(still_page):
   expect(page.locator("#shell-fab")).to_be_hidden()
   page.locator("#app-back").click()
   expect(page.locator("#roles-rows .nk-data-table")).to_be_visible()
-  expect(page.locator(".nk-data-table-tools button")).to_have_count(0)
+  expect(page.locator(".nk-data-table-tools button[data-role]")).to_have_count(0)
   expect(page.locator("#shell-fab")).to_be_hidden()
 
 
@@ -1623,7 +1670,7 @@ def test_a_button_shows_only_at_the_place_where_the_person_may(still_page):
   # No right to give a role anywhere: neither the item nor the + offers it.
   expect(page.locator('#shell-commands [data-act="bind"]')).to_have_count(0)
   page.locator("#app-back").click()
-  expect(page.locator(".nk-data-table-tools button")).to_have_text(["New role"])
+  expect(page.locator(".nk-data-table-tools button")).to_have_text(["Display options", "New role"])
 
 
 def test_an_environment_s_access_is_removed_by_who_may_at_that_environment(still_page):

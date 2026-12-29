@@ -9,7 +9,10 @@
 // With select (#4688) each row has a checkbox and the card a strip on top, always there: how many items there are, or what is ticked and
 // the buttons that act on it. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
 // counted and is said as gone, and while rows are ticked a read moves none of them (NDS RL6, proposed).
+// Before the buttons over the table, Display options holds how every table looks, kept per browser (prefs.js): Zebra rows (#4692), off
+// until chosen. A list of the opened item's shows no tools, so it has none, and follows the same choice.
 // Every text through textContent.
+import { menu } from "./actions.js";
 import { icon } from "./icons.js";
 
 // How many rows a page takes.
@@ -20,6 +23,7 @@ const WORDS = {
     rows: "Rows per page", showing: (from, to, total) => `Showing ${from} to ${to} of ${total}`, inAll: (all) => ` (${all} in all)`, page: (page, pages) => `Page ${page} of ${pages}`,
     first: "First", previous: "Previous", next: "Next", pageOf: { first: "First page", previous: "Previous page", next: "Next page" }, unknown: "Not known",
     tick: (name) => `Select ${name}`, tickPage: (n) => `Select the ${n} ${n === 1 ? "row" : "rows"} of this page`, clear: "Clear selection", acts: "Actions on the selection",
+    display: "Display options", zebra: "Zebra rows",
     hint: "Tick rows to act on them", match: (n, all) => `${n} of ${all} match the filter`, selected: (n) => `${n} selected`, away: (n) => `${n} not on this page`, hidden: (n) => `${n} hidden by the filter`,
     gone: (n) => (n === 1 ? "1 no longer exists" : `${n} no longer exist`), missed: (why) => `Not deleted: ${why}`, missedMany: (n) => `${n} were not deleted: see why`,
   },
@@ -27,6 +31,7 @@ const WORDS = {
     rows: "Linhas por página", showing: (from, to, total) => `Mostrando ${from} a ${to} de ${total}`, inAll: (all) => ` (${all} no total)`, page: (page, pages) => `Página ${page} de ${pages}`,
     first: "Primeira", previous: "Anterior", next: "Próxima", pageOf: { first: "Primeira página", previous: "Página anterior", next: "Próxima página" }, unknown: "Não se sabe",
     tick: (name) => `Selecionar ${name}`, tickPage: (n) => (n === 1 ? "Selecionar a linha desta página" : `Selecionar as ${n} linhas desta página`), clear: "Limpar a seleção", acts: "Ações sobre a seleção",
+    display: "Opções de exibição", zebra: "Linhas zebradas",
     hint: "Marque linhas para agir sobre elas", match: (n, all) => `${n} de ${all} passam pelo filtro`, selected: (n) => `${n} ${n === 1 ? "selecionado" : "selecionados"}`, away: (n) => `${n} fora desta página`, hidden: (n) => `${n} ${n === 1 ? "escondido" : "escondidos"} pelo filtro`,
     gone: (n) => (n === 1 ? "1 não existe mais" : `${n} não existem mais`), missed: (why) => `Não foi apagado: ${why}`, missedMany: (n) => `${n} não foram apagados: veja por quê`,
   },
@@ -272,6 +277,20 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const missedList = h("ul");
   missed.append(missedTitle, missedList);
   missed.hidden = true;
+  const display = h("button", "nk-button nk-data-table-display");
+  display.type = "button";
+  display.dataset.act = "display";
+  display.setAttribute("aria-haspopup", "menu");
+  display.setAttribute("aria-expanded", "false");
+  display.addEventListener("click", async () => {
+    const words = wordsOf(lang());
+    const prefs = doc.defaultView.nereusPrefs;
+    const on = prefs?.get("zebra") === "on";
+    // The mark of one chosen is its check, never the colour alone.
+    if ((await menu(display, [[{ id: "zebra", label: words.zebra, toggle: true, checked: on, icon: on ? "check" : "" }]])) === "zebra") {
+      prefs?.set("zebra", on ? "off" : "on");
+    }
+  });
   strip.append(stripText, clear, acts, missed);
   node.append(...(select ? [strip] : []), scroll, foot);
 
@@ -285,7 +304,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     tools.dataset.actions = key;
     // The screen's order, its main one last, at the edge.
-    tools.replaceChildren(...[...actions].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main))).map((each) => {
+    tools.replaceChildren(display, ...[...actions].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main))).map((each) => {
       const button = h("button", "nk-button", each.label);
       button.type = "button";
       button.dataset.role = `new-${each.id}`;
@@ -458,6 +477,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     state.what = what;
     drawTools(what.actions || []);
+    write(display, words.display);
     tools.hidden = false;
     table.setAttribute("aria-label", what.label);
     drawHeads();

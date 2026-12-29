@@ -94,7 +94,7 @@ def test_an_opened_item_has_two_rows_over_it_and_one_h1(still_page):
 
 # A screen, a list or an opened item, and what the page's one h1 says there: by the fixture that serves it.
 CORE = [("#/organizations", "example"), (f"#/organizations/open/{org.ORG}", "example"), ("#/projects", "checkout"), (f"#/projects/open/{org.PAY}", "payments"),
-        ("#/teams", "Teams"), (f"#/teams/teams/{org.PAYMENTS}", "payments"), ("#/users", "bruno"), ("#/users/bruno", "bruno"), ("#/roles", "Roles")]
+        ("#/teams", "administrators"), (f"#/teams/teams/{org.PAYMENTS}", "payments"), ("#/users", "bruno"), ("#/users/bruno", "bruno"), ("#/roles", "Roles")]
 PORTAL = [("#/status", "flux"), ("#/environments", "shop-dev"), ("#/environments/shop-dev", "shop-dev"), ("#/profile/preferences", "Preferences"),
           ("presentations", "Presentations"), ("ideas", "Tide")]
 REEF = [("#/scm/mirrors", None), ("#/scm/connections", None)]

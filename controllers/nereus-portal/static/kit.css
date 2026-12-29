@@ -48,7 +48,7 @@
      in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
      data-list="table" (#4687) is a frame of one pane at every width whose list is a table on a desktop: .nk-data-table, the
-     bordered card data-table.js draws in .nk-pane-rows, with its buttons (.nk-data-table-tools) beside the filter. With rows
+     bordered card data-table.js draws in .nk-pane-rows, with its Display options and its buttons (.nk-data-table-tools) beside the filter. With rows
      that are ticked (#4688), .nk-data-table-strip on top says what is ticked and holds .nk-data-table-acts, what acts on them; a cell
      with data-tick holds the checkbox (.nk-data-table-tick) and a row with data-ticked is ticked. .nk-several is the .nk-dialog that
      deletes several at once (delete-several.js).
@@ -4436,9 +4436,14 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-data-table-tools {
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
+  justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+}
+
+/* Display options (#4692) stays beside the filter; what is created stays at the edge. */
+.nk-data-table-display {
+  margin-right: auto;
 }
 
 .nk-data-table-tools .nk-button > svg {
@@ -4665,6 +4670,29 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-data-table tbody tr[data-ticked] a {
   font-weight: 800;
+}
+
+/* Zebra rows (#4692), chosen in Display options: every second row on the strip's ground. A row under the pointer then has a ground
+   of its own and a line above and below, so it is told from a striped one by more than the colour; a ticked row keeps its bar. */
+[data-zebra="on"] .nk-data-table tbody tr:nth-child(even):not([data-ticked]) {
+  background: var(--nk-mono-container);
+}
+
+[data-zebra="on"] .nk-data-table tbody tr:not([data-ticked]):hover {
+  background: var(--nk-mono-high);
+}
+
+[data-zebra="on"] .nk-data-table tbody tr:hover > td {
+  color: var(--nk-mono-text);
+  box-shadow: inset 0 1px 0 var(--nk-mono-text), inset 0 -1px 0 var(--nk-mono-text);
+}
+
+[data-zebra="on"] .nk-data-table tbody tr[data-ticked]:hover > td {
+  color: var(--nk-mono-on-pick);
+}
+
+[data-zebra="on"] .nk-data-table tbody tr[data-ticked]:hover > td:first-child {
+  box-shadow: inset 4px 0 0 var(--nk-primary), inset 0 1px 0 var(--nk-mono-text), inset 0 -1px 0 var(--nk-mono-text);
 }
 
 .nk-data-table-name {

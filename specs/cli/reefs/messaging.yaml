@@ -621,6 +621,52 @@ slides:
       notes: |-
         **Um escritor é uma credencial só de publicação sobre uma árvore de subjects de uma fila** (#2507), o leitor ao contrário: um usuário NATS numa conta própria, `writer_<namespace>_<writer>`, que importa da conta do dono da fila (#2071), como serviço, a árvore `queues.<queue>.<subject>.>` (`queues.<queue>.>` com `--subject '*'`). Ele publica ali e a confirmação do stream volta como resposta do serviço; ele só assina a própria inbox, então nunca lê a fila. O binding é o Secret `<writer>-writer` no seu namespace. A fila precisa de `access: owner`, e a fila e o subject nunca mudam. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono da fila antes de escrever um; além dela, a Nereid instaladora escreve os escritores da auditoria: `<reef>-audit` para cada Reef que instalou e `api-audit`, o único em `*`. **O subject de um Reef que o Profile declara é da plataforma** (#2526): a API recusa, com 403, um escritor nele, ou um chamado `api-audit` ou `<reef>-audit` em nereus-system, e a Nereid faz falhar um criado de outro jeito.
 
+  - name: writer-create-workload
+    act: writer
+    topic: "create --workload"
+    status: built
+    message: "One Workload publishes on a queue, with a credential its code reads as files"
+    accent: "as files"
+    terminal:
+      steps:
+        - comment: "The Workload hello, in the Environment dev, publishes on the queue jobs"
+          run: "nereus messaging writer create billing"
+          options: ["--queue jobs", "--subject orders", "--workload hello", "--environment dev"]
+          output: |-
+            ✓ messaging/writers/hello@dev/billing created
+              hello@dev reads its files in $SERVICE_BINDING_ROOT/billing: uri, username, password, host, inboxPrefix, port, provider, stream, subject, type
+              hello@dev restarts once to get the files.
+              A new credential replaces the files; nothing restarts.
+
+            Next steps:
+
+              nereus messaging writer get billing --workload hello --environment dev
+    dependsOn: [writer-create]
+    notes: |-
+      **`--workload` and `--environment` take the place of `--namespace`** (#4723): the credential reaches that Workload alone, and nobody copies a Secret. The code opens `uri` in its folder, laid out as the Service Binding specification 1.1.0 says, with `username` and `password`, and names its inbox after `inboxPrefix`.
+
+      **Asked before the first deploy, it waits** and is delivered once the Workload is deployed, with no other command. The container restarts once for a writer made or deleted, never for a new credential.
+
+      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/writers` and on `secrets/bindings`, so the owner of the queue alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. A Workload or an Environment with a writer is not deleted until the writer is.
+
+      **It needs the secrets Reef, which delivers the files,** and is refused, saying so, without it. A create that fails halfway leaves nothing; when even that fails, the same command finishes it.
+
+      **For now, only in the Environment of the cluster Nereus runs in,** and created by the instance's administrators; another Environment is refused in one sentence.
+    pt:
+      topic: "create --workload"
+      message: "Um Workload publica numa fila, com uma credencial que o seu código lê como arquivos"
+      accent: "como arquivos"
+      notes: |-
+        **O `--workload` e o `--environment` ficam no lugar do `--namespace`** (#4723): a credencial chega só àquele Workload, e ninguém copia um Secret. O código abre `uri` na sua pasta, disposta como diz a especificação Service Binding 1.1.0, com `username` e `password`, e dá à sua inbox o prefixo de `inboxPrefix`.
+
+        **Pedido antes do primeiro deploy, ele espera** e é entregue quando o Workload tem deploy, sem outro comando. O contêiner reinicia uma vez por um escritor criado ou apagado, nunca por uma credencial nova.
+
+        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/writers` e em `secrets/bindings`, então o dono da fila sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Workload ou um Environment com um escritor não é apagado até o escritor ser.
+
+        **Ele precisa do Reef secrets, que entrega os arquivos,** e sem ele é recusado, dizendo isso. Um create que falha no meio não deixa nada; quando nem isso dá certo, o mesmo comando o termina.
+
+        **Por enquanto, só no Environment do cluster em que o Nereus roda,** e criado pelos administradores da instância; outro Environment é recusado numa frase.
+
   - name: writer-get
     act: writer
     topic: "get and delete"

@@ -18,6 +18,7 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus messaging reader get audit-feed`](../../specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
 - [`nereus messaging writer create orders`](../../specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
+- [`nereus messaging writer create billing`](../../specs/cli/reefs/messaging.html#writer-create-workload) One Workload publishes on a queue, with a credential its code reads as files
 - [`nereus messaging writer get messaging`](../../specs/cli/reefs/messaging.html#writer-get) One writer shows where its credential is, and delete takes it back
 - [`nereus messaging writer create billing`](../../specs/cli/reefs/messaging.html#writer-apply) A writer from a file: the dry run writes it, apply takes it
 - [`nereus messaging topic sample`](../../specs/cli/reefs/messaging.html#sample) Each apply has a sample next to it: the file it takes
@@ -314,6 +315,29 @@ Secret orders-writer ready in namespace nereus-system: it publishes on queue aud
 Next steps:
 
   nereus messaging writer get orders --namespace nereus-system
+```
+
+### writer-create-workload
+
+The Workload hello, in the Environment dev, publishes on the queue jobs.
+
+```bash
+nereus messaging writer create billing \
+  --queue jobs \
+  --subject orders \
+  --workload hello \
+  --environment dev
+```
+
+``` { .text .output title="output" }
+✓ messaging/writers/hello@dev/billing created
+  hello@dev reads its files in $SERVICE_BINDING_ROOT/billing: uri, username, password, host, inboxPrefix, port, provider, stream, subject, type
+  hello@dev restarts once to get the files.
+  A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus messaging writer get billing --workload hello --environment dev
 ```
 
 ### writer-get

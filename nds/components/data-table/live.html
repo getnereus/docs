@@ -7,6 +7,7 @@
   <!-- The NDS's data table (#4687): the portal's own stylesheets and module (data-table.js), never a copy. Opened with
        ?theme=<id> it is the live page: each state of a table; with no theme it shows it once per theme of the portal's list. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <script src="../../../controllers/nereus-portal/static/prefs.js"></script>
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
@@ -36,7 +37,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.3.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.4.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -110,6 +111,10 @@
       card.append(h("h3", "nk-card-title", "What it allows"), rules.node);
       own.append(h("h2", "", "A list of the opened item's, in its card"), card);
       demo.append(own);
+      // Zebra rows (Display options) on this frame alone, whatever the browser keeps.
+      const zebra = stage("zebra", "Zebra rows, one selected", { ticks: ["role-2"] });
+      zebra.dataset.ndsState = "zebra";
+      zebra.dataset.zebra = "on";
       stage("empty", "Empty", { items: [] }).dataset.ndsState = "empty";
       stage("loading", "Loading", { first: true }).dataset.ndsState = "loading";
     }

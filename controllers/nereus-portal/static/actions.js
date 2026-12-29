@@ -42,7 +42,7 @@ export function groupsOf(groups) {
         continue;
       }
       seen.add(id);
-      const entry = { id, label, icon: text(each.icon, LABEL_MOST), danger: each.danger === true, checked: typeof each.checked === "boolean" ? each.checked : null, ...(each.disabled === true ? { disabled: true } : {}) };
+      const entry = { id, label, icon: text(each.icon, LABEL_MOST), danger: each.danger === true, checked: typeof each.checked === "boolean" ? each.checked : null, ...(each.toggle === true ? { toggle: true } : {}), ...(each.disabled === true ? { disabled: true } : {}) };
       (entry.danger ? danger : entries).push(entry);
     }
     if (entries.length) {
@@ -84,7 +84,7 @@ export function menu(anchor, groups) {
       item.type = "button";
       item.className = "nk-menu-item";
       item.dataset.id = entry.id;
-      item.setAttribute("role", entry.checked === null ? "menuitem" : "menuitemradio");
+      item.setAttribute("role", entry.checked === null ? "menuitem" : entry.toggle ? "menuitemcheckbox" : "menuitemradio");
       if (entry.checked !== null) {
         item.setAttribute("aria-checked", String(entry.checked));
       }
