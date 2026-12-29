@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop table: a mockup</title>
+<!--
+  The approved mockup of the portal's desktop layout (the owner approved it on 2026-12-28). It is clickable and stands alone:
+  one file, no network, invented data only.
+
+  The desktop. The top bar holds the menu's button, the context (where the person is working: the Organization and the active
+  Project with its parents, every part opening the one Context panel), a vertical line, the place (what the person is looking
+  at: the way back, the path, the name as the page's one h1, the stepper) and the search. Tabs come right under the bar's line;
+  an item's buttons start at the left, after its own tabs. A list is a table at the whole width, in a bordered card: a strip at
+  its top with the count or the selection and the buttons that act on it, rows of one line, paging at its
+  foot. A name opens the item on a screen of its own; checkboxes select the rows. Filters and Display options (zebra rows, off
+  by default) sit over the card. When the bar is short it shortens in a fixed order (fitBar).
+
+  The phone, under 840 px: the list as the portal has it today (rows, the filter that folds, Sort, the tree of Projects, the
+  FAB), and an item with its main actions in words and the others under More.
+
+  The strip at the very top is the mockup's own: Theme, Reefs installed, Project levels (the active Project nested up to three
+  deep), View (the phone in a frame on a desktop) and Items. The address also takes
+  ?levels=3&view=phone&zebra=1&items=312&reefs=25&theme=dark.
+
+  Drawn but not wired, each with a dashed outline: New, Edit, Show YAML, Command, Delete, an item's main action (Watch live),
+  the FAB, the Columns choice of Display options, the menu's account items, and picking another Organization. Swipe and long
+  press on a phone's rows are not drawn.
+-->
+<style>
+  :root {
+    --listw: 336px;
+    --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252;
+    --c: #f3f3f3; --c-high: #eeeeee; --c-highest: #e8e8e8; --outline: #777777;
+    --primary: #006A6A; --on-primary: #fff; --primary-c: #CCE8E7; --on-primary-c: #051F1F;
+    --ok-bg: #e2f1e6; --ok: #1d7337; --warn-bg: #f6ead8; --warn: #8f560b; --err-bg: #f9dedc; --err: #8c1d18;
+    --quiet-bg: #eeeeee; --quiet: #525252; --bar-ok: #1f7a3a; --bar-err: #b3261e; --bar-warn: #b06a0f;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .14);
+    --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Roboto Mono", monospace;
+  }
+  [data-theme="dark"] {
+    --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3;
+    --c: #181818; --c-high: #1f1f1f; --c-highest: #2a2a2a; --outline: #919191;
+    --primary: #4CDADA; --on-primary: #003737; --primary-c: #324B4B; --on-primary-c: #CCE8E7;
+    --ok-bg: #12301c; --ok: #5cc27e; --warn-bg: #33240e; --warn: #e09a3a; --err-bg: #8c1d18; --err: #f9dedc;
+    --quiet-bg: #1f1f1f; --quiet: #a3a3a3; --bar-ok: #5cc27e; --bar-err: #f2b8b5; --bar-warn: #e09a3a;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .7);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: var(--sans); font-size: 14px; line-height: 20px; color: var(--text); background: var(--page); overflow: hidden; display: grid; grid-template-rows: 40px minmax(0, 1fr); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+  svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  svg.i.s { width: 16px; height: 16px; }
+  svg.i.fill { fill: currentColor; stroke: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* The mockup's own strip, outside the product. */
+  .mock { display: flex; align-items: center; gap: 20px; padding: 0 16px; background: #1b1b3a; color: #f4f4ff; font-family: var(--mono); font-size: 12px; border-bottom: 2px dashed #8f8fd8; white-space: nowrap; overflow: hidden; }
+  .mock b { font-weight: 600; }
+  .mock .seg { display: flex; align-items: center; gap: 4px; }
+  .mock .seg > span { color: #c9c9f2; margin-right: 4px; }
+  .mock button { padding: 2px 8px; border: 1px solid #6c6cb4; border-radius: 4px; color: #f4f4ff; min-height: 24px; }
+  .mock button[aria-pressed="true"] { background: #f4f4ff; color: #1b1b3a; border-color: #f4f4ff; font-weight: 600; }
+  .mock :focus-visible { outline-color: #fff; }
+  .mock .note { margin-left: auto; color: #c9c9f2; }
+  .mock .note i { font-style: normal; border: 1px dashed #c9c9f2; border-radius: 4px; padding: 0 4px; }
+
+  /* The product. */
+  .product { display: grid; grid-template-rows: 56px minmax(0, 1fr); min-height: 0; min-width: 0; }
+  .phone { display: none; padding: 32px; }
+
+  /* The top bar: what is general. One line under it, across the whole window. */
+  .top { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; border-bottom: 1px solid var(--line); background: var(--page); min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 8px; font-weight: 600; font-size: 15px; }
+  .brand .mark { width: 32px; height: 32px; border-radius: 8px; background: var(--text); color: var(--page); display: grid; place-items: center; font-weight: 700; }
+  .slash { color: var(--muted); font-size: 18px; }
+  .ctx { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 8px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  .ctx .lab { font-size: 11px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .ctx button { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 8px; border-radius: 14px; font-weight: 600; }
+  .ctx button:hover, .icon-b:hover, .brand:hover { background: var(--c-high); }
+  .top .space { flex: 1 1 0; } .top > * { flex-shrink: 0; }
+  /* The place in the bar, in three models. */
+  .top .vr { width: 1px; height: 24px; background: var(--outline); margin: 0 8px; }
+  .plc { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; } .plc > * { flex: none; }
+  .plc .tile { width: 32px; height: 32px; border-radius: 8px; } .plc a.pm { color: var(--muted); border-radius: 4px; font-size: 15px; } .plc a.pm:hover { color: var(--text); text-decoration: underline; }
+  .plc h1 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44ch; border-radius: 4px; }
+  .plc .chip, .plc .tag { margin: 0; } .tag.quiet { border-color: var(--outline); color: var(--muted); } .plc .step { margin-left: 4px; }
+  .top .cd, .top .pd { display: none; } .top.s2 .cm { display: none; } .top.s2 .cd { display: flex; }
+  .top.s3 .pm { display: none; } .top.s3 .pd { display: flex; } .top.s1 .bw { display: none; } .top.s1 .brand { padding-right: 4px; }
+  .search .sm { display: none; } .top.s4 .search { width: 150px; } .top.s4 .search .lg { display: none; } .top.s4 .search .sm { display: inline; flex: 1; text-align: left; }
+  .top.s5 .nmx { max-width: 22ch; }
+  .top.sx .plc { flex: 0 1 auto; min-width: 0; } .top.sx .plc h1 { flex: 0 1 auto; min-width: 6ch; } .top.sx .nmx { max-width: 16ch; }
+  .tag .sm { display: none; } .top.s6 .tag .lg { display: none; } .top.s6 .tag .sm { display: inline; }
+  .nmx { display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 44ch; vertical-align: bottom; }
+  .search { display: flex; align-items: center; gap: 8px; width: 280px; height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--muted); }
+  .search:hover { border-color: var(--outline); }
+  .search span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  kbd { font-family: var(--mono); font-size: 11px; line-height: 16px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); background: var(--page); }
+  .inst { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .inst::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--bar-ok); }
+  .icon-b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-c); color: var(--on-primary-c); display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+  .pop-anchor { position: relative; }
+  .pop { position: absolute; top: 44px; z-index: 30; min-width: 240px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  .pop.right { right: 0; } .pop.left { left: 0; }
+  .pop h3 { margin: 4px 8px 8px; font-size: 11px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .pop p { margin: 4px 8px 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
+  .pop button, .pop a { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 8px; border-radius: 8px; text-align: left; }
+  .pop button:hover, .pop a:hover { background: var(--c-high); }
+  .pop .end { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .pop hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+  .who { padding: 4px 8px 8px; } .who b { display: block; } .who span { color: var(--muted); font-size: 12px; }
+  /* A control drawn but not wired in this mockup. */
+  .nw { border: 1px dashed var(--outline) !important; }
+
+  .body { position: relative; display: flex; min-height: 0; min-width: 0; } .body > main { flex: 1 1 0; min-width: 0; } .body > .menu { flex: none; }
+
+  /* The menu, as the portal has it today: areas that open in place, one at a time; pinned beside the screen or away behind its button. */
+  .menu { width: 244px; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--page); }
+  .menu[data-away="true"] { position: absolute; left: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
+  .menu .scroll { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }
+  .area-b { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px; border-radius: 8px; font-weight: 500; text-align: left; }
+  .area-b:hover { background: var(--c-high); } .area-b[aria-expanded="true"] { font-weight: 600; }
+  .area-b span { flex: 1; }
+  .area-p { background: var(--c); border-radius: 16px; padding: 4px; margin: 0 0 8px; }
+  .menu h3 { margin: 12px 12px 4px; font-size: 11px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .newdot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: none; }
+  .dest { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 8px; border-radius: 18px; color: var(--muted); }
+  .dest:hover { background: var(--c-high); color: var(--text); }
+  .dest[aria-current="page"] { background: var(--c-highest); color: var(--text); font-weight: 600; }
+  .dest span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-foot { position: relative; border-top: 1px solid var(--line); padding: 8px; }
+  .account { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 8px; text-align: left; }
+  .account:hover { background: var(--c-high); }
+  .account .who2 { flex: 1; min-width: 0; } .account b { display: block; } .account small { color: var(--muted); font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; }
+  .pop.over { top: auto; bottom: 68px; left: 8px; right: 8px; min-width: 0; }
+  .pop .line { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; }
+  .pop .line span.g { flex: 1; }
+  .segm { display: inline-flex; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .pop .segm button { width: auto; min-height: 26px; padding: 0 10px; border-radius: 0; font-size: 12px; }
+  .segm button[aria-pressed="true"] { background: var(--primary-c); color: var(--on-primary-c); font-weight: 600; }
+
+  /* The context, in the bar's format: every part opens the one panel the portal has today. */
+  .crumb { display: flex; align-items: center; gap: 4px; font-size: 15px; }
+  .part { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 8px; color: var(--muted); }
+  .part:hover { background: var(--c-high); color: var(--text); } .part.last { color: var(--text); font-weight: 600; }
+  .ctxp { width: 400px; padding: 16px; }
+  .ctxp .ch { display: flex; align-items: center; margin: 0 0 12px; } .ctxp h2 { margin: 0; flex: 1; font-size: 20px; line-height: 28px; font-weight: 500; }
+  .ctxp .ch button { width: 36px; justify-content: center; padding: 0; }
+  .crow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin: 0 0 8px; background: var(--c); border-radius: 12px; }
+  .crow .name { flex: 1; min-width: 0; } .crow small, .prow small { display: block; color: var(--muted); font-size: 12px; line-height: 16px; }
+  .crow button, .crow a { width: auto; color: var(--primary); font-weight: 600; white-space: nowrap; }
+  .ctxp .filter { margin: 4px 0 8px; }
+  .chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; color: var(--muted); }
+  .chips button { width: auto; min-height: 32px; padding: 0 12px; background: var(--primary-c); color: var(--on-primary-c); }
+  .prow { display: flex; align-items: center; } .prow > button:first-child { flex: 1; min-height: 52px; gap: 12px; }
+  .prow .drill { width: 44px; min-height: 44px; justify-content: center; border-left: 1px solid var(--line); border-radius: 0 8px 8px 0; }
+  .radio { width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 50%; flex: none; }
+  [aria-checked="true"] > .radio { border-color: var(--primary); background: var(--primary); box-shadow: inset 0 0 0 3px var(--card); }
+  .av { width: 32px; height: 32px; border-radius: 8px; background: var(--primary-c); color: var(--on-primary-c); display: grid; place-items: center; font-size: 12px; font-weight: 600; flex: none; }
+  [hidden] { display: none !important; }
+
+  /* The screen. */
+  .screen { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+  .head { display: flex; align-items: stretch; gap: 24px; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .crumbs { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 24px; white-space: nowrap; min-width: 0; }
+  .crumbs h1 { margin: 0; font: inherit; font-weight: 600; }
+  .crumbs a { color: var(--muted); border-radius: 4px; } .crumbs a:hover { color: var(--text); text-decoration: underline; }
+  .tabs { display: flex; gap: 4px; min-width: 0; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab[aria-current="page"], .tab[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+  .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--c-highest); color: var(--text); font-size: 12px; line-height: 20px; text-align: center; font-weight: 500; }
+
+  .split { display: grid; grid-template-columns: var(--listw) minmax(0, 1fr); min-height: 0; }
+  .split[data-fold="true"] { grid-template-columns: minmax(0, 1fr); }
+  .split[data-fold="true"] .list { display: none; }
+  .split[data-wide="true"] { grid-template-columns: minmax(0, 1fr); }
+  .list { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-right: 1px solid var(--line); }
+  .split[data-wide="true"] .list { border-right: 0; }
+  .list-head { padding: 12px 16px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); }
+  .split[data-wide="true"] .list-head { padding: 16px 32px; grid-template-columns: 1fr 320px; align-items: center; }
+  .up { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); font-weight: 500; border-radius: 4px; justify-self: start; }
+  .up:hover { text-decoration: underline; }
+  .line1 { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; min-height: 32px; }
+  .line1 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bar-ok); margin-right: 6px; }
+  .lh { display: grid; min-width: 0; } .lh strong, .lh span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line1 .sp { flex: 1; }
+  .line1 strong { color: var(--text); font-size: 14px; font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--card); }
+  .btn:hover { background: var(--c-high); }
+  .btn.small { height: 28px; padding: 0 10px 0 8px; font-size: 13px; }
+  .btn.tonal { background: var(--primary-c); color: var(--on-primary-c); border-color: transparent; }
+  .btn.danger { color: var(--bar-err); }
+  .filter { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); }
+  .filter:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+  .rows { overflow-y: auto; padding: 8px; }
+  .split[data-wide="true"] .rows { padding: 8px 24px 32px; }
+  .cols, .row { display: grid; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; }
+  .row { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 56px; }
+  .row:hover { background: var(--c-high); }
+  .row[aria-current="true"] { background: var(--c-highest); }
+  .tile { width: 40px; height: 40px; border-radius: 12px; background: var(--c-high); display: grid; place-items: center; }
+  .row[aria-current="true"] .tile, .row:hover .tile { background: var(--card); }
+  .row b, .name b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row small { display: block; color: var(--muted); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: 11px; line-height: 16px; font-weight: 500; padding: 0 6px; border-radius: 4px; border: 1px solid var(--primary); color: var(--primary); margin-left: 8px; vertical-align: 2px; }
+  .cell { display: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split[data-wide="true"] .row, .cols { grid-template-columns: 40px minmax(200px, 2fr) repeat(var(--n), minmax(96px, 1fr)) 112px; }
+  .split[data-wide="true"] .cell { display: block; }
+  .split[data-wide="true"] .row { border-radius: 0; border-bottom: 1px solid var(--line); }
+  .cols { color: var(--muted); font-size: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .split:not([data-wide="true"]) .cols { display: none; }
+  .none { padding: 24px 16px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; justify-self: start; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .chip.error { background: var(--err-bg); color: var(--err); } .chip.quiet { background: var(--quiet-bg); color: var(--quiet); }
+
+  /* The opened item. */
+  .pane { overflow-y: auto; min-width: 0; }
+  .item-head { padding: 24px 32px 16px; display: grid; gap: 16px; }
+  .ih1 { display: flex; align-items: center; gap: 16px; }
+  .ih1 .tile { width: 48px; height: 48px; }
+  .ih1 h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ih1 p { margin: 0; color: var(--muted); }
+  .ih1 .grow { flex: 1; min-width: 0; }
+  .step { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .step a, .step span.off { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); color: var(--text); }
+  .step a:hover { background: var(--c-high); } .step span.off { color: var(--line); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
+  .facts div, .fields div { min-width: 0; }
+  dt { color: var(--muted); font-size: 12px; line-height: 16px; } dd { margin: 0; overflow-wrap: anywhere; }
+  .cmd { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 32px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--page); }
+  .cmd .rule { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .own { display: flex; gap: 4px; height: 44px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .cards { display: flex; flex-wrap: wrap; gap: 16px; padding: 24px 32px 48px; max-width: 1360px; align-items: flex-start; }
+  .main { flex: 1 1 400px; display: grid; gap: 16px; min-width: 0; }
+  .sidec { flex: 0 1 320px; display: grid; gap: 16px; min-width: 280px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
+  .card h3 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .card p { margin: 0; color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .t { background: var(--c); border-radius: 12px; padding: 12px; }
+  .t span { color: var(--muted); font-size: 12px; display: block; } .t b { font-size: 20px; line-height: 28px; } .t small { color: var(--muted); }
+  .meter { height: 4px; border-radius: 2px; background: var(--c-highest); margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--bar-ok); } .meter i.error { background: var(--bar-err); } .meter i.warn { background: var(--bar-warn); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--muted); font-size: 12px; padding: 4px 8px; }
+  td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  td a { font-weight: 600; } td a:hover { text-decoration: underline; color: var(--primary); }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+  .fields .wide { grid-column: 1 / -1; }
+  .log { font-family: var(--mono); font-size: 12px; line-height: 20px; margin: 0; padding: 0; list-style: none; }
+  .log li { padding: 4px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .log b { color: var(--primary); font-weight: 600; }
+  .empty { display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; padding: 48px 32px; color: var(--muted); min-height: 100%; }
+  .empty .tile { width: 64px; height: 64px; border-radius: 20px; } .empty h2 { margin: 0; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 600; }
+  .empty p { margin: 0; max-width: 44ch; }
+
+  /* The three headers. The name is the one heading; identity and facts use the title row; the commands sit beside it. */
+  .brow, .orow { display: flex; align-items: center; gap: 12px; padding: 0 24px; min-width: 0; }
+  .brow { height: 64px; } .orow { height: 72px; border-bottom: 1px solid var(--line); }
+  .band { border-bottom: 1px solid var(--line); } .band .own { height: 40px; border-bottom: 0; }
+  .brow .tile, .orow .tile { flex: none; }
+  .over a:hover, .scope a:hover { color: var(--text); text-decoration: underline; }
+  .nm { min-width: 8ch; flex: 0 1 auto; max-width: 480px; overflow: hidden; }
+  .over { display: block; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brow .chip, .orow .chip, .brow .tag, .orow .tag { flex: none; margin: 0; }
+  .fitw { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; } .fitw.end { justify-content: flex-end; } .fitw.hug { flex: 0 1 auto; }
+  .fit { display: flex; align-items: center; gap: 24px; min-width: 0; overflow: hidden; margin: -4px; padding: 4px; white-space: nowrap; } .fit.tight { gap: 8px; } .fit > * { flex: none; }
+  .more b { font-weight: 500; }
+  .fitpop { min-width: 220px; } .fitpop .fi { padding: 4px 8px; } .fitpop .btn { border: 0; background: none; height: 36px; }
+  .zrow { display: grid; grid-template-columns: minmax(var(--listw), max-content) minmax(0, 1fr); height: 44px; border-bottom: 1px solid var(--line); }
+  .zl { display: flex; align-items: stretch; gap: 8px; padding: 0 12px; border-right: 1px solid var(--line); min-width: 0; overflow: hidden; }
+  .zl .up, .zl .hint { align-self: center; flex: none; } .zl .tab { padding: 0 8px; } .tab { outline-offset: -2px; }
+  .zr { display: flex; align-items: center; gap: 8px; padding: 0 24px; min-width: 0; }
+  .whose { font-size: 12px; color: var(--muted); white-space: nowrap; flex: none; }
+  .hint { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow { display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 24px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .srow .tabs { align-self: stretch; flex: none; } .scope { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 15px; flex: none; color: var(--muted); } .scope b { color: var(--text); font-weight: 600; }
+  .btn.off { color: var(--muted); background: none; cursor: not-allowed; border-style: dotted; }
+  .rule { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
+  .lscope { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; grid-column: 1 / -1; min-width: 0; }
+  .lscope .tabs { height: 36px; overflow-x: auto; } .lscope .up ~ .tabs .count, .zl .up ~ .tabs .count { display: none; } .lscope .tab { padding: 0 8px; border-bottom-width: 2px; margin: 0; }
+  .ibtn { width: 32px; padding: 0; justify-content: center; }
+  @media (max-width: 1599px) { .v3 .lbl { display: none; } .v3 .btn.il { width: 32px; padding: 0; justify-content: center; } }
+
+  /* Home: no list, a centred column. */
+  .home { overflow-y: auto; }
+  .home > div { max-width: 1120px; margin: 0 auto; padding: 48px 32px 64px; }
+  .home h1 { margin: 0 0 8px; font-size: 28px; line-height: 36px; font-weight: 600; }
+  .home h2 { margin: 40px 0 16px; font-size: 16px; line-height: 24px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .home h3 { margin: 20px 0 8px; font-size: 11px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .home .lead { color: var(--muted); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .gcard { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; min-height: 64px; }
+  .gcard:hover { border-color: var(--outline); }
+  .gcard .name { flex: 1; min-width: 0; } .gcard small { color: var(--muted); font-size: 12px; display: block; }
+
+  /* Search. */
+  .scrim { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .4); display: grid; justify-items: center; align-content: start; padding-top: 120px; }
+  .palette { width: 640px; max-width: calc(100vw - 32px); background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .palette .filter { border: 0; border-bottom: 1px solid var(--line); border-radius: 16px 16px 0 0; height: 52px; outline-offset: -2px; }
+  .palette ul { list-style: none; margin: 0; padding: 8px; max-height: 400px; overflow-y: auto; }
+  .palette li a { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; }
+  .palette li a[data-on="true"] { background: var(--c-highest); }
+  .palette li small { color: var(--muted); margin-left: auto; font-size: 12px; }
+  .palette footer { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
+  .snack { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: var(--text); color: var(--page); padding: 12px 16px; border-radius: 8px; box-shadow: var(--shadow); }
+
+  @media (max-width: 1439px) { :root { --listw: 296px; } .search { width: 220px; } .item-head, .cmd { padding-left: 24px; padding-right: 24px; } .cards { padding: 24px 24px 48px; } }
+  @media (prefers-reduced-motion: no-preference) { .row, .dest, .btn, .tab { transition: background-color .12s; } }
+
+  /* The table: the list at the whole width. Zebra rows; the selected row has a bar, a mark and a weight, never a color alone. */
+  .lrow { display: flex; align-items: stretch; gap: 12px; height: 44px; padding: 0 24px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .lrow > * { align-self: center; } .lrow .tabs { align-self: stretch; flex: none; }
+  .target { white-space: nowrap; color: var(--muted); font-size: 13px; flex: none; display: flex; align-items: center; gap: 6px; } .target b { color: var(--text); font-weight: 600; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+  .target.out { color: var(--warn); } .lnk { color: var(--primary); font-weight: 600; text-decoration: underline; border-radius: 4px; }
+  .tarea { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+  .frow { display: flex; align-items: center; gap: 8px; padding: 12px 24px; flex-wrap: wrap; }
+  .frow .filter { flex: 0 1 440px; } .frow .sp { flex: 1; } .frow .inuse { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; }
+  .pcmds .more svg { transform: rotate(90deg); }
+  h1.noring:focus, h1.noring:focus-visible { outline: none; }
+  /* The table's card: bordered, on the page; rows of one line parted by thin lines, a quiet strip at its top and at its foot. */
+  .tbox { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; align-self: start; max-height: calc(100% - 24px); margin: 4px 24px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  :root[data-zebra="on"] .tbl tbody tr:nth-child(even):not(:hover):not([aria-selected="true"]) { background: var(--c); }
+  .tstrip { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px 0 16px; background: var(--c); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); white-space: nowrap; min-width: 0; }
+  .tstrip .left { flex: none; display: flex; align-items: center; gap: 16px; } .tstrip .left b { color: var(--text); } .tstrip > .fitw { flex: 1 1 0; min-width: 0; }
+  .tbl td.nm .quiet { color: var(--muted); font-weight: 400; } .tbl tr[aria-selected="true"] td.nm .quiet { color: inherit; }
+  .btn.fill { background: var(--primary); color: var(--page); border-color: var(--primary); } .btn.fill.nw { border: 1px dashed var(--page); }
+  .fgroup { margin: 8px 8px 4px; font-size: 12px; color: var(--muted); } .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: var(--page); font-size: 12px; line-height: 20px; text-align: center; font-weight: 700; }
+  .pop [aria-checked="true"] { font-weight: 700; }
+  .pick { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; }
+  .fchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: 14px; background: var(--primary-c); color: var(--on-primary-c); font-size: 13px; }
+  .fchip button { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
+  .upd { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; } .upd i { width: 8px; height: 8px; border-radius: 50%; background: var(--bar-ok); }
+  .tscroll { overflow: auto; min-height: 0; padding: 0; }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  .tbl th { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: 0; height: 40px; font-size: 12px; color: var(--muted); text-align: left; font-weight: 500; }
+  .tbl th button, .tbl th > span { display: flex; align-items: center; gap: 4px; width: 100%; height: 40px; padding: 0 12px; color: inherit; font-weight: inherit; outline-offset: -2px; }
+  .tbl th[aria-sort="ascending"], .tbl th[aria-sort="descending"] { color: var(--text); font-weight: 700; } .tbl th button:hover { color: var(--text); background: var(--c-high); }
+  .tbl td { height: 40px; padding: 0 12px; border-top: 0; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); } .tbl tbody tr:last-child td { border-bottom: 0; }
+  .tbl td.nm { color: var(--text); font-weight: 600; } .tbl td.nm small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+  .tbl td.nm a { text-decoration: underline; text-decoration-color: var(--outline); text-underline-offset: 3px; outline-offset: -2px; } .tbl td.nm a:hover { color: var(--primary); }
+  .tbl tbody tr:hover { background: var(--c); }
+  .tbl tbody tr[aria-selected="true"] { background: var(--primary-c); box-shadow: inset 4px 0 0 var(--primary); }
+  .tbl tbody tr[aria-selected="true"] td { color: var(--on-primary-c); } .tbl tbody tr[aria-selected="true"] td.nm { font-weight: 800; }
+  .tbl .w0 { width: 48px; } .tbl .wn { width: 34%; } .tbl .ws { width: 148px; }
+  .tbl td.mk { padding: 0 0 0 16px; color: var(--primary); overflow: visible; } .tbl tr[aria-selected="true"] td.mk { color: var(--on-primary-c); }
+  .tbl input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; vertical-align: middle; }
+  .tbl th.w0 > span { padding: 0 0 0 16px; }
+  .nofind { padding: 48px 24px; text-align: center; color: var(--muted); display: grid; gap: 12px; justify-items: center; } .nofind b { color: var(--text); font-size: 16px; }
+  .pager { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; background: var(--c); border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .pager .sp { flex: 1; } .pager > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .pager .pick { height: 32px; } .pager label { display: flex; align-items: center; gap: 8px; }
+  .backb { flex: none; }
+  .ipane { overflow-y: auto; min-height: 0; } .ipane .cards { max-width: 1480px; padding-left: 24px; padding-right: 24px; }
+  @media (max-width: 1399px) { .tbl .lo { display: none; } }
+
+  /* The phone: the list as the portal has it today (rows, the filter that folds, Sort, the FAB); an item's actions under More. */
+  .pbar { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .pbar .part { min-width: 0; overflow: hidden; white-space: nowrap; } .pbar .space { flex: 1; }
+  .ph { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; flex: 1 1 0; }
+  .b44 { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--text); position: relative; } .b44:hover { background: var(--c-high); }
+  .ptitle { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; min-width: 0; } .ptitle.back { padding-left: 4px; }
+  .ptitle h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; border-radius: 4px; }
+  .ptitle .nmw { flex: 1; min-width: 0; } .ptitle small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 24px; white-space: nowrap; overflow: hidden; }
+  .ptabs { display: flex; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); overflow: auto hidden; scrollbar-width: none; } .ptabs .tab { flex: none; margin-bottom: 0; }
+  .pscroll { overflow-y: auto; min-height: 0; } .pend { height: 96px; }
+  .pscroll .upd { padding: 0 4px 0 16px; min-height: 48px; font-size: 13px; } .pscroll .upd .sp { flex: 1; }
+  .b44.on { color: var(--primary); } .b44.on::after { content: ""; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+  .pfilt { padding: 4px 16px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); } .pfilt .filter { height: 44px; }
+  .pchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pchip { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 18px; font-size: 13px; color: var(--text); white-space: nowrap; }
+  .pchip[aria-pressed="true"] { background: var(--primary-c); color: var(--on-primary-c); border-color: var(--primary); font-weight: 600; }
+  .fline { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; color: var(--primary); font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--line); outline-offset: -2px; }
+  .prow2 { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 16px; min-height: 64px; flex: 1; min-width: 0; outline-offset: -2px; }
+  .prow2 b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .prow2 small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow2 { display: flex; align-items: center; min-width: 0; padding-left: 4px; } .trow2 .prow2 { padding-left: 0; } .trow2.kid { padding-left: 32px; } .trow2 .b44 svg { transition: transform .15s; } .trow2 .b44[aria-expanded="false"] svg { transform: rotate(-90deg); } .trow2 .gap44 { width: 44px; flex: none; }
+  .pdet { padding: 0 16px; border-bottom: 1px solid var(--line); } .pdet summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; } .pdet summary::-webkit-details-marker { display: none; }
+  .pdet summary span { font-weight: 400; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; } .pdet[open] summary span { display: none; } .pdet summary svg { transition: transform .15s; transform: rotate(-90deg); flex: none; } .pdet[open] summary svg { transform: none; }
+  .pdet .facts { padding: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; } .pdet .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .pcmds { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--page); border-bottom: 1px solid var(--line); min-width: 0; }
+  .pcmds .btn { height: 44px; padding: 0 14px; border-radius: 10px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .pcmds .more { flex: none; } .pcmds .rule { height: 24px; }
+  .pop.psheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; z-index: 50; padding: 8px; border-radius: 16px; } .psheet h2 { margin: 8px 8px 4px; font-size: 12px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop.psheet button, .pop.psheet a { min-height: 48px; padding: 0 12px; } .psheet hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; } .psheet .danger, .rowpop .danger { color: var(--bar-err); } .psheet [aria-checked="true"] { font-weight: 700; }
+  .pveil { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .4); }
+  .fab { position: absolute; right: 16px; bottom: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--page); box-shadow: var(--shadow); transition: bottom .15s; } .fab.up { bottom: 80px; }
+  .fab.nw { border: 2px dashed var(--page); outline-offset: 3px; }
+  .pnone { padding: 40px 24px; text-align: center; color: var(--muted); display: grid; gap: 12px; justify-items: center; } .pnone b { color: var(--text); font-size: 16px; } .pnone .btn { height: 44px; }
+  [data-frame] .mock { display: none; } [data-frame] body { grid-template-rows: minmax(0, 1fr); }
+  .stage { grid-row: 1 / -1; overflow: auto; display: grid; justify-items: center; align-content: start; gap: 12px; padding: 16px; background: var(--c-high); } .stage p { margin: 0; color: var(--muted); font-size: 13px; }
+  .ph .card .lnk { display: inline-flex; align-items: center; min-height: 44px; }
+  .device { box-sizing: content-box; width: 390px; height: 844px; border: 1px solid var(--outline); border-radius: 28px; background: var(--page); box-shadow: var(--shadow); }
+  @media (max-width: 839px) {
+    .mock { overflow: auto hidden; scrollbar-width: none; } .cards { padding: 16px; } .sidec { flex: 1 1 100%; } .home > div { padding: 24px 16px; }
+    .menu { position: absolute; left: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); } .ctxp { position: fixed; left: 8px; right: 8px; top: 100px; width: auto; max-height: 70vh; overflow-y: auto; }
+    .scrim { padding-top: 60px; } .snack { left: 16px; right: 88px; bottom: 16px; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="mock" role="group" aria-label="Mockup controls, not part of the product">
+  <b>MOCKUP</b>
+  <div class="seg" data-seg="theme"><span>Theme</span><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <div class="seg" data-seg="reefs"><span>Reefs installed</span><button data-v="4">4</button><button data-v="12">12</button><button data-v="25">25</button></div>
+  <div class="seg" data-seg="levels"><span>Project levels</span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  <div class="seg" data-seg="view"><span>View</span><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div>
+  <div class="seg" data-seg="items"><span>Items</span><button data-v="1">1</button><button data-v="31">31</button><button data-v="312">312</button></div>
+  <span class="note">A <i>dashed</i> control is drawn but not wired here</span>
+</div>
+<div class="product" id="product"></div>
+
+<script>
+"use strict";
+// ---------- icons ----------
+const P = {
+  home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  platform: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  ship: "M12 3l7 4v10l-7 4-7-4V7zM12 12l7-4M12 12v9M12 12L5 8",
+  security: "M12 3l8 3v6c0 4.5-3.3 8-8 9-4.700-1-8-4.500-8-9V6z",
+  data: "M5 6c0-1.700 3.100-3 7-3s7 1.300 7 3-3.100 3-7 3-7-1.300-7-3zM5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3",
+  network: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.500 2.500 3.500 5.500 3.500 9s-1 6.500-3.500 9c-2.500-2.500-3.500-5.500-3.500-9s1-6.500 3.500-9z",
+  source: "M7 8v8M7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 10c0 4-10 2-10 6",
+  other: "M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.500 4v7M13 7.500h7",
+  work: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 18.500c1.200-2.200 3.400-3.500 6-3.500s4.800 1.300 6 3.500",
+  dots: "M5 12h.010M12 12h.010M19 12h.010",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 .900-1 1.700M12 17h.010",
+  down: "M6 9l6 6 6-6", updown: "M8 9l4-4 4 4M8 15l4 4 4-4", left: "M15 6l-6 6 6 6", right: "M9 6l6 6-6 6", up: "M6 15l6-6 6 6",
+  refresh: "M20 12a8 8 0 1 1-2.300-5.700M20 4v5h-5", plus: "M12 5v14M5 12h14", close: "M6 6l12 12M18 6L6 18",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", code: "M9 7l-5 5 5 5M15 7l5 5-5 5",
+  terminal: "M4 5h16v14H4zM7 9l3 3-3 3M12 15h4", play: "M8 5l11 7-11 7z", fold: "M4 5h16v14H4zM10 5v14",
+  chat: "M4 5h16v11H9l-5 4z", org: "M5 20V5h9v15M14 10h5v10M3 20h18M8 9h3M8 13h3M8 17h3", project: "M4 6h6l2 2h8v11H4z",
+  team: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.700-5 6-5s6 2 6 5M16 5.500a3 3 0 0 1 0 5.500M17 15c2.300.500 4 2.300 4 5",
+  cert: "M6 3h12v12H6zM9 7h6M9 10h6M9 15v6l3-2 3 2v-6", pin: "M12 21s7-6.200 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  check: "M5 12l5 5 9-10", reef: "M12 4l8 4.500v7L12 20l-8-4.500v-7z",
+  env: "M12 4a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6.500 14a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17.500 14a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z",
+  theme: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 7l5 0M12 12h9M12 17h5",
+};
+const FILLED = new Set(["env", "play"]);
+const ic = (n, s) => `<svg class="i${s ? " s" : ""}${FILLED.has(n) ? " fill" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || P.reef}"/></svg>`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- invented data ----------
+// The menu's areas, in the portal's order; a Reef that names none sits in Platform under Other Reefs.
+const AREAS = [["platform", "Platform"], ["work", "Work"], ["ship", "Ship"], ["source", "Source"], ["data", "Data"], ["network", "Network"], ["security", "Security"], ["other", "Other Reefs"]];
+const MENU_AREAS = AREAS.slice(0, 7);
+const areaName = (id) => AREAS.find((a) => a[0] === id)[1];
+const pick = (list, i) => list[i % list.length];
+const TONES = [["ok", "Ready"], ["ok", "Ready"], ["ok", "Ready"], ["warn", "Expiring"], ["ok", "Ready"], ["quiet", "Going up"], ["ok", "Ready"], ["error", "Failing"]];
+const projects = ["shop", "billing", "search", "ledger", "docs", "media"];
+
+const workload = (env, name, rel, state) => ({
+  id: name, name, line: `Workload · release ${rel}`, state, cells: { release: rel, env },
+  facts: [["Release", rel], ["Environment", env], ["Replicas", state[0] === "error" ? "1 of 2" : "2 of 2"]],
+  fields: [["Name", name], ["Release", rel], ["Image", `registry.example.com/${name}:${rel}`, 1], ["Environment", env], ["Port", "8080"]],
+  cards: [{ type: "tiles", title: "Last hour", tiles: [{ l: "Requests", v: "12.4k" }, { l: "Errors", v: state[0] === "error" ? "38%" : "0.1%", bar: state[0] === "error" ? 38 : 1, tone: state[0] }, { l: "p95 latency", v: "184 ms" }] }],
+});
+const envItem = (name, owner, i) => {
+  const state = pick(TONES, i * 3 + name.length);
+  const failing = state[0] === "error";
+  const wl = [["checkout", "1.4.2", failing ? ["error", "Failing"] : ["ok", "Ready"]], ["storefront", "2.0.1", ["ok", "Ready"]], ["cart", "1.0.0", ["ok", "Ready"]], ["search-api", "1.0.0", ["ok", "Ready"]]].map((w) => workload(name, ...w));
+  const expires = pick(["never", "in 2 d", "in 6 d", "never", "in 12 h"], i);
+  return {
+    id: name, name, line: `Environment · project/${owner}`, state, home: ["environments", "all", "Environments"], cells: { owner: `project/${owner}`, serves: (i % 3 ? `${1 + (i % 3)} Projects` : "1 Project"), expires },
+    facts: [["Expires", expires], ["Nereid", "vcluster"], ["Kubernetes", "1.36.2"], ["Serves", (i % 3 ? `${1 + (i % 3)} Projects` : "1 Project")]].concat(name.length > 30 ? [["Region", "eu-west-1"], ["Nodes", "3 of 3"], ["Cost center", "cc-4417"], ["Supported until", "Jun 2027"]] : []),
+    fields: [["Name", name], ["Owner", `project/${owner}`], ["Nereid", "vcluster"], ["Kubernetes", "1.36.2"], ["Endpoint", `https://${name}.env.example.com`, 1], ["Created", "Dec 21, 2026, 09:08"]],
+    cards: [
+      { type: "tiles", title: failing ? "Environment needs attention" : "Environment healthy", tiles: [{ l: "Nodes ready", v: failing ? "2/3" : "3/3" }, { l: "Pods pending", v: "0" }, { l: "CPU requested", v: failing ? "88%" : "42%", sub: "of capacity", bar: failing ? 88 : 42, tone: failing ? "error" : "ok" }, { l: "Memory requested", v: "41%", sub: "of capacity", bar: 41, tone: "ok" }] },
+      { type: "own", own: "workloads", title: "Workloads" },
+    ],
+    own: [{ id: "workloads", title: "Workloads", one: "workload", icon: "ship", cols: [["release", "Release"], ["env", "Environment"]], items: wl }],
+  };
+};
+const envNames = [];
+["shop", "billing", "search", "ledger", "docs", "media"].forEach((p, i) => ["dev", "staging", "qa", `pr-${2291 + i * 7}`, "perf"].forEach((s) => envNames.push([`${p}-${s}`, p])));
+envNames.push(["sandbox", "shop"]);
+envNames.splice(2, 0, ["checkout-payments-reconciliation-eu-west-preview", "billing"]);
+const environments = envNames.map(([n, o], i) => envItem(n, o, i));
+
+const teamItem = (name, owner, n) => ({
+  id: name, name, line: `Team · ${owner}`, state: ["ok", "Ready"], home: ["teams", "all", "Teams"], cells: { owner, members: `${n} members` },
+  facts: [["Members", n], ["Owner", owner], ["Role", "edit"]],
+  fields: [["Name", name], ["Owner", owner], ["Mail", `${name}@example.com`, 1], ["Created", "Dec 2, 2026, 14:20"]],
+  cards: [{ type: "table", title: `Members · ${n}`, cols: ["Person", "Role", "Since"], rows: ["ana", "bruno", "carla", "davi", "elis"].slice(0, n).map((p, i) => [`${p}@example.com`, i ? "member" : "maintainer", "Dec 2026"]) }],
+});
+const teams = [teamItem("oncall", "project/shop", 4), teamItem("storefront", "project/shop", 3), teamItem("ledger-core", "project/ledger", 5), teamItem("platform", "organization/acme", 2), teamItem("administrators", "organization/acme", 2)];
+
+const projectItem = (name, i) => {
+  const envs = environments.filter((e) => e.cells.owner === `project/${name}`).slice(0, name === "docs" ? 0 : 5);
+  const tms = teams.filter((t) => t.cells.owner === `project/${name}`);
+  const subs = name === "shop" ? [subProject("shop-mobile"), subProject("shop-partners")] : [];
+  return {
+    id: name, name, line: "Project · organization/acme", state: ["ok", "Ready"], isProject: true, home: ["projects", "all", "Projects"], cells: { owner: "organization/acme", envs: `${envs.length} environments`, teams: `${tms.length} teams` },
+    facts: [["Organization", "acme"], ["Environments", envs.length], ["Teams", tms.length], ["Created", "Nov 2026"]],
+    fields: [["Name", name], ["Path", `acme/${name}`], ["Owner", "organization/acme"], ["Cost center", `cc-${410 + i}`], ["Description", `Everything the ${name} squad ships.`, 1]],
+    cards: [
+      { type: "tiles", title: "At a glance", tiles: [{ l: "Environments", v: envs.length }, { l: "Failing", v: envs.filter((e) => e.state[0] === "error").length }, { l: "Teams", v: tms.length }, { l: "Sub-projects", v: subs.length }] },
+      { type: "own", own: "environments", title: "Environments" },
+    ],
+    own: [
+      { id: "environments", title: "Environments", one: "environment", icon: "env", cols: [["serves", "Serves"], ["expires", "Expires"]], items: envs },
+      { id: "teams", title: "Teams", one: "team", icon: "team", cols: [["members", "Members"]], items: tms },
+      { id: "sub-projects", title: "Sub-projects", one: "sub-project", icon: "project", cols: [["owner", "Owner"]], items: subs },
+    ],
+  };
+};
+function subProject(name) {
+  return { id: name, name, line: "Project · project/shop", state: ["ok", "Ready"], cells: { owner: "project/shop" }, facts: [["Parent", "shop"], ["Environments", 0]], fields: [["Name", name], ["Path", `acme/shop/${name}`]], cards: [{ type: "text", title: "Nothing here yet", text: "A sub-project opens the same way as its parent. Its own lists would be tabs here." }] };
+}
+const projectItems = projects.map(projectItem);
+const orgItem = {
+  id: "acme", name: "acme", line: "Organization", state: ["ok", "Ready"], cells: { plan: "Self-hosted", projects: "6 Projects" },
+  facts: [["Projects", 6], ["Teams", 2], ["Administrators", 2]],
+  fields: [["Name", "acme"], ["Display name", "Acme Example"], ["Domain", "example.com"], ["Created", "Oct 2026"]],
+  cards: [{ type: "tiles", title: "At a glance", tiles: [{ l: "Projects", v: 6 }, { l: "Environments", v: environments.length }, { l: "People", v: 14 }] }, { type: "own", own: "projects", title: "Projects" }],
+  own: [
+    { id: "projects", title: "Projects", one: "project", icon: "project", cols: [["envs", "Environments"], ["teams", "Teams"]], items: projectItems },
+    { id: "teams", title: "Teams", one: "team", icon: "team", cols: [["members", "Members"]], items: teams.filter((t) => t.cells.owner === "organization/acme") },
+  ],
+};
+
+const room = (name, owner, n, desc) => ({
+  id: name, name, line: `Room · ${owner}`, state: ["ok", "Ready"], cells: { owner, here: `${n} agent${n === 1 ? "" : "s"} here` },
+  facts: [["Owner", owner], ["Keeps for", "Not set"], ["Keeps up to", "500 messages"]],
+  fields: [["Name", name], ["Description", desc, 1], ["Keeps for", "Not set"], ["Keeps up to", "500 messages"], ["Topic", `room-${name}`], ["Owner", owner]],
+  main: "Watch live",
+  cards: [{ type: "log", title: "Messages", note: `${n} agents are here now.`, lines: [["coral", "claim", "#412 (checkout retries), paths services/checkout"], ["kelp", "ask", "the staging cluster for 20 min?"], ["tide", "ok", "re kelp: nobody holds it"], ["coral", "release", "#412 (checkout retries) merged"]] }],
+});
+const peer = (name, owner, i) => ({ id: name, name, line: `Peer · ${owner}`, state: i % 4 === 3 ? ["quiet", "Away"] : ["ok", "Connected"], cells: { owner, room: pick(["shop", "platform", "release-train"], i) }, facts: [["Owner", owner], ["Room", pick(["shop", "platform", "release-train"], i)], ["Last seen", `${1 + i} min ago`]], fields: [["Name", name], ["Owner", owner], ["Client", "nereus rooms join"], ["Since", "Dec 28, 2026, 08:1" + i]], cards: [{ type: "text", title: "Holding", text: i % 2 ? "Nothing claimed." : "One claim: the staging cluster, 14 minutes left." }] });
+const session = (i) => ({ id: `s-${4100 + i * 13}`, name: `s-${4100 + i * 13}`, line: `Session · ${pick(["coral", "kelp", "tide", "anemone", "urchin"], i)}`, state: i > 5 ? ["quiet", "Ended"] : ["ok", "Open"], cells: { peer: pick(["coral", "kelp", "tide", "anemone", "urchin"], i), started: `${8 + (i % 3)}:${10 + i * 5}` }, facts: [["Peer", pick(["coral", "kelp", "tide", "anemone", "urchin"], i)], ["Started", `${8 + (i % 3)}:${10 + i * 5}`], ["Messages", 12 + i * 7]], fields: [["Id", `s-${4100 + i * 13}`], ["Room", pick(["shop", "platform"], i)], ["Messages", 12 + i * 7]], cards: [] });
+
+const cert = (host, days) => {
+  const state = days < 10 ? ["error", "Expires soon"] : days < 30 ? ["warn", "Renewing"] : ["ok", "Valid"];
+  return {
+    id: host, name: host, line: "Certificate · issuer lab-ca", state, cells: { issuer: "lab-ca", left: `${days} days left` },
+    facts: [["Expires in", `${days} days`], ["Issuer", "lab-ca"], ["Key", "ECDSA P-256"]],
+    fields: [["Common name", host, 1], ["Serial", `4f:2a:${10 + days}:9c`], ["Issuer", "lab-ca"], ["Not after", "see the lifetime card", 1]],
+    cards: [
+      { type: "tiles", title: "Lifetime", tiles: [{ l: "Used", v: `${Math.round(100 - days / 0.9)}%`, sub: "of 90 days", bar: Math.round(100 - days / 0.9), tone: state[0] === "ok" ? "ok" : state[0] }, { l: "Renews", v: days < 30 ? "now" : `in ${days - 30} d` }] },
+      { type: "table", title: "Names · 3", cols: ["DNS name", "Checked", "Answer"], rows: [[host, "2 min ago", "matches"], [`www.${host}`, "2 min ago", "matches"], [`api.${host}`, "2 min ago", "matches"]] },
+    ],
+  };
+};
+const certs = ["shop", "billing", "search", "ledger", "docs", "media", "status", "id", "pay", "cdn", "mail", "lab"].map((h, i) => cert(`${h}.example.com`, [64, 7, 41, 22, 80, 55, 12, 73, 38, 5, 61, 29][i]));
+
+const POOL = ["atlas", "birch", "cobalt", "delta", "ember", "fjord", "garnet", "harbor", "indigo", "juniper", "kestrel", "lagoon"];
+const generic = (reef, kind, n, seed) => Array.from({ length: n }, (_, i) => {
+  const name = `${pick(POOL, i + seed)}-${pick(["a", "b", "prod", "dev", "eu", "edge"], i * 5 + seed)}`;
+  const state = pick(TONES, i + seed);
+  return { id: name, name, line: `${kind} · project/${pick(projects, i + seed)}`, state, cells: { owner: `project/${pick(projects, i + seed)}`, age: `${2 + i * 3} d` },
+    facts: [["Owner", `project/${pick(projects, i + seed)}`], ["Age", `${2 + i * 3} days`]], fields: [["Name", name], ["Owner", `project/${pick(projects, i + seed)}`], ["Reef", reef], ["Created", "Dec 2026"]],
+    cards: [{ type: "text", title: "Drawn from the contract", text: `${reef} declares this kind's fields and actions; the portal draws the same item page for it as for any other.` }] };
+});
+const reef = (id, title, area, icon, kinds, seed) => ({ id, title, area, icon, reef: true, kinds: kinds.map(([kid, kt, n], j) => ({ id: kid, title: kt, one: kt.replace(/s$/, "").toLowerCase(), cols: [["owner", "Owner"], ["age", "Age"]], items: generic(title, kt.replace(/s$/, ""), n, seed + j * 3) })) });
+
+const CORE = [
+  { id: "organizations", title: "Organizations", area: "work", icon: "org", kinds: [{ id: "all", title: "Organizations", one: "organization", cols: [["plan", "Plan"], ["projects", "Projects"]], items: [orgItem] }] },
+  { id: "projects", title: "Projects", area: "work", icon: "project", kinds: [{ id: "all", title: "Projects", one: "project", cols: [["owner", "Owner"], ["envs", "Environments"], ["teams", "Teams"]], items: projectItems }] },
+  { id: "teams", title: "Teams", area: "work", icon: "team", kinds: [{ id: "all", title: "Teams", one: "team", cols: [["owner", "Owner"], ["members", "Members"]], items: teams }] },
+  { id: "environments", title: "Environments", area: "platform", icon: "env", kinds: [{ id: "all", title: "Environments", one: "environment", cols: [["owner", "Owner"], ["serves", "Serves"], ["expires", "Expires"]], items: environments }] },
+];
+// The Reefs, in the order the mockup installs them.
+const CATALOG = [
+  { id: "rooms", title: "Rooms", area: "platform", icon: "chat", reef: true, kinds: [
+    { id: "rooms", title: "Rooms", one: "room", cols: [["owner", "Owner"], ["here", "Here now"]], items: [room("shop", "project/acme/shop", 2, "The agents working on the shop, and its merge queue"), room("platform", "organization/acme", 3, "Changes to the platform itself"), room("release-train", "project/acme/billing", 0, "The weekly release"), room("incident-2291", "project/acme/shop", 1, "Checkout retries")] },
+    { id: "peers", title: "Peers", one: "peer", cols: [["owner", "Owner"], ["room", "Room"]], items: ["coral", "kelp", "tide", "anemone", "urchin"].map((n, i) => peer(n, pick(["ana", "bruno", "carla"], i), i)) },
+    { id: "sessions", title: "Sessions", one: "session", cols: [["peer", "Peer"], ["started", "Started"]], items: Array.from({ length: 9 }, (_, i) => session(i)) }] },
+  { id: "certificates", title: "Certificates", area: "security", icon: "cert", reef: true, kinds: [
+    { id: "certificates", title: "Certificates", one: "certificate", cols: [["issuer", "Issuer"], ["left", "Lifetime"]], items: certs },
+    { id: "issuers", title: "Issuers", one: "issuer", cols: [["owner", "Owner"]], items: [] }] },
+  reef("deployments", "Deployments", "ship", "ship", [["deployments", "Deployments", 8], ["rollouts", "Rollouts", 3]], 1),
+  reef("buckets", "Buckets", "data", "data", [["buckets", "Buckets", 6]], 2),
+  reef("pipelines", "Pipelines", "ship", "source", [["pipelines", "Pipelines", 7], ["runs", "Runs", 12]], 3),
+  reef("secrets", "Secrets", "security", "security", [["secrets", "Secrets", 9]], 4),
+  reef("databases", "Databases", "data", "data", [["databases", "Databases", 4], ["backups", "Backups", 6]], 5),
+  reef("gateways", "Gateways", "network", "network", [["gateways", "Gateways", 3], ["routes", "Routes", 11]], 6),
+  reef("repositories", "Repositories", "source", "source", [["repositories", "Repositories", 10]], 7),
+  reef("presentations", "Presentations", "work", "reef", [["decks", "Decks", 5], ["sessions", "Sessions", 2]], 8),
+  reef("policies", "Policies", "security", "security", [["policies", "Policies", 6]], 9),
+  reef("fleet-sync", "Fleet sync", "other", "reef", [["fleets", "Fleets", 2]], 10),
+  reef("releases", "Releases", "ship", "ship", [["releases", "Releases", 9]], 11),
+  reef("queues", "Queues", "data", "data", [["queues", "Queues", 5], ["topics", "Topics", 7]], 12),
+  reef("dns-zones", "DNS zones", "network", "network", [["zones", "Zones", 3], ["records", "Records", 14]], 13),
+  reef("approvals", "Approvals", "security", "check", [["requests", "Requests", 4], ["history", "History", 10]], 14),
+  reef("caches", "Caches", "data", "data", [["caches", "Caches", 3]], 15),
+  reef("feature-flags", "Feature flags", "ship", "ship", [["flags", "Flags", 12]], 16),
+  reef("webhooks", "Webhooks", "source", "source", [["webhooks", "Webhooks", 4]], 17),
+  reef("usage", "Usage", "platform", "reef", [["reports", "Reports", 3]], 18),
+  reef("tunnels", "Tunnels", "network", "network", [["tunnels", "Tunnels", 2]], 19),
+  reef("label-printer", "Label printer", "other", "reef", [["printers", "Printers", 1], ["jobs", "Jobs", 6]], 20),
+  reef("backups", "Backups", "data", "data", [["plans", "Plans", 4], ["restores", "Restores", 0]], 21),
+  reef("runners", "Runners", "source", "source", [["runners", "Runners", 6]], 22),
+  reef("kiosk", "Kiosk", "other", "reef", [["screens", "Screens", 2]], 23),
+];
+
+
+// ---------- state ----------
+const ask = new URLSearchParams(location.search);
+// The active Project at one, two and three levels: the last one a nested Project with a long name.
+const LEVELS = [null, "shop", "shop-partners", "shop-partners-marketplace-integrations"];
+const LV = [1, 2, 3].includes(+ask.get("levels")) ? +ask.get("levels") : 1;
+const S = {
+  theme: ask.get("theme") === "dark" ? "dark" : "light", reefs: [4, 12, 25].includes(+ask.get("reefs")) ? +ask.get("reefs") : 4,
+  levels: LV,
+  zebra: ask.get("zebra") === "1", view: ask.get("view") === "phone" ? "phone" : "desktop", frame: ask.get("frame") === "1", phash: "", pfold: false, ptree: new Set(), kbd: false, items: [1, 31, 312].includes(+ask.get("items")) ? +ask.get("items") : 31,
+  org: "acme", project: LEVELS[LV], menu: "away", peek: false, areaOpen: undefined, acct: false, drill: "", ctxq: "", orgs: false, recent: ["shop", "billing"],
+  t: {}, focus: {}, said: "", pop: null, fresh: new Set(), updated: "10:51", palette: false, q: "", on: 0, snack: "",
+};
+const phone = () => window.innerWidth < 840;
+const screens = () => CORE.concat(CATALOG.slice(0, S.reefs));
+const href = (...segs) => "#/" + segs.filter((s) => s !== undefined && s !== null).map(encodeURIComponent).join("/");
+const kindHref = (s, k) => href(s.id, k.id);
+const screenHref = (s) => kindHref(s, s.kinds[0]);
+// The Items control: every list of a screen that has items is cut or repeated to that many, so a table can be judged with 1, 31 and 312.
+const scaled = new Map();
+function itemsOf(kind) {
+  const base = kind.items;
+  if (!base.length) return base;
+  if (!scaled.has(kind)) scaled.set(kind, {});
+  const by = scaled.get(kind);
+  if (!by[S.items]) by[S.items] = Array.from({ length: S.items }, (_, i) => { const b = base[i % base.length], n = Math.floor(i / base.length); return n ? { ...b, id: `${b.id}-${n + 1}`, name: `${b.name}-${n + 1}`, state: pick(TONES, i + n) } : b; });
+  return by[S.items];
+}
+function route() {
+  const segs = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const screen = screens().find((s) => s.id === segs[0]);
+  if (!screen) return { home: true };
+  const kind = screen.kinds.find((k) => k.id === segs[1]) || screen.kinds[0];
+  const item = itemsOf(kind).find((i) => i.id === segs[2]) || null;
+  const own = item && item.own ? item.own.find((o) => o.id === segs[3]) || null : null;
+  const sub = own ? own.items.find((i) => i.id === segs[4]) || null : null;
+  return { screen, kind, item, own, sub };
+}
+
+// ---------- pieces ----------
+const chip = (st) => `<span class="chip ${st[0]}">${esc(st[1])}</span>`;
+const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const an = (one) => `${/^[aeiou]/.test(one) ? "an" : "a"} ${one}`;
+// The Project tree of the context: a Project's place is its parent.
+const TREE = { shop: ["shop-mobile", "shop-partners"], "shop-partners": ["shop-partners-marketplace-integrations"] };
+const parentOf = (id) => Object.keys(TREE).find((p) => TREE[p].includes(id)) || null;
+const kids = (id) => TREE[id] || [];
+const subLine = (id) => (kids(id).length ? plural(kids(id).length, "sub-project") : "no sub-project");
+const ctxPath = () => { const out = []; for (let p = S.project; p; p = parentOf(p)) out.unshift(p); return out; };
+// The portal's one Context panel (context.js): the Organization, the active Project, a search, the recent ones, the tree to drill into.
+function ctxPanel() {
+  const q = S.ctxq.trim().toLowerCase(), every = projects.concat(...Object.values(TREE));
+  const row = (id, line) => `<div class="prow"><button data-act="pick" data-v="${id}" role="radio" aria-checked="${S.project === id}"><i class="radio" aria-hidden="true"></i><span class="av" aria-hidden="true">${id.slice(0, 2).toUpperCase()}</span><span class="name"><b>${id}</b><small>${line}</small></span></button>${kids(id).length && S.drill !== id && !q ? `<button class="drill" data-act="drill" data-v="${id}" aria-label="Sub-projects of ${id}">${ic("right", 1)}</button>` : ""}</div>`;
+  const tree = q ? every.filter((p) => p.includes(q)).map((p) => row(p, parentOf(p) ? `in ${parentOf(p)}` : subLine(p))).join("") || "<p>No Project matches.</p>"
+    : S.drill ? `<div class="prow"><button data-act="drill" data-v="" aria-label="Back to all Projects">${ic("left", 1)}<b>${S.drill}</b></button></div>${row(S.drill, `this Project · ${subLine(S.drill)}`)}<hr>${kids(S.drill).map((p) => row(p, subLine(p))).join("")}`
+    : `<div class="prow"><button data-act="pick" data-v="" role="radio" aria-checked="${!S.project}"><i class="radio" aria-hidden="true"></i><span class="av" aria-hidden="true">∗</span><span class="name"><b>All Projects</b><small>no Project is active</small></span></button></div>${projects.map((p) => row(p, subLine(p))).join("")}`;
+  const top = S.project && parentOf(S.project);
+  return `<div class="pop left ctxp" role="dialog" aria-label="Context">
+    <div class="ch"><h2>Context</h2><button data-act="pop" data-v="ctx" aria-label="Close the context">${ic("close")}</button></div>
+    <div class="crow">${ic("org")}<span class="name"><small>Organization</small><b>${S.org}</b></span><button data-act="orgs" aria-expanded="${S.orgs}">Change</button></div>
+    ${S.orgs ? `<div role="radiogroup" aria-label="Organization"><div class="prow"><button data-act="org" data-v="acme" role="radio" aria-checked="true"><i class="radio" aria-hidden="true"></i><span class="name"><b>acme</b></span></button></div><div class="prow"><button data-act="org" data-v="northwind" role="radio" aria-checked="false"><i class="radio" aria-hidden="true"></i><span class="name"><b>northwind</b><small>picking another opens its screen</small></span></button></div></div>` : ""}
+    <div class="crow">${ic("project")}<span class="name"><small>Active Project</small><b>${ctxPath().join(" › ") || "All Projects"}</b></span>${S.project && !(top && parentOf(top)) ? `<a href="${top ? href("projects", "all", top, "sub-projects", S.project) : href("projects", "all", S.project)}">Project details</a>` : ""}</div>
+    <label class="filter">${ic("search", 1)}<span class="sr">Find a Project</span><input data-in="ctxq" value="${esc(S.ctxq)}" placeholder="Find a Project"></label>
+    ${S.recent.length && !q ? `<div class="chips" aria-label="Recent Projects">${ic("refresh", 1)}${S.recent.map((p) => `<button data-act="pick" data-v="${p}">${p}</button>`).join("")}</div>` : ""}
+    <div role="radiogroup" aria-label="Projects">${tree}</div></div>`;
+}
+// The context in the bar: where the person is working. Every part opens the one Context panel; a parent becomes the active Project on a click.
+function ctxCrumb() {
+  const path = ctxPath(), open = S.pop === "ctx", last = path[path.length - 1], ups = path.slice(0, -1);
+  return `<span class="pop-anchor crumb" role="group" aria-label="Context: where you are working">
+      <button class="part" data-act="pop" data-v="ctx" aria-haspopup="dialog" aria-expanded="${open}" aria-label="Organization: ${S.org}. Change the context">${ic("org", 1)}${S.org}</button>
+      ${ups.map((p) => `<span class="slash cm" aria-hidden="true">/</span><button class="part cm" data-act="pick" data-v="${p}" title="Make ${p} the active Project" aria-label="Make ${p} the active Project">${p}</button>`).join("")}
+      ${ups.length ? `<span class="slash cd" aria-hidden="true">/</span><button class="part cd" data-act="pop" data-v="ctx" data-fk="ctxdots" aria-haspopup="dialog" aria-label="${plural(ups.length, "parent Project")} not shown: ${ups.join(" / ")}. Open the context" title="${ups.join(" / ")}">…</button>` : ""}
+      <span class="slash" aria-hidden="true">/</span><button class="part last" data-act="pop" data-v="ctx" data-fk="ctxlast" aria-haspopup="dialog" aria-expanded="${open}" aria-label="${last ? `Active Project: ${path.join(" / ")}` : "No active Project"}. Change the context" title="${last ? path.join(" / ") : "All Projects"}"><span class="nmx">${last || "All Projects"}</span>${ic("down", 1)}</button>
+      ${open ? ctxPanel() : ""}</span>`;
+}
+// The place in the bar: what the person is looking at. The way back, the path, the name (the page's one h1) and the stepper; the state and the facts are in the Fields card.
+function placeCrumb(r) {
+  if (r.home) return "";
+  const p = place(r), it = p.kind === "list" ? null : p.it, multi = p.s.kinds.length > 1;
+  // A list says the Reef; its tabs, right under, say the kind. An item's path says the list it came from.
+  const path = !it ? [] : r.sub ? p.path : [[p.back[0], p.back[1]]], name = it ? it.name : p.s.title;
+  const at = it ? p.sibs.indexOf(it) : -1, prev = it && p.sibs[at - 1], next = it && p.sibs[at + 1];
+  const arrow = (to, fk, word, icon) => (to ? `<a href="${p.to(to)}" data-fk="${fk}" aria-label="${word}: ${esc(to.name)}" title="${word}: ${esc(to.name)}">${ic(icon, 1)}</a>` : `<span class="off" aria-hidden="true">${ic(icon, 1)}</span>`);
+  const tag = it && it.isProject ? (it.id === S.project ? '<span class="tag">Active Project</span>' : '<span class="tag quiet" title="You are looking at it; new items and commands still go to the active Project"><span class="lg">Not the active Project</span><span class="sm">Not active</span></span>') : "";
+  return `<nav class="plc" aria-label="You are here">
+    ${it ? `<a class="icon-b backb" href="${p.back[1]}" data-fk="backb" aria-label="Back to ${esc(p.back[0])}" title="Back to ${esc(p.back[0])}, as you left it">${ic("left")}</a>` : ""}<span class="tile">${ic(p.icon)}</span>
+    ${path.length ? `<span class="pop-anchor pd"><button class="part" data-act="pop" data-v="pth" data-fk="pth" aria-haspopup="menu" aria-expanded="${S.pop === "pth"}" aria-label="The path, not shown: ${path.map((x) => esc(x[0])).join(" / ")}" title="${path.map((x) => esc(x[0])).join(" / ")}">…</button>${S.pop === "pth" ? `<div class="pop left" role="menu" aria-label="The path">${path.map((x) => `<a role="menuitem" href="${x[1]}">${esc(x[0])}</a>`).join("")}</div>` : ""}</span><span class="slash pd" aria-hidden="true">/</span>` : ""}
+    ${path.map((x) => `<a class="pm" href="${x[1]}">${esc(x[0])}</a><span class="slash pm" aria-hidden="true">/</span>`).join("")}
+    <h1 id="item-title" title="${esc(name)}">${esc(name)}${!it && multi && p.title !== p.s.title ? `<span class="sr">, ${esc(p.title)}</span>` : ""}</h1>${tag}
+    ${it ? `<div class="step" aria-label="Move to the item before or after, in the table's order">${at + 1} of ${p.sibs.length}${arrow(prev, "prev", "Previous", "up")}${arrow(next, "next", "Next", "down")}</div>` : ""}</nav>`;
+}
+function topBar(r) {
+  const pinned = S.menu === "pinned", word = pinned ? "Fold the menu away" : "Pin the menu beside the screen";
+  const menuB = `<button class="icon-b" data-peek="1" data-act="menu" data-fk="menu" aria-expanded="${pinned}" aria-label="${word}" title="${word}">${ic("fold")}</button>
+    <a class="brand" href="#/home" aria-label="Nereus, home"><span class="mark" aria-hidden="true">N</span><span class="bw">Nereus</span></a>`;
+  const search = `<button class="search" data-act="palette" aria-keyshortcuts="Control+K" aria-label="Search or jump to, Control K" title="Search or jump to… (Ctrl K)">${ic("search", 1)}<span class="lg">Search or jump to…</span><span class="sm">Search</span><kbd>Ctrl K</kbd></button>`;
+  const slash = '<span class="slash" aria-hidden="true">/</span>', vr = '<span class="vr" aria-hidden="true"></span>', space = '<span class="space"></span>', here = placeCrumb(r);
+  return `<header class="top">${menuB}${slash}${ctxCrumb()}${here ? vr + here : ""}${space}${search}</header>`;
+}
+// What shortens when the bar is short, in this order: the word Nereus; the context's parents, behind "…" (the Context panel shows them);
+// the search, down to a shorter field; the active Project's name, cut at 22 characters (its whole path in the title and in the panel);
+// the place's path, behind "…" (a menu of its links); the words of "Not the active Project"; last, the item's name.
+function fitBar() {
+  const top = document.querySelector(".top"), steps = ["s1", "s2", "s4", "s5", "s3", "s6", "sx"];
+  if (!top) return;
+  top.classList.remove(...steps);
+  const edge = top.getBoundingClientRect().right - 15;   // a flex row's overflow does not count its own padding
+  for (const step of steps) { if (top.scrollWidth <= top.clientWidth && top.lastElementChild.getBoundingClientRect().right <= edge) break; top.classList.add(step); }
+  top.dataset.short = steps.filter((x) => top.classList.contains(x)).join(" ");
+}
+
+const newDot = (id) => (S.fresh.has(id) ? '<i class="newdot" aria-hidden="true"></i><span class="sr">newly installed</span>' : "");
+const dest = (s, r) => (s.kinds.length > 1
+  ? `<h3>${esc(s.title)}</h3>${s.kinds.map((k) => `<a class="dest" href="${kindHref(s, k)}"${r.screen === s && r.kind === k ? ' aria-current="page"' : ""}>${ic(s.icon)}<span>${k.title}</span>${newDot(s.id)}</a>`).join("")}`
+  : `<a class="dest" href="${screenHref(s)}"${r.screen === s ? ' aria-current="page"' : ""}>${ic(s.icon)}<span>${esc(s.title)}</span>${newDot(s.id)}</a>`);
+const groupOf = (s) => (s.area === "other" ? "platform" : s.area);
+// Today's menu: an area opens its entries in place, one at a time; a Reef with kinds has a row per kind; the account is at the foot.
+function menuView(r) {
+  if (S.menu !== "pinned" && !S.peek) return "";
+  const all = screens(), here = r.screen ? groupOf(r.screen) : null, open = S.areaOpen === undefined ? here : S.areaOpen;
+  const areas = MENU_AREAS.filter(([id]) => all.some((s) => groupOf(s) === id)).map(([id, t]) => {
+    const mine = all.filter((s) => groupOf(s) === id), other = mine.filter((s) => s.area === "other");
+    return `<button class="area-b" data-act="area" data-v="${id}" data-here="${here === id}" aria-expanded="${open === id}">${ic(id)}<span>${t}</span>${mine.some((s) => S.fresh.has(s.id)) ? '<i class="newdot" aria-hidden="true"></i>' : ""}${ic(open === id ? "down" : "right", 1)}</button>
+      ${open === id ? `<div class="area-p">${mine.filter((s) => s.area !== "other").map((s) => dest(s, r)).join("")}${other.length ? `<h3>Other Reefs</h3>${other.map((s) => dest(s, r)).join("")}` : ""}</div>` : ""}`;
+  }).join("");
+  return `<nav class="menu" id="menu" data-peek="1" data-away="${S.menu !== "pinned"}" aria-label="Main"><div class="scroll">${areas}</div>
+    <div class="menu-foot">${S.acct ? `<div class="pop over" role="group" aria-label="Account">
+        <button class="nw" data-act="nw" data-v="Your profile">${ic("work", 1)}Your profile<span class="end">not wired</span></button>
+        <div class="line">${ic("theme", 1)}<span class="g">Theme</span><span class="segm" role="group" aria-label="Theme"><button data-act="themeTo" data-v="light" aria-pressed="${S.theme === "light"}">Light</button><button data-act="themeTo" data-v="dark" aria-pressed="${S.theme === "dark"}">Dark</button></span></div>
+        <div class="line">${ic("network", 1)}<span class="g">Language</span><span class="segm nw" role="group" aria-label="Language (not wired)"><button data-act="nw" data-v="Language" aria-pressed="true">EN</button><button data-act="nw" data-v="Language" aria-pressed="false">PT</button></span></div>
+        <button class="nw" data-act="nw" data-v="Settings">${ic("edit", 1)}Settings<span class="end">not wired</span></button>
+        <button class="nw" data-act="nw" data-v="Sign out">${ic("close", 1)}Sign out<span class="end">not wired</span></button><hr><p>Instance: nereus-local</p></div>` : ""}
+      <button class="account" data-act="acct" aria-expanded="${S.acct}" aria-label="Account: Ana Example"><span class="avatar" aria-hidden="true">AE</span><span class="who2"><b>Ana Example</b><small>ana@example.com</small></span>${ic(S.acct ? "down" : "up", 1)}</button></div></nav>`;
+}
+
+function card(c, item, base) {
+  if (c.type === "tiles") return `<section class="card"><h3>${esc(c.title)}</h3><div class="tiles">${c.tiles.map((t) => `<div class="t"><span>${esc(t.l)}</span><b>${esc(t.v)}</b>${t.sub ? ` <small>${esc(t.sub)}</small>` : ""}${t.bar !== undefined ? `<div class="meter"><i class="${t.tone || "ok"}" style="width:${Math.max(2, Math.min(100, t.bar))}%"></i></div>` : ""}</div>`).join("")}</div></section>`;
+  if (c.type === "table") return `<section class="card"><h3>${esc(c.title)}</h3><table><thead><tr>${c.cols.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${c.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`;
+  if (c.type === "log") return `<section class="card"><h3>${esc(c.title)}</h3><p>${esc(c.note)}</p><ul class="log" style="margin-top:12px">${c.lines.map((l) => `<li><b>${l[0]}</b> [${l[1]}] ${esc(l[2])}</li>`).join("")}</ul></section>`;
+  if (c.type === "own") { const o = item.own.find((x) => x.id === c.own), bad = o.items.filter((i) => i.state[0] === "error").length; return `<section class="card"><h3>${o.title} · ${o.items.length}</h3><p>${bad ? `${bad} failing. ` : o.items.length ? "All in order. " : `No ${o.one} here yet. `}<a class="lnk" href="${base(o.id)}">See the ${o.title.toLowerCase()}</a></p></section>`; }
+  return `<section class="card"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></section>`;
+}
+function ownTable(own, base, max) {
+  const list = max ? own.items.slice(0, max) : own.items;
+  if (!own.items.length) return `<section class="card"><h3>${own.title} · 0</h3><p>No ${own.one} here yet. A new one shows in this list, and opens with one click like any other.</p><p style="margin-top:12px"><button class="btn small nw" data-act="nw" data-v="New ${own.one}">${ic("plus", 1)}New ${own.one}</button></p></section>`;
+  return `<section class="card"><h3>${own.title} · ${own.items.length}</h3><table><thead><tr><th scope="col">Name</th>${own.cols.map((c) => `<th scope="col">${c[1]}</th>`).join("")}<th scope="col">Status</th></tr></thead><tbody>${list.map((i) => `<tr><td><a href="${base(own.id, i.id)}">${esc(i.name)}</a></td>${own.cols.map((c) => `<td>${esc(i.cells[c[0]] ?? "")}</td>`).join("")}<td>${chip(i.state)}</td></tr>`).join("")}</tbody></table>${max && own.items.length > max ? `<p style="margin-top:12px"><a class="up" href="${base(own.id)}">All ${own.items.length} ${own.title.toLowerCase()}${ic("right", 1)}</a></p>` : ""}</section>`;
+}
+
+
+// ---------- the table ----------
+// A table keeps what the person did to it (filter, sort, page, rows per page, selection) by its place, so the way back finds it as it was.
+const tstate = (key) => S.t[key] || (S.t[key] = { q: "", state: "", owner: "", sort: "name", dir: "asc", page: 1, per: 25, sel: [] });
+function viewOf(items, key) {
+  const t = tstate(key), q = t.q.trim().toLowerCase();
+  const val = (i) => (t.sort === "name" ? i.name : t.sort === "status" ? i.state[1] : String(i.cells[t.sort] ?? ""));
+  const rows = items.filter((i) => (!q || i.name.toLowerCase().includes(q) || i.line.toLowerCase().includes(q)) && (!t.state || i.state[1] === t.state) && (!t.owner || i.cells.owner === t.owner))
+    .sort((a, b) => val(a).localeCompare(val(b), "en", { numeric: true }) * (t.dir === "asc" ? 1 : -1));
+  const pages = Math.max(1, Math.ceil(rows.length / t.per));
+  t.page = Math.min(Math.max(1, t.page), pages); t.sel = t.sel.filter((id) => items.some((i) => i.id === id));
+  return { t, rows, pages, shown: rows.slice((t.page - 1) * t.per, t.page * t.per), filtered: Boolean(q || t.state || t.owner) };
+}
+// Where the route is: a list (a kind's, or an opened item's own), or an item on its own screen.
+function place(r) {
+  const s = r.screen, k = r.kind, top = itemsOf(k), listKey = `${s.id}/${k.id}`;
+  if (!r.item) return { s, kind: "list", list: k, items: top, key: listKey, open: (i) => href(s.id, k.id, i.id), icon: s.icon, title: s.kinds.length > 1 ? k.title : s.title,
+    path: s.kinds.length > 1 && k.title !== s.title ? [[s.title, screenHref(s)]] : [], tabs: s.kinds.length > 1 ? s.kinds.map((x) => [x.title, kindHref(s, x), x === k, itemsOf(x).length]) : [], tabsOf: `${s.title}'s kinds` };
+  const ownKey = r.own ? `${listKey}/${r.item.id}/${r.own.id}` : null;
+  if (r.sub) {
+    const order = viewOf(r.own.items, ownKey).rows, sibs = order.includes(r.sub) ? order : r.own.items;
+    return { s, kind: "item", it: r.sub, one: r.own.one, icon: r.own.icon, sibs, to: (i) => href(s.id, k.id, r.item.id, r.own.id, i.id), back: [`${r.item.name}'s ${r.own.title}`, href(s.id, k.id, r.item.id, r.own.id)],
+      path: [[s.title, href(s.id, k.id)], [r.item.name, href(s.id, k.id, r.item.id)], [r.own.title, href(s.id, k.id, r.item.id, r.own.id)]], away: r.sub.home || null, tabs: [], base: null };
+  }
+  const order = viewOf(top, listKey).rows, sibs = order.includes(r.item) ? order : top, base = (own, sub) => href(s.id, k.id, r.item.id, own, sub);
+  return { s, kind: r.own ? "own" : "item", it: r.item, one: k.one, icon: s.icon, sibs, to: (i) => href(s.id, k.id, i.id), back: [s.kinds.length > 1 ? k.title : s.title, href(s.id, k.id)], path: [[s.title, href(s.id, k.id)]], base,
+    tabs: r.item.own ? [["Overview", base(), !r.own]].concat(r.item.own.map((o) => [o.title, base(o.id), o === r.own, o.items.length])) : [], tabsOf: `${r.item.name}'s own lists`,
+    list: r.own, items: r.own ? r.own.items : null, key: ownKey, open: (i) => base(r.own.id, i.id) };
+}
+const fitBox = (id, cls, inner, label) => `<div class="fitw ${cls.includes("end") ? "end hug" : cls.includes("start") ? "hug" : ""}"><div class="fit ${cls}">${inner}</div><span class="pop-anchor"><button class="btn small more" data-act="pop" data-v="more:${id}" aria-expanded="${S.pop === "more:" + id}" aria-label="${label}" hidden><b></b></button>${S.pop === "more:" + id ? '<div class="pop right fitpop"></div>' : ""}</span></div>`;
+function fit() {
+  document.querySelectorAll(".fit").forEach((box) => {
+    const items = [...box.children].filter((e) => e.classList.contains("fi")), wrap = box.parentElement, more = wrap.querySelector(".more");
+    items.forEach((i) => { i.hidden = false; }); more.hidden = true;
+    let n = 0;
+    while (box.scrollWidth > box.clientWidth + 1 && n < items.length) { n += 1; items[items.length - n].hidden = true; more.hidden = false; more.querySelector("b").textContent = `+${n}`; }
+    const pop = wrap.querySelector(".fitpop");
+    if (pop) pop.innerHTML = items.filter((i) => i.hidden).map((i) => i.outerHTML.replace(/ hidden=""/, "")).join("");
+  });
+}
+// Line 2: where we are. The name is said once, here.
+// The buttons. An item's are always drawn, by its tabs; one that cannot act now is dimmed and says why.
+// A table's are in the strip at its card's top, and only what works on the ticked rows shows.
+function buttonsOf(p, r) {
+  let label, list;
+  const B = (l, i, on, why, more = {}) => ({ l, i, on, why, ...more });
+  if (p.kind === "item") {
+    const it = p.it, proj = it.isProject && !r.sub;
+    label = p.tabs.length ? '<span class="rule"></span>' : "";   // after the item's own tabs, a line; with none, the buttons start the row
+    list = [proj ? B("Make active", "pin", it.id !== S.project, `${it.name} is already the active Project.`, { act: "active", v: it.id, main: 1 }) : it.main ? B(it.main, "play", true, "", { main: 1 }) : null,
+      B("Edit", "edit", true), B("Show YAML", "code", true), B("Command", "terminal", true), p.away ? B(`Open in ${p.away[2]}`, "right", true, "", { href: href(p.away[0], p.away[1], it.id) }) : null, B("Delete", "trash", true, "", { danger: 1 })];
+  } else {
+    const v = viewOf(p.items, p.key), sel = v.t.sel, n = sel.length, one = p.list.one, first = p.items.find((i) => i.id === sel[0]);
+    const none = `Tick ${an(one)} first.`, many = (what) => `${what} works on one ${one} at a time; ${n} are selected.`;
+    const single = (what) => (n === 0 ? [false, none] : n > 1 ? [false, many(what)] : [true, ""]);
+    const main = p.items[0] && p.items[0].main, proj = p.items[0] && p.items[0].isProject && p.kind === "list";
+    list = [B("Open", "right", ...single("Open"), { href: first && n === 1 ? p.open(first) : null, main: 1 }),
+      proj ? B("Make active", "pin", ...(n === 1 && first.id === S.project ? [false, `${first.name} is already the active Project.`] : single("Make active")), { act: "active", v: first && first.id }) : main ? B(main, "play", ...single(main)) : null,
+      B("Edit", "edit", ...single("Edit")), B("Show YAML", "code", ...single("Show YAML")), B(n > 1 ? `Command for ${n}` : "Command", "terminal", n > 0, none, { many: 1 }),
+      B(n > 1 ? `Delete ${n - busyOf(p, sel).length} ${one}${n - busyOf(p, sel).length === 1 ? "" : "s"}` : "Delete", "trash", n > busyOf(p, sel).length, `A ${one} still going up cannot be deleted.`, { danger: 1 })];
+    if (!n) return "";
+    label = "";
+    if (n > 1) list = list.filter((m) => m && (m.many || m.danger));
+  }
+  const btn = (m) => { const cls = `btn small${m.danger ? " danger" : " fi"}${m.main && m.on ? " tonal" : ""}`;
+    if (!m.on) return `<button class="${cls} off" data-act="why" data-v="${esc(m.why)}" data-fk="b-${m.l.split(" ")[0]}" aria-disabled="true" title="${esc(m.why)}">${ic(m.i, 1)}${m.l}</button>`;
+    return m.href ? `<a class="${cls}" href="${m.href}" data-fk="b-${m.l.split(" ")[0]}">${ic(m.i, 1)}${m.l}</a>` : `<button class="${cls}${m.act ? "" : " nw"}" data-act="${m.act || "nw"}" data-v="${m.v || m.l}" data-fk="b-${m.l.split(" ")[0]}">${ic(m.i, 1)}${m.l}</button>`; };
+  list = list.filter(Boolean);
+  const own = p.kind === "item";   // an item's buttons start at the left; those on ticked rows stay at the strip's right
+  return `<div class="fitw ${own ? "start" : "end"}" role="toolbar" aria-label="${own ? `Actions on ${esc(p.it.name)}` : "Actions"}" style="gap:8px">${label}${fitBox(own ? "own" : "cmd", own ? "tight start" : "tight end", list.filter((m) => !m.danger).map(btn).join(""), "More actions")}<span class="rule"></span>${list.filter((m) => m.danger).map(btn).join("")}</div>`;
+}
+// A room, an environment or any item still going up cannot be deleted: the rows an action leaves out are counted and named.
+const busyOf = (p, sel) => p.items.filter((i) => sel.includes(i.id) && i.state[1] === "Going up");
+function stripOf(p, v) {
+  const t = v.t, n = t.sel.length, one = p.list.one, all = v.rows.length, every = v.rows.every((i) => t.sel.includes(i.id)), busy = busyOf(p, t.sel).length;
+  const gone = t.sel.filter((id) => !v.shown.some((i) => i.id === id)), hid = gone.filter((id) => !v.rows.some((i) => i.id === id)).length;
+  const what = v.filtered ? `${all} that match the filters` : `${all} ${one}s`;
+  const left = n === 0 ? `<span><b>${v.filtered ? `${all} of ${p.items.length}` : all}</b> ${one}${all === 1 && !v.filtered ? "" : "s"}${v.filtered ? " match the filters" : ""}</span>`
+    : `<span class="target${gone.length ? " out" : ""}" role="status"><b>${n}</b> of ${v.filtered ? `${all} matching` : all} selected${gone.length ? ` · ${ic("help", 1)}${gone.length} ${hid ? "hidden by the filter" : "not on this page"} <button class="lnk" data-act="showsel" data-fk="showsel">Show</button>` : ""}${n > 1 && busy ? ` · ${busy} still going up, left out of Delete` : ""}</span>
+      <button class="lnk" data-act="clearsel" data-fk="clearsel">Clear selection</button>${every ? "" : `<button class="lnk" data-act="selall" data-fk="selall" title="Selects every row the filters leave, on every page, not only this page">Select all ${what}${v.pages > 1 ? ", on every page" : ""}</button>`}`;
+  return `<div class="tstrip"><div class="left">${left}</div>${buttonsOf(p, null)}</div>`;
+}
+// Under the bar: the tabs of what the bar names, and an item's buttons.
+const tabsLine = (p, r) => `<div class="lrow">${p.tabs.length ? `<nav class="tabs" aria-label="${esc(p.tabsOf)}">${p.tabs.map((x) => `<a class="tab" href="${x[1]}"${x[2] ? ' aria-current="page"' : ""}>${x[0]}${x[3] !== undefined ? `<span class="count">${x[3]}</span>` : ""}</a>`).join("")}</nav>` : ""}${p.kind === "item" ? buttonsOf(p, r) : p.it ? buttonsOf({ ...p, kind: "item" }, { ...r, sub: null }) : ""}</div>`;   // an item's own table keeps the item's buttons by its tabs; the ticked rows' are in the strip
+const BARS16 = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="18" height="2"/><rect x="6" y="11" width="12" height="2"/><rect x="10" y="16" width="4" height="2"/></svg>';
+function tableOf(p) {
+  const v = viewOf(p.items, p.key), t = v.t, list = p.list, one = list.one;
+  const states = [...new Set(p.items.map((i) => i.state[1]))].sort(), owners = list.cols.some((c) => c[0] === "owner") ? [...new Set(p.items.map((i) => i.cells.owner))].sort() : [];
+  const chips = [t.q && ["q", `“${t.q}”`], t.state && ["state", `State: ${t.state}`], t.owner && ["owner", `Owner: ${t.owner}`]].filter(Boolean);
+  const inuse = `${chips.map((c) => `<span class="fchip">${esc(c[1])}<button data-act="unfilter" data-v="${c[0]}" data-fk="un-${c[0]}" aria-label="Remove the filter ${esc(c[1])}">${ic("close", 1)}</button></span>`).join("")}${chips.length ? `<button class="lnk" data-act="unfilter" data-v="" data-fk="un-all">Clear filters</button>` : ""}`;
+  const used = [t.state, t.owner].filter(Boolean).length, fopt = (key, values, cur) => values.map((x) => `<button role="menuitemradio" aria-checked="${x === cur}" data-act="fset" data-v="${key}:${esc(x)}">${x === cur ? ic("check", 1) : '<span style="width:16px"></span>'}${esc(x)}</button>`).join("");
+  const fall = `<span class="pop-anchor"><button class="btn small" data-act="pop" data-v="f:all" data-fk="f-all" aria-haspopup="menu" aria-expanded="${S.pop === "f:all"}" aria-label="Filters${used ? `, ${used} in use` : ""}">${BARS16}Filters${used ? `<span class="cnt">${used}</span>` : ""}</button>${S.pop === "f:all" ? `<div class="pop left" role="menu" aria-label="Filters" style="max-height:60vh;overflow:auto"><div class="fgroup">State</div>${fopt("state", states, t.state)}${owners.length ? `<div class="fgroup">Owner</div>${fopt("owner", owners, t.owner)}` : ""}${used ? `<hr><button role="menuitem" data-act="unfilter" data-v="">Clear filters</button>` : ""}</div>` : ""}</span>
+    <span class="pop-anchor"><button class="btn small" data-act="pop" data-v="f:disp" data-fk="disp" aria-haspopup="menu" aria-expanded="${S.pop === "f:disp"}">Display options</button>${S.pop === "f:disp" ? `<div class="pop left" role="menu" aria-label="Display options"><button role="menuitemcheckbox" aria-checked="${S.zebra}" data-act="zebra" data-fk="zebra">${S.zebra ? ic("check", 1) : '<span style="width:16px"></span>'}Zebra rows</button><button role="menuitem" class="nw" data-act="nw" data-v="Choosing which columns show"><span style="width:16px"></span>Columns…</button></div>` : ""}</span>`;
+  const frow = `<div class="frow" role="search" aria-label="Filter ${esc(list.title.toLowerCase())}">
+    <label class="filter">${ic("search", 1)}<span class="sr">Search ${esc(list.title.toLowerCase())}</span><input data-tin="q" data-fk="tq" value="${esc(t.q)}" placeholder="Search ${esc(list.title.toLowerCase())}"></label>
+    ${fall}
+    <span class="sp"></span><span class="upd"><i aria-hidden="true"></i>Updated ${S.updated}</span><button class="icon-b" style="width:32px;height:32px" data-act="refresh" data-fk="refresh" aria-label="Read again, updated ${S.updated}" title="Read again · updated ${S.updated}">${ic("refresh", 1)}</button>
+    <button class="btn small nw fill" data-act="nw" data-v="New ${one}" data-fk="new">${ic("plus", 1)}New ${one}</button>${chips.length ? `<span class="inuse">${inuse}</span>` : ""}</div>`;
+  const th = (id, label, cls) => `<th scope="col" class="${cls}" aria-sort="${t.sort === id ? (t.dir === "asc" ? "ascending" : "descending") : "none"}"><button data-act="sort" data-v="${id}" data-fk="sort-${id}" title="Sort by ${label}">${label}${ic(t.sort === id ? (t.dir === "asc" ? "up" : "down") : "updown", 1)}<span class="sr">${t.sort === id ? (t.dir === "asc" ? ", sorted ascending" : ", sorted descending") : ", not sorted"}</span></button></th>`;
+  const allOn = v.shown.length > 0 && v.shown.every((i) => t.sel.includes(i.id));
+  const head = `<thead><tr><th scope="col" class="w0"><span><input type="checkbox" data-act="tickall" data-fk="tickall" aria-label="Select the ${v.shown.length} rows of this page"${allOn ? " checked" : v.shown.some((i) => t.sel.includes(i.id)) ? " data-mixed" : ""}></span></th>${th("name", "Name", "wn")}${list.cols.map((c, n) => th(c[0], c[1], n > 1 ? "lo" : "")).join("")}${th("status", "Status", "ws")}</tr></thead>`;
+  const body = v.shown.map((i) => { const on = t.sel.includes(i.id);
+    return `<tr data-id="${esc(i.id)}" aria-selected="${on}"><td class="mk"><input type="checkbox" data-act="tick" data-v="${esc(i.id)}" data-fk="tick-${esc(i.id)}" aria-label="Select ${esc(i.name)}"${on ? " checked" : ""}></td>
+      <td class="nm" title="${esc(i.name)}"><a href="${p.open(i)}" data-fk="open-${esc(i.id)}">${i.isProject ? `<span class="quiet">${S.org}/${p.kind === "own" ? esc(p.it.name) + "/" : ""}</span>` : ""}${esc(i.name)}</a>${i.isProject && i.id === S.project ? '<span class="tag">Active</span>' : ""}</td>${list.cols.map((c, m) => `<td${m > 1 ? ' class="lo"' : ""}>${esc(i.cells[c[0]] ?? "") || '<span aria-label="None">—</span>'}</td>`).join("")}<td>${chip(i.state)}</td></tr>`; }).join("");
+  const from = v.rows.length ? (t.page - 1) * t.per + 1 : 0, to = Math.min(t.page * t.per, v.rows.length);
+  const pg = (act, label, icon, on) => `<button class="btn small${on ? "" : " off"}" data-act="${on ? "page" : "why"}" data-v="${on ? act : "There is no page that way."}" data-fk="pg-${act}" aria-label="${label} page"${on ? "" : ' aria-disabled="true"'}>${act === "next" ? label + ic(icon, 1) : ic(icon, 1) + label}</button>`;
+  return `<section class="tarea" aria-label="${esc(list.title)}">${frow}<div class="tbox">${stripOf(p, v)}<div class="tscroll" id="tscroll"><table class="tbl" aria-label="${esc(list.title)}, ${v.rows.length} of ${p.items.length}">${head}<tbody>${body}</tbody></table>
+      ${v.shown.length ? "" : `<div class="nofind"><b>Nothing matches these filters</b><span>${p.items.length} ${list.title.toLowerCase()} exist; none has ${chips.map((c) => esc(c[1])).join(" and ")}.</span><button class="btn" data-act="unfilter" data-v="" data-fk="un-all2">Clear filters</button></div>`}</div>
+    <div class="pager"><span>Tick rows to act on them. A name opens its screen.</span><span class="sp"></span>
+      <label>Rows per page<select class="pick" data-tsel="per" data-fk="tper">${[25, 50, 100].map((x) => `<option${x === t.per ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+      <span aria-live="polite">Showing ${from} to ${to} of ${v.rows.length}${v.filtered ? ` (${p.items.length} in all)` : ""}</span>
+      ${pg("first", "First", "left", t.page > 1)}${pg("prev", "Previous", "left", t.page > 1)}<span>Page ${t.page} of ${v.pages}</span>${pg("next", "Next", "right", t.page < v.pages)}</div></div></section>`;
+}
+function screenView(r) {
+  const p = place(r);
+  if (p.kind === "list" && !p.items.length) return `<main class="screen"><div><div class="lrow">${p.tabs.length ? `<nav class="tabs" aria-label="${esc(p.tabsOf)}">${p.tabs.map((x) => `<a class="tab" href="${x[1]}"${x[2] ? ' aria-current="page"' : ""}>${x[0]}<span class="count">${x[3]}</span></a>`).join("")}</nav>` : ""}<span class="hint" style="margin-left:auto">Nothing to act on yet.</span></div></div>
+    <div class="empty"><span class="tile">${ic(p.icon)}</span><h2>No ${p.list.one} yet</h2><p>The first ${p.list.one} you create shows here in a table.</p><button class="btn tonal nw" data-act="nw" data-v="New ${p.list.one}">${ic("plus", 1)}New ${p.list.one}</button></div></main>`;
+  const body = p.kind === "item" ? `<article class="ipane" aria-labelledby="item-title">${itemBody(p)}</article>`
+    : p.items.length ? tableOf(p) : `<div class="empty"><span class="tile">${ic(p.list.icon)}</span><h2>No ${p.list.one} here yet</h2><p>${esc(p.it.name)} has none. The first one shows here in a table.</p><button class="btn tonal nw" data-act="nw" data-v="New ${p.list.one}">${ic("plus", 1)}New ${p.list.one}</button></div>`;
+  return `<main class="screen"><div>${p.kind !== "item" && !p.tabs.length && p.items.length ? "" : tabsLine(p, r)}</div>${body}</main>`;
+}
+function itemBody(p) {
+  const it = p.it, base = p.base || ((own, sub) => href(p.away[0], p.away[1], it.id, own, sub));
+  return `<div class="cards"><div class="main">${it.cards.map((x) => card(x, it, base)).join("") || '<section class="card"><h3>Nothing more</h3><p>This kind declares only its fields.</p></section>'}</div>
+    <div class="sidec"><section class="card"><h3>Fields</h3><dl class="fields"><div class="wide"><dt>Status</dt><dd>${chip(it.state)}</dd></div>${[...it.fields, ...it.facts.filter((x) => !it.fields.some((y) => y[0] === x[0]))].map((f) => `<div${f[2] ? ' class="wide"' : ""}><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl></section></div></div>`;
+}
+
+// ---------- the phone: today's list, its filter that folds, Sort and the FAB; an item's actions under More ----------
+const BARS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><rect x="3" y="6" width="18" height="2"/><rect x="6" y="11" width="12" height="2"/><rect x="10" y="16" width="4" height="2"/></svg>';
+const subsOf = (i) => { const o = i.isProject && i.own && i.own.find((x) => x.id === "sub-projects"); return o ? o.items : []; };
+function phoneBar() {
+  const path = ctxPath(), open = S.pop === "ctx";
+  return `<header class="pbar"><button class="b44" data-act="menu" data-fk="menu" aria-expanded="${S.menu === "pinned"}" aria-label="Menu">${ic("fold")}</button>
+    <span class="pop-anchor" style="min-width:0;display:flex"><button class="part last" data-act="pop" data-v="ctx" aria-haspopup="dialog" aria-expanded="${open}" aria-label="Context: ${S.org} / ${path.join(" / ") || "All Projects"}. Change it" style="height:44px">${ic("org", 1)}${S.org} / ${path[path.length - 1] || "All Projects"}${ic("down", 1)}</button>${open ? ctxPanel() : ""}</span></header>`;
+}
+const searchB = '<button class="b44" data-act="palette" aria-label="Search">' + ic("search") + "</button>";
+const sortCols = (list) => [["name", "Name"]].concat(list.cols, [["status", "Status"]]);
+// Over a list's rows, as today: the Updated line with refresh and the button that folds the filter; the field and the chips; folded with a filter on, a line that says which.
+function listHead(p) {
+  const v = viewOf(p.items, p.key), t = v.t, said = [t.q.trim() && `“${t.q.trim()}”`, t.state].filter(Boolean).join(" · "), tree = p.kind === "list" && p.items.some((i) => subsOf(i).length);
+  const states = [...new Set(p.items.map((i) => i.state[1]))].sort(), by = sortCols(p.list).find((c) => c[0] === t.sort);
+  return `<div class="upd"><i aria-hidden="true"></i>Updated ${S.updated}<span class="sp"></span><button class="b44" data-act="refresh" data-fk="refresh" aria-label="Read again">${ic("refresh")}</button>
+      <button class="b44${said ? " on" : ""}" data-act="pfold" data-fk="pfold" aria-expanded="${!S.pfold}" aria-label="Filter${said ? `, filtered: ${esc(said)}` : ""}" title="${S.pfold ? "Show the filter" : "Hide the filter"}">${S.pfold ? BARS : ic("up")}</button></div>
+    ${S.pfold ? (said ? `<button class="fline" data-act="pfold" data-fk="fline">${BARS}Filtered: ${esc(said)}</button>` : "") : `<div class="pfilt">
+      <label class="filter">${ic("search", 1)}<span class="sr">Filter ${esc(p.list.title.toLowerCase())}</span><input data-tin="q" data-fk="tq" value="${esc(t.q)}" placeholder="Filter ${esc(p.list.title.toLowerCase())}"></label>
+      <div class="pchips" role="group" aria-label="Show only, and the order">${states.length > 1 ? states.map((x) => `<button class="pchip" data-act="pstate" data-v="${x}" data-fk="st-${x}" aria-pressed="${t.state === x}">${x}</button>`).join("") : ""}
+        <button class="pchip" data-act="pop" data-v="psort" data-fk="psort" aria-haspopup="menu" aria-expanded="${S.pop === "psort"}" aria-label="Sort: ${by[1]}, ${t.dir === "asc" ? "ascending" : "descending"}">Sort: ${by[1]}${ic(t.dir === "asc" ? "up" : "down", 1)}</button>
+        ${tree ? `<button class="pchip" data-act="ptreeall" data-fk="ptreeall">${S.ptree.size ? "Expand all" : "Collapse all"}</button>` : ""}</div></div>`}`;
+}
+function listRows(p) {
+  const v = viewOf(p.items, p.key), icon = p.kind === "list" ? p.icon : p.list.icon, tree = p.kind === "list" && p.items.some((i) => subsOf(i).length);
+  const row = (i, to) => `<a class="prow2" href="${to}"><span class="tile">${ic(icon)}</span><span><b>${esc(i.name)}</b><small>${esc(i.line)}</small></span>${chip(i.state)}</a>`;
+  if (!p.items.length) return `<div class="pnone"><b>No ${p.list.one} yet</b><span>The + below creates the first one.</span></div>`;
+  if (!v.rows.length) return `<div class="pnone"><b>Nothing matches the filter</b><span>${p.items.length} ${p.list.title.toLowerCase()} exist.</span><button class="btn" data-act="unfilter" data-v="" data-fk="un-all2">Clear the filter</button></div>`;
+  if (!tree) return v.rows.map((i) => row(i, p.open(i))).join("");
+  return v.rows.map((i) => { const subs = subsOf(i), open = !S.ptree.has(i.id);
+    return `<div class="trow2">${subs.length ? `<button class="b44" data-act="ptree" data-v="${esc(i.id)}" data-fk="tree-${esc(i.id)}" aria-expanded="${open}" aria-label="${plural(subs.length, "sub-project")} of ${esc(i.name)}">${ic("down")}</button>` : '<span class="gap44"></span>'}${row(i, p.open(i))}</div>
+      ${open ? subs.map((k) => `<div class="trow2 kid"><span class="gap44"></span>${row(k, href(p.s.id, p.list.id, i.id, "sub-projects", k.id))}</div>`).join("") : ""}`; }).join("");
+}
+// An item's actions: one or two in words, the others under More, Delete last and apart.
+function cmdsOf(p, r) {
+  const it = p.it, proj = it.isProject && !r.sub;
+  const main = proj ? (it.id !== S.project ? [["Make active", "pin", "active", it.id]] : []) : it.main ? [[it.main, "play"]] : [];
+  const shown = main.concat([["Edit", "edit"]]), more = [["Show YAML", "code"], ["Command", "terminal"]].concat(p.away ? [[`Open in ${p.away[2]}`, "right", "", href(p.away[0], p.away[1], it.id)]] : []);
+  return { shown, more };
+}
+function phoneView(r) {
+  const p = place(r), tabs = p.tabs.length ? `<nav class="ptabs" aria-label="${esc(p.tabsOf)}">${p.tabs.map((x) => `<a class="tab" href="${x[1]}"${x[2] ? ' aria-current="page"' : ""}>${x[0]}${x[3] !== undefined ? `<span class="count">${x[3]}</span>` : ""}</a>`).join("")}</nav>` : "";
+  const one = p.kind === "item" ? p.one : p.list.one, fab = `<button class="fab nw${S.snack ? " up" : ""}" data-act="nw" data-v="New ${one}" data-fk="fab" aria-label="New ${one}" title="New ${one}">${ic("plus")}</button>`;
+  if (p.kind === "list") return `<main class="ph"><div><div class="ptitle"><div class="nmw"><h1 id="item-title">${esc(p.s.title)}</h1></div>${searchB}</div>${tabs}</div><div class="pscroll">${p.items.length ? listHead(p) : ""}${listRows(p)}<div class="pend"></div></div>${fab}</main>`;
+  const it = p.it, c = cmdsOf(p, r), kindWord = p.one[0].toUpperCase() + p.one.slice(1);
+  const body = p.kind === "own" ? `${p.items.length ? listHead(p) : ""}${listRows(p)}`
+    : `<details class="pdet"><summary>${ic("down", 1)}Details<span>${it.facts.map((f) => f[0]).join(" · ")}</span></summary><dl class="facts">${it.facts.map((f) => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("")}</dl></details>
+      <div class="pcmds" role="toolbar" aria-label="Commands of ${esc(it.name)}">${c.shown.map((m, n) => `<button class="btn${n === 0 ? " tonal" : ""}${m[2] ? "" : " nw"}" data-act="${m[2] || "nw"}" data-v="${m[2] ? m[3] : m[0]}" data-fk="c-${m[0]}">${ic(m[1], 1)}${m[0]}</button>`).join("")}<span class="rule"></span>
+        <button class="btn more" data-act="pop" data-v="pmore" data-fk="pmore" aria-haspopup="menu" aria-expanded="${S.pop === "pmore"}">${ic("dots", 1)}More</button></div>
+      <div class="upd"><i aria-hidden="true"></i>Updated ${S.updated}<span class="sp"></span><button class="b44" data-act="refresh" data-fk="refresh" aria-label="Read again">${ic("refresh")}</button></div>${itemBody(p)}`;
+  return `<main class="ph"><div><div class="ptitle back"><a class="b44" href="${p.back[1]}" data-fk="pback" aria-label="All ${esc(p.back[0])}" title="All ${esc(p.back[0])}">${ic("left")}</a>
+      <div class="nmw"><h1 id="item-title">${esc(it.name)}</h1><small>${chip(it.state)}${kindWord} · in ${esc(p.back[0])}</small></div>${searchB}</div>${tabs}</div>
+    <div class="pscroll">${body}<div class="pend"></div></div>${fab}</main>`;
+}
+// What More and Sort open on a phone: a menu at the window's foot.
+function sheetView(r) {
+  if (S.pop !== "pmore" && S.pop !== "psort") return "";
+  const p = place(r);
+  if (S.pop === "psort" && p.items) { const t = tstate(p.key);
+    return `<div class="pveil"></div><div class="pop psheet" role="menu" aria-label="Sort ${esc(p.list.title.toLowerCase())}"><h2>Sort by · tap again to turn the order</h2>${sortCols(p.list).map((c) => `<button role="menuitemradio" aria-checked="${t.sort === c[0]}" data-act="psort" data-v="${c[0]}" data-fk="so-${c[0]}">${t.sort === c[0] ? ic(t.dir === "asc" ? "up" : "down", 1) : '<span style="width:16px"></span>'}${c[1]}${t.sort === c[0] ? `<span class="sr">, ${t.dir === "asc" ? "ascending" : "descending"}</span>` : ""}</button>`).join("")}</div>`; }
+  if (S.pop !== "pmore" || p.kind !== "item") return "";
+  const c = cmdsOf(p, r);
+  return `<div class="pveil"></div><div class="pop psheet" role="menu" aria-label="More commands of ${esc(p.it.name)}"><h2>${esc(p.it.name)}</h2>${c.more.map((m) => m[3] ? `<a role="menuitem" href="${m[3]}">${ic(m[1], 1)}${m[0]}</a>` : `<button role="menuitem" class="nw" data-act="nw" data-v="${m[0]}" data-fk="m-${m[0]}">${ic(m[1], 1)}${m[0]}</button>`).join("")}<hr><button role="menuitem" class="danger nw" data-act="nw" data-v="Delete" data-fk="m-Delete">${ic("trash", 1)}Delete</button></div>`;
+}
+
+function homeView() {
+  const all = screens(), reefs = all.filter((s) => s.reef);
+  const gcard = (s, line) => `<a class="gcard" href="${screenHref(s)}"><span class="tile">${ic(s.icon)}</span><span class="name"><b>${esc(s.title)}</b><small>${line}</small></span>${ic("right", 1)}</a>`;
+  return `<main class="home"><div>
+    <h1>Home</h1><p class="lead">You are working in <b>${S.org} / ${ctxPath().join(" / ") || "All Projects"}</b>. New items and commands go there until you choose another in the top bar.</p>
+    <h2>Organizations <span class="count">1</span></h2><div class="grid"><a class="gcard" href="${href("organizations", "all", "acme")}"><span class="tile">${ic("org")}</span><span class="name"><b>acme</b><small>Organization · 6 Projects</small></span>${ic("right", 1)}</a></div>
+    <h2>Tenancy</h2><div class="grid">${CORE.slice(1).map((s) => gcard(s, plural(itemsOf(s.kinds[0]).length, s.kinds[0].one))).join("")}</div>
+    <h2>Installed Reefs <span class="count">${reefs.length}</span></h2>
+    ${AREAS.filter(([id]) => reefs.some((s) => s.area === id)).map(([id, t]) => `<h3>${t}</h3><div class="grid">${reefs.filter((s) => s.area === id).map((s) => gcard(s, s.kinds.map((k) => `${k.items.length} ${k.title.toLowerCase()}`).join(" · "))).join("")}</div>`).join("")}
+  </div></main>`;
+}
+
+function results() {
+  const q = S.q.trim().toLowerCase(), out = [{ t: "Home", l: "Go to", h: "#/home", i: "home" }];
+  screens().forEach((s) => {
+    out.push({ t: s.title, l: areaName(s.area), h: screenHref(s), i: s.icon });
+    s.kinds.forEach((k) => { if (s.kinds.length > 1) out.push({ t: `${s.title} › ${k.title}`, l: "List", h: kindHref(s, k), i: s.icon }); itemsOf(k).forEach((i) => out.push({ t: i.name, l: i.line, h: href(s.id, k.id, i.id), i: s.icon })); });
+  });
+  return out.filter((o) => !q || o.t.toLowerCase().includes(q)).slice(0, 8);
+}
+function paletteView() {
+  const list = results();
+  S.on = Math.min(S.on, Math.max(0, list.length - 1));
+  return `<div class="scrim" data-act="closePalette"><div class="palette" role="dialog" aria-modal="true" aria-label="Search">
+    <label class="filter">${ic("search")}<span class="sr">Search screens and items</span><input id="pq" data-in="q" value="${esc(S.q)}" placeholder="Search screens and items" role="combobox" aria-expanded="true" aria-controls="pl" aria-activedescendant="p${S.on}" autocomplete="off"></label>
+    <ul id="pl" role="listbox">${list.map((o, n) => `<li role="option" id="p${n}" aria-selected="${n === S.on}"><a href="${o.h}" data-on="${n === S.on}" tabindex="-1">${ic(o.i)}<b>${esc(o.t)}</b><small>${esc(o.l)}</small></a></li>`).join("") || '<li class="none">Nothing found.</li>'}</ul>
+    <footer><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></footer></div></div>`;
+}
+
+// ---------- drawing ----------
+function draw(keep) {
+  const r = route(), ph = phone();
+  document.documentElement.dataset.theme = S.theme;
+  document.querySelectorAll(".mock .seg").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(S[seg.dataset.seg]) === b.dataset.v)));
+  document.documentElement.dataset.zebra = S.zebra ? "on" : "off";
+  if (S.frame) document.documentElement.dataset.frame = "1";
+  if (S.view === "phone" && !ph && !S.frame) {   // the phone in a frame: the same file, in a window 390 wide
+    const src = `${location.pathname.split("/").pop()}?frame=1&theme=${S.theme}&reefs=${S.reefs}&items=${S.items}&levels=${S.levels}`, old = document.querySelector(".device");
+    if (!old || old.dataset.src !== src) document.getElementById("product").innerHTML = `<div class="stage"><p>The phone, 390 × 844, working. A window under 840 px wide shows it without the frame.</p><iframe class="device" title="The portal on a phone" data-src="${src}" src="${src}${S.phash || location.hash}"></iframe></div>`;
+    return;
+  }
+  const el = document.activeElement, d = keep && el && el.dataset ? el.dataset : null;
+  const mark = d ? (d.fk ? `[data-fk="${CSS.escape(d.fk)}"]` : d.in ? `[data-in="${d.in}"]` : d.act ? `[data-act="${d.act}"]${d.v ? `[data-v="${CSS.escape(d.v)}"]` : ""}` : null) : null;
+  const caret = el && el.selectionStart, sc = document.getElementById("tscroll") || document.querySelector(".pscroll"), top = sc ? sc.scrollTop : 0;
+  document.getElementById("product").innerHTML = (ph ? phoneBar() : topBar(r)) + `<div class="body">${menuView(r)}${r.home ? homeView() : ph ? phoneView(r) : screenView(r)}</div>` + (S.palette ? paletteView() : "") + (ph && !r.home ? sheetView(r) : "") + (S.snack ? `<div class="snack" role="status">${esc(S.snack)}</div>` : "") + `<div class="sr" role="status" aria-live="polite">${esc(S.said)}</div>`;
+  document.title = (r.home ? "Home" : (r.sub || r.item || { name: r.kind.title }).name) + " · Nereus (table mockup)";
+  document.querySelectorAll("[data-mixed]").forEach((box) => { box.indeterminate = true; });
+  fitBar(); fit();
+  const sc2 = document.getElementById("tscroll") || document.querySelector(".pscroll"); if (keep && sc2) sc2.scrollTop = top;
+  if (S.palette) { const q = document.getElementById("pq"); q.focus(); q.setSelectionRange(S.q.length, S.q.length); return; }
+  if (mark) { const again = document.querySelector(mark); if (again) { again.focus({ preventScroll: true }); if (again.tagName === "INPUT" && again.type !== "checkbox" && caret !== null) again.setSelectionRange(caret, caret); } }
+}
+let snackTimer = 0;
+const snack = (text) => { S.snack = text; clearTimeout(snackTimer); snackTimer = setTimeout(() => { S.snack = ""; draw(true); }, 3200); };
+const closePalette = () => { S.palette = false; S.q = ""; S.on = 0; draw(); const b = document.querySelector('[data-act="palette"]'); if (b) b.focus(); };
+// The table the screen shows now, if any.
+const tableNow = () => { const r = route(); if (r.home) return null; const p = place(r); return p.kind === "item" || !p.items || !p.items.length ? null : p; };
+
+document.addEventListener("click", (e) => {
+  const seg = e.target.closest(".mock .seg button");
+  if (seg) {
+    const k = seg.parentElement.dataset.seg, before = new Set(screens().map((s) => s.id));
+    S[k] = k === "reefs" || k === "items" || k === "levels" ? +seg.dataset.v : seg.dataset.v;
+    if (k === "view" && S.view === "desktop" && S.phash && S.phash !== location.hash) { location.hash = S.phash; return; }
+    if (k === "levels") { S.levels = +seg.dataset.v; S.project = LEVELS[S.levels]; }
+    if (k === "reefs") { S.fresh = new Set(screens().map((s) => s.id).filter((id) => !before.has(id))); S.areaOpen = undefined; if (!route().screen && !location.hash.startsWith("#/home")) location.hash = "#/home"; }
+    if (k === "items") { S.t = {}; S.focus = {}; const r = route(); if (r.screen && location.hash.split("/").length > 3 && !r.item) location.hash = href(r.screen.id, r.kind.id); }
+    draw(); seg.focus(); return;
+  }
+  const a = e.target.closest("[data-act]");
+  if (S.pop && !(a && a.dataset.act === "pop") && !e.target.closest(".pop")) { S.pop = null; if (!a) draw(); }
+  if (S.acct && !e.target.closest(".menu-foot")) { S.acct = false; if (!a) draw(); }
+  if ((S.peek || phone()) && S.menu !== "away" && phone() && !e.target.closest("[data-peek], [data-act=menu]")) { S.menu = "away"; if (!a) draw(); }
+  if (S.peek && S.menu !== "pinned" && !e.target.closest("[data-peek]")) { S.peek = false; if (!a) draw(); }
+  const tb = tableNow();
+  if (!a) { if (S.palette && e.target.closest(".palette a")) { S.palette = false; S.q = ""; } return; }
+  const v = a.dataset.v, t = tb ? tstate(tb.key) : null;
+  switch (a.dataset.act) {
+    case "pop": S.pop = S.pop === v ? null : v; break;
+    case "zebra": S.zebra = !S.zebra; break;
+    case "fset": { const at = v.indexOf(":"); t[v.slice(0, at)] = v.slice(at + 1); t.page = 1; S.pop = null; break; }
+    case "active2": break;
+    case "pick": S.project = v || null; S.levels = Math.max(1, ctxPath().length); if (v) S.recent = [v].concat(S.recent.filter((p) => p !== v)).slice(0, 4); S.pop = null; S.ctxq = ""; snack(v ? `Now working in ${S.org} / ${ctxPath().join(" / ")}. Nothing was opened.` : "No Project is active now."); break;
+    case "drill": S.drill = v; break;
+    case "orgs": S.orgs = !S.orgs; break;
+    case "org": if (v !== S.org) snack("Picking another Organization opens its screen; only acme has data in this mockup."); break;
+    case "active": S.pop = null; S.project = v; S.recent = [v].concat(S.recent.filter((p) => p !== v)).slice(0, 4); snack(`${v} is now the active Project.`); break;
+    case "themeTo": S.theme = v; break;
+    case "menu": S.menu = S.menu === "pinned" ? "away" : "pinned"; S.peek = false; S.acct = false; break;
+    case "area": { const r = route(), here = r.screen ? groupOf(r.screen) : null, open = S.areaOpen === undefined ? here : S.areaOpen; S.areaOpen = open === v ? null : v; break; }
+    case "acct": S.acct = !S.acct; break;
+    case "why": snack(v); break;
+    case "refresh": S.updated = "just now"; break;
+    case "palette": S.palette = true; S.pop = null; break;
+    case "closePalette": if (e.target === a) { closePalette(); } return;
+    case "nw": S.pop = null; snack(`${v} is not part of this mockup.`); break;
+    case "sort": if (t.sort === v) t.dir = t.dir === "asc" ? "desc" : "asc"; else { t.sort = v; t.dir = "asc"; } t.page = 1; S.said = `Sorted by ${a.textContent.split(",")[0]}, ${t.dir === "asc" ? "ascending" : "descending"}. Page 1.`; break;
+    case "page": t.page = v === "first" ? 1 : t.page + (v === "next" ? 1 : -1); S.said = `Page ${t.page}.`; draw(true); document.getElementById("tscroll").scrollTop = 0; return;
+    case "unfilter": if (v) t[v] = ""; else { t.q = ""; t.state = ""; t.owner = ""; } t.page = 1; break;
+    case "tick": t.sel = a.checked ? t.sel.concat(v) : t.sel.filter((id) => id !== v); S.said = `${t.sel.length} selected.`; break;
+    case "tickall": { const ids = viewOf(tb.items, tb.key).shown.map((i) => i.id); t.sel = a.checked ? [...new Set(t.sel.concat(ids))] : t.sel.filter((id) => !ids.includes(id)); S.said = `${t.sel.length} selected.`; break; }
+    case "pfold": S.pfold = !S.pfold; break;
+    case "pstate": t.state = t.state === v ? "" : v; break;
+    case "psort": if (t.sort === v) t.dir = t.dir === "asc" ? "desc" : "asc"; else { t.sort = v; t.dir = "asc"; } S.pop = null; break;
+    case "ptree": if (S.ptree.has(v)) S.ptree.delete(v); else S.ptree.add(v); break;
+    case "ptreeall": { const all = tb.items.filter((i) => subsOf(i).length).map((i) => i.id); S.ptree = S.ptree.size ? new Set() : new Set(all); break; }
+    case "selall": t.sel = viewOf(tb.items, tb.key).rows.map((i) => i.id); S.said = `${t.sel.length} selected, on every page.`; break;
+    case "clearsel": t.sel = []; S.said = "Nothing selected."; break;
+    case "showsel": { let view = viewOf(tb.items, tb.key); if (!t.sel.some((id) => view.rows.some((i) => i.id === id)) || t.sel.some((id) => !view.rows.some((i) => i.id === id))) { t.q = ""; t.state = ""; t.owner = ""; view = viewOf(tb.items, tb.key); }
+      const at = view.rows.findIndex((i) => t.sel.includes(i.id)); t.page = Math.floor(at / t.per) + 1; S.focus[tb.key] = view.rows[at].id; S.said = `Page ${t.page}.`; break; }
+  }
+  draw(true);
+});
+document.addEventListener("input", (e) => {
+  const d = e.target.dataset || {};
+  if (d.tin) { const tb = tableNow(); if (tb) { const t = tstate(tb.key); t[d.tin] = e.target.value; t.page = 1; draw(true); } return; }
+  if (d.in) { S[d.in] = e.target.value; if (d.in === "q") S.on = 0; draw(true); }
+});
+document.addEventListener("change", (e) => { const k = e.target.dataset && e.target.dataset.tsel, tb = tableNow(); if (!k || !tb) return; const t = tstate(tb.key); t[k] = k === "per" ? +e.target.value : e.target.value; t.page = 1; draw(true); });
+document.addEventListener("pointerdown", () => { S.kbd = false; }, true);
+document.addEventListener("keydown", (e) => {
+  S.kbd = true;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); S.palette = true; S.pop = null; draw(); return; }
+  if (S.palette) {
+    const list = results();
+    if (e.key === "Escape") { closePalette(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); S.on = Math.min(list.length - 1, S.on + 1); draw(true); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); S.on = Math.max(0, S.on - 1); draw(true); }
+    else if (e.key === "Enter" && list[S.on]) { e.preventDefault(); S.palette = false; S.q = ""; const to = list[S.on].h; S.on = 0; if (location.hash === to) draw(); else location.hash = to; }
+    else if (e.key === "Tab") { e.preventDefault(); }
+    return;
+  }
+  if (e.key === "Escape" && S.acct) { S.acct = false; draw(); const b = document.querySelector('[data-act="acct"]'); if (b) b.focus(); return; }
+  if (e.key === "Escape" && S.pop) { const was = S.pop; S.pop = null; draw(); const b = document.querySelector(`[data-act="pop"][data-v="${was}"]`); if (b) b.focus(); return; }
+});
+// The menu away behind its button shows over the screen while the pointer is on the button or on it.
+let leaveTimer = 0;
+document.addEventListener("mouseover", (e) => { if (phone() || S.menu === "pinned" || !e.target.closest("[data-peek]")) return; clearTimeout(leaveTimer); if (!S.peek) { S.peek = true; draw(true); } });
+document.addEventListener("mouseout", (e) => { if (!S.peek || S.menu === "pinned" || (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("[data-peek]"))) return; clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { if (S.acct) return; S.peek = false; draw(true); }, 250); });
+let wasPhone = phone();
+window.addEventListener("resize", () => { if (phone() !== wasPhone) { wasPhone = phone(); S.menu = "away"; draw(); } else { fitBar(); fit(); } });
+window.addEventListener("message", (e) => { if (e.data && typeof e.data.nereusMockHash === "string") S.phash = e.data.nereusMockHash; });
+const tell = () => { if (S.frame && window.parent !== window) window.parent.postMessage({ nereusMockHash: location.hash }, "*"); };
+window.addEventListener("hashchange", () => {
+  const r = route(); tell();
+  if (S.view === "phone" && !phone() && !S.frame) { S.phash = ""; const old = document.querySelector(".device"); if (old) old.remove(); draw(); return; }
+  S.pop = null; S.areaOpen = undefined; S.palette = false; S.peek = false; S.acct = false; S.said = "";
+  if (phone()) S.menu = "away";
+  if (r.screen) S.fresh.delete(r.screen.id);
+  if (r.item) S.focus[`${r.screen.id}/${r.kind.id}`] = r.item.id;   // the way back lands on the row last looked at
+  if (r.sub) S.focus[`${r.screen.id}/${r.kind.id}/${r.item.id}/${r.own.id}`] = r.sub.id;
+  draw();
+  // The focus follows: to the row the person came back to, else to the screen's heading.
+  const tb = tableNow(), back = tb && S.focus[tb.key] && document.querySelector(`[data-fk="${CSS.escape("open-" + S.focus[tb.key])}"]`);
+  if (back) { back.focus({ preventScroll: true }); back.scrollIntoView({ block: "nearest" }); } else { const h = document.getElementById("item-title"); if (h) { h.tabIndex = -1; h.classList.toggle("noring", !S.kbd); h.focus({ preventScroll: true }); } }
+  const pane = document.querySelector(".ipane"); if (pane) pane.scrollTop = 0;
+});
+// The first screen shown: the Rooms' table, nothing opened.
+if (!location.hash) history.replaceState(null, "", "#/rooms/rooms");
+draw(); tell();
+</script>
+</body>
+</html>
