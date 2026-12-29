@@ -23,7 +23,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { arrive, findIn, message, messageList, presence, watchMessages } from "../../../controllers/nereus-portal/static/message.js";
+    import { arrive, findIn, message, messageList, presence, showFound, watchMessages } from "../../../controllers/nereus-portal/static/message.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -36,11 +36,20 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.4.0 · approved by the owner on 2026-12-28"));
+    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.5.0 · approved by the owner on 2026-12-29"));
 
     const said = h("p", "nds-said");
     said.setAttribute("role", "status");
-    const shown = { lang, open: (id) => { said.textContent = `Opens ${id}`; }, details: (ref) => { said.textContent = `Opens ${ref}`; } };
+    // Where a text's link leads (#4702), and what its name says of it.
+    const lead = (id) => {
+      const node = doc.querySelector(`.nk-message[data-id="${id}"]`);
+      node.scrollIntoView({ block: "nearest" });
+      node.tabIndex = -1;
+      node.focus({ preventScroll: true });
+      showFound(node);
+    };
+    const known = () => ({ from: "bruno/thoe", when: "14:30" });
+    const shown = { lang, lead, known, open: (id) => { said.textContent = `Opens ${id}`; }, details: (ref) => { said.textContent = `Opens ${ref}`; } };
     const drawn = (data, replies = []) => message(doc, data, { ...shown, replies });
     const LONG = [
       "What I found on the billing queue, for whoever takes #219 (Retry a failed invoice) 🧾:", "",
@@ -67,6 +76,8 @@
         drawn({ id: "m-0110", from: "ana/halia", kind: "ask", when: "14:24", text: "May I take the registry for 20 min, for #221 (Push the base image)?", ask: "open" }));
       const fresh = drawn({ id: "m-0123", from: "bruno/thoe", kind: "note", when: "14:33", text: "The base image is in the registry." });
       const found = drawn({ id: "m-0124", from: "carla/ione", kind: "note", when: "14:34", text: "The billing queue is empty again, and the queue's alarm is off." });
+      const link = drawn({ id: "m-20261226-0130", from: "ana/doto", kind: "note", when: "14:35", text: "I take the registry in place of my wait to m-20261226-0131." });
+      const led = drawn({ id: "m-20261226-0131", from: "bruno/thoe", kind: "note", when: "14:30", text: "I push to the registry until 14:40." });
       const came = presence(doc, { id: "p-1", from: "ana/doto", state: "came", when: "14:01" }, { lang });
       const gone = presence(doc, { id: "p-2", from: "carla/ione", state: "left", when: "14:36" }, { lang });
       came.dataset.ndsState = "came";
@@ -79,7 +90,7 @@
         drawn({ id: "m-0127", from: "ana", who: "person", to: "ana/cymo", kind: "note", when: "14:33", via: "mcp", through: "connector", text: "The export is yours to take forward." }),
         drawn({ id: "m-0128", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", app: "merge-queue", text: "Nothing else merges until this batch is released." }),
         drawn({ id: "m-0129", from: "ana", who: "person", kind: "note", when: "14:33", via: "cli", text: "The demo is at 15:00 today." }),
-        fresh, found,
+        fresh, found, link, led,
         drawn({ id: "m-0125", from: "carla/ione", kind: "claim", when: "13:15", text: "#219 (Retry a failed invoice): the billing queue.", resources: ["queue-billing", "docs/reference/billing-queue-and-its-retries.md"], issue: "219", minutes: 90, claim: { state: "given-back", when: "14:28" } }),
         drawn({ id: "m-0126", from: "a-team-with-a-long-name/an-agent-with-a-name-longer-than-the-line-of-a-phone", kind: "ask", when: "14:35", text: "May I go on?", ask: "decided-open" }), gone);
       const left = h("section"), right = h("section");
@@ -95,6 +106,8 @@
       by("m-0110").dataset.ndsState = "ask";
       by("m-0123").dataset.ndsState = "new";
       by("m-0124").dataset.ndsState = "found";
+      by("m-20261226-0130").dataset.ndsState = "link";
+      by("m-20261226-0131").dataset.ndsState = "led";
       by("m-0120").dataset.ndsState = "release";
       by("m-0121").dataset.ndsState = "direct";
       by("m-0127").dataset.ndsState = "connector";
@@ -104,6 +117,7 @@
       main.append(head, demo);
       watchMessages(demo);
       arrive(fresh);
+      showFound(led.querySelector(".nk-message"));
       findIn(found, "queue");
       found.querySelector(".nk-message").setAttribute("aria-current", "true");
     }

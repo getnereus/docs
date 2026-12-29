@@ -1300,7 +1300,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #fill(piece, kind, object) {
     this.#endView();
     const view = piece.view({
-      h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, ...this.#context(), path: objectAt(this.reef, kind, object), name: nameShown(object, kind),
+      h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, ...this.#context(), path: objectAt(this.reef, kind, object), name: nameShown(object, kind), items: (reef, plural) => this.#around().items(reef, plural),
       leave: () => this.#leaveView(), changed: () => this.#view && this.#declare(this.#chosen()),
       signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })), full: (on) => this.full(on),
     });

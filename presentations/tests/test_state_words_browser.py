@@ -17,6 +17,7 @@ THEMES = ("light", "dark")
 TONES = ("ok", "warn", "error", "neutral")
 HUES = range(1, 13)
 AA = 4.5
+TEXT = {"light": [10, 10, 10], "dark": [245, 245, 245]}
 
 
 def load(name, path):
@@ -38,6 +39,7 @@ BODY = f"""<div class="nk-split" data-panes="two"><div class="nk-pane-list"><div
 <div class="nk-tiles"><div class="nk-tile"><span class="nk-tile-label">Ready</span><b class="nk-tile-value" data-level="warning" data-probe="tile.warning">2/3</b></div></div></div></div>
 <section class="nk-card"><span class="nk-state" data-tone="warn" data-probe="state.warn">Pending</span>
 <span class="nk-card-summary" data-tone="warn" data-probe="summary.warn">1 waits</span></section>
+<style>body {{ display: block; }} .env-wall {{ position: static; }} /* The wall covers its page, and the marks with it. */</style>
 <div class="env-wall"><p class="wall-paused" data-probe="wall.paused">Paused</p><p data-tone="warn"><b data-probe="wall.warn">2</b></p></div>
 <section class="nk-card nk-fact-card nk-room-list-card"><ul class="nk-room-list">
 {"".join(f'<li data-phase="{phase}"><span class="nk-agent-mark" data-hue="{hue}" data-mark="{phase}.{hue}">ph</span></li>' for phase in ("away", "present") for hue in HUES)}
@@ -91,7 +93,7 @@ def drawn():
       css = "\n".join((STATIC / each).read_text() for each in SHEETS)
       if not mix:
         css = css.replace("color-mix(", "no-color-mix(")
-      page = browser.new_page(viewport={"width": 1280, "height": 1800})
+      page = browser.new_page(viewport={"width": 1280, "height": 3000})
       page.set_content(f'<!DOCTYPE html><html lang="en" data-theme-shown="{theme}"><head><title>Words</title><style>{css}</style></head><body>{BODY}</body></html>')
       return page
 
@@ -136,7 +138,9 @@ def squares(page):
   marks = page.evaluate("""() => [...document.querySelectorAll("[data-mark]")].map((node) => { const box = node.getBoundingClientRect(), css = getComputedStyle(node);
     return { name: node.dataset.mark, at: [Math.round(box.left + 3), Math.round(box.top + box.height / 2)], out: [Math.round(box.right + 6), Math.round(box.top + box.height / 2)],
       letters: css.color.match(/[\\d.]+/g).map(Number), opacity: css.opacity }; })""")
-  return {each["name"]: {**each, "square": shot.getpixel(tuple(each["at"])), "card": shot.getpixel(tuple(each["out"]))} for each in marks}
+  seen = {each["name"]: {**each, "square": shot.getpixel(tuple(each["at"])), "card": shot.getpixel(tuple(each["out"]))} for each in marks}
+  assert [hue for hue in HUES if seen[f"present.{hue}"]["square"] == seen[f"present.{hue}"]["card"]] == [], "a mark is not in the picture"
+  return seen
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -144,7 +148,9 @@ def test_an_away_agent_s_square_fades_and_its_letters_do_not(drawn, theme):
   seen = squares(drawn(theme))
   for hue in HUES:
     away, present = seen[f"away.{hue}"], seen[f"present.{hue}"]
-    assert (away["opacity"], away["letters"]) == ("1", present["letters"]), hue
+    # A strong hue (the even ones, #4703) has letters made for a strong square: over the faded one they are the text's.
+    letters = TEXT[theme] if hue % 2 == 0 else present["letters"]
+    assert (away["opacity"], away["letters"]) == ("1", letters), hue
     faded = [0.45 * own + 0.55 * card for own, card in zip(present["square"], present["card"])]
     assert all(abs(a - b) <= 2 for a, b in zip(away["square"], faded)), (hue, away["square"], faded)
     assert ratio(away["letters"], away["square"]) >= AA, hue

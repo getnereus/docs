@@ -1,6 +1,7 @@
 // The NDS message (#4480, nds/components/message): one message of a room, or an ask with its answers, on a surface of its own.
 // The piece draws what it is given and says what was touched; it reads nothing and posts nothing. Every name and every text
-// comes from outside, so each is only ever a text node: no markup, and no link that opens by itself.
+// comes from outside, so each is only ever a text node: no markup, and no link that opens by itself. The one thing read in a text is the id of
+// another message (#4702): "message here" is written in its place, whose link the piece makes and the caller's lead() answers.
 import { agentMark, agentName, agentPair, nameOf, ownerOf } from "./agent-mark.js";
 import { icon } from "./icons.js";
 import { stateChip } from "./state.js";
@@ -15,14 +16,14 @@ const THROUGH = { connector: "claude.ai" };
 
 export const WORDS = {
   en: {
-    open: "Open", details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", more: "Show more", less: "Show less",
+    open: "Open", details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", message: "message", here: "here", leads: (who, when) => (who ? `here, the message of ${[who, when].filter(Boolean).join(", ")}` : "here, another message"), more: "Show more", less: "Show less",
     automation: "Automation", to: "to", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
     holds: "Holds", gives: "Gives back", issue: "the issue", forIssue: "for", minutes: (count) => `${count} min`,
     held: "Holding", givenBack: (when) => `Given back ${when}`.trim(), ended: (when) => `Ended ${when}`.trim(),
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: "Decided", "decided-open": "Decided, still open" },
   },
   "pt-BR": {
-    open: "Abrir", details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", more: "Mostrar mais", less: "Mostrar menos",
+    open: "Abrir", details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", message: "mensagem", here: "aqui", leads: (who, when) => (who ? `aqui, a mensagem de ${[who, when].filter(Boolean).join(", ")}` : "aqui, outra mensagem"), more: "Mostrar mais", less: "Mostrar menos",
     automation: "Automação", to: "para", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
     holds: "Segura", gives: "Devolve", issue: "a issue", forIssue: "para", minutes: (count) => `${count} min`,
     held: "Segurando", givenBack: (when) => `Devolvido ${when}`.trim(), ended: (when) => `Terminou ${when}`.trim(),
@@ -87,6 +88,111 @@ const button = (doc, className, text = "") => {
 // A name or a text from outside in a line of words: whatever direction it turns to ends with it.
 const apart = (doc, text) => piece(doc, "bdi", "", text);
 const textOf = (value) => (value === undefined || value === null ? "" : String(value));
+
+// ---- The id of another message in a text (#4702): as Triton makes it (ID, controllers/triton/peer_message.py, api/rooms_nereid.py), and exactly that:
+// it is read only in a word that holds nothing but ids, the punctuation around them, "re:" or "re=" before one, as the rooms write an answer, and
+// a possessive after one. An address, a path, a file's name and any longer word that holds one are left as they came. A dash as long as a word parts two.
+const WORD = /[^\s\u2013\u2014]+/gu;
+const MARKS = String.raw`(?:(?![/@#_])[\p{P}\p{S}])*`;
+const OF_IDS = new RegExp(String.raw`^(?:${MARKS}(?:[Rr][Ee][:=])?m-\d{8}-\d{4,18}(?![\p{L}\p{N}_])(?:['\u2019]s(?![\p{L}\p{N}_]))?)+${MARKS}$`, "u");
+const IDS = /m-\d{8}-\d{4,18}/g;
+// The sender's own word before it, in either language: the piece writes none then.
+const NAMED = /(?:^|[^\p{L}\p{N}_])(?:messages?|mensage(?:m|ns))\s+$/iu;
+const NAMED_MOST = 24;
+// Each id of a text, where it is, and whether the text itself calls it a message.
+export const idsIn = (whole) => [...whole.matchAll(WORD)].filter(([word]) => OF_IDS.test(word)).flatMap(({ 0: word, index }) => [...word.matchAll(IDS)].map((found) => [found[0], index + found.index])).map(([id, start]) => {
+  return { id, start, end: start + id.length, named: NAMED.test(whole.slice(Math.max(0, start - NAMED_MOST), start)) };
+});
+// A text as words alone, for a line that quotes it: "message here" for each id, with no link.
+export function saidOf(text, lang) {
+  const words = wordsOf(lang);
+  const whole = textOf(text);
+  let at = 0;
+  let said = "";
+  for (const { start, end, named } of idsIn(whole)) {
+    said += `${whole.slice(at, start)}${named ? "" : `${words.message} `}${words.here}`;
+    at = end;
+  }
+  return said + whole.slice(at);
+}
+
+// What each text with a link in it was written from: { raw, write(places) }; and, of each link, how its name is said again.
+const written = new WeakMap();
+const naming = new WeakMap();
+// A link that has no name of its own yet, for the message it leads to was not known.
+const UNNAMED = ".nk-message-here:not([data-known])";
+function linkTo(doc, id, words, { lead, known, lang }) {
+  const link = piece(doc, "a", "nk-message-here", words.here);
+  // The message has no address of its own: opened elsewhere, the link gives the page it is on.
+  link.href = doc.location?.hash || "#";
+  link.dataset.leads = id;
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    lead(id, link);
+  });
+  naming.set(link, () => {
+    const message = known ? known(id) : null;
+    link.toggleAttribute("data-known", Boolean(message));
+    link.setAttribute("aria-label", message ? words.leads(writerOf(message, lang).name || words.nobody, textOf(message.when)) : words.leads(""));
+  });
+  naming.get(link)();
+  return link;
+}
+// Says of each link under `root` whose message it leads to, once that is known.
+export const nameLinks = (root) => root.querySelectorAll(UNNAMED).forEach((link) => naming.get(link)?.());
+
+// Writes a text from outside in `node`. Options: lead(id, link), a message's id was touched, without which an id stays as it came; known(id), who
+// sent the message of an id and when, { from, who, when } and what else writerOf reads, null when that is not known; lang.
+export function writeText(node, text, options = {}) {
+  const raw = textOf(text);
+  const ids = options.lead ? idsIn(raw) : [];
+  node.textContent = raw;
+  if (!ids.length) {
+    return;
+  }
+  const doc = node.ownerDocument;
+  const words = wordsOf(options.lang);
+  const links = ids.map(({ id }) => linkTo(doc, id, words, options));
+  const hit = (...inside) => {
+    const mark = piece(doc, "mark", "nk-message-hit");
+    mark.append(...inside);
+    return mark;
+  };
+  let drawn_ = null;
+  const write = (places) => {
+    const now = JSON.stringify(places);
+    // Written again, a link would drop the focus.
+    if (now === drawn_) {
+      return;
+    }
+    drawn_ = now;
+    const parts = [];
+    const plain = (from, to) => {
+      let at = from;
+      for (const [start, end] of places) {
+        const [first, last] = [Math.max(start, at), Math.min(end, to)];
+        if (first < last) {
+          parts.push(raw.slice(at, first), hit(raw.slice(first, last)));
+          at = last;
+        }
+      }
+      parts.push(raw.slice(at, to));
+    };
+    let at = 0;
+    ids.forEach(({ start, end, named }, which) => {
+      plain(at, start);
+      const inside = [...(named ? [] : [`${words.message} `]), links[which]];
+      parts.push(...(places.some(([from, to]) => from < end && to > start) ? [hit(...inside)] : inside));
+      at = end;
+    });
+    plain(at, raw.length);
+    node.replaceChildren(...parts.filter((part) => part !== ""));
+  };
+  write([]);
+  written.set(node, { raw, write });
+}
+// How a text with a link in it was written, null for any other.
+const linked = (text) => (text.querySelector(".nk-message-here") ? written.get(text) || null : null);
 
 // The time as the reader's clock says it, with the same moment in ISO for a machine.
 function timeOf(doc, when, at) {
@@ -194,6 +300,8 @@ function setWhole(text, whole) {
 const fitted = new WeakMap();
 const isFitted = (text) => fitted.get(text)?.width === text.clientWidth && fitted.get(text).words === text.textContent;
 
+// A link's own room (.nk-message-here) reaches a little under the text's last line; one more line is always more than this.
+const UNDER = 8;
 function fitTexts(texts) {
   const seen = [...texts].filter((text) => text.isConnected && text.clientWidth > 0);
   // Every text is cut, and gives back the room of the time, then every one is read, then every one is written: two layouts
@@ -202,7 +310,7 @@ function fitTexts(texts) {
   whole.forEach((text) => text.setAttribute("data-cut", ""));
   seen.forEach((text) => text.removeAttribute("data-beside"));
   const widths = seen.map((text) => text.clientWidth);
-  const fits = seen.map((text) => text.scrollHeight <= text.clientHeight + 1);
+  const fits = seen.map((text) => text.scrollHeight <= text.clientHeight + UNDER);
   // The words of a text that runs the other way start where the time stands: it keeps a line of its own there.
   const runs = (node) => node.ownerDocument.defaultView.getComputedStyle(node).direction;
   const along = seen.map((text) => runs(text) === runs(text.parentNode));
@@ -287,7 +395,7 @@ function one(doc, data, options, reply = null) {
   const under = reply !== null;
   const sentence = data.to ? seenBy(data, options.lang) : "";
   const pair = Boolean(data.to) && !under;
-  const mark = pair ? agentPair(doc, { ref: data.from, kind: who }, { ref: data.to, kind: data.toWho || "agent" }) : agentMark(doc, data.from, { kind: who, size: under ? "small" : "" });
+  const mark = pair ? agentPair(doc, { ref: data.from, kind: who }, { ref: data.to, kind: data.toWho || "agent" }, { hue: options.hue }) : agentMark(doc, data.from, { kind: who, size: under ? "small" : "", hue: options.hue });
   const go = options.details && who === "agent" && nameOf(data.from, who) ? button(doc, "nk-message-agent") : null;
   const named = agentName(doc, data.from, { kind: who, app });
   const called = [...named.children].map((each) => each.textContent).join(", ") || words.nobody;
@@ -322,7 +430,7 @@ function one(doc, data, options, reply = null) {
     const ref = piece(doc, "p", "nk-message-ref", `${words.answersTo} `);
     const writer = writerOf(data.answers, options.lang);
     // A program's name alone may read as somebody else's login: whom it ran as follows it.
-    ref.append(...sayName(doc, from, writer.kind, words, writer.name), ...(writer.login ? [", ", apart(doc, writer.login)] : []), ...(writer.what ? [` (${writer.what})`] : []), ...(text ? [": ", apart(doc, textOf(text))] : []));
+    ref.append(...sayName(doc, from, writer.kind, words, writer.name), ...(writer.login ? [", ", apart(doc, writer.login)] : []), ...(writer.what ? [` (${writer.what})`] : []), ...(text ? [": ", apart(doc, saidOf(text, options.lang))] : []));
     node.append(ref);
   }
   if (kind === "claim" || kind === "release") {
@@ -330,14 +438,14 @@ function one(doc, data, options, reply = null) {
     node.append(...(line ? [line] : []));
   }
 
-  const text = piece(doc, "p", "nk-message-text", textOf(data.text));
+  const text = piece(doc, "p", "nk-message-text");
+  writeText(text, data.text, options);
   text.dir = "auto";
   const more = button(doc, "nk-message-more");
   more.dataset.more = words.more;
   more.dataset.less = words.less;
   more.hidden = true;
-  more.addEventListener("click", () => {
-    const whole = text.hasAttribute("data-cut");
+  const turn = (whole) => {
     text.removeAttribute("data-by-search");
     setWhole(text, whole);
     if (!whole) {
@@ -346,6 +454,19 @@ function one(doc, data, options, reply = null) {
     }
     if (options.onWhole) {
       options.onWhole(data.id, whole);
+    }
+  };
+  more.addEventListener("click", () => turn(text.hasAttribute("data-cut")));
+  // The keyboard reached a link in the lines the text hides.
+  text.addEventListener("focusin", ({ target }) => {
+    if (!text.hasAttribute("data-cut")) {
+      return;
+    }
+    // The browser may have moved the text to show the whole of the link, its own room too.
+    if (text.scrollTop + target.getBoundingClientRect().bottom > text.getBoundingClientRect().bottom + UNDER) {
+      turn(true);
+    } else {
+      text.scrollTop = 0;
     }
   });
   const foot = piece(doc, "div", "nk-message-foot");
@@ -374,7 +495,7 @@ function one(doc, data, options, reply = null) {
     node.addEventListener("click", (event) => {
       const root = node.getRootNode();
       const selected = root.getSelection ? root.getSelection() : doc.defaultView.getSelection();
-      if (!event.target.closest("button") && !String(selected || "")) {
+      if (!event.target.closest("button, a") && !String(selected || "")) {
         options.open(data.id, head);
       }
     });
@@ -402,7 +523,8 @@ export function messageList(doc, label) {
 //   answers       { from, who, text }, and app and unattended, of the message it answers, when that one is not on the same surface
 //   whole         its text is drawn whole
 // Options: `replies`, the answers of an ask, on its surface; open(id, anchor), a message was touched; details(ref, anchor),
-// an agent's mark was; onWhole(id, whole), Show more or Show less.
+// an agent's mark was; onWhole(id, whole), Show more or Show less; hue(ref), the hue of an agent's mark (agentMark's);
+// lead(id, link) and known(id), of a message's id in a text (writeText's).
 export function message(doc, data, options = {}) {
   const surface = piece(doc, "li", "nk-message-surface");
   drawn.set(surface, { ...options, from: textOf(data.from) });
@@ -431,7 +553,7 @@ export function answer(surface, data) {
 
 // An agent that came or left (`state` "came" or "left"), in the list among the messages: an event of the room, no message, so
 // no surface and nothing to touch. arrive and settle take it as they take a message.
-export function presence(doc, { id, from, state, when, at }, { lang } = {}) {
+export function presence(doc, { id, from, state, when, at }, { lang, hue } = {}) {
   const words = wordsOf(lang);
   const line = piece(doc, "li", "nk-message-event");
   line.dataset.id = textOf(id);
@@ -439,7 +561,7 @@ export function presence(doc, { id, from, state, when, at }, { lang } = {}) {
   const name = piece(doc, "b", "nk-message-what");
   name.append(...sayName(doc, from, "agent", words));
   said.append(name, ` ${state === "left" ? words.left : words.came}`);
-  line.append(agentMark(doc, from, { size: "small" }), said, piece(doc, "span", "nk-message-new", words.fresh), timeOf(doc, when, at));
+  line.append(agentMark(doc, from, { size: "small", hue }), said, piece(doc, "span", "nk-message-new", words.fresh), timeOf(doc, when, at));
   return line;
 }
 
@@ -477,6 +599,20 @@ export function arrive(node, { burst = false } = {}) {
   node.addEventListener("animationcancel", end);
 }
 export const settle = (node) => setNew(node, false);
+
+// The message a link led to (#4702): it nudges and wears a colour that fades by itself; with reduced motion, the colour alone. Led to again, it plays again.
+export function showFound(node) {
+  node.removeAttribute("data-found");
+  node.getBoundingClientRect();
+  node.dataset.found = "";
+  const end = ({ target, animationName }) => {
+    if (target === node && animationName === "nk-message-found") {
+      node.removeAttribute("data-found");
+      node.removeEventListener("animationend", end);
+    }
+  };
+  node.addEventListener("animationend", end);
+}
 
 // A text with no case and no accents, letter by letter as the API's search reads it (controllers/triton/pages.py): Python's casefold, which is
 // both cases one after the other ("ß" is "ss", each sigma the same) but for the dotless i, then no mark that joins a letter.
@@ -535,22 +671,28 @@ export function findIn(root, word, staysCut = () => false) {
   const words = [word].flat().map((each) => fold(textOf(each)).trim()).filter(Boolean);
   for (const text of textsIn(root)) {
     const doc = text.ownerDocument;
-    const whole = text.textContent;
+    // A text with a link is read as it came, as the API's search reads it: the words the piece wrote are no result, and an id that is one has its link marked.
+    const held = linked(text);
+    const whole = held ? held.raw : text.textContent;
     const parts = [];
     let at = 0;
     const plain = words.length ? fold(whole) : "";
-    for (const [start, end] of words.some((each) => plain.includes(each)) ? placesOf(whole, words) : []) {
+    const places = words.some((each) => plain.includes(each)) ? placesOf(whole, words) : [];
+    for (const [start, end] of held ? [] : places) {
       parts.push(whole.slice(at, start), piece(doc, "mark", "nk-message-hit", whole.slice(start, end)));
       at = end;
     }
-    if (parts.length) {
-      text.replaceChildren(...parts, whole.slice(at));
+    held?.write(places);
+    if (places.length) {
+      if (!held) {
+        text.replaceChildren(...parts, whole.slice(at));
+      }
       if (text.hasAttribute("data-cut") && !staysCut(text.closest("[data-id]")?.dataset.id)) {
         text.dataset.bySearch = "";
         setWhole(text, true);
       }
     } else {
-      if (text.querySelector(".nk-message-hit")) {
+      if (!held && text.querySelector(".nk-message-hit")) {
         text.replaceChildren(whole);
       }
       if (text.hasAttribute("data-by-search")) {

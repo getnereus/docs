@@ -7319,6 +7319,13 @@ button.nk-room-marks {
   box-shadow: inset 0 0 0 32px color-mix(in srgb, var(--nk-mono-low) 55%, transparent);
 }
 
+/* The six strong hues (#4703) wear letters made for a strong square: under the veil they take the text's color, or they would go with it. */
+@supports (color: color-mix(in srgb, red, red)) {
+  .nk-room-list > li[data-phase="away"] .nk-agent-mark:is([data-hue="2"], [data-hue="4"], [data-hue="6"], [data-hue="8"], [data-hue="10"], [data-hue="12"]) {
+    color: var(--nk-mono-text);
+  }
+}
+
 button.nk-room-pick {
   display: flex;
   flex: none;

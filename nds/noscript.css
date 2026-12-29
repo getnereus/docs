@@ -91,33 +91,33 @@
   --nereus-failed-wash: #c2483f;
 }
 
-/* The agent's mark (#4480, nds/components/agent-mark): 12 hues, a fill and its letters at 4.5:1 or more. agent-mark.js picks the hue
-   from <owner>/<agent>, so their order never changes. */
+/* The agent's mark (#4480, nds/components/agent-mark): 12 hues, soft and strong in turn, a fill and its letters at 4.5:1 or more, the
+   nearest two fills 8.7 apart (OKLab x100, #4703). agent-mark.js picks the hue by its number and knows how far apart two are (GAPS), so a changed fill changes that table too. */
 :root {
-  --nereus-agent-1: #284a62;
-  --nereus-on-agent-1: #c6e5fa;
-  --nereus-agent-2: #624328;
-  --nereus-on-agent-2: #fadfc6;
-  --nereus-agent-3: #4e2862;
-  --nereus-on-agent-3: #e9c6fa;
-  --nereus-agent-4: #286245;
-  --nereus-on-agent-4: #c6fae0;
-  --nereus-agent-5: #622840;
-  --nereus-on-agent-5: #fac6dc;
-  --nereus-agent-6: #625d28;
-  --nereus-on-agent-6: #faf6c6;
-  --nereus-agent-7: #2d2862;
-  --nereus-on-agent-7: #cbc6fa;
-  --nereus-agent-8: #3b6228;
-  --nereus-on-agent-8: #d8fac6;
-  --nereus-agent-9: #622d28;
-  --nereus-on-agent-9: #facbc6;
-  --nereus-agent-10: #286262;
-  --nereus-on-agent-10: #c6fafa;
-  --nereus-agent-11: #622858;
-  --nereus-on-agent-11: #fac6f2;
-  --nereus-agent-12: #536228;
-  --nereus-on-agent-12: #edfac6;
+  --nereus-agent-1: #6e2826;
+  --nereus-on-agent-1: #ffe4e1;
+  --nereus-agent-2: #f7a062;
+  --nereus-on-agent-2: #2c1302;
+  --nereus-agent-3: #553e00;
+  --nereus-on-agent-3: #f8eace;
+  --nereus-agent-4: #b5c159;
+  --nereus-on-agent-4: #1a1d00;
+  --nereus-agent-5: #17501d;
+  --nereus-on-agent-5: #dbf3db;
+  --nereus-agent-6: #41d2b3;
+  --nereus-on-agent-6: #012019;
+  --nereus-agent-7: #024c52;
+  --nereus-on-agent-7: #cdf4f8;
+  --nereus-agent-8: #55c4fe;
+  --nereus-on-agent-8: #001e2d;
+  --nereus-agent-9: #283f77;
+  --nereus-on-agent-9: #e2ebff;
+  --nereus-agent-10: #bda7fe;
+  --nereus-on-agent-10: #1c152f;
+  --nereus-agent-11: #5c2d5f;
+  --nereus-on-agent-11: #fae3fa;
+  --nereus-agent-12: #f893bc;
+  --nereus-on-agent-12: #2c101c;
 }
 
 @media (prefers-color-scheme: light) {
@@ -213,33 +213,33 @@
   --nereus-failed-wash: #ec928e;
 }
 
-/* The agent's mark (#4480, nds/components/agent-mark): 12 hues, a fill and its letters at 4.5:1 or more. agent-mark.js picks the hue
-   from <owner>/<agent>, so their order never changes. */
+/* The agent's mark (#4480, nds/components/agent-mark): 12 hues, soft and strong in turn, a fill and its letters at 4.5:1 or more, the
+   nearest two fills 8.7 apart (OKLab x100, #4703). agent-mark.js picks the hue by its number and knows how far apart two are (GAPS), so a changed fill changes that table too. */
 :root {
-  --nereus-agent-1: #c5dff1;
-  --nereus-on-agent-1: #0f3957;
-  --nereus-agent-2: #f1dac5;
-  --nereus-on-agent-2: #57310f;
-  --nereus-agent-3: #e3c5f1;
-  --nereus-on-agent-3: #3f0f57;
-  --nereus-agent-4: #c5f1db;
-  --nereus-on-agent-4: #0f5733;
-  --nereus-agent-5: #f1c5d8;
-  --nereus-on-agent-5: #570f2d;
-  --nereus-agent-6: #f1eec5;
-  --nereus-on-agent-6: #57510f;
-  --nereus-agent-7: #c9c5f1;
-  --nereus-on-agent-7: #150f57;
-  --nereus-agent-8: #d4f1c5;
-  --nereus-on-agent-8: #27570f;
-  --nereus-agent-9: #f1c9c5;
-  --nereus-on-agent-9: #57150f;
-  --nereus-agent-10: #c5f1f1;
-  --nereus-on-agent-10: #0f5757;
-  --nereus-agent-11: #f1c5ea;
-  --nereus-on-agent-11: #570f4b;
-  --nereus-agent-12: #e6f1c5;
-  --nereus-on-agent-12: #45570f;
+  --nereus-agent-1: #fec8c3;
+  --nereus-on-agent-1: #4f1a18;
+  --nereus-agent-2: #8f4802;
+  --nereus-on-agent-2: #ffffff;
+  --nereus-agent-3: #f6d389;
+  --nereus-on-agent-3: #3c2b02;
+  --nereus-agent-4: #5c6402;
+  --nereus-on-agent-4: #ffffff;
+  --nereus-agent-5: #aee9af;
+  --nereus-on-agent-5: #0d3811;
+  --nereus-agent-6: #026e5b;
+  --nereus-on-agent-6: #ffffff;
+  --nereus-agent-7: #80ebf7;
+  --nereus-on-agent-7: #02353a;
+  --nereus-agent-8: #06658e;
+  --nereus-on-agent-8: #ffffff;
+  --nereus-agent-9: #c5d8ff;
+  --nereus-on-agent-9: #1a2b56;
+  --nereus-agent-10: #644b9e;
+  --nereus-on-agent-10: #ffffff;
+  --nereus-agent-11: #fac1fc;
+  --nereus-on-agent-11: #411d44;
+  --nereus-agent-12: #933861;
+  --nereus-on-agent-12: #ffffff;
 }
 
 }

@@ -6692,6 +6692,44 @@ svg.nk-fact-end {
   flex: none;
 }
 
+/* The message a link led to (#4702): its colour and its edge fade by themselves. */
+.nk-message[data-found] {
+  --nk-message-found: var(--md-sys-color-primary-container);
+  border-radius: 12px;
+  animation: nk-message-found 2.6s ease-out, nk-message-nudge 0.45s ease-out;
+}
+
+@supports (color: color-mix(in srgb, red, red)) {
+  .nk-message[data-found] {
+    --nk-message-found: color-mix(in srgb, var(--md-sys-color-primary-container) 45%, var(--nk-mono-low));
+  }
+}
+
+/* With reduced motion nothing moves, and the colour alone says which message it is: over the kit's rule that stops every animation. */
+@media (prefers-reduced-motion: reduce) {
+  .nk-message[data-found] {
+    animation: nk-message-found 2.6s ease-out !important;
+  }
+}
+
+@keyframes nk-message-found {
+  0%,
+  45% {
+    background-color: var(--nk-message-found);
+    box-shadow: inset 4px 0 0 var(--md-sys-color-primary);
+  }
+}
+
+@keyframes nk-message-nudge {
+  30% {
+    transform: translateX(10px);
+  }
+
+  60% {
+    transform: translateX(-4px);
+  }
+}
+
 /* The result the search stands on. */
 .nk-message[aria-current="true"] {
   outline: 2px solid var(--md-sys-color-primary);
@@ -6773,7 +6811,7 @@ button.nk-message-head,
   cursor: pointer;
 }
 
-:is(.nk-message-head, .nk-message-agent, .nk-message-more, .nk-stream-wait, .nk-stream-act):focus-visible {
+:is(.nk-message, .nk-message-head, .nk-message-agent, .nk-message-more, .nk-message-here, .nk-stream-wait, .nk-stream-act):focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: -2px;
 }
@@ -6964,6 +7002,26 @@ button.nk-message-head,
 
 .nk-message-text[data-beside] + .nk-message-foot {
   place-self: end;
+}
+
+/* The link in the place of another message's id (#4702). Its padding is for a finger and moves no line. */
+.nk-message-here {
+  padding: 4px 0;
+  border-radius: 4px;
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nk-message-here:hover {
+  background: var(--md-sys-color-secondary-container);
+}
+
+.nk-message-here[aria-busy="true"] {
+  cursor: progress;
 }
 
 mark.nk-message-hit {

@@ -3,10 +3,12 @@
 # 0.2.1 (#4597, decided by the owner on 2026-12-28): the letters of an agent that is away do not fade.
 # 0.3.0 (#4627, chosen by the owner on 2026-12-28): a program wears the gear.
 # 0.4.0 (#4672, approved by the owner on 2026-12-28): the pair of a direct message.
+# 0.5.0 (#4703, approved by the owner on 2026-12-29): no two of up to 12 agents of a room wear one hue, one that looks like a worn one
+# is avoided while a free one does not, and the 12 hues are six soft and six strong. It replaces the rule of 0.1.0 that the hue follows the name alone, the same on every screen.
 name: agent-mark
 title: Agent's mark
 kind: component
-line: "Who spoke: two letters in a hue taken from the name, the same everywhere."
+line: "Who spoke: two letters in a hue of its own among up to twelve agents of a room."
 since:
   agent: 0.1.0
   person: 0.1.0
@@ -23,17 +25,17 @@ drawing: >-
   <span class="nds-row"><span class="nk-agent-mark" data-hue="9">th</span><b>thoe</b></span>
   </span>
 maturity: Beta
-version: 0.4.0
+version: 0.5.0
 approved:
   by: owner
-  date: 2026-12-28
+  date: 2026-12-29
 mockup: docs/specs/portal-pattern/rooms-live.html
 modules:
   - controllers/nereus-portal/static/agent-mark.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
   One function (agent-mark.js's agentMark) from a name to its mark: an agent is a rounded square with the first two letters
-  of its name, in one of 12 hues taken from <owner>/<agent>; a person is a circle; Triton wears the hexagon; a program, the gear. The hues are
+  of its name, in one of 12 hues, which a room gives each of its agents (roomHues); a person is a circle; Triton wears the hexagon; a program, the gear. The hues are
   tokens of each theme, their letters at 4.5:1 or more, and the name always stands beside the mark.
 usage:
   when:
@@ -42,7 +44,7 @@ usage:
     - "A signed-in person's own account: the avatar."
     - "A Reef or a Nereid: its own icon."
   states:
-    - "agent: a rounded square, two letters, the hue of its name."
+    - "agent: a rounded square, two letters, the hue the room gave it, or its name's where there is no room."
     - "person: a circle, in the portal's own colors."
     - "triton: the hexagon, with no letters and no hue."
     - "program: the gear, with no letters and no hue, whatever name it gave itself."
@@ -59,8 +61,9 @@ usage:
     - Leave the owner out of a list of agents that all have one (manyOwners, then agentName's owner false).
     - "Follow a program's name with the login it ran with (agentName's app): the name is its own word, the login was checked."
     - "Say the kind (agent, person, program or triton) from what the API answers, never from the name: anyone may be called triton."
-    - Give the whole <owner>/<agent>, so the hue is the same on every screen.
-    - Fade the square alone when the agent is away; its letters keep their color, at 4.5:1 or more, and a word says Away.
+    - Give the whole <owner>/<agent>, so two agents of one name have hues of their own.
+    - "In a room, give every mark the room's hue (hue, from roomHues and hueIn): an agent has one color in the whole room, and may have another one in another room."
+    - Fade the square alone when the agent is away; its letters stay at 4.5:1 or more (a soft hue's keep their color, a strong hue's take the text's), and a word says Away.
   dont:
-    - Tell two agents apart by the color alone; two names may share a hue.
+    - Tell two agents apart by the color alone; past twelve in a room a hue repeats.
     - Pick a hue by hand, or write one as a literal color.

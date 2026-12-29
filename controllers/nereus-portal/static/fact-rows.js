@@ -69,8 +69,8 @@ export function factCard(doc, title, ...rows) {
 }
 
 // Who the facts are about: the large mark, the name (`kind` as agentMark's), a line and the state (`tone` ok, warn, error
-// or neutral). The owner is the line's to say.
-export function identity(doc, ref, { kind = "agent", line = "", state = "", tone = "neutral" } = {}) {
+// or neutral); `hue` as agentMark's. The owner is the line's to say.
+export function identity(doc, ref, { kind = "agent", line = "", state = "", tone = "neutral", hue } = {}) {
   const head = piece(doc, "div", "nk-identity");
   const text = piece(doc, "div", "nk-identity-text");
   text.append(piece(doc, "b", "nk-identity-name", nameOf(ref, kind)));
@@ -82,7 +82,7 @@ export function identity(doc, ref, { kind = "agent", line = "", state = "", tone
     word.dataset.tone = tone;
     text.append(word);
   }
-  head.append(agentMark(doc, ref, { kind, size: "large" }), text);
+  head.append(agentMark(doc, ref, { kind, size: "large", hue }), text);
   return head;
 }
 

@@ -4,7 +4,8 @@
 //
 // The API decides who reads them (can-i on rooms/messages by the Room's name, #4478). It is fed by the
 // room's stream (room-stream.js); what else it asks is for messages this page was given and let go (room-log.js), when the reader comes to them,
-// those from before the page, page by page, when the person touches Earlier messages, and once by itself when the room opens short of the window (#4560); the search by word (room-search.js) and the messages around a result;
+// those from before the page, page by page, when the person touches Earlier messages, and once by itself when the room opens short of the window (#4560); the search by word (room-search.js) and the messages around a result; the message whose id
+// a text names (#4702), when it is not held and the person touches its link;
 // how the asks stand, after a message that may change one (room-asks.js); and what the sheet shows once it is open (room-sheet.js, #4485: the agents, with
 // the filter by agent, and a message whole). What a message holds is untrusted: message.js shows it as text.
 //
@@ -12,11 +13,12 @@
 // comes, and a pill counts what came. On a result of the search nothing follows the end.
 //
 // The whole window (#4484, full.js) is the person's choice: the bar then holds the way back, the room's name and the search, which is in the shell's bar otherwise.
-import { agentMark, agentName, manyOwners, nameOf, ownerOf } from "./agent-mark.js";
+import { snack } from "./actions.js";
+import { agentMark, agentName, hueIn, manyOwners, nameOf, ownerOf, paintHues, roomHues } from "./agent-mark.js";
 import { fullButton } from "./full.js";
 import { icon } from "./icons.js";
 import { WORDS as BARS, filterBar, newDivider, newPill, news, searchBar, waitBar } from "./live-list.js";
-import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, presence, setAsk, setClaim, settle, watchMessages } from "./message.js";
+import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, nameLinks, presence, setAsk, setClaim, settle, showFound, watchMessages } from "./message.js";
 import { asked, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { asksReader } from "./room-asks.js";
@@ -53,11 +55,14 @@ export const wordsOf = (lang) => (Object.hasOwn(TEXT, lang) ? TEXT[lang] : TEXT.
 const NEAR = 48;
 const AHEAD = 600;
 const WAIT_MS = 15_000;
+const PEERS = "/v1/rooms/peers";
 // How many pages of older messages one touch reads while the filter shows none of them.
 const PAGES_MOST = 5;
 // A new message settles once it was in sight for this long; the bar says what was filled in for this long.
 const SEEN_MS = 1500;
 const BACK_MS = 4000;
+// The longest the way to a message a link leads to may take.
+const GLIDE_MS = 900;
 const MARKS = 3;
 // The kinds that may change how an ask stands.
 const ASKS = ["ask", "ok", "wait", "decided"];
@@ -76,7 +81,7 @@ function refusalOf(done, words, lang) {
 const nameIn = (object) => valueAt(object, ".metadata.name");
 
 // The conversation. deps: { h, doc, api, path, name, lang, clock, leave(), changed(), signin(), full(on) }: path is the Room's address, clock Settings'
-// { hour12 }; changed() tells the screen that live() answers something else, full(on) asks for the whole window or gives it back. Answers { node, start, stop, live, full, find, finds, redraw }.
+// { hour12 }; items(reef, plural) gives the objects the screen read, or null; changed() tells the screen that live() answers something else, full(on) asks for the whole window or gives it back. Answers { node, start, stop, live, full, find, finds, redraw }.
 export function liveView(deps) {
   const { h, doc, api, path, name } = deps;
   const view = doc.defaultView;
@@ -88,6 +93,32 @@ export function liveView(deps) {
   let held = 0;
   let filled = 0;
   let read = false;
+  // The hue of each agent of the room (#4703), by the Peers the screen read; one that is here, or in a message drawn, with no Peer among them has
+  // them read again, once for each such agent, and never after a refusal. While this view is open a hue once worn stays, whoever leaves.
+  const peersOf = (items) => listOf(items).filter((each) => isObject(each) && listOf(valueAt(each, ".spec.rooms")).includes(decodeURIComponent(path.split("/").at(-1))))
+    .map((each) => ({ ref: `${valueAt(each, ".spec.owner.name")}/${valueAt(each, ".spec.agent")}`, created: valueAt(each, ".metadata.creationTimestamp"), name: nameIn(each) }));
+  let hues = roomHues(peersOf(deps.items("rooms", "peers")));
+  const hue = (ref) => hueIn(hues, ref);
+  const sought = new Set();
+  let seeking = false;
+  async function seekPeers() {
+    const drawnOf = log.rows().flatMap(({ entry, answers }) => [entry.message, ...answers].flatMap((each) => (each ? [each.from, each.to] : [])));
+    const unknown = [...log.present(), ...drawnOf].filter((ref) => ref.includes("/") && !hues.has(ref) && !sought.has(ref));
+    if (seeking || !unknown.length) {
+      return;
+    }
+    seeking = true;
+    unknown.forEach((ref) => sought.add(ref));
+    const done = await asked((url) => api.get(url), { url: PEERS }, WAIT_MS);
+    seeking = done.status === 403;
+    if (!parts || !done.ok) {
+      return;
+    }
+    hues = roomHues(peersOf(own(done.body, "items")), hues);
+    paintHues(node, hue);
+    sheet.changed();
+    seekPeers();
+  }
   let follows = true;
   let mark = null;
   // The agents that show, none for all; and the message the reader was led to, which wears an edge until the next.
@@ -106,6 +137,11 @@ export function liveView(deps) {
   let opening = false;
   // Why the reader was not led to a result: { gone } or { done, again }.
   let trouble = null;
+  // The message a link leads to that is still wanted, and the way to it while the list moves.
+  let sent = null;
+  let gliding = null;
+  // Whether the messages around one the reader is led to by a touch are being read.
+  let landing = null;
   let full = false;
   let opener = null;
   // Whether words of a search are marked in the texts, and what the line under its bar was drawn from.
@@ -228,7 +264,7 @@ export function liveView(deps) {
     // The marks and the number of those with no room are drawn alone: the count said holds them all.
     const rest = h("span", "nk-room-rest", here.length > MARKS ? `+${here.length - MARKS}` : "");
     rest.setAttribute("aria-hidden", "true");
-    marks.replaceChildren(...here.slice(0, MARKS).map((ref) => agentMark(doc, ref, { size: "small" })), ...(here.length > MARKS ? [rest] : []), h("span", "nk-said", words.agents(here.length)));
+    marks.replaceChildren(...here.slice(0, MARKS).map((ref) => agentMark(doc, ref, { size: "small", hue })), ...(here.length > MARKS ? [rest] : []), h("span", "nk-said", words.agents(here.length)));
     // It counts down by itself, only while it waits.
     view.clearTimeout(tick);
     tick = state.is === "lost" ? view.setTimeout(drawBar, 1000) : 0;
@@ -265,7 +301,7 @@ export function liveView(deps) {
     parts.none.hidden = count > 0;
     parts.agents.replaceChildren(...[...log.peers].map(([ref, phase]) => {
       const row = press("", "", () => sheet.open(`agent:${ref}`, row));
-      row.append(agentMark(doc, ref), h("span", "nk-room-agent"), stateChip(doc, phase, own(words.phase, phase) || phase));
+      row.append(agentMark(doc, ref, { hue }), h("span", "nk-room-agent"), stateChip(doc, phase, own(words.phase, phase) || phase));
       row.children[1].append(agentName(doc, ref));
       row.dataset.ref = ref;
       return h("li", "", row);
@@ -279,6 +315,11 @@ export function liveView(deps) {
     resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, whole: opened.has(message.id),
     ...(message.kind === "ask" ? { ask: log.askOf(message.id) || "unknown" } : {}), ...(message.kind === "claim" ? { claim: claimOf(message.id) } : {}),
   });
+  // Who sent the message of an id, and when, as its link says it; null for one that is not held.
+  const knownOf = (id) => {
+    const message = log.message(id);
+    return message ? { ...sentBy(message), when: time(message.at) } : null;
+  };
   const claimOf = (id) => {
     const found = log.claimOf(id);
     // One whose end nobody saw wears no word.
@@ -296,10 +337,10 @@ export function liveView(deps) {
     const { message, peer } = row.entry;
     if (message) {
       const of = row.of && { ...sentBy(row.of), text: row.of.text.slice(0, 200) };
-      return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, replies: row.answers.map(dataOf), onWhole, open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
+      return surfaceOf(doc, { ...dataOf(message), ...(of ? { answers: of } : {}) }, { lang, hue, lead: follow, known: knownOf, replies: row.answers.map(dataOf), onWhole, open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
     }
     if (peer) {
-      return presence(doc, { id: row.key, from: peer.agent, state: peer.phase === "away" ? "left" : "came", when: time(peer.at), at: peer.at }, { lang });
+      return presence(doc, { id: row.key, from: peer.agent, state: peer.phase === "away" ? "left" : "came", when: time(peer.at), at: peer.at }, { lang, hue });
     }
     const line = h("li", "nk-room-gap", glyph("attention"), h("span", "", words.gap));
     line.dataset.id = row.key;
@@ -383,9 +424,11 @@ export function liveView(deps) {
     if (landed) {
       rowOf(landed)?.setAttribute("aria-current", "true");
     }
+    nameLinks(parts.list);
     parts.list.hidden = !rows.length;
     drawEarlier();
     drawEmpty(rows.length);
+    seekPeers();
   }
   function drawEarlier() {
     const { earlier, later, unread, unreadLater, stream: box } = parts;
@@ -492,7 +535,7 @@ export function liveView(deps) {
     }
     const { stream: box } = parts;
     // On a result of the search the reader is there: nothing follows the end.
-    follows = atEnd() && !search.at();
+    follows = atEnd() && !search.at() && !gliding;
     if (leftOf(box) < AHEAD && !log.whole()) {
       goDown();
     } else if (box.scrollTop < AHEAD && log.given() && box.scrollHeight > box.clientHeight) {
@@ -524,7 +567,7 @@ export function liveView(deps) {
   }
   // What is being read is wanted no longer.
   function drop() {
-    [pending, older, trouble, rests] = [null, "", null, false];
+    [pending, older, trouble, rests, sent, gliding] = [null, "", null, false, null, null];
     drawSearch();
   }
   const unread = () => {
@@ -630,12 +673,63 @@ export function liveView(deps) {
       sheet.open(`message:${ask.id}`, parts.stream);
     }
   }
-  function go(row, over, focus = true) {
-    parts.stream.scrollTop += topOf(row) - topOf(parts.stream) - over;
+  function go(row, over, { focus = true, glide = false } = {}) {
     follows = false;
+    if (glide) {
+      glideTo(row, over);
+    } else {
+      parts.stream.scrollTop += topOf(row) - topOf(parts.stream) - over;
+    }
     if (focus) {
       row.tabIndex = -1;
       row.focus({ preventScroll: true });
+    }
+  }
+  // Moves the list to a message, at once with reduced motion, then shows it was found. A long way starts two windows from it. What comes meanwhile may
+  // stop the list on its way: it is there at the end all the same, unless the reader moved the list.
+  function glideTo(row, over) {
+    const { stream: box } = parts;
+    const still = view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const left = () => topOf(row) - topOf(box) - over;
+    const away = left();
+    const most = 2 * box.clientHeight;
+    const mine = {};
+    const heard = new view.AbortController();
+    let taken = false;
+    const end = () => {
+      heard.abort();
+      view.clearTimeout(late);
+      if (gliding !== mine) {
+        return;
+      }
+      if (parts && row.isConnected) {
+        if (!taken) {
+          box.scrollTop += left();
+        }
+        showFound(row);
+      }
+      gliding = null;
+      if (parts) {
+        scrolled();
+      }
+    };
+    gliding = mine;
+    if (still || Math.abs(away) > most) {
+      box.scrollTop += still ? away : away - Math.sign(away) * most;
+    }
+    for (const name of ["wheel", "touchmove"]) {
+      box.addEventListener(name, () => {
+        taken = true;
+        end();
+      }, { passive: true, signal: heard.signal });
+    }
+    const late = view.setTimeout(end, still ? 0 : GLIDE_MS);
+    if (!still) {
+      const was = box.scrollTop;
+      const to = Math.max(0, Math.min(was + left(), box.scrollHeight - box.clientHeight));
+      // A step of the scroll before this one tells of its end too.
+      box.addEventListener("scrollend", () => Math.abs(box.scrollTop - to) < 2 && end(), { signal: heard.signal });
+      box.scrollTo({ top: to, behavior: "smooth" });
     }
   }
   // The messages of some agents, or of all, from the end, or from the result of the search the reader is on; led says whether it leads there.
@@ -650,7 +744,7 @@ export function liveView(deps) {
   }
   // Leads to a message in its place in the conversation, with an edge; one that is not held is asked of the API with those around it. Answers "" once
   // there, "gone" when the room keeps it no longer, the API's answer when it was not read, and null when the reader went elsewhere meanwhile.
-  async function land(message, { over = null, edge = true, result = false } = {}) {
+  async function land(message, { over = null, edge = true, result = false, glide = false } = {}) {
     drop();
     if (!result && !log.shownMessage(message)) {
       setFilter([], false);
@@ -660,9 +754,11 @@ export function liveView(deps) {
     if (!log.show(id)) {
       const need = log.around(sequence);
       let failed = null;
+      landing = result ? null : need;
       const found = await page(`before=${need.before}&limit=${PAGE}`, (done) => {
         failed = done;
       });
+      landing = landing === need ? null : landing;
       if (!found) {
         return failed;
       }
@@ -683,7 +779,7 @@ export function liveView(deps) {
     fit();
     const row = rowOf(id);
     if (row) {
-      go(row, over ?? Math.min(150, parts.stream.clientHeight / 4), !result);
+      go(row, over ?? Math.min(150, parts.stream.clientHeight / 4), { focus: !result, glide });
     }
     watchNew();
     drawPill();
@@ -701,6 +797,44 @@ export function liveView(deps) {
       trouble = why === "gone" ? { gone: true } : { done: why, again: () => lead(message, result) };
       drawSearch();
     }
+  }
+  // The link in a text to another message (#4702). One that is not held is asked of the API by its id before anything moves, so with one the room keeps no
+  // longer, or that the reader may not see, which the API answers alike, the reader stays where they are and is told.
+  // The last touch wins: one that was still on its way to another message goes there no more.
+  async function follow(id, link) {
+    if (landing) {
+      landing = null;
+      drop();
+      drawEarlier();
+    }
+    const mine = {};
+    sent = mine;
+    let message = log.holds(id) ? log.message(id) : null;
+    let why = "";
+    if (!message) {
+      link.setAttribute("aria-busy", "true");
+      const done = await asked((url) => api.get(url), { url: `${path}/messages/${encodeURIComponent(id)}` }, WAIT_MS);
+      link.removeAttribute("aria-busy");
+      if (!parts || sent !== mine) {
+        return;
+      }
+      const found = done.ok ? own(done.body, "message") : null;
+      message = isMessage(found) ? found : null;
+      why = message ? "" : done.status === 404 ? "gone" : done.ok ? { ok: false, message: null } : done;
+    }
+    sent = null;
+    why = why || await land(message, { edge: false, glide: true });
+    if (!parts || !why) {
+      return;
+    }
+    if (why === "gone") {
+      snack(parts.stream, words.gone);
+    } else {
+      trouble = { done: why, again: () => follow(id, link) };
+      drawSearch();
+    }
+    // The way that was given up had taken the room's first read away.
+    fill();
   }
   const search = roomSearch({
     read: (query) => asked((url) => api.get(url), { url: `${path}/messages?${query}` }, WAIT_MS),
@@ -1028,7 +1162,7 @@ export function liveView(deps) {
     },
   });
   const sheet = roomSheet({
-    h, doc, api, path, dataOf, whoOf, setFilter, written, named: drawFilter, owners: () => owners || manyOwners(log.present()), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
+    h, doc, api, path, dataOf, whoOf, hue, known: knownOf, setFilter, written, named: drawFilter, owners: () => owners || manyOwners(log.present()), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
     place: () => parts.stream,
     back(from) {
       // Drawn again meanwhile, it is found by what it opens; gone, or with no place on the screen, the conversation keeps the focus.

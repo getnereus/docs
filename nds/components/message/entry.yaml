@@ -3,6 +3,7 @@
 # repeat nothing, neither the one owner of every agent nor who sees a direct one. 0.3.0 (#4627, chosen by the owner on 2026-12-28, case A of its mockup):
 # which program wrote it and by which channel, under the name. 0.4.0 (#4672, approved by the owner on 2026-12-28): a direct message says who
 # wrote to whom on one line, an agent's owner always shows, and a claim, a release and an ask end in one foot, with the time at its corner.
+# 0.5.0 (#4702, approved by the owner on 2026-12-29): another message's id in a text is a link that leads to it.
 name: message
 title: Message
 kind: component
@@ -23,6 +24,8 @@ since:
   came: 0.1.0
   left: 0.1.0
   found: 0.1.0
+  link: 0.5.0
+  led: 0.5.0
 drawing: >-
   <span class="nds-box nds-pad">
   <span class="nds-row"><span class="nk-agent-mark" data-hue="6">ha</span><b>halia</b><span class="nds-quiet">14:24</span></span>
@@ -30,10 +33,10 @@ drawing: >-
   <span class="nds-row"><span class="nk-state-chip" data-tone="warning">Waits</span></span>
   </span>
 maturity: Beta
-version: 0.4.0
+version: 0.5.0
 approved:
   by: owner
-  date: 2026-12-28
+  date: 2026-12-29
 mockup: docs/specs/portal-pattern/message-head.html
 modules:
   - controllers/nereus-portal/static/message.js
@@ -66,6 +69,8 @@ usage:
     - "came: an agent that arrived, a line in the list with no surface and nothing to touch (presence)."
     - "left: an agent that went away, the same line."
     - "found: the result the search stands on, its word marked."
+    - "link: a text that names another message by its id says \"message here\" in its place, and here is a link; its accessible name says who wrote that message and when, once that is known."
+    - "led: the message a link led to nudges and wears a color that fades in under 3 seconds; with reduced motion, the color alone (showFound)."
   content:
     - The mark, the name, whom it is to, the kind; then what it holds, the text, the state and the time.
     - "An agent's owner always stands beside its name: who wrote it, whom it is to, whom it answers, who came or left. A person shows the name alone."
@@ -77,6 +82,8 @@ usage:
     - "Under the name, only what the sender declared: Automation for a program, then the channel. A message that declares nothing has no such line."
     - "The kinds in English in both languages: Claim, Ask, OK, Wait, Note, Release, Decided."
   do:
+    - "Give lead(id, link), which leads to the message, and known(id), who wrote it and when; with no lead an id stays as it came."
+    - "Say that a message is gone with the reader where they are, in the same words for one they may not see."
     - "Say who the sender is by its kind (who: agent, person or triton), never by its name."
     - Put the messages in messageList, call watchMessages on it once, and fitMessages before reading its height.
     - Change an ask's or a claim's state in place (setAsk, setClaim), so the focus stays.
@@ -86,7 +93,7 @@ usage:
   dont:
     - Tell a program by its gear alone, or show its name with no login after it.
     - Repeat on every message what is the same for all of them.
-    - Turn a link in a text into one that opens, or read a text as markup.
+    - Turn a link in a text into one that opens, or read a text as markup; the exact id of a message is the one thing read in it.
     - Give the list a live region, which would read the whole history aloud.
     - Close a message as others arrive.
 components: [agent-mark, state-chip]

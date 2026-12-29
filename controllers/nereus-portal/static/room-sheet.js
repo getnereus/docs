@@ -9,7 +9,7 @@ import { layer } from "./back.js";
 import { factCard, factPair, factRow, identity, watchFacts } from "./fact-rows.js";
 import { icon } from "./icons.js";
 import { filterBar } from "./live-list.js";
-import { KINDS, arrive, message as surfaceOf, seenBy, settle, watchMessages, writerOf } from "./message.js";
+import { KINDS, arrive, message as surfaceOf, saidOf, seenBy, settle, watchMessages, writeText, writerOf } from "./message.js";
 import { asked, copy, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own } from "./reef-read.js";
 import { CLAIM_MINUTES } from "./room-log.js";
@@ -205,6 +205,9 @@ export function roomSheet(deps) {
     focus(key, "close");
   }
 
+  // A message's id in a text (#4702) opens that message here, over this one, and Back comes to the link; one that is gone says so in its place.
+  const links = { known: (id) => deps.known(id), lead: (id, link) => go(`message:${id}`, link.dataset.key) };
+
   // ---- The pieces of a view.
   const opens = (at, key = at) => () => go(at, `open ${key}`);
   const row = (glyph, label, value, more = {}) => {
@@ -284,7 +287,7 @@ export function roomSheet(deps) {
     pick.setAttribute("role", "checkbox");
     pick.setAttribute("aria-checked", String(chosen.includes(ref)));
     pick.setAttribute("aria-label", t.pick(said));
-    const open = button("nk-room-open", agentMark(doc, ref), `open agent:${ref}`, opens(`agent:${ref}`));
+    const open = button("nk-room-open", agentMark(doc, ref, { hue: deps.hue }), `open agent:${ref}`, opens(`agent:${ref}`));
     open.append(h("span", "nk-room-open-text", h("span", "", ...[...agentName(doc, ref, { owner }).childNodes].flatMap((node) => [node, " "])), h("span", "nk-room-open-line", t.line[each.phase](moment(each.since)))), icon(doc, "chevron-right"), h("span", "nk-said", t.details));
     const line = h("li", "", pick, open);
     line.dataset.phase = each.phase;
@@ -353,7 +356,7 @@ export function roomSheet(deps) {
     const owner = text(each.owner) || ownerOf(ref);
     const sentRow = row("forum", t.sent, t.sentSince(sent.count, moment(sent.since)));
     const presence = card(t.presence, pair(row("timer", t.since[phase], known(each.since)), agents ? row("status", t.heard, known(told?.heard)) : null));
-    const body = [identity(doc, ref, { line: owner ? t.agentOf(owner) : "", state: t.state[phase], tone: TONES[phase] || "neutral" }), presence];
+    const body = [identity(doc, ref, { line: owner ? t.agentOf(owner) : "", state: t.state[phase], tone: TONES[phase] || "neutral", hue: deps.hue }), presence];
     if (agents) {
       const last = isObject(told?.read) ? told.read : {};
       const upTo = last.at ? deps.log().sentAt(last.at) : null;
@@ -431,7 +434,7 @@ export function roomSheet(deps) {
     }) });
     id.classList.add("nk-room-id");
     return card(t.delivery,
-      answered ? row("forum", t.answersTo, writer.what ? [writer.name, writer.login, writer.what].filter(Boolean).join(", ") : named(answered.from, writer.kind), { line: cut(answered.text), to: `message:${answered.id}` }) : null,
+      answered ? row("forum", t.answersTo, writer.what ? [writer.name, writer.login, writer.what].filter(Boolean).join(", ") : named(answered.from, writer.kind), { line: cut(saidOf(answered.text, deps.lang())), to: `message:${answered.id}` }) : null,
       ...(message.to
         ? [row("lock", t.to, t.direct(named(message.to, partyOf(message.to))), { line: seenBy({ ...message, who: deps.whoOf(message) }, deps.lang()) }), Object.hasOwn(t.receipt, receipt || "") ? row(receipt === "read" ? "check" : "status", t.reached(name), t.receipt[receipt]) : null, when]
         : [pair(row("groups", t.to, t.room), when)]),
@@ -445,7 +448,7 @@ export function roomSheet(deps) {
     // The same words as in the conversation: a program is named before whom it ran as, and the line says what it is and its channel.
     const name = h("span", "nk-agent-name", writer.name);
     const line = [owner && !writer.app ? t.agentOf(owner) : "", writer.line].filter(Boolean).join(" · ");
-    const inside = [agentMark(doc, message.from, { kind: writer.kind }),
+    const inside = [agentMark(doc, message.from, { kind: writer.kind, hue: deps.hue }),
       h("span", "nk-room-open-text", writer.app ? h("span", "", name, " ", h("span", "nk-agent-owner", message.from)) : name, line ? h("span", "nk-room-open-line", line) : null)];
     if (who !== "agent") {
       return h("div", "nk-room-open", ...inside);
@@ -461,7 +464,7 @@ export function roomSheet(deps) {
     const node = h("section", "nk-card nk-fact-card nk-room-answers", title);
     if (answers.length) {
       // The kit draws answers on the surface of what they answer; here that one is over them already.
-      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), replies: answers.map(deps.dataOf), open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
+      const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), hue: deps.hue, replies: answers.map(deps.dataOf), ...links, open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
       const list = surface.querySelector(".nk-message-answers");
       for (const each of list.querySelectorAll(".nk-message")) {
         each.querySelector(".nk-message-head").dataset.key = `answer ${each.dataset.id}`;
@@ -505,7 +508,8 @@ export function roomSheet(deps) {
     const found = got?.gone ? { answers: [] } : got;
     const answers = answersTo(id, found);
     const answered = message.re ? found?.answered || messageOf(message.re) : null;
-    const said = h("p", "nk-room-whole", message.text);
+    const said = h("p", "nk-room-whole");
+    writeText(said, message.text, { lang: deps.lang(), ...links });
     said.dir = "auto";
     const means = own(t.means, message.kind);
     const facts = { claim: claimCard, release: releaseCard, ask: (one) => askCard(one, answers) };
@@ -545,6 +549,9 @@ export function roomSheet(deps) {
     const title = h("h2", "nk-sheet-title nk-room-title", ...made.title);
     const head = h("header", "nk-sheet-head", made.back ? button("nk-icon-action", made.back, "back", goBack, "back") : null, title, ...(made.moves || []), button("nk-icon-action", t.close, "close", close, "close"));
     const body = h("div", "nk-sheet-body", ...made.body.filter(Boolean));
+    body.querySelectorAll(".nk-message-here").forEach((link, which) => {
+      link.dataset.key = `lead ${which}`;
+    });
     const foot = made.foot ? h("footer", "nk-sheet-actions", made.foot) : "";
     const now = [`${at} ${stack.length}`, [head, body, foot].map((each) => each.outerHTML || "").join("")];
     const same = drawn[0] === now[0];
