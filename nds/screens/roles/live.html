@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.2.0 · proposed by aruru on 2026-12-26"),
+    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.3.0 · proposed by aruru on 2026-12-26"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // Made-up roles of a made-up Organization.
@@ -83,6 +83,16 @@
         return part;
       };
       shown("List: the roles, and the one chosen beside them", LISTS["/v1/authorization/roles"]).dataset.ndsState = "list";
+      const ticked = shown("Selected: a role ticked in the table, on a desktop", LISTS["/v1/authorization/roles"]);
+      ticked.dataset.ndsState = "selected";
+      // Once the roles are drawn; a phone's rows have no checkbox.
+      new MutationObserver((_, seen) => {
+        const box = ticked.querySelector('[data-act="tick"][data-id="release-manager"]');
+        if (box) {
+          seen.disconnect();
+          box.click();
+        }
+      }).observe(ticked, { childList: true, subtree: true });
       shown("No role of your own yet", PLATFORM).dataset.ndsState = "own";
       shown("Refused: who may not see the roles", [], false).dataset.ndsState = "refused";
       shown("Unread: the roles did not come", null).dataset.ndsState = "unread";

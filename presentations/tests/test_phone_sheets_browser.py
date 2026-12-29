@@ -227,7 +227,19 @@ def role_give_person(still_page):
   return page, sheet
 
 
+def roles_delete_several(still_page):
+  """Roles are ticked on a desktop alone (#4688): the question is on a phone's width once its window is made narrow under it."""
+  page = roles.opened_on(still_page[0], roles.roles_stand(own=roles.MINE), DESK)
+  for name in ("auditor", "builder", "shipper"):
+    roles.tick(page, name).check()
+  roles.strip(page).get_by_role("button", name="Delete 3 roles").click()
+  page.locator(".nk-several").wait_for()
+  page.set_viewport_size({"width": PHONE[0], "height": PHONE[1]})
+  return page, page.locator(".nk-several")
+
+
 SHEETS = {
+  "roles-delete-several": roles_delete_several,
   "add": add, "add-picked": add_picked, "invite": invite, "new-team": team_new, "edit-team": team_edit,
   "new-project": project_new, "new-sub-project": sub_project_new, "new-organization": organization_new,
   "edit-environment": environment_edit, "events": environment_events, "apply-a-file": environment_apply,
@@ -344,7 +356,7 @@ def test_the_portal_has_no_sheet_this_file_does_not_open():
   test_workload_secrets_browser.py."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "env-create.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
+  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "delete-several.js", "env-create.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

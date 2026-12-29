@@ -20,7 +20,7 @@ import { keepFocus, lost } from "./refresh.js";
 import { BINDINGS, NAME, ROLES, bindingsOf, cap, exact, placeWords, placesOf, question, reachOf, rightNode, rightsOf, rolesOf, ruleRow, ruleWords, whoOf } from "./role-rules.js";
 import { stateChip } from "./state.js";
 import { bindSheet, removeBinding, textOf as bindWords, within } from "./binding-form.js";
-import { deleteRole, roleSheet, textOf as formWords } from "./role-form.js";
+import { deleteRole, deleteRoles, roleSheet, textOf as formWords } from "./role-form.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
 
 const ORGANIZATIONS = "/v1/tenancy/organizations";
@@ -39,6 +39,8 @@ const TEXTS = {
     colName: "Name", colFrom: "From", colGives: "Gives", colBindings: "Bindings", colPlace: "Can be given", fromOwn: "Created here", fromPlatform: "The platform", everything: "Everything", everythingButConnect: "Everything but connect",
     builtIn: "Built in", waits: "Waits for approval", notFound: "Not found",
     lineOwn: (place) => `Created here · ${place}`, lineLocked: "Built in · it never changes", lineEditable: "Built in · it may be edited",
+    things: (n) => `${n} ${n === 1 ? "role" : "roles"}`, notDeleted: "Not deleted", removeMany: (n) => `Delete ${n} ${n === 1 ? "role" : "roles"}`,
+    able: (n, all) => (n ? `${n} of ${all} can be deleted` : all === 1 ? "you cannot delete it here" : "you cannot delete any of them here"),
     factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", anywhere: "Anywhere",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
     bindingsUnread: "Who has it could not be read.", newRole: "New role", more: "More", edit: "Edit", remove: "Delete",
@@ -55,6 +57,8 @@ const TEXTS = {
     colName: "Nome", colFrom: "Origem", colGives: "Dá", colBindings: "Bindings", colPlace: "Pode ser dado", fromOwn: "Criado aqui", fromPlatform: "A plataforma", everything: "Tudo", everythingButConnect: "Tudo, menos conectar",
     builtIn: "Da plataforma", waits: "Espera aprovação", notFound: "Não encontrado",
     lineOwn: (place) => `Criado aqui · ${place}`, lineLocked: "Da plataforma · nunca muda", lineEditable: "Da plataforma · pode ser editado",
+    things: (n) => `${n} ${n === 1 ? "papel" : "papéis"}`, notDeleted: "Não apagado", removeMany: (n) => `Apagar ${n} ${n === 1 ? "papel" : "papéis"}`,
+    able: (n, all) => (n ? `${n} de ${all} ${n === 1 ? "pode" : "podem"} ser ${n === 1 ? "apagado" : "apagados"}` : all === 1 ? "você não pode apagá-lo aqui" : "você não pode apagar nenhum deles aqui"),
     factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", anywhere: "Em qualquer lugar",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
     bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", more: "Mais", edit: "Editar", remove: "Apagar",
@@ -167,9 +171,10 @@ export function rolesScreen(deps) {
   // The roles on a desktop: what each column says, and what it sorts by.
   const table = dataTable(doc, {
     kind: "role", lang: deps.lang, idOf: (role) => role.name, hrefOf: (role) => hashOf(role.name),
-    act: (id, from) => (id === "role" ? newRole(from) : newBinding(null, from)),
+    act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : id === "role" ? newRole(from) : newBinding(null, from)),
+    select: { things: (n) => t().things(n), acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
-      { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => (role.held ? [heldChip(t())] : []) },
+      { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
       { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn) },
       { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length) },
       { id: "bindings", label: () => t().colBindings, value: (role) => (state.bindings ? givenBy(role) : null), text: (role) => holdersWords(role, t()) },
@@ -269,7 +274,7 @@ export function rolesScreen(deps) {
     const now = doc.activeElement;
     if (!section.hidden && (!now || now === doc.body)) {
       const act = from && from.dataset.role;
-      const next = [from, act && one.querySelector(`[data-role="${CSS.escape(act)}"]`), pick && rows.querySelector(`[data-id="${CSS.escape(pick.name)}"]`), filter].find((each) => each && each.isConnected && each.getClientRects().length);
+      const next = [from, act && one.querySelector(`[data-role="${CSS.escape(act)}"]`), pick && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(pick.name)}"]`), filter].find((each) => each && each.isConnected && each.getClientRects().length);
       if (next) {
         next.focus({ preventScroll: true });
       }
@@ -327,6 +332,57 @@ export function rolesScreen(deps) {
     }
   });
   const shownNames = () => (frame.table() ? table.ids() : groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name));
+  // Whether the person may delete a role from the list, asked of can-i as it is ticked: null until the first answer, which then holds while
+  // it is asked again. The platform's own are never deleted here; what the API refuses is told once it did.
+  const told = new Map();
+  const mayDelete = (role) => {
+    if (role.platform) {
+      return false;
+    }
+    const yes = may("delete", "roles", role.owner);
+    if (yes || !state.asking) {
+      told.set(role.name, yes);
+    }
+    return told.get(role.name) ?? null;
+  };
+  // What the table's strip offers for the ticked roles, and how many of them it is for.
+  const tickedActs = (ticked) => {
+    const found = ticked.map(mayDelete);
+    if (found.includes(null)) {
+      return {};
+    }
+    const able = found.filter(Boolean).length;
+    return {
+      note: ticked.length > 1 || !able ? t().able(able, ticked.length) : "",
+      actions: able ? [{ id: "delete", label: ticked.length === 1 ? t().remove : t().removeMany(able), icon: "delete", danger: true }] : [],
+    };
+  };
+  // One is asked about as in its own screen; several in one question, one call each (#4688).
+  const removeTicked = (ticked, from) => {
+    const roles = ticked.filter((role) => mayDelete(role) === true);
+    return roles.length === 1 ? removeRole(roles[0], from) : roles.length ? removeRoles(roles, ticked.length - roles.length, from) : null;
+  };
+  const removeRoles = (roles, left, from) => writing(from, async () => {
+    const names = shownNames();
+    const ends = await deleteRoles(ui, from, roles, { left, ended: (role, end) => {
+      // Out of the list as it goes, under the dialog; one that stayed keeps its tick, and why.
+      table.ended(role.name, end);
+      if (end.done) {
+        state.roles = (state.roles || []).filter((each) => each.name !== role.name);
+      }
+      if (!section.hidden) {
+        draw();
+      }
+    } });
+    if (!ends) {
+      return;
+    }
+    if (!section.hidden) {
+      const next = nextRow(names, roles[0].name, shownNames());
+      (table.toTick() || (next && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(next)}"]`)) || filter).focus({ preventScroll: true });
+    }
+    await load();
+  });
   const removeRole = (role, from) => writing(from, async () => {
     const before = { names: shownNames(), at: view.location.hash, chosen: Boolean(pick) && pick.name === role.name };
     let reread = null;
@@ -337,6 +393,7 @@ export function rolesScreen(deps) {
         return;
       }
       taken = true;
+      table.ended(role.name, { done: true });
       state.roles = (state.roles || []).filter((each) => each.name !== role.name);
       if (!section.hidden) {
         if (before.chosen && view.location.hash === before.at) {
@@ -430,7 +487,7 @@ export function rolesScreen(deps) {
   };
 
   // ---- Reading. A list that fails keeps the one on screen (#3510, NDS RL3 and RL5).
-  async function load({ skeleton = false } = {}) {
+  async function load({ skeleton = false, person = false } = {}) {
     const gen = ++state.gen;
     if (skeleton) {
       split.loading(frameNode, true);
@@ -469,6 +526,9 @@ export function rolesScreen(deps) {
       live: { ...state.live, reading: false, failed, updated: failed ? state.live.updated : Date.now() },
     });
     rights.refresh();
+    if (person) {
+      table.sorted();
+    }
     split.loading(frameNode, false);
     redraw();
   }
@@ -476,6 +536,12 @@ export function rolesScreen(deps) {
   // ---- Drawing.
   const roleIcon = (role) => deps.icon(role.locked ? "lock" : role.platform ? "verified-user" : "key");
   const heldChip = (words) => stateChip(doc, "waiting", words.waits);
+  // On a ticked role whose delete failed: why is in the strip, and in the chip's tooltip.
+  const missedChip = (why) => {
+    const chip = stateChip(doc, "failed", t().notDeleted);
+    chip.title = why;
+    return chip;
+  };
 
   function rowOf(role, words) {
     const row = button("nk-pane-row", null, { kind: "role", id: role.name });
@@ -711,7 +777,7 @@ export function rolesScreen(deps) {
       // Back on the table: the focus on the name that was opened, in sight, when what held it is gone; on the filter when the
       // role itself is gone.
       if (left && !pick && frame.table() && (held || doc.activeElement === doc.body)) {
-        const name = rows.querySelector(`[data-id="${CSS.escape(left.name)}"]`);
+        const name = rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(left.name)}"]`);
         (name || filter).focus({ preventScroll: true });
         if (name) {
           name.scrollIntoView({ block: "nearest" });
@@ -766,7 +832,7 @@ export function rolesScreen(deps) {
 
   return {
     liveFrame: frameNode,
-    refresh: () => (state.live.reading ? Promise.resolve() : load()),
+    refresh: () => (state.live.reading ? Promise.resolve() : load({ person: true })),
     open(route) {
       state.role = route.role;
       if (!state.loaded && !state.live.reading) {

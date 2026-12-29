@@ -7,6 +7,7 @@
 import { deletion, mark, replacement } from "./actions.js";
 import { ACT_FOR, CHECK_FOR, sure, whyUnsure } from "./onboard.js";
 import { readRequest } from "./organizations.js";
+import { deleteSeveral } from "./delete-several.js";
 import { deleteDialog } from "./project-delete.js";
 import { BINDINGS, KINDS, NAME, ROLES, VERBS, bindingsOf, cap, exact, HELD, kindName, madeOf, reachOf, ruleRow, sameNode, whoOf } from "./role-rules.js";
 import { lockField } from "./team-form.js";
@@ -56,6 +57,10 @@ const TEXTS = {
       remove: "Delete", cancel: "Cancel", close: "Close", again: "Try again", checking: "Checking who has it…", list: "Who has it", goesList: "",
       title: (name) => `Delete ${name}?`, heldTitle: (name) => `${name} is still in use`, failedTitle: (name) => `${name} was not deleted`,
     },
+    deleteSeveral: {
+      title: (n) => `Delete ${n} roles?`, text: "A role somebody has is not deleted, so nobody loses access.", leftOut: (n) => `${n} selected ${n === 1 ? "is" : "are"} left out: you cannot delete ${n === 1 ? "it" : "them"} here.`,
+      part: (done, all) => `${done} of ${all} roles deleted`, remade: "It was deleted and made again since you selected it: this one stays.", saved: (names) => (names.length > 3 ? ["", `${names.length} roles`, " deleted"] : ["Roles ", names.join(", "), " deleted"]),
+    },
     deleteText: "Nobody has it, so nobody loses access.", heldText: "Remove the access of these first.", heldUnseen: "Somebody you cannot see has it.",
     reasons: {
       more: "It allows more than you have there: ask an administrator.", forbidden: "You may not do this: ask an administrator.", last: "The last administrator would lose access, so nothing changed.",
@@ -99,6 +104,10 @@ const TEXTS = {
     deletion: {
       remove: "Apagar", cancel: "Cancelar", close: "Fechar", again: "Tentar de novo", checking: "Vendo quem o tem…", list: "Quem tem", goesList: "",
       title: (name) => `Apagar ${name}?`, heldTitle: (name) => `${name} ainda está em uso`, failedTitle: (name) => `${name} não foi apagado`,
+    },
+    deleteSeveral: {
+      title: (n) => `Apagar ${n} papéis?`, text: "Um papel que alguém tem não é apagado, então ninguém perde acesso.", leftOut: (n) => (n === 1 ? "1 selecionado fica de fora: você não pode apagá-lo aqui." : `${n} selecionados ficam de fora: você não pode apagá-los aqui.`),
+      part: (done, all) => `${done} de ${all} papéis apagados`, remade: "Ele foi apagado e criado de novo desde que você o selecionou: este fica.", saved: (names) => (names.length > 3 ? ["", `${names.length} papéis`, " apagados"] : ["Papéis ", names.join(", "), " apagados"]),
     },
     deleteText: "Ninguém o tem, então ninguém perde acesso.", heldText: "Tire antes o acesso destes.", heldUnseen: "Alguém que você não pode ver o tem.",
     reasons: {
@@ -779,4 +788,58 @@ export async function deleteRole(ui, from, role, { unsure, landed }) {
     feedback: (already) => endsOf(words.ends.remove(role.name), already, again()),
   });
   return answer && { ...answer, again: again() };
+}
+
+// ---- Delete several (#4688), one call each.
+// Why the API said no, in its own words: its first line, without the command that sentence leads to, nor the role's path.
+export function saidOf(found, name, reasons) {
+  if (found.status === 401 || !found.message) {
+    return reasonOf(found, reasons);
+  }
+  const line = found.message.split("\n")[0].replace(/\.\s+[^.]*:$/, ".").split(`authorization/roles/${name}`).join(name);
+  return line.startsWith(name) ? line : cap(line);
+}
+
+// The delete of one of several, as delete-several.js's end. The API deletes by the name alone, so the role is read right before: one made
+// again under the name since it was ticked stays. Only what is made between that read and the delete could still be taken. One whose answer never came is read: gone, or another made under its name
+// since, it was deleted; else nobody knows, and the ones after it wait for the person when the API said nothing at all.
+export async function deleteOne(ui, role) {
+  const words = textOf(ui.deps.lang());
+  const before = await stored(ui, at(role.name));
+  if (before.none) {
+    return { done: true, already: true };
+  }
+  if (before.object && madeOf(before.object) !== role.made) {
+    return { done: false, why: words.deleteSeveral.remade };
+  }
+  // Who may delete a role may be one who cannot read it alone: a 403 stops nothing, the delete has its own answer.
+  if (before.unread && before.unread.status !== 403) {
+    const ended = before.unread.status === 401;
+    return { done: false, why: ended ? words.reasons.ended : words.notRead, ...(ended || !before.unread.status ? { stop: true } : {}) };
+  }
+  const found = await ui.ask(deleteRequest(role.name, ui.deps.token(), false), ACT_FOR);
+  if (found.ok) {
+    return found.body && found.body.held ? { done: false, why: words.reasons.held } : { done: true };
+  }
+  if (found.code === "NotFound") {
+    return { done: true, already: true };
+  }
+  if (sure(found)) {
+    return { done: false, why: saidOf(found, role.name, words.reasons), ...(found.status === 401 ? { stop: true } : {}) };
+  }
+  const now = await stored(ui, at(role.name));
+  if (now.none || (now.object && madeOf(now.object) !== role.made)) {
+    return { done: true };
+  }
+  return { done: false, known: false, why: whyUnsure(found, words.lang, found.late ? words.silent : words.lost), ...(found.status ? {} : { stop: true }) };
+}
+
+// The question and what became of each; left: how many of the ticked are not asked about. ended(role, end) as each one ends.
+export function deleteRoles(ui, from, roles, { left, ended }) {
+  const { doc, kit, deps } = ui;
+  const words = textOf(deps.lang()).deleteSeveral;
+  return deleteSeveral(ui.anchor(from), { doc, kit, lang: deps.lang(), icon: deps.icon }, {
+    items: roles, nameOf: (role) => role.name, title: words.title(roles.length), text: [words.text, ...(left ? [words.leftOut(left)] : [])].join(" "), part: words.part,
+    saved: words.saved(roles.map((role) => role.name)), send: (role) => deleteOne(ui, role), ended,
+  });
 }

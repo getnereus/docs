@@ -977,7 +977,7 @@ function draw(keep) {
   if (S.frame) document.documentElement.dataset.frame = "1";
   if (S.view === "phone" && !ph && !S.frame) {   // the phone in a frame: the same file, in a window 390 wide
     const src = `${location.pathname.split("/").pop()}?frame=1&theme=${S.theme}&reefs=${S.reefs}&items=${S.items}&levels=${S.levels}`, old = document.querySelector(".device");
-    if (!old || old.dataset.src !== src) document.getElementById("product").innerHTML = `<div class="stage"><p>The phone, 390 × 844, working. A window under 840 px wide shows it without the frame.</p><iframe class="device" title="The portal on a phone" data-src="${src}" src="${src}${S.phash || location.hash}"></iframe></div>`;
+    if (!old || old.dataset.src !== src) document.getElementById("product").innerHTML = `<div class="stage"><p>The phone, 390 × 844, working. A window under 840 px wide shows it without the frame.</p><iframe class="device" title="The portal on a phone" data-src="${src}" src="${esc(src + (S.phash || location.hash))}"></iframe></div>`;
     return;
   }
   const el = document.activeElement, d = keep && el && el.dataset ? el.dataset : null;
@@ -1080,7 +1080,10 @@ document.addEventListener("mouseover", (e) => { if (phone() || S.menu === "pinne
 document.addEventListener("mouseout", (e) => { if (!S.peek || S.menu === "pinned" || (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("[data-peek]"))) return; clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { if (S.acct) return; S.peek = false; draw(true); }, 250); });
 let wasPhone = phone();
 window.addEventListener("resize", () => { if (phone() !== wasPhone) { wasPhone = phone(); S.menu = "away"; draw(); } else { fitBar(); fit(); } });
-window.addEventListener("message", (e) => { if (e.data && typeof e.data.nereusMockHash === "string") S.phash = e.data.nereusMockHash; });
+window.addEventListener("message", (e) => {   // only the page's own frame says where the phone is, and only a hash of this page
+  const own = document.querySelector(".device");
+  if (own && e.source === own.contentWindow && e.data && /^#\/[\w\-.~%/]*$/.test(e.data.nereusMockHash)) S.phash = String(e.data.nereusMockHash);
+});
 const tell = () => { if (S.frame && window.parent !== window) window.parent.postMessage({ nereusMockHash: location.hash }, "*"); };
 window.addEventListener("hashchange", () => {
   const r = route(); tell();

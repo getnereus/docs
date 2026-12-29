@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1500px; }
+    .nds-gallery iframe { height: 3000px; }
     .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-demo .nk-split { height: 360px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); }
@@ -36,14 +36,16 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.1.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.2.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
+      // On the page before its states are drawn: a checkbox that is not says nothing when it is pressed.
+      main.append(demo);
       // One frame of a list, as split.js leaves it on a desktop; here at any width, to be seen.
-      const stage = (state, title, { items = ITEMS, sort = null, first = false } = {}) => {
+      const stage = (state, title, { items = ITEMS, sort = null, first = false, ticks = [], gone = "" } = {}) => {
         const section = h("section");
         const frame = h("div", "nk-split");
         Object.assign(frame.dataset, { list: "table", panes: "one", pane: "list" });
@@ -52,6 +54,17 @@
         const rows = h("div", "nk-pane-rows");
         const table = dataTable(doc, {
           kind: "role", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
+          // The roles made here are the ones that can be deleted.
+          select: {
+            things: (n) => `${n} ${n === 1 ? "role" : "roles"}`,
+            acts: (found) => {
+              const able = found.filter((each) => each.from === "Created here").length;
+              return {
+                note: found.length > 1 ? `${able} of ${found.length} can be deleted` : "",
+                actions: able ? [{ id: "delete", label: found.length === 1 ? "Delete" : `Delete ${able} ${able === 1 ? "role" : "roles"}`, icon: "delete", danger: true }] : [],
+              };
+            },
+          },
           columns: [
             { id: "name", label: () => "Name", value: (each) => each.name },
             { id: "from", label: () => "From", value: (each) => each.from },
@@ -65,7 +78,14 @@
         section.append(h("h2", "", title), frame);
         demo.append(section);
         measure(frame);
-        table.draw({ items, label: title, loading: first, empty: "No role of your own yet.", noMatch: "No role matches the filter.", actions: [{ id: "role", label: "New role", main: true }] });
+        const draw = (left) => table.draw({ items: left, label: title, loading: first, empty: "No role of your own yet.", noMatch: "No role matches the filter.", actions: [{ id: "role", label: "New role", main: true }] });
+        draw(items);
+        for (const id of ticks) {
+          table.node.querySelector(`[data-act="tick"][data-id="${id}"]`).click();
+        }
+        if (gone) {
+          draw(items.filter((each) => each.name !== gone));
+        }
         if (sort) {
           table.node.querySelector(`[data-act="sort"][data-id="${sort}"]`).click();
         }
@@ -76,9 +96,11 @@
       };
       stage("ready", "Ready").dataset.ndsState = "ready";
       stage("sorted", "Sorted by Rules", { sort: "rules" }).dataset.ndsState = "sorted";
+      stage("one-selected", "One selected", { ticks: ["role-1"] }).dataset.ndsState = "one-selected";
+      stage("many-selected", "Several selected", { ticks: ["role-1", "role-2", "role-4"] }).dataset.ndsState = "many-selected";
+      stage("gone-selected", "One selected is gone", { ticks: ["role-1", "role-4"], gone: "role-4" }).dataset.ndsState = "gone-selected";
       stage("empty", "Empty", { items: [] }).dataset.ndsState = "empty";
       stage("loading", "Loading", { first: true }).dataset.ndsState = "loading";
-      main.append(demo);
     }
   </script>
 </body>

@@ -9458,7 +9458,7 @@
 </tr>
 <tr>
 <td>Data table</td>
-<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code> and its buttons, <code>.nk-data-table-tools</code>, in <code>.nk-pane-head</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise</td>
+<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code> and its buttons, <code>.nk-data-table-tools</code>, in <code>.nk-pane-head</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise. With <code>select</code> (#4688) its rows are ticked: <code>.nk-data-table-strip</code>, on top of the card and always there, says what is ticked and holds <code>.nk-data-table-acts</code>, what acts on it; <code>deleteSeveral</code> of <code>static/delete-several.js</code> asks with the names, sends one call each and says what became of each</td>
 </tr>
 <tr>
 <td>List's pane</td>

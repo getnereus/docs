@@ -177,7 +177,7 @@ nereus config set check_interval 24h
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--app`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--access-expires`, `--approve-access`, `--arg` |
 | `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
-| `-c` | `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
+| `-c` | `--channels-unset`, `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
 | `-E` | `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |

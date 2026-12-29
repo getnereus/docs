@@ -1,11 +1,12 @@
 # The NDS's refresh-and-live guideline (#3510): how a screen says how old its data is and reads it again, proposed for the
 # owner's approval on the published /nds/ page. Its rules are cited by id (NDS RL1) in code comments and allowlist reasons.
+# RL6 (#4688) is proposed by ellie on 2026-12-29, for the owner's approval with the others.
 name: refresh-and-live
 title: Refresh and Live
 kind: guideline
 line: Every list refreshes the same way, and Live tells the truth.
 maturity: Alpha
-version: 0.1.0
+version: 0.2.0
 proposed:
   by: carol
   date: 2026-12-22
@@ -28,3 +29,8 @@ rules:
   - id: RL5
     rule: A read that fails says so on the line with Retry, keeps the data on screen and never moves the time of the last read that worked.
     check: docs/presentations/tests/test_refresh_browser.py
+  - id: RL6
+    rule: >-
+      A read never moves a row from under the person: while rows are ticked, values change in place, what is new comes last and
+      the order waits for the person's own refresh or sort; a ticked item that is gone stays counted, said as gone.
+    check: controllers/nereus-portal/test_data_table.mjs

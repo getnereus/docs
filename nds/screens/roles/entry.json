@@ -5,7 +5,7 @@
  "line": "What each role allows, and who has it.",
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span>{icon:chevron-right}</span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.2.0",
+ "version": "0.3.0",
  "proposed": {
   "by": "aruru",
   "date": "2026-12-26"
@@ -17,13 +17,14 @@
   "controllers/nereus-portal/static/role-form.js",
   "controllers/nereus-portal/static/binding-form.js",
   "controllers/nereus-portal/static/data-table.js",
+  "controllers/nereus-portal/static/delete-several.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/item-header.js",
   "controllers/nereus-portal/static/listrow.js",
   "controllers/nereus-portal/static/actions.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "The roles made here and the platform's own, each with its rules in words beside the exact rule, who has it and where, with New role, Edit, Delete, New binding and Remove access.",
+ "summary": "The roles made here and the platform's own, each with its rules in words beside the exact rule, who has it and where, with New role, Edit, Delete, of several at once too, New binding and Remove access.",
  "usage": {
   "when": [
    "To see what a role allows and who has it, to make one that gives less, or to give and take away an access."
@@ -34,6 +35,7 @@
   ],
   "states": [
    "list: on a desktop every role in a table by name (#4687), and on a phone rows, the roles made here first; a role opens at the whole width.",
+   "selected: on a desktop, roles ticked in the table and Delete for them in its strip (#4688); a phone ticks none.",
    "own: no role made here yet, said in words.",
    "refused: who may not see the roles is told so, and whom to ask.",
    "unread: the roles were not read, said as such, with Try again."
@@ -48,7 +50,7 @@
   "do": [
    "Say what a change reaches before the button is pressed, and how many Bindings.",
    "Show the rule itself when no sentence says it whole.",
-   "Say the API's refusal in one short sentence of the screen's own.",
+   "Say the API's refusal in one short sentence of the screen's own; beside each of several deleted at once, in the API's own words.",
    "Leave an opened role one title and one way back on a phone, the top bar's."
   ],
   "dont": [

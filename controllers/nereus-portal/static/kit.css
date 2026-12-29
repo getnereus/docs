@@ -48,7 +48,10 @@
      in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
      data-list="table" (#4687) is a frame of one pane at every width whose list is a table on a desktop: .nk-data-table, the
-     bordered card data-table.js draws in .nk-pane-rows, with its buttons (.nk-data-table-tools) beside the filter.
+     bordered card data-table.js draws in .nk-pane-rows, with its buttons (.nk-data-table-tools) beside the filter. With rows
+     that are ticked (#4688), .nk-data-table-strip on top says what is ticked and holds .nk-data-table-acts, what acts on them; a cell
+     with data-tick holds the checkbox (.nk-data-table-tick) and a row with data-ticked is ticked. .nk-several is the .nk-dialog that
+     deletes several at once (delete-several.js).
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
      tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action;
      .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two in a .nk-filter-fold, static/list-head.js, #4013, #4400), then
@@ -4440,8 +4443,8 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 .nk-data-table {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
   max-height: 100%;
@@ -4451,7 +4454,85 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   background: var(--nk-mono-low);
 }
 
+/* Of the ticked rows (#4688): the strip on top of the card is always there, so nothing moves with a tick. */
+.nk-data-table-strip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-text);
+  font-size: 13px;
+}
+
+.nk-data-table-said {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-data-table-said:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
+}
+
+/* Why each of several failed: a line of its own under the rest of the strip. */
+.nk-data-table-missed:not([hidden]) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.nk-data-table-missed > summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--nk-mono-error);
+  cursor: pointer;
+}
+
+.nk-data-table-missed > summary:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
+}
+
+.nk-data-table-missed > ul {
+  margin: 0;
+  padding: 0 0 4px 20px;
+  overflow-wrap: anywhere;
+}
+
+.nk-data-table-acts {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nk-data-table-strip :is(.nk-button, .nk-data-table-acts)[hidden] {
+  display: none;
+}
+
+.nk-data-table-strip .nk-button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.nk-data-table-strip .nk-button > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nk-data-table-strip .nk-button[data-danger] {
+  border-color: var(--nk-mono-error);
+  color: var(--nk-mono-error);
+}
+
 .nk-data-table-scroll {
+  flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
@@ -4478,8 +4559,33 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-align: left;
 }
 
-.nk-data-table th:first-child {
+.nk-data-table th:is(:first-child:not([data-tick]), [data-tick] + th) {
   width: 30%;
+}
+
+.nk-data-table th[data-tick] {
+  width: 48px;
+}
+
+.nk-data-table td[data-tick] {
+  padding: 0;
+}
+
+.nk-data-table-tick {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  cursor: pointer;
+}
+
+.nk-data-table-tick input {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--nk-primary);
+  cursor: inherit;
 }
 
 .nk-data-table th[data-wide] {
@@ -4538,6 +4644,24 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   background: var(--nk-mono-container);
 }
 
+/* A ticked row: its checkbox, a bar at its start and a heavier name, never the colour alone. */
+.nk-data-table tbody tr[data-ticked] {
+  background: var(--nk-mono-pick);
+}
+
+.nk-data-table tbody tr[data-ticked] > td:first-child {
+  box-shadow: inset 4px 0 0 var(--nk-primary);
+}
+
+.nk-data-table tbody tr[data-ticked] > td,
+.nk-data-table tbody tr[data-ticked] a {
+  color: var(--nk-mono-on-pick);
+}
+
+.nk-data-table tbody tr[data-ticked] a {
+  font-weight: 800;
+}
+
 .nk-data-table-name {
   display: flex;
   align-items: center;
@@ -4578,6 +4702,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-data-table-foot {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
@@ -4631,6 +4756,24 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-data-table :is(a, button, select):focus-visible {
   outline: 2px solid var(--nk-mono-text);
   outline-offset: -2px;
+}
+
+.nk-data-table input:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
+}
+
+/* What became of each of several deleted at once (delete-several.js), in the list of the question. */
+.nk-several.project-delete > .project-delete-list {
+  margin-bottom: 0;
+}
+
+.nk-several li[data-end="deleted"] > .project-delete-line {
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+.nk-several li[data-end="kept"] > .project-delete-line {
+  color: var(--nk-error);
 }
 
 /* Loading in place and the arrival (#2946). One attribute on a frame, data-loading, turns the skeleton on: the frame's

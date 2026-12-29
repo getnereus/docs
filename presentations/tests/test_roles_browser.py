@@ -172,7 +172,7 @@ def row(page, name):
 
 def cell(page, name, column):
   """A cell of the desktop's table (#4687): From, Gives, Bindings or Can be given, in the row of that role."""
-  at = ["Name", "From", "Gives", "Bindings", "Can be given"].index(column) + 1
+  at = ["Name", "From", "Gives", "Bindings", "Can be given"].index(column) + 2  # after its checkbox
   return page.locator("#roles-rows tbody tr", has=page.locator(f'[data-id="{name}"]')).locator(f"td:nth-child({at})")
 
 
@@ -184,7 +184,7 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
   if size == DESK:
     # A table at the whole width, by name (#4687); a row has no action of its own, and what is created is over it, not in the +.
     names_are(page, expect, ["administrator", "auditor", "developer", "environment-deployer", "release-manager", "team-lead"])
-    expect(page.locator("#roles-rows thead th")).to_have_text(["Name", "From", "Gives", "Bindings", "Can be given"])
+    expect(page.locator("#roles-rows thead th[aria-sort]")).to_have_text(["Name", "From", "Gives", "Bindings", "Can be given"])
     expect(cell(page, "release-manager", "Bindings")).to_have_text("3 · 1 waits")
     expect(cell(page, "auditor", "Bindings")).to_have_text("Nobody has it")
     expect(cell(page, "auditor", "From")).to_have_text("Created here")
@@ -314,13 +314,13 @@ def test_a_long_name_leaves_its_chip_whole_in_the_table(still_page):
 def test_the_column_the_table_is_sorted_by_stays_in_a_narrow_frame(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), DESK)
-  place = page.locator("#roles-rows thead th").nth(4)
+  place = page.locator("#roles-rows thead th[aria-sort]").nth(4)
   place.locator("button").click()
   page.set_viewport_size({"width": 900, "height": 800})
   expect(place).to_be_visible()
   expect(place).to_have_attribute("aria-sort", "ascending")
   expect(cell(page, "auditor", "Can be given")).to_be_visible()
-  page.locator("#roles-rows thead th").nth(0).locator("button").click()
+  page.locator("#roles-rows thead th[aria-sort]").nth(0).locator("button").click()
   expect(place).to_be_hidden()
   baseline.assert_no_overflow(page)
 
@@ -337,7 +337,7 @@ def test_the_pager_never_breaks_in_two_lines(still_page):
 def test_a_header_sorts_the_table_and_says_so(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), DESK)
-  heads = page.locator("#roles-rows thead th")
+  heads = page.locator("#roles-rows thead th[aria-sort]")
   expect(heads.nth(0)).to_have_attribute("aria-sort", "ascending")
   heads.nth(0).locator("button").click()
   expect(heads.nth(0)).to_have_attribute("aria-sort", "descending")
@@ -362,6 +362,300 @@ def test_the_table_turns_into_rows_in_a_window_of_a_phone_and_back(still_page):
   expect(page.locator(".nk-data-table")).to_be_visible()
   expect(page.locator("#shell-fab")).to_be_hidden()
   baseline.assert_no_overflow(page)
+
+
+# ---- The ticked rows (#4688).
+MINE = [role(name, "build:builds:list") for name in ("auditor", "builder", "shipper")]
+IN_USE = "Role release-manager is used by binding rm-bruno, rm-lead, rm-payments, rm-waits."
+
+
+def tick(page, name):
+  return page.get_by_role("checkbox", name=f"Select {name}", exact=True)
+
+
+def strip(page):
+  return page.locator(".nk-data-table-strip")
+
+
+def said(page):
+  return strip(page).locator("[role=status]")
+
+
+def refuses_in_use(stand):
+  """The API's own words for a role a Binding names (cli/src/nereus/authorization_service.py, delete)."""
+  wrote = stand.wrote
+
+  def answer(method, path, body):
+    done = wrote(method, path, body)
+    if method == "DELETE" and done and done[0] == 409:
+      return refused(409, "InUse", "role release-manager is used by binding rm-bruno, rm-lead, rm-payments, rm-waits.\n  Delete it first: nereus authorization binding delete rm-bruno")
+    return done
+  stand.wrote = answer
+  return stand
+
+
+def deletes_of(stand):
+  return [each[1].rsplit("/", 1)[1] for each in users.writes(stand) if each[0] == "DELETE"]
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_strip_is_always_there_and_says_what_is_ticked(still_page, scheme):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
+  expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
+  expect(strip(page).locator("button:visible")).to_have_count(0)
+  top = page.locator(".nk-data-table-scroll").bounding_box()["y"]
+  tick(page, "auditor").check()
+  expect(said(page)).to_have_text("1 selected")
+  expect(strip(page).locator("button:visible")).to_have_text(["Clear selection", "Delete"])
+  tick(page, "builder").check()
+  tick(page, "developer").check()
+  expect(said(page)).to_have_text("3 selected · 2 of 3 can be deleted")
+  expect(strip(page).locator("button:visible")).to_have_text(["Clear selection", "Delete 2 roles"])
+  expect(tick(page, "developer")).to_be_focused()
+  page.wait_for_function("top => Math.abs(document.querySelector('.nk-data-table-scroll').getBoundingClientRect().top - top) < 1", arg=top)
+  # Told by more than the colour: a bar at its start and a heavier name.
+  page.wait_for_function("""() => { const row = document.querySelector('#roles-rows tr[data-ticked]'); return getComputedStyle(row.querySelector('a')).fontWeight === '800' && getComputedStyle(row.firstElementChild).boxShadow !== 'none'; }""")
+  page.evaluate("document.activeElement && document.activeElement.blur()")
+  baseline.matches(page, baseline.split_name("roles-ticked", DESK, scheme))
+  strip(page).get_by_role("button", name="Clear selection").click()
+  expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
+  expect(page.locator("#roles-rows tbody input:checked")).to_have_count(0)
+  expect(page.locator("#roles-rows thead input")).to_be_focused()
+
+
+def test_the_header_ticks_the_page_and_the_ticks_stay_across_a_page_a_sort_a_filter_and_an_opened_role(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, many_stand(), DESK)
+  whole = page.get_by_role("checkbox", name="Select the 25 rows of this page")
+  whole.check()
+  expect(said(page)).to_have_text("25 selected · 22 of 25 can be deleted")
+  whole.uncheck()
+  expect(page.locator("#roles-rows tbody input:checked")).to_have_count(0)
+  tick(page, "role-02").check()
+  page.wait_for_function("node => node.indeterminate", arg=whole.element_handle())
+  page.get_by_role("button", name="Next page").click()
+  expect(said(page)).to_have_text("1 selected · 1 not on this page")
+  tick(page, "role-30").check()
+  expect(said(page)).to_have_text("2 selected · 1 not on this page · 2 of 2 can be deleted")
+  row(page, "role-31").click()
+  expect(page.locator("#roles-name")).to_have_text("role-31")
+  page.locator("#roles-back").click()
+  expect(tick(page, "role-30")).to_be_checked()
+  page.locator("#roles-rows thead th[aria-sort]").nth(0).locator("button").click()
+  expect(said(page)).to_contain_text("2 selected")
+  page.locator("#roles-filter").fill("role-0")
+  expect(tick(page, "role-02")).to_be_checked()
+  expect(said(page)).to_have_text("2 selected · 1 hidden by the filter · 2 of 2 can be deleted")
+  # No row is left and the header's checkbox takes no focus: what the strip says does.
+  page.locator("#roles-filter").fill("no such role")
+  expect(said(page)).to_have_text("2 selected · 2 hidden by the filter · 2 of 2 can be deleted")
+  strip(page).get_by_role("button", name="Clear selection").click()
+  expect(said(page)).to_be_focused()
+
+
+def test_a_read_moves_no_row_while_one_is_ticked_and_the_gone_one_stays_counted(still_page):
+  opened, expect = still_page
+  stand = roles_stand(own=MINE)
+  stand.bindings = stand.bindings[:2]
+  stand.publish()
+  page = opened_on(opened, stand, DESK)
+  tick(page, "auditor").check()
+  tick(page, "shipper").focus()
+  page.keyboard.press("Space")
+  before = ["administrator", "auditor", "builder", "developer", "environment-deployer", "shipper", "team-lead"]
+  names_are(page, expect, before)
+  stand.roles[:] = [role("aaa-new", "build:builds:list"), *[each for each in stand.roles if each["metadata"]["name"] != "auditor"]]
+  stand.publish()
+  # The portal reads by itself: the same read its poll makes, on coming back to the window.
+  page.evaluate("() => { const now = Date.now; Date.now = () => now() + 60000; document.dispatchEvent(new Event('visibilitychange')); }")
+  names_are(page, expect, [*[each for each in before if each != "auditor"], "aaa-new"])
+  expect(said(page)).to_have_text("2 selected · 1 no longer exists")
+  expect(tick(page, "shipper")).to_be_focused()
+  expect(tick(page, "shipper")).to_be_checked()
+  # The person's own refresh sorts it again.
+  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
+  names_are(page, expect, ["aaa-new", *[each for each in before if each != "auditor"]])
+  expect(said(page)).to_have_text("2 selected · 1 no longer exists")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_deleting_three_says_what_became_of_each_and_the_refused_one_stays_ticked(still_page, scheme):
+  opened, expect = still_page
+  stand = refuses_in_use(roles_stand(own=[*OWN, *MINE[1:]]))
+  page = opened_on(opened, stand, DESK, scheme=scheme)
+  for name in ("auditor", "release-manager", "shipper", "developer"):
+    tick(page, name).check()
+  strip(page).get_by_role("button", name="Delete 3 roles").click()
+  dialog = page.locator(".nk-several")
+  expect(dialog).to_have_accessible_name("Delete 3 roles?")
+  expect(dialog.locator(".project-delete-name")).to_have_text(["auditor", "release-manager", "shipper"])
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("A role somebody has is not deleted, so nobody loses access. 1 selected is left out: you cannot delete it here.")
+  # Enter never deletes by accident.
+  expect(dialog.get_by_role("button", name="Cancel")).to_be_focused()
+  assert deletes_of(stand) == []
+  baseline.matches(page, baseline.split_name("roles-delete-several", DESK, scheme))
+  dialog.get_by_role("button", name="Delete").click()
+  expect(dialog).to_have_accessible_name("2 of 3 roles deleted")
+  expect(dialog.locator(".project-delete-line")).to_have_text(["Deleted", IN_USE, "Deleted"])
+  expect(dialog.locator(".nk-dialog-text")).to_have_text("The ones not deleted are still selected.")
+  expect(dialog.get_by_role("button")).to_have_text(["Close"])
+  assert deletes_of(stand) == ["auditor", "release-manager", "shipper"]
+  baseline.matches(page, baseline.split_name("roles-deleted-some", DESK, scheme))
+  page.keyboard.press("Enter")
+  expect(dialog).to_have_count(0)
+  names_are(page, expect, ["administrator", "builder", "developer", "environment-deployer", "release-manager", "team-lead"])
+  expect(said(page)).to_have_text(f"2 selected · 1 of 2 can be deleted · Not deleted: {IN_USE}")
+  expect(row(page, "release-manager").locator("xpath=..").locator(".nk-state-chip")).to_have_text("Not deleted")
+  expect(page.locator("#roles-rows tbody input:focus")).to_have_count(1)
+  # Its mark goes with its tick.
+  tick(page, "release-manager").uncheck()
+  expect(tick(page, "release-manager")).to_be_focused()
+  expect(page.locator("#roles-rows .nk-state-chip")).to_have_count(0)
+
+
+def test_a_role_made_again_under_its_name_is_never_deleted_by_the_tick_of_the_one_before(still_page):
+  opened, expect = still_page
+  stand = roles_stand(own=MINE)
+  page = opened_on(opened, stand, DESK)
+  for name in ("auditor", "builder", "shipper"):
+    tick(page, name).check()
+
+  def again(name, uid):
+    next(each for each in stand.roles if each["metadata"]["name"] == name)["metadata"]["uid"] = uid
+    stand.publish()
+
+  # Seen by a read: the tick is gone, and the new one is not ticked.
+  again("auditor", "uid-second")
+  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
+  expect(said(page)).to_have_text("3 selected · 1 no longer exists · 2 of 2 can be deleted")
+  expect(tick(page, "auditor")).not_to_be_checked()
+  # Seen by none: made again while the question is open.
+  strip(page).get_by_role("button", name="Delete 2 roles").click()
+  again("builder", "uid-third")
+  dialog = page.locator(".nk-several")
+  dialog.get_by_role("button", name="Delete").click()
+  expect(dialog.locator(".project-delete-line")).to_have_text(["It was deleted and made again since you selected it: this one stays.", "Deleted"])
+  dialog.get_by_role("button", name="Close").click()
+  expect(row(page, "builder")).to_be_visible()
+  expect(tick(page, "builder")).not_to_be_checked()
+  assert deletes_of(stand) == ["shipper"]
+
+
+def test_the_reasons_of_several_that_failed_are_read_with_the_keys_after_the_question_closed(still_page):
+  opened, expect = still_page
+  stand = roles_stand(own=MINE)
+  wrote = stand.wrote
+  stand.wrote = lambda method, path, body: refused(403, "Forbidden", f"no delete of {path.rsplit('/', 1)[1]} for you.") if method == "DELETE" else wrote(method, path, body)
+  page = opened_on(opened, stand, DESK)
+  for name in ("auditor", "shipper"):
+    tick(page, name).check()
+  strip(page).get_by_role("button", name="Delete 2 roles").click()
+  page.locator('.nk-several [data-act="ok"]').click()
+  page.locator('.nk-several [data-act="close"]').click()
+  why = strip(page).locator("details")
+  expect(why.locator("summary")).to_have_text("2 were not deleted: see why")
+  expect(why.locator("li").first).to_be_hidden()
+  why.locator("summary").focus()
+  page.keyboard.press("Enter")
+  expect(why.locator("li")).to_have_text(["auditor: No delete of auditor for you.", "shipper: No delete of shipper for you."])
+  expect(why.locator("li").first).to_be_visible()
+  baseline.assert_no_overflow(page)
+  tick(page, "auditor").uncheck()
+  expect(why).to_be_hidden()
+  expect(said(page)).to_have_text("1 selected · Not deleted: No delete of shipper for you.")
+
+
+def test_the_focus_finds_the_next_row_whatever_its_name(still_page):
+  opened, expect = still_page
+  odd = 'b"]odd'
+  stand = roles_stand(own=[*MINE, role(odd, "build:builds:list")], platform=[])
+  page = opened_on(opened, stand, DESK)
+  for name in ("auditor", "builder", "shipper"):
+    tick(page, name).check()
+  strip(page).get_by_role("button", name="Delete 3 roles").click()
+  page.locator('.nk-several [data-act="ok"]').click()
+  green(page, expect, "Roles auditor, builder, shipper deleted")
+  expect(page.locator("#roles-rows tbody a")).to_have_text([odd])
+  expect(page.locator("#roles-rows tbody a")).to_be_focused()
+
+
+def test_several_that_all_go_end_in_the_green(still_page):
+  opened, expect = still_page
+  stand = roles_stand(own=MINE)
+  page = opened_on(opened, stand, DESK)
+  for name in ("auditor", "shipper"):
+    tick(page, name).check()
+  strip(page).get_by_role("button", name="Delete 2 roles").click()
+  page.locator('.nk-several [data-act="ok"]').click()
+  green(page, expect, "Roles auditor, shipper deleted")
+  names_are(page, expect, ["administrator", "builder", "developer", "environment-deployer", "team-lead"])
+  expect(said(page)).to_have_text("5 roles · Tick rows to act on them")
+  expect(row(page, "builder")).to_be_focused()
+  assert deletes_of(stand) == ["auditor", "shipper"]
+
+
+def test_one_ticked_is_asked_about_as_in_its_own_screen(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(own=MINE), DESK)
+  tick(page, "shipper").check()
+  strip(page).get_by_role("button", name="Delete", exact=True).click()
+  dialog = page.locator(".project-delete[data-state=ready]")
+  expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete shipper?")
+  dialog.locator('[data-act="ok"]').click()
+  green(page, expect, "Role shipper deleted")
+  expect(said(page)).to_have_text("6 roles · Tick rows to act on them")
+
+
+def test_can_i_is_asked_of_a_role_as_it_is_ticked_once_per_owner(still_page):
+  opened, expect = still_page
+  pay = node("project", org.PAY)
+  stand = roles_stand(me=org.BOTH, own=[role("here", "build:builds:list", owner=pay), role("here-too", "build:builds:list", owner=pay), role("wide", "build:builds:list")])
+  wrote = stand.wrote
+  asked = []
+
+  def answer(method, path, body):
+    if path != CAN_I:
+      return wrote(method, path, body)
+    owner = (body.get("owner") or {}).get("id")
+    if body["verb"] == "delete" and body["kinds"] == "roles":
+      asked.append(owner)
+      return 200, {"allowed": owner == org.PAY}
+    return 200, {"allowed": body["verb"] in ("list", "get")}
+  stand.wrote = answer
+  page = opened_on(opened, stand, DESK)
+  names_are(page, expect, ["administrator", "developer", "environment-deployer", "here", "here-too", "team-lead", "wide"])
+  assert asked == []
+  tick(page, "wide").check()
+  expect(said(page)).to_have_text("1 selected · you cannot delete it here")
+  expect(strip(page).locator("button:visible")).to_have_text(["Clear selection"])
+  tick(page, "here").check()
+  expect(said(page)).to_have_text("2 selected · 1 of 2 can be deleted")
+  before = len(asked)
+  tick(page, "here-too").check()
+  expect(said(page)).to_have_text("3 selected · 2 of 3 can be deleted")
+  assert len(asked) == before and org.PAY in asked
+
+
+def test_the_ticks_are_a_desktop_s_alone(still_page):
+  """#4688: under 840 px Roles shows no checkbox, and nothing ticked is lost on the way back."""
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), DESK)
+  tick(page, "auditor").check()
+  page.set_viewport_size({"width": 839, "height": 900})
+  expect(page.locator("#roles-rows .nk-pane-row")).to_have_count(6)
+  expect(page.locator("#roles input[type=checkbox], .nk-data-table-strip")).to_have_count(0)
+  page.set_viewport_size({"width": 1024, "height": 768})
+  expect(tick(page, "auditor")).to_be_checked()
+  baseline.assert_no_overflow(page)
+
+
+@pytest.mark.parametrize("size", [PHONE, SHORT])
+def test_a_phone_has_no_checkbox(still_page, size):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), size)
+  expect(page.locator("#roles-rows .nk-pane-row")).to_have_count(6)
+  expect(page.locator("#roles input[type=checkbox], .nk-data-table-strip")).to_have_count(0)
 
 
 @pytest.mark.parametrize("size", [PHONE, SHORT])
@@ -533,8 +827,9 @@ def test_the_screen_speaks_portuguese(still_page):
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   expect(page.locator("#roles-allows .role-rule-words")).to_have_text("Ver tudo, em todos os Reefs.")
   page.locator("#roles-back").click()
-  expect(page.locator("#roles-rows thead th")).to_have_text(["Nome", "Origem", "Dá", "Bindings", "Pode ser dado"])
+  expect(page.locator("#roles-rows thead th[aria-sort]")).to_have_text(["Nome", "Origem", "Dá", "Bindings", "Pode ser dado"])
   expect(page.locator(".nk-data-table-foot")).to_contain_text("Mostrando 1 a 6 de 6")
+  expect(said(page)).to_have_text("6 papéis · Marque linhas para agir sobre elas")
 
 
 # ---- New role, Edit role and Delete.

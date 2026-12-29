@@ -41,7 +41,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Refresh and Live"), h("p", "", "Guideline · Alpha · 0.1.0 · proposed by carol on 2026-12-22"),
+    head.append(h("h1", "", "Refresh and Live"), h("p", "", "Guideline · Alpha · 0.2.0 · proposed by carol on 2026-12-22"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
@@ -79,6 +79,7 @@
       block("RL3", [drawn({ updated: old, reading: true }), h("p", "", "The rows stay, and a tap on one opens it.")], [h("p", "", "The skeleton again, or a sheet of grey over the list, until the read ends.")]);
       block("RL4", [h("p", "", "Remove as lead: the row says Member at once, then the list is read again.")], [h("p", "", "The row still says Lead until the person finds a way to reload.")]);
       block("RL5", [drawn({ updated: old, failed: true })], [h("p", "", "An empty list, or the old time under Live, as if the read had worked.")]);
+      block("RL6", [h("p", "", "3 selected · 1 no longer exists: the rows stand where they stood, and what is new is under them.")], [h("p", "", "The list sorts itself again under the pointer, and the tick on the role that is gone is dropped in silence.")]);
       main.append(head, demo);
     }
   </script>
