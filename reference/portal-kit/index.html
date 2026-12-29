@@ -9453,7 +9453,11 @@
 <tbody>
 <tr>
 <td>Frame</td>
-<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>), <code>data-wide</code>, <code>data-width</code> (the widths reached) and <code>data-density</code> (<code>comfortable</code> or <code>compact</code>)</td>
+<td><code>.nk-split</code> with <code>data-pane</code> (<code>list</code> or <code>item</code>), <code>data-panes</code> (<code>one</code> or <code>two</code>), <code>data-wide</code>, <code>data-width</code> (the widths reached), <code>data-density</code> (<code>comfortable</code> or <code>compact</code>) and, when asked for with <code>splitFrame(frame, { list: "table" })</code>, <code>data-list</code> (<code>table</code> or <code>rows</code>, #4687): one pane at every width, the list a table where two would fit</td>
+</tr>
+<tr>
+<td>Data table</td>
+<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code> and its buttons, <code>.nk-data-table-tools</code>, in <code>.nk-pane-head</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise</td>
 </tr>
 <tr>
 <td>List's pane</td>

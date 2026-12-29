@@ -572,7 +572,8 @@ def changed_pixels(expected, actual):
   return sum(changed.histogram()[255:]), changed
 
 
-# Whether each list on screen with a filter field, a Reef's in its shadow root too, shows one button that folds it (#4013).
+# Whether each list on screen with a filter field, a Reef's in its shadow root too, shows one button that folds it (#4013). Over
+# a table (split.js's data-list, #4687) the filter never folds, and there is none.
 FOLDS = """() => {
   const roots = [document];
   for (const root of roots) {
@@ -581,7 +582,7 @@ FOLDS = """() => {
   const seen = (node) => node.getClientRects().length > 0;
   return roots.flatMap((root) => [...root.querySelectorAll(".nk-pane-list")])
     .filter((list) => seen(list) && [...list.querySelectorAll(".nk-pane-head")].some((head) => seen(head) && head.querySelector(".nk-find")))
-    .every((list) => [...list.querySelectorAll(".nk-filter-toggle")].filter(seen).length === 1);
+    .every((list) => [...list.querySelectorAll(".nk-filter-toggle")].filter(seen).length === (list.closest('[data-list="table"]') ? 0 : 1));
 }"""
 
 

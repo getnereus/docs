@@ -1,7 +1,8 @@
 // The Roles screen (#3418, ADR 0027): what each role allows, who has it and where, in
 // the menu's Work area for who may list the roles.
 //
-// A Split: the roles made here and the platform's own, each with its rules and its Bindings counted; and a role opened, with its
+// A Split of one pane (#4687): the roles made here and the platform's own, each with its rules and its Bindings counted, in the NDS's
+// data table on a desktop (data-table.js) and in rows on a phone; and a role opened at the whole width, with its
 // rules in words beside the exact rule (role-rules.js), and one row per Binding. On a phone an opened role has the top bar's
 // title and way back alone, as Your profile. Its writes are role-form.js's and
 // binding-form.js's; a button shows to who can-i says may press it.
@@ -9,6 +10,7 @@
 // The API answers what the person may read (GET /v1/authorization/roles, one check per role), so a list may be a part of what
 // there is: the screen says "nobody has it" only to who may list every Binding. Every text through textContent.
 
+import { dataTable } from "./data-table.js";
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
 import { CHECK_FOR, asked, sayHeld } from "./onboard.js";
@@ -19,7 +21,7 @@ import { BINDINGS, NAME, ROLES, bindingsOf, cap, exact, placeWords, placesOf, qu
 import { stateChip } from "./state.js";
 import { bindSheet, removeBinding, textOf as bindWords, within } from "./binding-form.js";
 import { deleteRole, roleSheet, textOf as formWords } from "./role-form.js";
-import { pickOf, shellWord, textOf as teamWords } from "./teams.js";
+import { shellWord, textOf as teamWords } from "./teams.js";
 
 const ORGANIZATIONS = "/v1/tenancy/organizations";
 const USERS = "/v1/core/users";
@@ -34,13 +36,13 @@ const TEXTS = {
     filter: "Filter roles", noMatch: "No role matches the filter.",
     groupOwn: "Created here", groupPlatform: "From the platform", noOwn: "No role of your own yet.", platformHidden: "You may not see the platform's roles.",
     reach: { all: "gives everything", allButConnect: "gives everything but connect" }, ruleCount: (n) => `${n} ${n === 1 ? "rule" : "rules"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "nobody has it", waitShort: (n) => `${n} ${n === 1 ? "waits" : "wait"}`, waitCount: (n) => `${n} ${n === 1 ? "waits" : "wait"} for approval`,
-    nothingTitle: "Choose a role", nothingLine: "See what it allows, and who has it.",
+    colName: "Name", colFrom: "From", colGives: "Gives", colBindings: "Bindings", colPlace: "Can be given", fromOwn: "Created here", fromPlatform: "The platform", everything: "Everything", everythingButConnect: "Everything but connect",
     builtIn: "Built in", waits: "Waits for approval", notFound: "Not found",
     lineOwn: (place) => `Created here · ${place}`, lineLocked: "Built in · it never changes", lineEditable: "Built in · it may be edited",
     factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", anywhere: "Anywhere",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
     bindingsUnread: "Who has it could not be read.", newRole: "New role", more: "More", edit: "Edit", remove: "Delete",
-    emptyTitle: "Make a role of your own", emptyLine: "Give a team only what its work needs.", lockedHint: "To give less than this, make a role of your own.",
+    lockedHint: "To give less than this, make a role of your own.",
     readOnly: "You may see the roles, not change them: ask an administrator.",
     noneTitle: (org) => (org ? `You may not see the roles of ${org}` : "You may not see the roles"), noneLine: "Ask an administrator for the right to see them.",
     unreadTitle: "The roles could not be read", unreadLine: "The platform did not answer.", again: "Try again", endedLine: "Your session ended.", signinAgain: "Sign in again",
@@ -50,13 +52,13 @@ const TEXTS = {
     filter: "Filtrar papéis", noMatch: "Nenhum papel passa pelo filtro.",
     groupOwn: "Criados aqui", groupPlatform: "Da plataforma", noOwn: "Nenhum papel seu ainda.", platformHidden: "Você não pode ver os papéis da plataforma.",
     reach: { all: "dá tudo", allButConnect: "dá tudo, menos conectar" }, ruleCount: (n) => `${n} ${n === 1 ? "regra" : "regras"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "ninguém tem", waitShort: (n) => `${n} ${n === 1 ? "espera" : "esperam"}`, waitCount: (n) => `${n} ${n === 1 ? "espera" : "esperam"} aprovação`,
-    nothingTitle: "Escolha um papel", nothingLine: "Veja o que ele permite, e quem o tem.",
+    colName: "Nome", colFrom: "Origem", colGives: "Dá", colBindings: "Bindings", colPlace: "Pode ser dado", fromOwn: "Criado aqui", fromPlatform: "A plataforma", everything: "Tudo", everythingButConnect: "Tudo, menos conectar",
     builtIn: "Da plataforma", waits: "Espera aprovação", notFound: "Não encontrado",
     lineOwn: (place) => `Criado aqui · ${place}`, lineLocked: "Da plataforma · nunca muda", lineEditable: "Da plataforma · pode ser editado",
     factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", anywhere: "Em qualquer lugar",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
     bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", more: "Mais", edit: "Editar", remove: "Apagar",
-    emptyTitle: "Crie um papel seu", emptyLine: "Dê a um time só o que o trabalho dele pede.", lockedHint: "Para dar menos do que isto, crie um papel seu.",
+    lockedHint: "Para dar menos do que isto, crie um papel seu.",
     readOnly: "Você pode ver os papéis, não mudar: peça a um administrador.",
     noneTitle: (org) => (org ? `Você não pode ver os papéis de ${org}` : "Você não pode ver os papéis"), noneLine: "Peça a um administrador o direito de vê-los.",
     unreadTitle: "Não foi possível ler os papéis", unreadLine: "A plataforma não respondeu.", again: "Tentar de novo", endedLine: "Sua sessão terminou.", signinAgain: "Entrar de novo",
@@ -89,10 +91,15 @@ export async function mayList(fetcher, token, me) {
   return silent ? null : false;
 }
 
-// The roles the filter leaves, those made here and the platform's: by name, by what a rule says and by the rule itself.
-export function groupsOf(roles, query, lang) {
+// Whether the filter leaves a role: by name, by what a rule says and by the rule itself.
+export function matches(role, query, lang) {
   const typed = query.trim().toLowerCase();
-  const found = roles.filter((role) => !typed || [role.name, ...role.rules.flatMap((rule) => [ruleWords(rule, lang), exact(rule)])].some((each) => each.toLowerCase().includes(typed)));
+  return !typed || [role.name, ...role.rules.flatMap((rule) => [ruleWords(rule, lang), exact(rule)])].some((each) => each.toLowerCase().includes(typed));
+}
+
+// The roles the filter leaves, those made here and the platform's.
+export function groupsOf(roles, query, lang) {
+  const found = roles.filter((role) => matches(role, query, lang));
   return [found.filter((role) => !role.platform), found.filter((role) => role.platform)];
 }
 
@@ -118,7 +125,7 @@ export function rolesScreen(deps) {
     return node;
   };
   const state = {
-    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, closed: false, held: null, query: "", all: null, kinds: null, asking: false, writing: false,
+    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false,
     live: { updated: null, reading: false, failed: false },
   };
   let pick = null;
@@ -147,14 +154,6 @@ export function rolesScreen(deps) {
   list.append(head, rows);
   const one = h("section", "nk-pane-item");
   one.id = "roles-one";
-  const nothing = h("div", "nk-nothing");
-  nothing.id = "roles-nothing";
-  const nothingIcon = h("span", "nk-nothing-icon");
-  nothingIcon.setAttribute("aria-hidden", "true");
-  nothingIcon.append(deps.icon("key"));
-  const nothingTitle = h("h2");
-  const nothingLine = h("p");
-  nothing.append(nothingIcon, nothingTitle, nothingLine);
   const header = itemHeader(doc, {
     icon: deps.icon, tags: "teams-tags",
     ids: { head: "roles-head", name: "roles-name", line: "roles-line", facts: "roles-facts", back: "roles-back", close: "roles-close" },
@@ -163,14 +162,28 @@ export function rolesScreen(deps) {
   const main = h("div", "nk-item-main");
   main.id = "roles-main";
   body.append(main);
-  one.append(nothing, header.head, header.bar, body);
+  one.append(header.head, header.bar, body);
   frameNode.append(list, one);
+  // The roles on a desktop: what each column says, and what it sorts by.
+  const table = dataTable(doc, {
+    kind: "role", lang: deps.lang, idOf: (role) => role.name, hrefOf: (role) => hashOf(role.name),
+    act: (id, from) => (id === "role" ? newRole(from) : newBinding(null, from)),
+    columns: [
+      { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => (role.held ? [heldChip(t())] : []) },
+      { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn) },
+      { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length) },
+      { id: "bindings", label: () => t().colBindings, value: (role) => (state.bindings ? givenBy(role) : null), text: (role) => holdersWords(role, t()) },
+      { id: "place", wide: true, label: () => t().colPlace, value: (role) => (role.owner ? cap(placed(role.owner).below) : t().anywhere) },
+    ],
+  });
+  head.append(table.tools);
   // In the Split's place when nothing may be read, or nothing was.
   const whole = h("div", "role-whole");
   whole.id = "roles-whole";
   whole.hidden = true;
   section.replaceChildren(frameNode, whole);
   const frame = split.splitFrame(frameNode, {
+    list: "table",
     words: () => ({ widen: t().widen, narrow: t().narrow }),
     onClose: () => closeItem(),
     onLayout: () => draw(),
@@ -183,10 +196,8 @@ export function rolesScreen(deps) {
       view.location.hash = hash;
     }
   };
-  const closeItem = () => {
-    state.closed = true;
-    go(hashOf(null));
-  };
+  // A role is a screen of its own (#4687): leaving it is the way back to its list, never one more step ahead of it.
+  const closeItem = () => deps.trail.up(hashOf(null));
   const ask = (sent, wait = READ_FOR) => asked(deps.fetcher, sent, wait);
   const administers = () => (deps.me() || {}).administrator === true;
   const roleOf = (name) => (state.roles || []).find((each) => each.name === name) || null;
@@ -236,13 +247,8 @@ export function rolesScreen(deps) {
   // Only who sees every team and every User can say that one is gone.
   const gone = (binding) => administers() && ((binding.team && state.teams && !state.teams.some((each) => each.id === binding.team)) || (binding.user && state.users && !state.users.includes(binding.user)));
 
-  const choose = () => {
-    // Beside the list the first role made here opens by itself, never one of the platform's.
-    const [own, platform] = groupsOf(state.roles || [], state.query, deps.lang()).map((group) => group.map((each) => each.name));
-    const first = !state.closed && frame.first();
-    const held = first && [...own, ...platform].includes(state.held) ? state.held : null;
-    return roleOf(state.role || held || pickOf(own, null, first));
-  };
+  // Only the address opens a role: the list is a place of its own (#4687).
+  const choose = () => roleOf(state.role);
 
   // ---- Writing: the forms (role-form.js), then everything read again.
   const anchor = (from) => (from && from.isConnected && from.getClientRects().length ? from : [deps.anchor && deps.anchor()].find((each) => each && each.getClientRects().length) || section);
@@ -278,10 +284,7 @@ export function rolesScreen(deps) {
       }
     }
   };
-  const opened = (name) => {
-    state.closed = false;
-    go(hashOf(name));
-  };
+  const opened = (name) => go(hashOf(name));
   // Everything read again under the green (#4535), which then goes onto what was saved, opened; whoever left the screen meanwhile
   // stays where they are.
   const opening = () => {
@@ -323,7 +326,7 @@ export function rolesScreen(deps) {
       }
     }
   });
-  const shownNames = () => groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name);
+  const shownNames = () => (frame.table() ? table.ids() : groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name));
   const removeRole = (role, from) => writing(from, async () => {
     const before = { names: shownNames(), at: view.location.hash, chosen: Boolean(pick) && pick.name === role.name };
     let reread = null;
@@ -338,7 +341,6 @@ export function rolesScreen(deps) {
       if (!section.hidden) {
         if (before.chosen && view.location.hash === before.at) {
           state.role = null;
-          state.closed = !frame.two();
           view.history.replaceState(view.history.state, "", hashOf(null));
         }
         draw();
@@ -451,7 +453,6 @@ export function rolesScreen(deps) {
     if (gen !== state.gen) {
       return;
     }
-    state.held = pick ? pick.name : null;
     const itemsOf = (key, before, read) => {
       const answer = found[key];
       return answer && answer.ok && Array.isArray(answer.body.items) ? read(answer.body.items) : answer && lost(answer) && before ? before : null;
@@ -495,10 +496,42 @@ export function rolesScreen(deps) {
     return swipeRow(doc, row, actionsOf(role, words), (id, from, back) => run(id, role, back || from));
   }
 
+  // How many have it, for a cell: the Bindings that give it now, then those that wait; nobody only to who may list them all.
+  const holdersWords = (role, words) => {
+    if (!state.bindings) {
+      return "";
+    }
+    const given = givenBy(role);
+    const waiting = heldBy(role).length - given;
+    return [...(given ? [String(given)] : !waiting && may("list", "bindings") ? [cap(words.nobodyShort)] : []), ...(waiting ? [words.waitShort(waiting)] : [])].join(" · ");
+  };
+
+  // What may be made here: the shell's + on a phone, the buttons over the table on a desktop.
+  const makes = () => (state.loaded && state.roles ? [
+    ...(startsFor("bindings").length ? [{ id: "binding", label: bindWords(deps.lang()).newBinding, icon: "person-add" }] : []), ...(startsFor("roles").length ? [{ id: "role", label: t().newRole, icon: "key" }] : []),
+  ] : []);
+
+  function drawTable(words) {
+    const roles = state.roles || [];
+    const lacks = [...(roles.some((each) => !each.platform) ? [] : [words.noOwn]), ...(roles.some((each) => each.platform) ? [] : [words.platformHidden])].join(" ");
+    table.draw({
+      items: roles, keep: (role) => matches(role, state.query, deps.lang()), filter: state.query.trim(), current: pick && pick.name, loading: !state.loaded, label: words.roles,
+      actions: makes().map((each) => (each.id === "role" ? { ...each, icon: "add", main: true } : each)), note: roles.length ? lacks : "", empty: lacks, noMatch: words.noMatch,
+    });
+    if (table.node.parentNode !== rows) {
+      rows.replaceChildren(table.node);
+    }
+  }
+
   function drawList(words) {
     list.setAttribute("aria-label", words.list);
     filter.placeholder = words.filter;
     filter.setAttribute("aria-label", words.filter);
+    if (frame.table()) {
+      drawTable(words);
+      return;
+    }
+    table.tools.hidden = true;
     if (!state.loaded) {
       // The skeleton's rows: placeholder words, every box at its size.
       rows.replaceChildren(...["role-one", "role-two", "role-three"].map((name) => {
@@ -596,15 +629,11 @@ export function rolesScreen(deps) {
   function drawItem(words) {
     one.setAttribute("aria-label", words.item);
     header.say({ close: words.close, back: words.allRoles });
-    nothing.hidden = Boolean(pick);
-    // On one pane the top bar has the role's name, its line and the way back: app.css leaves them out of this head there, which
+    // On a phone the top bar has the role's name, its line and the way back: app.css leaves them out of this head there, which
     // keeps the marks and the facts, and is a title no more.
     header.head.hidden = !pick;
     body.hidden = !pick;
     if (!pick) {
-      const makes = state.loaded && !(state.roles || []).some((each) => !each.platform) && startsFor("roles").length > 0;
-      nothingTitle.textContent = makes ? words.emptyTitle : words.nothingTitle;
-      nothingLine.textContent = makes ? words.emptyLine : words.nothingLine;
       for (const node of [main, header.tile, header.name, header.tags, header.line, header.facts]) {
         node.replaceChildren();
       }
@@ -615,7 +644,7 @@ export function rolesScreen(deps) {
     header.name.textContent = role.name;
     header.tags.replaceChildren(...(role.platform ? [h("span", "projects-active", words.builtIn)] : []), ...(role.held ? [heldChip(words)] : []));
     header.top.toggleAttribute("data-bare", !role.platform && !role.held);
-    if (frame.two()) {
+    if (frame.table()) {
       header.title.removeAttribute("role");
     } else {
       header.title.setAttribute("role", "presentation");
@@ -668,10 +697,26 @@ export function rolesScreen(deps) {
       pick = null;
       drawWhole(words);
     } else {
+      const left = pick;
       pick = choose();
+      const held = one.contains(doc.activeElement);
+      const listed = rows.contains(doc.activeElement);
       frame.set({ chosen: Boolean(pick) });
       drawList(words);
       drawItem(words);
+      // Opened from the table, which is gone with the name that had the focus: on the way back to it.
+      if (!left && pick && frame.table() && listed) {
+        header.back.focus({ preventScroll: true });
+      }
+      // Back on the table: the focus on the name that was opened, in sight, when what held it is gone; on the filter when the
+      // role itself is gone.
+      if (left && !pick && frame.table() && (held || doc.activeElement === doc.body)) {
+        const name = rows.querySelector(`[data-id="${CSS.escape(left.name)}"]`);
+        (name || filter).focus({ preventScroll: true });
+        if (name) {
+          name.scrollIntoView({ block: "nearest" });
+        }
+      }
     }
     changed();
   }
@@ -682,14 +727,11 @@ export function rolesScreen(deps) {
     if (!row) {
       return;
     }
-    // A click on the chosen row leaves nothing chosen, as on every Split.
-    if (pick && pick.name === row.dataset.id && frame.two()) {
-      closeItem();
-      return;
-    }
-    state.closed = false;
     split.settle(one);
-    go(hashOf(row.dataset.id));
+    // A name in the table is a link: the browser follows it, in another tab when asked to.
+    if (row.localName !== "a") {
+      go(hashOf(row.dataset.id));
+    }
   });
   one.addEventListener("click", (event) => {
     const target = event.target.closest('[data-role="all"]');
@@ -727,9 +769,6 @@ export function rolesScreen(deps) {
     refresh: () => (state.live.reading ? Promise.resolve() : load()),
     open(route) {
       state.role = route.role;
-      if (route.role) {
-        state.closed = false;
-      }
       if (!state.loaded && !state.live.reading) {
         load({ skeleton: true });
         return;
@@ -739,11 +778,9 @@ export function rolesScreen(deps) {
     redraw: () => !section.hidden && draw(),
     declared() {
       return {
-        title: pick ? pick.name : "", line: pick && !frame.two() ? lineOf(pick, t()) : "", back: "", arrow: Boolean(pick) && !frame.two(), tabs: [], tab: "",
-        // On one pane an opened role has its own bar, and the + would cover its rows' buttons.
-        actions: state.loaded && state.roles && (!pick || frame.two()) ? [
-          ...(startsFor("bindings").length ? [{ id: "binding", label: bindWords(deps.lang()).newBinding, icon: "person-add" }] : []), ...(startsFor("roles").length ? [{ id: "role", label: t().newRole, icon: "key" }] : []),
-        ] : [],
+        title: pick ? pick.name : "", line: pick && !frame.table() ? lineOf(pick, t()) : "", back: "", arrow: Boolean(pick) && !frame.table(), tabs: [], tab: "",
+        // A phone's opened role has its own bar, and the + would cover its rows' buttons; the table draws its own buttons.
+        actions: pick || frame.table() ? [] : makes(),
         live: { ...state.live, on: deps.polls(), every: EVERY },
       };
     },
@@ -755,7 +792,6 @@ export function rolesScreen(deps) {
       }
     },
     back() {
-      state.closed = true;
       deps.trail.up(hashOf(null));
     },
   };

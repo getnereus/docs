@@ -45,9 +45,13 @@ def rule(page):
 
 
 def new_role(page, language):
-  # The +, with both of its actions once can-i answered.
-  page.locator('#shell-fab[aria-haspopup="menu"]:visible').click()
-  page.get_by_role("menuitem", name={"en": "New role", "pt-BR": "Novo papel"}[language]).click()
+  # Over the desktop's table (#4687), or on a phone the +, with both of its actions once can-i answered.
+  label = {"en": "New role", "pt-BR": "Novo papel"}[language]
+  if page.locator("#roles-split").get_attribute("data-list") == "table":
+    page.locator(".nk-data-table-tools button", has_text=label).click()
+  else:
+    page.locator('#shell-fab[aria-haspopup="menu"]:visible').click()
+    page.get_by_role("menuitem", name=label).click()
   page.locator(f'{SHEET} input[name="name"]').fill("shipper")
   rule(page)
   return page.locator(SHEET)
@@ -423,7 +427,8 @@ def test_one_made_again_under_the_name_is_never_deleted_by_a_retry(still_page, n
   # Another is there now, which stays: the green never says that it is gone.
   covered(expect, box, "saved", "Role auditor was deleted, then created again" if name == "delete" else "release-manager was removed from payments, then given again")
   expect(box).to_have_count(0)
-  expect(roles.row(page, "auditor") if name == "delete" else page.locator('[data-binding="rm-payments"]')).to_be_visible()
+  # Its screen is still the one open (#4687: an item takes the place of the table).
+  expect(page.locator("#roles-name", has_text="auditor") if name == "delete" else page.locator('[data-binding="rm-payments"]')).to_be_visible()
   assert sent(stand, name) == []
 
 

@@ -5,7 +5,7 @@
  "line": "What each role allows, and who has it.",
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span>{icon:chevron-right}</span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "proposed": {
   "by": "aruru",
   "date": "2026-12-26"
@@ -16,6 +16,7 @@
   "controllers/nereus-portal/static/role-rules.js",
   "controllers/nereus-portal/static/role-form.js",
   "controllers/nereus-portal/static/binding-form.js",
+  "controllers/nereus-portal/static/data-table.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/item-header.js",
   "controllers/nereus-portal/static/listrow.js",
@@ -32,13 +33,13 @@
    "What waits for an approval: the Approvals screen decides it."
   ],
   "states": [
-   "list: the roles made here, then the platform's, and the one chosen beside them.",
-   "own: no role made here yet, said in words, with what one is for.",
+   "list: on a desktop every role in a table by name (#4687), and on a phone rows, the roles made here first; a role opens at the whole width.",
+   "own: no role made here yet, said in words.",
    "refused: who may not see the roles is told so, and whom to ask.",
    "unread: the roles were not read, said as such, with Try again."
   ],
   "content": [
-   "The row: the role's name, how many rules it has or that it gives everything, and how many Bindings.",
+   "The row: the role's name, how many rules it has or that it gives everything, and how many Bindings; the table adds where it is from and where it can be given.",
    "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where.",
    "The rule row: the rule in a sentence, the exact rule beside it, and a warning on a rule that gives everything.",
    "The rule editor: a Reef, what of it and what may be done, each a chip, over the sentence they make.",
@@ -64,6 +65,7 @@
   "phone-sheets"
  ],
  "components": [
+  "data-table",
   "item-header",
   "state-chip",
   "refresh",

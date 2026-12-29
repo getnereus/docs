@@ -121,3 +121,15 @@ The portal's actions had no place of their own (#3153): a screen's main action i
 - *A menu per screen with a shared stylesheet only:* the focus, the keys, the placement and the destructive group would drift; the behaviour belongs with the piece, as the Split's does in `split.js`.
 
 *Origin: the owner's approval of the mockup on 2026-12-11 (#3153); raw data in `gdrive:#pontos/raw/`.*
+
+## Amendment (2026-12-29): a screen that lists items is one pane, a table on a desktop
+
+The owner approved the mockup `docs/specs/portal-pattern/desktop-table.html` on 2026-12-28 (#4685): beside its item a list keeps 340 px, too few for a kind's columns, and the item loses them. The status stays Proposed.
+
+**The frame for a screen that lists items shows one pane at every width.** It is still the Split: a screen asks for it with `splitFrame(frame, { list: "table" })`. Where two panes would fit (a window of 840 px or more and a frame of 748 px or more) the list is the NDS's `data-table` at the whole width, and a name opens the item at the whole width; under that nothing changes, the list is rows.
+
+**Over a table the screen's actions are the table's buttons, not the FAB,** from the same `actions` a screen draws a phone's FAB from. A row has no action of its own.
+
+Screens move one at a time, Roles first (#4687); a screen that has not moved keeps the list beside its item. The two-pane layout leaves when the last one has moved. The shell's own rows (the bar with the item's name) are decided in a later amendment.
+
+*Origin: the owner's approval of the mockup and its plan on 2026-12-28 (#4685, #4686).*

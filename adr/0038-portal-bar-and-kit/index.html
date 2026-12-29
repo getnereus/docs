@@ -8837,6 +8837,12 @@
 <li><em>A menu per screen with a shared stylesheet only:</em> the focus, the keys, the placement and the destructive group would drift; the behaviour belongs with the piece, as the Split's does in <code>split.js</code>.</li>
 </ul>
 <p><em>Origin: the owner's approval of the mockup on 2026-12-11 (#3153); raw data in <code>gdrive:#pontos/raw/</code>.</em></p>
+<h2 id="amendment-2026-12-29-a-screen-that-lists-items-is-one-pane-a-table-on-a-desktop">Amendment (2026-12-29): a screen that lists items is one pane, a table on a desktop<a class="headerlink" href="#amendment-2026-12-29-a-screen-that-lists-items-is-one-pane-a-table-on-a-desktop" title="Permanent link">&para;</a></h2>
+<p>The owner approved the mockup <code>docs/specs/portal-pattern/desktop-table.html</code> on 2026-12-28 (#4685): beside its item a list keeps 340 px, too few for a kind's columns, and the item loses them. The status stays Proposed.</p>
+<p><strong>The frame for a screen that lists items shows one pane at every width.</strong> It is still the Split: a screen asks for it with <code>splitFrame(frame, { list: "table" })</code>. Where two panes would fit (a window of 840 px or more and a frame of 748 px or more) the list is the NDS's <code>data-table</code> at the whole width, and a name opens the item at the whole width; under that nothing changes, the list is rows.</p>
+<p><strong>Over a table the screen's actions are the table's buttons, not the FAB,</strong> from the same <code>actions</code> a screen draws a phone's FAB from. A row has no action of its own.</p>
+<p>Screens move one at a time, Roles first (#4687); a screen that has not moved keeps the list beside its item. The two-pane layout leaves when the last one has moved. The shell's own rows (the bar with the item's name) are decided in a later amendment.</p>
+<p><em>Origin: the owner's approval of the mockup and its plan on 2026-12-28 (#4685, #4686).</em></p>
 
 
 

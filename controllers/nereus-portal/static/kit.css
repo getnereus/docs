@@ -47,6 +47,8 @@
      whole content area (#2948). Such a screen draws no tabs, no main action and no "updated" line: it declares them
      in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
+     data-list="table" (#4687) is a frame of one pane at every width whose list is a table on a desktop: .nk-data-table, the
+     bordered card data-table.js draws in .nk-pane-rows, with its buttons (.nk-data-table-tools) beside the filter.
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
      tone, a bold title, .nk-pane-summary-line and a refresh .nk-icon-action;
      .nk-find, the filter field; .nk-chips; .nk-filter-toggle, which folds the two in a .nk-filter-fold, static/list-head.js, #4013, #4400), then
@@ -4382,6 +4384,253 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+/* The data table (#4687, the NDS's data-table, static/data-table.js): on a frame whose list is a table (split.js's data-list) the
+   head is one row, the filter that never folds and what the screen creates, over a bordered card of one-line rows. The card
+   scrolls inside: its header and its foot stay in sight. */
+.nk-split[data-list="table"] > .nk-pane-list {
+  background: var(--nk-mono-surface);
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  border-bottom: 0;
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold {
+  flex: 0 1 440px;
+  grid-template-rows: 1fr;
+  margin: 0;
+  visibility: visible;
+  clip-path: none;
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold .nk-filter-body {
+  padding: 0;
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold ~ .nk-filter-fold,
+.nk-split[data-list="table"] > .nk-pane-list .nk-filter-toggle {
+  display: none;
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-rows {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  padding: 4px 24px 24px;
+  overflow: hidden;
+}
+
+.nk-data-table-tools {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nk-data-table-tools .nk-button > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nk-data-table {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 12px;
+  background: var(--nk-mono-low);
+}
+
+.nk-data-table-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.nk-data-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.nk-data-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 40px;
+  padding: 0;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-low);
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.nk-data-table th:first-child {
+  width: 30%;
+}
+
+.nk-data-table th[data-wide] {
+  width: 26%;
+}
+
+.nk-data-table th button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  min-height: 0;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nk-data-table th button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.nk-data-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {
+  color: var(--nk-mono-text);
+  font-weight: 700;
+}
+
+.nk-data-table th button:hover {
+  background: var(--nk-mono-high);
+  color: var(--nk-mono-text);
+}
+
+.nk-data-table td {
+  height: 40px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nk-data-table tbody tr:hover {
+  background: var(--nk-mono-container);
+}
+
+.nk-data-table-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-data-table-name > * {
+  flex: none;
+}
+
+.nk-data-table td a {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  scroll-margin: 48px 0 8px;
+  color: var(--nk-mono-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--nk-outline);
+  text-underline-offset: 3px;
+}
+
+.nk-data-table td a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The columns a narrow frame leaves out, never the one the table is sorted by. */
+.nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted]) {
+  display: none;
+}
+
+.nk-data-table-none {
+  padding: 48px 24px;
+  color: var(--nk-mono-muted);
+  text-align: center;
+}
+
+.nk-data-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 4px 16px;
+  border-top: 1px solid var(--nk-mono-line);
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+}
+
+.nk-data-table-note {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-data-table-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.nk-data-table-foot label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-data-table-foot select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--nk-outline);
+  border-radius: 8px;
+  background: var(--nk-mono-low);
+  color: var(--nk-mono-text);
+  font: inherit;
+}
+
+.nk-data-table-foot .nk-button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.nk-data-table-foot .nk-button[aria-disabled="true"] {
+  border-color: var(--nk-mono-line);
+  color: var(--nk-mono-muted);
+  cursor: default;
+}
+
+.nk-data-table :is(a, button, select):focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: -2px;
 }
 
 /* Loading in place and the arrival (#2946). One attribute on a frame, data-loading, turns the skeleton on: the frame's

@@ -9,6 +9,8 @@
 //   data-pane   "list" or "item": the pane a narrow frame shows.
 //   data-wide   present while the item takes the whole width.
 //   data-density "comfortable" or "compact": the row height chosen in Settings (#2951, prefs.js keeps it on <html>).
+//   data-list   on a frame asked for with list: "table" (#4687), "table" where two panes would fit and "rows" under it: such a
+//               frame has one pane at every width, and its list is the kit's data table (data-table.js) on a desktop.
 //   data-width  the frame's widths reached, from WIDTHS: "600 748 1008" for a frame of 1100 px (#3046, measure below).
 
 import { filterFold } from "./list-head.js";
@@ -52,9 +54,13 @@ export function measure(element, steps = WIDTHS, onChange = () => {}) {
   new ResizeObserver(draw).observe(element);
 }
 
-// What a frame of this width shows in a window of that one, with or without an item chosen, the whole width asked for or not.
-export function layout({ width, window, chosen, wide }) {
+// What a frame of this width shows in a window of that one, with or without an item chosen, the whole width asked for or not. A
+// frame whose list is a table (#4687) shows one pane where another shows two, and says that its list is the table there.
+export function layout({ width, window, chosen, wide, list }) {
   const two = sideBySide(width, window);
+  if (list === "table") {
+    return { panes: "one", pane: chosen ? "item" : "list", wide: false, list: two ? "table" : "rows" };
+  }
   return { panes: two ? "two" : "one", pane: chosen ? "item" : "list", wide: two && Boolean(chosen) && Boolean(wide) };
 }
 
@@ -77,18 +83,22 @@ function dialogOver(event, frame) {
 
 // Wires a frame: its [data-split-widen] button and every [data-split-close] (the item header's link on one pane and its
 // Close beside a list, #3514), Escape and its own width. words() gives the
-// widen button's two labels in the person's language, { widen, narrow }.
-export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
+// widen button's two labels in the person's language, { widen, narrow }. list: "table" asks for the one pane at every width whose
+// list is a table on a desktop (#4687): the screen draws it while table() says so, and its rows otherwise.
+export function splitFrame(frame, { onClose, onLayout = () => {}, words, list: asked }) {
   const widen = frame.querySelector("[data-split-widen]");
   const closes = frame.querySelectorAll("[data-split-close]");
   const state = { chosen: false, wide: false };
   let panes = null;
-  const found = () => layout({ width: frame.clientWidth, window: frame.ownerDocument.defaultView.innerWidth, chosen: state.chosen, wide: state.wide });
+  const found = () => layout({ width: frame.clientWidth, window: frame.ownerDocument.defaultView.innerWidth, chosen: state.chosen, wide: state.wide, list: asked });
   const draw = () => {
     const now = found();
     frame.dataset.panes = now.panes;
     frame.dataset.pane = now.pane;
     frame.toggleAttribute("data-wide", now.wide);
+    if (now.list) {
+      frame.dataset.list = now.list;
+    }
     if (widen) {
       const label = words()[now.wide ? "narrow" : "widen"];
       // The item header's fold (#3800) says whether the list it folds shows; a whole-width button, whether it is on.
@@ -100,8 +110,9 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
       widen.setAttribute("aria-label", label);
       widen.setAttribute("title", label);
     }
-    const changed = panes !== null && panes !== now.panes;
-    panes = now.panes;
+    const drawn = `${now.panes} ${now.list || ""}`;
+    const changed = panes !== null && panes !== drawn;
+    panes = drawn;
     return changed;
   };
   if (widen) {
@@ -151,6 +162,8 @@ export function splitFrame(frame, { onClose, onLayout = () => {}, words }) {
   return {
     // Whether the list and the item sit side by side now.
     two: () => found().panes === "two",
+    // Whether the list is a table now: asked for, and where the two would fit.
+    table: () => found().list === "table",
     // Whether the list should open with its first item chosen now: side by side, and Open the first item on.
     first: () => found().panes === "two" && opensFirst(doc),
     // The screen says whether an item is chosen; with none, the whole width is given back.

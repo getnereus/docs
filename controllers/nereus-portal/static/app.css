@@ -7495,13 +7495,13 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   margin-left: 8px;
 }
 
-/* On one pane the top bar names the role and has the way back: the item's own head would say both twice, and keeps the marks and the facts. */
-#roles-split[data-panes="one"] #roles-head :is(.nk-item-back, .nk-item-tile, #roles-name, #roles-line),
-#roles-split[data-panes="one"] #roles-head .nk-item-top[data-bare] {
+/* On a phone the top bar names the role and has the way back: the item's own head would say both twice, and keeps the marks and the facts. */
+#roles-split[data-list="rows"] #roles-head :is(.nk-item-back, .nk-item-tile, #roles-name, #roles-line),
+#roles-split[data-list="rows"] #roles-head .nk-item-top[data-bare] {
   display: none;
 }
 
-#roles-split[data-panes="one"] #roles-head :is(.teams-tags, .projects-active) {
+#roles-split[data-list="rows"] #roles-head :is(.teams-tags, .projects-active) {
   margin-left: 0;
 }
 

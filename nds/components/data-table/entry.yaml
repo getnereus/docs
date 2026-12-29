@@ -1,0 +1,52 @@
+# The NDS's data table (#4687): a kind's list on a desktop, at the whole width. The first slice of the journey #4685; ticked rows
+# and the strip that acts on them come with #4688. Proposed: the owner approves it with the pattern after the pilots.
+name: data-table
+title: Data table
+kind: component
+line: A kind's list on a desktop, one line per item, sorted and paged.
+drawing: >-
+  <span class="nds-box">
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
+  </span>
+maturity: Alpha
+version: 0.1.0
+proposed:
+  by: ellie
+  date: 2026-12-29
+mockup: docs/specs/portal-pattern/desktop-table.html
+modules:
+  - controllers/nereus-portal/static/data-table.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/icons.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  A bordered card of one-line rows at the whole width of the frame. A header sorts by its column, the foot pages, what the
+  screen creates stands over it beside the filter, and a name is the link to the item's own screen. A frame asks for it with
+  splitFrame's list "table"; in a window under 840 px the same list is rows.
+usage:
+  when:
+    - A screen that lists the items of a kind, in a window of 840 px or more.
+    - A list a person sorts, compares by a column or goes through by pages.
+  not-when:
+    - "A phone: the list is rows (list-row), with the + for what is created."
+    - "A few facts inside a card: the kit's plain table (.nk-table) holds them."
+  states:
+    - "ready: the items by name, 25 a page, and the pages in the foot."
+    - "sorted: the header of the column that sorts in bold, with an arrow for its direction, said by aria-sort."
+    - "empty: no item at all, said in one sentence where the rows would be."
+    - "loading: the first read, three rows of the kit's skeleton under the headers' places."
+  content:
+    - "The first column: the item's name, a link, with a chip after it only for a state that asks for something."
+    - "A cell: a few words or a number, one line; what is cut shows whole in its tooltip."
+    - "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
+  do:
+    - Keep the page, the sort and the filter while an item is open, and come back to them with the focus on its name.
+    - Mark the column a narrow frame can do without as wide.
+    - Fill one button over the table, the kind's own New.
+  dont:
+    - Give a row an action of its own; an item is changed and deleted in its own screen.
+    - Show an unread value as zero or as nobody; its cell has a dash.
+    - Disable the page button that was just pressed; at an end it keeps the focus and does nothing.
+follows: [refresh-and-live, navigation, accessibility]
