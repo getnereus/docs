@@ -342,7 +342,7 @@ nereus secrets binding create payments \
 ```
 
 ``` { .text .output title="output" }
-✗ secrets/vaults/default does not allow namespace payments (it allows: nereus-system, identity, tools).
+✗ secrets/vaults/default does not allow namespace payments.
   Allow it: write the vault as a file, add payments to spec.allowedNamespaces, then apply the file:
   nereus secrets vault get default --output yaml > default.yaml
   nereus secrets vault apply --from-file default.yaml
