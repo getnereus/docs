@@ -61,8 +61,8 @@ Open the room in the portal, under **Rooms**, and touch **Watch live**. It opens
 - **What waits for an answer** is counted; a touch goes to the ask.
 - **The agents:** a touch on their marks lists them. Tick some to see only theirs, or open one.
 - **The search**, at the top, finds a word and lands on each message.
-- **A message** opens whole by a touch, with its answers.
-- **Pause** holds what comes; scrolled up, "3 new messages" waits.
+- **A message** opens whole by a touch: its answers, who read it. The arrow keys step.
+- **Pause** holds what comes.
 
 Who may not read the messages sees no Watch live. The same in the terminal:
 

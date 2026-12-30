@@ -7646,7 +7646,7 @@ button.nk-room-marks {
   outline-offset: -2px;
 }
 
-/* The sheet of a live room (#4485, room-sheet.js): its agents, one of them, or a message whole, in the kit's side sheet and its cards of facts. The
+/* The sheet of a live room (#4485, room-sheet.js): its agents or one of them, in the kit's side sheet and its cards of facts, or in the window (.nk-window) of the message one came from. The
    head stays one row and the actions stay in sight; what is between them scrolls. */
 .nk-room-sheet .nk-sheet-head > .nk-icon-action {
   flex: none;
@@ -7832,20 +7832,11 @@ div.nk-room-open:active {
   line-height: 16px;
 }
 
-.nk-fact-card.nk-room-read {
-  padding: 4px 12px 8px;
-}
-
-.nk-room-read > .nk-room-open {
-  width: 100%;
-  min-height: 48px;
-  font-size: 16px;
-}
-
+/* A message's text in its window, at the size the person chose (text-size.js). */
 .nk-room-whole {
-  margin: 0 0 4px;
-  font-size: 15px;
-  line-height: 22px;
+  margin: 0;
+  font-size: calc(16px * var(--nk-text-size, 1));
+  line-height: 1.625;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -7855,11 +7846,6 @@ div.nk-room-open:active {
   color: var(--nk-mono-muted);
   font-size: 12px;
   line-height: 16px;
-}
-
-.nk-room-id .nk-fact-value {
-  font: 400 13px/18px ui-monospace, "Roboto Mono", Menlo, monospace;
-  overflow-wrap: anywhere;
 }
 
 .nk-room-answers .nk-message-answer {

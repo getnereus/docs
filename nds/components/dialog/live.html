@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialog · Nereus Design System</title>
+  <!-- The NDS's dialog (#4753, as docs/specs/portal-pattern/message-window.html draws it): the portal's own stylesheets and modules (dialog.js,
+       message-window.js, text-size.js, actions.js's modal), never a copy. Opened with ?theme=<id> it is the live page, a button per size that opens the window on
+       invented messages; with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 720px; }
+    .nds-demo { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { modal } from "../../../controllers/nereus-portal/static/actions.js";
+    import { agentMark } from "../../../controllers/nereus-portal/static/agent-mark.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { messageWindow } from "../../../controllers/nereus-portal/static/message-window.js";
+    import { sizeControl } from "../../../controllers/nereus-portal/static/text-size.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const h = (tag, cls = "", ...inside) => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (tag === "button") node.type = "button";
+      node.append(...inside.filter((each) => each !== null));
+      return node;
+    };
+    const head = h("header", "nds-head", h("h1", "", "Dialog"), h("p", "", "Component · Beta · 0.1.0 · proposed by ellie on 2026-12-30"));
+
+    const MESSAGES = [
+      ["ana/doto", "The registry is free.", "Read by all agents", "MCP"],
+      ["bruno/thoe", "#207 (Rename the billing queue) is merged: rebase before you push.", "Read by 2 of 3", "CLI"],
+      ["ana/doto", Array.from({ length: 9 }, () => "The page asks for the prices once for each item in the cart, so thirty items make thirty requests, one after the other. The service already takes a list.").join("\n\n"), "Not known who read it", ""],
+    ];
+    const party = (mark, name, line) => h("div", "nk-party", mark, h("span", "nk-party-text", h("span", "nk-party-name", name), h("span", "nk-party-line", line)));
+    const factsOf = ([, , read, via]) => [{ glyph: read.startsWith("Read") ? "done-all" : "waiting", text: read, tone: read === "Read by all agents" ? "ok" : "" }, { glyph: "groups", text: "Everyone sees it" }, via ? { glyph: "send", text: `Sent through ${via}` } : null];
+    function open(anchor, large) {
+      let [at, win] = [0, null];
+      modal(anchor, (box, close) => {
+        box.className = "nk-window";
+        const size = sizeControl(doc, { target: box, lang: "en" });
+        const draw = () => {
+          const message = MESSAGES[at];
+          const text = h("p", "nk-room-whole", message[1]);
+          const [owner, name] = message[0].split("/");
+          win.draw({ id: String(at), label: `Note from ${name} to everyone`, name: "Message", kind: "Note", means: "", day: "Today at", time: `14:4${at}`, exact: "", show: null, copy: message[1], body: [text],
+            route: [party(agentMark(doc, message[0]), name, `${owner}'s agent`), h("span", "nk-party-to", icon(doc, "chevron-right")), party(h("span", "nk-party-room", icon(doc, "groups")), "Everyone", "in the room shop")],
+            at: at + 1, of: MESSAGES.length, before: at > 0, after: at < MESSAGES.length - 1, facts: factsOf(message), others: MESSAGES.map(factsOf) });
+        };
+        win = messageWindow(box, { h, lang: "en", close, large, tools: [size.node], keys: size.keys, step: (by) => { at += by; draw(); } });
+        draw();
+        return win.panel;
+      }).then(() => win.end());
+    }
+
+    if (!framedTheme()) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const opens = (words, large) => {
+        const button = h("button", "nk-button", words);
+        button.addEventListener("click", () => open(button, large));
+        return button;
+      };
+      const [normal, large] = [opens("Open a message", false), opens("Open it large", true)];
+      normal.dataset.ndsState = "normal";
+      large.dataset.ndsState = "large";
+      demo.append(normal, large);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

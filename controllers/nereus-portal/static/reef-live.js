@@ -1146,6 +1146,8 @@ export function liveView(deps) {
       drawList();
       drawSide();
       drawPill();
+    } else {
+      sheet.lost();
     }
     const { why, ask } = refusalOf(done, words, lang);
     parts.news.say([why, ask].filter(Boolean).join(" "));
@@ -1162,12 +1164,16 @@ export function liveView(deps) {
     },
   });
   const sheet = roomSheet({
-    h, doc, api, path, dataOf, whoOf, hue, known: knownOf, setFilter, written, named: drawFilter, owners: () => owners || manyOwners(log.present()), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
+    h, doc, api, path, name, dataOf, whoOf, hue, known: knownOf, setFilter, written, named: drawFilter, owners: () => owners || manyOwners(log.present()), land: (message) => lead(message, false), lang: () => lang, clock: () => clock, log: () => log, filter: () => filter, asks: () => asks.due(), signin: () => deps.signin(),
     place: () => parts.stream,
     back(from) {
+      // The room may have been left with the same tap that closed the sheet.
+      if (!parts) {
+        return;
+      }
       // Drawn again meanwhile, it is found by what it opens; gone, or with no place on the screen, the conversation keeps the focus.
       const id = from.closest?.("[data-id]")?.dataset.id;
-      const now = from.isConnected ? from : id ? rowOf(id)?.querySelector("button") : from.dataset?.ref ? [...parts?.agents.querySelectorAll("button") || []].find((each) => each.dataset.ref === from.dataset.ref) : null;
+      const now = from.isConnected ? from : id ? rowOf(id)?.querySelector("button") : from.dataset?.ref ? [...parts.agents.querySelectorAll("button")].find((each) => each.dataset.ref === from.dataset.ref) : null;
       now?.focus({ preventScroll: true });
     },
   });

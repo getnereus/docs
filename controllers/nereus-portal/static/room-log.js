@@ -142,6 +142,11 @@ export function roomLog() {
       others += 1;
     }
   };
+  // The messages one goes through from this one: those that show, and itself.
+  function among(id) {
+    const part = [entries, tail].find((each) => each.some(({ message }) => message?.id === id)) || [];
+    return part.filter((each) => each.message && (each.message.id === id || shown(each))).map((each) => each.message);
+  }
   const shown = ({ message, peer }) => (message ? shownMessage(message) : !peer || !wanted || wanted.has(peer.agent));
   // Where `most` entries that show end, from an index on or back.
   const walk = (at, most, step) => {
@@ -530,11 +535,17 @@ export function roomLog() {
     answersOf: (id) => [...known.values()].filter((each) => each.re === id).sort((one, other) => one.sequence - other.sequence),
     // The message before (-1) or after (1) one, of those that show; null for none held.
     beside(id, step) {
-      const part = [entries, tail].find((each) => each.some(({ message }) => message?.id === id)) || [];
-      const all = part.filter((each) => each.message && (each.message.id === id || shown(each))).map((each) => each.message);
+      const all = among(id);
       const at = all.findIndex((each) => each.id === id);
       return at < 0 ? null : all[at + step] || null;
     },
+    // Which one it is of them, from 1, and how many they are; null for one that is not held.
+    placeOf(id) {
+      const all = among(id);
+      const at = all.findIndex((each) => each.id === id);
+      return at < 0 ? null : { at: at + 1, of: all.length };
+    },
+    held: () => [...known.values()],
     sentBy: (ref) => ({ count: sent.get(ref) || 0, since: began }),
     releaseOf: (id) => claims.get(id)?.by || (known.get(id)?.kind === "claim" && !claims.has(id) ? backOf(known.get(id)) : null),
     claimBy: (id) => [...claims.values()].find((each) => each.by?.id === id)?.message || early().find((each) => backOf(each)?.id === id) || null,

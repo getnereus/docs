@@ -1,0 +1,53 @@
+# The NDS's dialog (#4753): a window centred over the screen, for one thing whole. The owner chose its form on 2026-12-30, in a mockup with three variations of a
+# message of a live room, its first user; that other screens use it too is proposed here.
+name: dialog
+title: Dialog
+kind: component
+line: One thing whole, in a window centred over the screen.
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><b>thoe</b><span class="nds-quiet">100%</span></span>
+  <span class="nds-bar nds-long"></span>
+  <span class="nds-bar"></span>
+  <span class="nds-row nds-quiet">4 of 6</span>
+  </span>
+maturity: Beta
+version: 0.1.0
+proposed:
+  by: ellie
+  date: 2026-12-30
+mockup: docs/specs/portal-pattern/message-window.html
+modules:
+  - controllers/nereus-portal/static/dialog.js
+  - controllers/nereus-portal/static/message-window.js
+  - controllers/nereus-portal/static/text-size.js
+  - controllers/nereus-portal/static/actions.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  A real dialog element, centred over the screen (dialog.js's windowIn, in the box of actions.js's modal): the head and the foot keep their places, and the
+  body scrolls between them. Normal is 720 by 580 px, at most 85% of the height; large, up to 1200 px and almost the whole height. On a phone it is the whole
+  screen. The focus stays inside and goes back to what opened it. A long text stands on its own panel, with its size and its copy at hand.
+usage:
+  when:
+    - "Reading one thing whole, over the list or the conversation it came from: a message."
+    - Going from one to the next of a list without going back to it.
+  not-when:
+    - "Choosing among many, filtering, or filling a form beside what it changes: the side sheet (.nk-sheet), which leaves the screen in sight."
+    - "Asking before something is written: the confirmation (.nk-dialog), a question and two buttons."
+    - "An item with a life of its own (its actions, its tabs, its address): its own screen."
+  states:
+    - "normal: 720 by 580 px, whatever it holds."
+    - "large: up to 1200 px wide and almost the whole height, by its button or F."
+  content:
+    - "The head: what it is, then the size of the text, the size of the window and Close."
+    - "The body: one line on what it is, then the panel of the text, the only part that scrolls."
+    - "The foot: the steps to the one before and after, and up to three short facts."
+  do:
+    - Keep the same window from one thing to the next, and change only what it says, with no motion.
+    - Give each key a button that does the same, its key in the tooltip, and leave a field and the browser their own (Ctrl and +).
+    - Open large what is long, and leave the size to the person after that.
+  dont:
+    - Open a dialog over a dialog; what it leads to takes its place, with a way back.
+    - Grow or shrink with what it holds.
+follows: [accessibility, layout, messages]
+components: [button]

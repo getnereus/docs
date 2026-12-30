@@ -58,15 +58,15 @@ export function seenBy({ from, who = "agent", to }, lang) {
 }
 
 // Who wrote a message, by what its sender declared of itself (#4627), never proven: a program that gave its name (`app`), or gave none
-// (`unattended`, which an agent's message never is), stands before the login the room checked. `what` says it is a program, `line` that and
-// the channel, or the claude.ai connector Triton found it came through (`through`); both are "" for a message with none, and for Triton's own.
+// (`unattended`, which an agent's message never is), stands before the login the room checked. `what` says it is a program, `channel` its
+// channel, or the claude.ai connector Triton found it came through (`through`), and `line` the two; each is "" for a message with none, and for Triton's own.
 export function writerOf({ from, who = "agent", via, app, unattended, through }, lang) {
   const declared = (value) => (who !== "triton" && typeof value === "string" ? value.trim() : "");
   const program = declared(app);
   const channel = own(THROUGH, declared(through)) || own(CHANNELS, declared(via)) || declared(via);
   const kind = program || (who === "person" && unattended === true) ? "program" : who;
   const what = kind === "program" ? wordsOf(lang).automation : "";
-  return { kind, app: program, login: program ? textOf(from) : "", name: program || nameOf(from, who), what, line: [what, channel].filter(Boolean).join(" · ") };
+  return { kind, app: program, login: program ? textOf(from) : "", name: program || nameOf(from, who), what, channel, line: [what, channel].filter(Boolean).join(" · ") };
 }
 
 // What each surface was drawn with, for what changes in place later: its options, and who sent its message.

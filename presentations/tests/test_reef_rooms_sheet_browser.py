@@ -128,7 +128,7 @@ class Sheet:
     self.facts = Facts(self.page)
     self.facts.agents, self.facts.asks, self.facts.kept = agents, list(asks), [each for each in kept]
     self.box = self.page.locator("dialog.nk-room-sheet")
-    self.head, self.body, self.foot = self.box.locator(".nk-sheet-title"), self.box.locator(".nk-sheet-body"), self.box.locator(".nk-sheet-actions .nk-button")
+    self.head, self.body = self.box.locator(".nk-sheet-title, .nk-message-kind").first, self.box.locator(".nk-sheet-body, .nk-paper-text")
     self.filter = self.screen.locator(".nk-stream-filter")
     with self.page.expect_response(re.compile(r"/ops/asks$")):
       self.room.watch([each for each in kept], [each["agent"] for each in agents if each["phase"] != "away"] if len(agents) > 4 else live.FEW)
@@ -219,13 +219,14 @@ FAULTS = """() => {
       const box = node.getBoundingClientRect();
       if (!box.width || node.closest('svg')) continue;
       if (box.right > pane.right + 1 || box.left < pane.left - 1) faults.push(`passes: ${said(node)}`);
-      if (node.matches('button:not(.nk-message-agent), .nk-sheet-title > span, .nk-sheet-title, .nk-fact-label, .nk-fact-value, .nk-fact-line, .nk-agent-name, .nk-room-open-line,'
+      if (node.matches('button:not(.nk-message-agent, .nk-side), .nk-window-when, .nk-window-fact, .nk-party-line, .nk-party-name, .nk-steps-place, .nk-sheet-title > span, .nk-sheet-title, .nk-fact-label, .nk-fact-value, .nk-fact-line, .nk-agent-name, .nk-room-open-line,'
         + '.nk-stream-words, .nk-identity-name')
         && getComputedStyle(node).display !== 'inline' && node.scrollWidth > node.clientWidth + 1) faults.push(`cut: ${said(node)}`);
-      if (node.matches('button:not(.nk-message-head, .nk-message-agent, .nk-message-more)') && (box.height < 43.5 || box.width < 43.5)) faults.push(`sm: ${said(node)} ${box.width} x ${box.height}`);
+      const least = innerWidth < 700 || !node.closest('.nk-window') ? 43.5 : 31.5;
+      if (node.matches('button:not(.nk-message-head, .nk-message-agent, .nk-message-more)') && (box.height < least || box.width < least)) faults.push(`sm: ${said(node)} ${box.width} x ${box.height}`);
     }
   }
-  const foot = document.querySelector('dialog.nk-room-sheet .nk-sheet-actions');
+  const foot = document.querySelector('dialog.nk-room-sheet :is(.nk-sheet-actions, .nk-window-foot)');
   if (foot && foot.getBoundingClientRect().bottom > innerHeight) faults.push('the actions are out of sight');
   return faults;
 }"""
@@ -423,7 +424,7 @@ def test_an_agent_that_is_gone_is_told_as_away_and_may_be_the_filter(lists_page)
   sheet = Sheet(lists_page, HISTORY, [OLD], agents=[AGENTS[1]]).open("agent:carla/ione")
   sheet.expect(sheet.body.locator(".nk-item-state")).to_have_text("Away")
   sheet.expect(sheet.value("Left at")).to_have_text("Not known")
-  sheet.foot.click()
+  sheet.key("only").click()
   sheet.closed()
   sheet.expect(sheet.filter).to_contain_text("Only ione (carla)")
   assert sheet.room.ids() == ["m-0106"]
@@ -507,16 +508,10 @@ def test_an_ask_older_than_the_page_waits_too_and_opens_whole(lists_page):
   sheet.expect(waits).to_have_text("1 ask waits for an answer")
   waits.click()
   sheet.expect(sheet.body.locator(".nk-room-whole")).to_have_text("May I take the staging database?")
-  sheet.expect(sheet.value("Reached doto's session")).to_have_text("Not yet")
+  # Its session read on since it was asked, whatever the ask's own receipt said then.
+  sheet.expect(sheet.box.locator(".nk-window-fact > span:not(.nk-said)").first).to_have_text("Read by doto")
   # Its place in the conversation is asked for with a touch, however old (#4485).
   sheet.expect(sheet.key("show")).to_have_text("Show in the conversation")
-
-
-@pytest.mark.parametrize("receipt, said", [("read", "Yes"), ("unread", "Not yet"), ("no-receipt", "Not known")])
-def test_whether_a_direct_ask_reached_its_session_is_the_api_s_field(lists_page, receipt, said):
-  sheet = Sheet(lists_page, [*HISTORY, UNREAD], [OLD, fact(UNREAD, "open", receipt=receipt)]).open("m-0140")
-  sheet.expect(sheet.value("Reached doto's session")).to_have_text(said)
-  sheet.expect(sheet.value("To")).to_have_text("doto, ana's agent, direct")
 
 
 def test_a_claim_leads_to_what_gave_it_back_and_the_release_to_its_claim(lists_page):
@@ -542,7 +537,7 @@ def test_the_messages_go_one_by_one_and_show_in_the_conversation_lands_on_one(li
   for _ in range(3):
     sheet.key("move -1").click()
   sheet.expect(sheet.body.locator(".nk-room-whole")).to_have_text(HISTORY[2]["message"]["text"])
-  sheet.foot.click()
+  sheet.key("show").click()
   sheet.closed()
   row = sheet.room.stream.locator('[data-id="m-0103"]')
   sheet.expect(row).to_have_attribute("aria-current", "true")
@@ -560,12 +555,12 @@ def test_from_a_message_to_its_sender_to_a_filter_and_the_focus_goes_back_to_wha
   was = sheet.room.place()
   sheet.open("m-0103")
   was = sheet.room.place()
-  sheet.key("open agent:nereus/galene").click()
+  sheet.key("from agent:nereus/galene").click()
   sheet.expect(sheet.head).to_have_text("Agent")
   assert sheet.focused() == "back"
   sheet.page.keyboard.press("Enter")
   sheet.expect(sheet.head).to_have_text(re.compile("^Ask"))
-  assert sheet.focused() == "open agent:nereus/galene"
+  assert sheet.focused() == "from agent:nereus/galene"
   sheet.say(note(300))
   sheet.page.keyboard.press("Escape")
   sheet.closed()
@@ -705,13 +700,8 @@ def test_answers_past_what_was_read_are_said(lists_page):
   sheet.expect(sheet.body).to_contain_text("There may be later answers that are not shown here.")
 
 
-def test_copy_gives_the_id_and_an_answer_opens_too(lists_page):
+def test_an_answer_opens_too_and_leads_to_what_it_answers(lists_page):
   sheet = in_state(lists_page, "msg-ask", PHONE)
-  sheet.page.evaluate("() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (said) => { window.__copied = said; } } }); }")
-  sheet.key("copy").click()
-  sheet.expect(sheet.key("copy")).to_have_text("Copied")
-  sheet.page.wait_for_function("() => window.__copied === 'm-0110'")
-  sheet.expect(sheet.key("copy")).to_have_text("Copy")
   sheet.key("answer m-0111").click()
   sheet.expect(sheet.value("Answers")).to_have_text("halia, ana's agent")
   sheet.key("back").click()

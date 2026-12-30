@@ -132,7 +132,7 @@ def test_the_details_and_their_answers_say_the_owner_and_the_list_of_agents_with
   if size == DESKTOP:
     room.expect(room.screen.locator(".nk-room-agents .nk-agent-owner")).to_have_text(["ana", "ana"])
   head(room, "m-0102").click()
-  room.expect(box.locator(".nk-room-read .nk-room-open-line")).to_have_text(WORDS[lang]["of"])
+  room.expect(box.locator(".nk-party-line").first).to_have_text(WORDS[lang]["of"])
   # Its answers are messages: an agent's says it, Triton has none.
   room.expect(box.locator(".nk-room-answers .nk-message")).to_have_count(2)
   room.expect(box.locator(".nk-room-answers .nk-agent-owner")).to_have_text(["ana"])
@@ -199,10 +199,11 @@ def test_a_direct_message_says_whom_it_is_to_on_its_line_and_its_details_say_onc
   room.page.wait_for_function("""() => document.querySelector('[data-id="m-0106"] .nk-message-head').offsetHeight < 34""")
   head(room, "m-0106").click()
   box = room.page.locator("dialog.nk-room-sheet")
+  # Said once, whole on hover and to a screen reader.
   room.expect(box.get_by_text(only, exact=True)).to_have_count(1)
-  room.expect(box.get_by_text(only, exact=True)).to_be_visible()
+  room.expect(box.locator(f'.nk-window-fact[title="{only}"]')).to_have_count(1)
   # The recipient's owner is said there always, as the sender's is.
-  room.expect(box.locator(".nk-fact", has_text=only)).to_contain_text(f"halia, {words['of']}, ")
+  room.expect(box.locator(".nk-party").nth(1)).to_contain_text(f"halia{words['of']}")
   live.whole(room.page, "a direct message")
 
 

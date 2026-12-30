@@ -117,6 +117,9 @@
      (.nk-sheet-title and a close), the screen's .nk-sheet-body with the command, and the YAML when it has one, behind their Show
      buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
      words, save}) draws it.
+   - .nk-window (#4753, dialog.js, the NDS's dialog): a window centred over the screen for one thing whole, normal or data-large, the whole
+     screen on a phone: .nk-window-head (.nk-window-title, .nk-window-tools), .nk-window-body and .nk-window-foot. In it .nk-paper is the
+     panel a long text scrolls on, .nk-steps the way to the one before and after, and .nk-party one side of a message (message-window.js).
    - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
      over the window for a .nk-dialog on a phone (#4624): a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
@@ -1093,6 +1096,555 @@ button.nk-row {
   margin-top: 0;
   padding-top: 16px;
   border-top: 1px solid var(--nk-outline-variant);
+}
+
+/* The window (#4753, dialog.js, the NDS's dialog): a <dialog> centred over the screen, for one thing whole. Normal, or large with data-large; on a phone
+   the whole screen, with no size to choose. Its head and its foot keep their places, and its body takes the room between them. */
+.nk-window {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(720px, calc(100vw - 96px));
+  max-width: none;
+  height: min(580px, 85vh);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  outline: 0;
+  overflow: hidden;
+  background: var(--nk-mono-surface);
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  box-shadow: 0 0 0 1px var(--nk-mono-line), 0 12px 48px rgb(0 0 0 / 24%);
+}
+
+.nk-window[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nk-window[open] {
+    animation: nk-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.nk-window::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.nk-window[data-large] {
+  width: min(1200px, calc(100vw - 96px));
+  height: calc(100vh - 48px);
+}
+
+.nk-window-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--nk-mono-line);
+}
+
+.nk-window-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nk-window-name {
+  margin: 0 8px;
+  font: 600 18px/24px system-ui, sans-serif;
+}
+
+.nk-window-tools {
+  display: flex;
+  flex: none;
+  margin-inline-end: 4px;
+}
+
+/* The size of the text (text-size.js): smaller and larger, the percentage between them. */
+.nk-text-size {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 20px;
+}
+
+.nk-text-size > output {
+  min-width: 44px;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.nk-text-size > .nk-icon-action {
+  font: 600 13px/20px system-ui, sans-serif;
+}
+
+.nk-text-size > .nk-icon-action:last-child {
+  font-size: 19px;
+}
+
+.nk-window .nk-text-size .nk-icon-action {
+  height: 36px;
+}
+
+.nk-window .nk-icon-action {
+  width: 40px;
+  height: 40px;
+  color: var(--nk-mono-text);
+}
+
+.nk-window .nk-icon-action svg {
+  fill: currentColor;
+}
+
+.nk-window .nk-icon-action:disabled {
+  background: none;
+  cursor: default;
+  opacity: 0.38;
+}
+
+.nk-window :is(button, .nk-paper-text):focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nk-window-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 24px;
+}
+
+.nk-window [hidden] {
+  display: none;
+}
+
+.nk-window-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.nk-window-line .nk-message-kind {
+  flex: none;
+  margin: 0;
+  font: 600 13px/20px system-ui, sans-serif;
+}
+
+.nk-window-when {
+  overflow: hidden;
+  color: var(--nk-mono-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-window-show {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-inline: auto -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: 500 13px/20px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-window-show:hover {
+  background: var(--nk-mono-container);
+}
+
+.nk-window-show svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* The panel a long text stands on: the text scrolls inside it, clear of its round corners, with a thin bar and a fade at its end. */
+.nk-paper {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--nereus-paper, var(--nk-mono-high));
+}
+
+.nk-paper-text {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  margin: 12px 4px 12px 0;
+  padding: 8px 60px 20px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0) calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0) calc(100% - 20px), transparent);
+  scrollbar-color: var(--nk-mono-outline) transparent;
+  scrollbar-width: thin;
+}
+
+.nk-paper-text > * {
+  flex: none;
+  margin: 0;
+}
+
+/* Its focus is the panel's, a thin line: the text is what one reads, not a control. */
+.nk-window .nk-paper-text:focus-visible {
+  outline: 0;
+}
+
+.nk-paper-edge {
+  display: none;
+}
+
+.nk-paper-text:focus-visible + .nk-paper-edge {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--md-sys-color-primary);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.nk-window .nk-paper-copy {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--nereus-paper, var(--nk-mono-high));
+  color: var(--nk-mono-muted);
+}
+
+.nk-window .nk-paper-copy:hover {
+  background: var(--nk-mono-surface);
+  color: var(--nk-mono-text);
+}
+
+.nk-window .nk-paper-copy[data-done] {
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+/* The foot: the steps, and the facts beside them, or over them on as many lines as data-lines says. */
+.nk-window-foot {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-steps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 20px;
+}
+
+.nk-window .nk-steps .nk-icon-action {
+  width: 40px;
+  height: 36px;
+}
+
+.nk-steps-place {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.nk-window-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 8px 16px;
+  max-width: 100%;
+}
+
+.nk-window-foot:not([data-lines="0"]) {
+  justify-content: center;
+}
+
+.nk-window-foot:not([data-lines="0"]) .nk-window-facts {
+  flex: 1 0 100%;
+  justify-content: center;
+  min-height: 20px;
+}
+
+.nk-window-foot[data-lines="2"] .nk-window-facts {
+  min-height: 48px;
+}
+
+.nk-window-foot[data-lines="3"] .nk-window-facts {
+  min-height: 76px;
+}
+
+.nk-window-fact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  font: 500 13px/20px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.nk-window-fact > span:not(.nk-said) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nk-window-fact svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: var(--nk-mono-muted);
+}
+
+.nk-window-fact[data-tone="ok"] svg {
+  fill: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+/* Until it is known, a fact keeps its place and says nothing. */
+.nk-window-fact[data-wait] {
+  visibility: hidden;
+}
+
+/* Laid out for a moment, to know how wide the facts may be. */
+.nk-window-probe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  visibility: hidden;
+}
+
+.nk-window-probe > div {
+  flex: none;
+  width: max-content;
+}
+
+.nk-window-probe .nk-window-fact {
+  width: max-content;
+  max-width: none;
+}
+
+/* The two sides of a message in the window's head: an agent's is a button. */
+.nk-party {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.nk-party {
+  cursor: pointer;
+}
+
+button.nk-party:hover {
+  background: var(--nk-mono-container);
+}
+
+.nk-party > :first-child {
+  flex: none;
+}
+
+.nk-party-room {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--nk-mono-high);
+}
+
+.nk-party-room svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-party-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nk-party-name,
+.nk-party-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-party-name {
+  font: 600 16px/20px system-ui, sans-serif;
+}
+
+.nk-party-line {
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.nk-party-to {
+  display: grid;
+  flex: none;
+}
+
+.nk-party-to svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-mono-muted);
+}
+
+[dir="rtl"] .nk-party-to svg {
+  transform: scaleX(-1);
+}
+
+/* What is not the window's own form (an agent's details, opened from a message): the sheet's pieces, with the window's room. */
+.nk-window > .nk-sheet-head {
+  margin: 0;
+  padding: 12px 16px 12px 24px;
+}
+
+.nk-window > .nk-sheet-body {
+  padding-inline: 24px;
+}
+
+.nk-window > .nk-sheet-actions {
+  padding: 12px 24px;
+}
+
+@media (max-width: 699px) {
+  .nk-window,
+  .nk-window[data-large] {
+    width: 100vw;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .nk-window .nk-window-size {
+    display: none;
+  }
+
+  .nk-window-head {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .nk-window-title {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  .nk-window-tools {
+    margin-inline-end: auto;
+  }
+
+  .nk-window .nk-icon-action,
+  .nk-window .nk-steps .nk-icon-action,
+  .nk-window .nk-text-size .nk-icon-action,
+  .nk-window .nk-paper-copy {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nk-steps,
+  .nk-text-size {
+    border-radius: 24px;
+  }
+
+  .nk-party {
+    gap: 8px;
+    padding-inline: 4px;
+  }
+
+  .nk-window-body {
+    padding: 12px 16px;
+  }
+
+  .nk-window-day[data-today] {
+    display: none;
+  }
+
+  /* With a larger text of the browser's own, what does not fit takes a line of its own. */
+  .nk-window-line {
+    flex-wrap: wrap;
+  }
+
+  .nk-window-when {
+    flex: none;
+  }
+
+  .nk-party-line {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .nk-window-show {
+    height: 44px;
+    margin-block: -8px;
+    border-radius: 24px;
+  }
+
+  .nk-paper-text {
+    padding: 4px 56px 20px 16px;
+  }
+
+  .nk-window .nk-paper-copy {
+    top: 4px;
+    inset-inline-end: 8px;
+  }
+
+  .nk-window-foot {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .nk-window > .nk-sheet-head {
+    padding-inline: 16px;
+  }
+
+  .nk-window > :is(.nk-sheet-body, .nk-sheet-actions) {
+    padding-inline: 16px;
+  }
 }
 
 /* The popover (#3292, the context panel of docs/specs/0017-user-onboarding/project-picker.html): a sheet in another form.

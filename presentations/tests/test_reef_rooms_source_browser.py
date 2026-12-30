@@ -99,7 +99,7 @@ def test_a_person_who_wrote_in_claude_ai_says_so_and_its_details_too(lists_page,
   assert said(room, "m-0206") == ["person", False, "ana", "ana", "claude.ai"]
   assert said(room, "m-0207") == ["person", False, "ana", None, "MCP"]
   head(room, "m-0206").click()
-  room.expect(room.page.locator("dialog.nk-room-sheet .nk-room-read > .nk-room-open .nk-room-open-line")).to_have_text("claude.ai")
+  room.expect(room.page.locator("dialog.nk-room-sheet .nk-window-facts")).to_contain_text({"en": "Sent through claude.ai", "pt-BR": "Enviada por claude.ai"}[lang])
 
 
 def test_no_name_of_a_program_passes_for_an_agent_a_person_or_triton(lists_page):
@@ -150,12 +150,15 @@ def test_the_details_say_the_same_as_the_conversation(lists_page, lang, size):
   words = WORDS[lang]
   room = opened(lists_page, size=size, lang=lang)
   box = room.page.locator("dialog.nk-room-sheet")
-  for id, kind, name, line in (("m-0201", "program", "merge-queue ana", f"{words['what']} · CLI"), ("m-0202", "person", "ana", "CLI"), ("m-0203", None, "coral", f"{words['of']} · MCP"),
-                               ("m-0204", "program", "ana", f"{words['what']} · CLI"), ("m-0205", "person", "ana", None)):
+  person, through = {"en": ("Person", "Sent through"), "pt-BR": ("Pessoa", "Enviada por")}[lang]
+  for id, kind, name, line, channel in (("m-0201", "program", "merge-queue", f"{words['what']} · ana", "CLI"), ("m-0202", "person", "ana", person, "CLI"), ("m-0203", None, "coral", words["of"], "MCP"),
+                                        ("m-0204", "program", "ana", words["what"], "CLI"), ("m-0205", "person", "ana", person, None)):
     head(room, id).click()
-    sender = box.locator(".nk-room-read > .nk-room-open")
-    room.expect(sender.locator(".nk-room-open-text > :first-child")).to_have_text(name)
-    room.expect(sender.locator(".nk-room-open-line")).to_have_text([line] if line else [])
+    sender = box.locator(".nk-party").first
+    room.expect(sender.locator(".nk-party-name")).to_have_text(name)
+    room.expect(sender.locator(".nk-party-line")).to_have_text(line)
+    # What the sender did not declare is no fact.
+    room.expect(box.locator(".nk-window-fact").filter(has_text=through)).to_have_text([f"{through} {channel}"] if channel else [])
     room.expect(sender.locator(f'.nk-agent-mark[data-who="{kind}"]' if kind else ".nk-agent-mark[data-hue]")).to_have_count(1)
     live.whole(room.page, f"the details of {id}")
     room.page.keyboard.press("Escape")

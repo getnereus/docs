@@ -171,7 +171,7 @@ class Choosing:
   def __init__(self, search):
     self.screen, self.page, self.expect, self.room = search.screen, search.page, search.expect, search.room
     self.box = search.page.locator("dialog.nk-room-sheet")
-    self.body = self.box.locator(".nk-sheet-body")
+    self.body = self.box.locator(".nk-sheet-body, .nk-paper-text")
 
   open, read, key, closed = sheets.Sheet.open, sheets.Sheet.read, sheets.Sheet.key, sheets.Sheet.closed
 

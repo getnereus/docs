@@ -77,6 +77,8 @@
   /* A state chip's word on its tint (#3515): the tone itself in dark, which already reaches 4.5:1. */
   --nereus-success-text: var(--nereus-success);
   --nereus-warning-text: var(--nereus-warning);
+  /* What a long text stands on in a window (#4753): a soft tone of the portal's colour in light, a neutral grey in dark. */
+  --nereus-paper: #212424;
   /* A day's blue under its limit and red over it (#3622, the Usage screen's own, owner 2026-12-20): a limit passed is no
      error, so its red is a role of its own; each word reaches 4.5:1 on the card and on the state chip's tint. */
   --nereus-info: #5ec4ff;
@@ -199,6 +201,8 @@
   /* A state chip's word on its tint (#3515): a shade darker than the tone in light, so it reaches 4.5:1 (AA, owner 2026-12-20). */
   --nereus-success-text: #1d7337;
   --nereus-warning-text: #8f560b;
+  /* What a long text stands on in a window (#4753): a soft tone of the portal's colour in light, a neutral grey in dark. */
+  --nereus-paper: #e9f4f3;
   /* A day's blue under its limit and red over it (#3622, the Usage screen's own, owner 2026-12-20): a limit passed is no
      error, so its red is a role of its own; each word reaches 4.5:1 on the card and on the state chip's tint. */
   --nereus-info: #00639b;
