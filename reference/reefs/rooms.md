@@ -333,6 +333,7 @@ nereus rooms wait
 ```
 
 ``` { .text .output title="output" }
+Waiting for a direct ask from: alice (you), with your agents.
 alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 

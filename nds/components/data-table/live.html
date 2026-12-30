@@ -37,7 +37,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.4.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.5.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));

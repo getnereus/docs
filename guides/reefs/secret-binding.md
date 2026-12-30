@@ -13,7 +13,7 @@ In the portal, a Workload's page has **Add a secret**, and a Secret's page has *
 
 ### 1. Allow the namespace
 
-A vault lists the namespaces that may bind its secrets in `spec.allowedNamespaces`. Write the vault as a file with [`nereus secrets vault get`](../../specs/cli/reefs/secrets.html#binding-refused), add `identity` there, then apply the file.
+A vault lists the namespaces that may bind its secrets in `spec.allowedNamespaces`. You see, add and remove those of the Environments you may get; `status.hiddenNamespaces` counts the others, which your changes keep. Write the vault as a file with [`nereus secrets vault get`](../../specs/cli/reefs/secrets.html#binding-refused), add `identity` there, then apply the file.
 
 ```bash
 nereus secrets vault get default \

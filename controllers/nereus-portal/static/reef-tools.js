@@ -25,7 +25,8 @@ const TEXTS = {
     change: (what) => `A model may then change the platform with ${what}.`, look: (what) => `A model can then read with ${what}: ${what === "it" ? "it changes" : "they change"} nothing.`,
     acts: "It acts as the person who connected it, with that person's rights.", sees: (one) => `A model connected now sees ${one ? "it" : "them"} when it connects again.`,
     lost: (one) => `No model can use ${one ? "it" : "them"} any more.`, refusedNext: "A model connected now is refused at its next call.",
-    waits: "No tool of this name is installed now: the rule waits for one.", already: (one, on) => `No tool changes: ${one ? "it is" : "they are"} ${on ? "on" : "off"} already, and the rule keeps ${one ? "it" : "them"} ${on ? "on" : "off"}.`, still: "No tool changes now.", later: "A tool that comes later under this name is on too, also one that writes.",
+    untold: (n, also, on) => `The rule ${also ? "also " : ""}reaches ${count(n, "tool", "tools")} you may not call${on ? `: a model may then change the platform with ${n === 1 ? "it" : "them"}` : ""}.`,
+    waits: "No tool of this name is installed now: the rule waits for one.", already: (one, on, seen) => `No tool ${seen ? "you may call " : ""}changes: ${one ? "it is" : "they are"} ${on ? "on" : "off"} already, and the rule keeps ${one ? "it" : "them"} ${on ? "on" : "off"}.`, still: (seen) => `No tool ${seen ? "you may call " : ""}changes now.`, later: "A tool that comes later under this name is on too, also one that writes.",
     late: (names, one, on) => `${names} turned ${on ? "on" : "off"} too: something changed while you were asked.`,
     more: (n) => ` and ${n} more`, stays: (names, one, on, by) => `${names} ${one ? "stays" : "stay"} ${on ? "on" : "off"}, by ${by === "own" ? (one ? "its own rule" : "their own rules") : "another rule"}`,
     done: (rule, on) => `${rule} turned ${on ? "on" : "off"}`,
@@ -43,7 +44,8 @@ const TEXTS = {
     change: (what) => `Um modelo poderá então alterar a plataforma com ${what}.`, look: (what) => `Um modelo poderá então ler com ${what}, sem alterar nada.`,
     acts: "Ele age como a pessoa que o conectou, com os direitos dela.", sees: () => "Um modelo já conectado passa a ver a mudança quando conectar de novo.",
     lost: (one) => `Nenhum modelo poderá mais usar ${one ? "esta ferramenta" : "estas ferramentas"}.`, refusedNext: "Um modelo já conectado é recusado na próxima chamada.",
-    waits: "Nenhuma ferramenta com este nome está instalada agora: a regra espera por uma.", already: (one, on) => `Nenhuma ferramenta muda: ${one ? "ela já está" : "elas já estão"} ${on ? "ligada" : "desligada"}${one ? "" : "s"}, e a regra mantém assim.`, still: "Nenhuma ferramenta muda agora.", later: "Uma ferramenta que vier depois com este nome também fica ligada, mesmo uma que escreve.",
+    untold: (n, also, on) => `A regra ${also ? "também " : ""}alcança ${count(n, "ferramenta", "ferramentas")} que você não pode chamar${on ? `: um modelo talvez possa alterar a plataforma com ${n === 1 ? "ela" : "elas"}` : ""}.`,
+    waits: "Nenhuma ferramenta com este nome está instalada agora: a regra espera por uma.", already: (one, on, seen) => `Nenhuma ferramenta ${seen ? "que você pode chamar " : ""}muda: ${one ? "ela já está" : "elas já estão"} ${on ? "ligada" : "desligada"}${one ? "" : "s"}, e a regra mantém assim.`, still: (seen) => `Nenhuma ferramenta ${seen ? "que você pode chamar " : ""}muda agora.`, later: "Uma ferramenta que vier depois com este nome também fica ligada, mesmo uma que escreve.",
     late: (names, one, on) => `${names} também ${one ? "foi" : "foram"} ${on ? "ligada" : "desligada"}${one ? "" : "s"}: algo mudou enquanto você respondia.`,
     more: (n) => ` e mais ${n}`, stays: (names, one, on, by) => `${names} ${one ? "continua" : "continuam"} ${on ? "ligada" : "desligada"}${one ? "" : "s"}, ${by === "own" ? "pela própria regra" : "por outra regra"}`,
     done: (rule, on) => (rule.endsWith("_*") ? `Ferramentas ${rule} ${on ? "ligadas" : "desligadas"}` : `Ferramenta ${rule} ${on ? "ligada" : "desligada"}`),
@@ -138,26 +140,30 @@ export function questionOf(answer, rules, rule, on, lang) {
   const found = toolsIn(own(answer, "tools"));
   // Said whatever changes now: the rule stays, and takes what the Reef brings.
   const later = on && isPattern(rule) ? [words.later] : [];
+  const hidden = own(answer, "hidden");
+  const untold = Number.isInteger(hidden) && hidden > 0 ? [words.untold(hidden, found.length > 0, on)] : [];
   if (!found.length) {
-    return [words.waits, ...later];
+    return [...(untold.length ? untold : [words.waits]), ...later];
   }
   const known = movesOf(found);
   const moves = known ?? found.filter((each) => isOn(each) === on);
   if (known && !moves.length) {
     const apart = apartOf(found, rules, on, words);
-    return [...(apart ? [words.still, `${apart}.`] : [words.already(found.length === 1, on)]), ...later];
+    return [...(apart ? [words.still(untold.length > 0), `${apart}.`] : [words.already(found.length === 1, on, untold.length > 0)]), ...untold, ...later];
   }
   const one = moves.length === 1;
   const names = (all) => all.map(({ name }) => name);
   const which = !isPattern(rule) ? [] : known ? named(words.move(moves.length, on), names(moves)) : named(words.reaches(found.length), names(found));
   if (!on) {
-    return [...which, words.lost(one), words.refusedNext];
+    return [...which, ...untold, words.lost(one), words.refusedNext];
   }
   const writes = moves.filter((each) => each.writes !== false);
   // By name when the others only read, unless that is too long for a line.
   const all = names(writes).join(", ");
   const what = writes.length === moves.length || all.length > LINE - 80 ? words.it(one) : all;
-  return [...which, writes.length ? words.change(what) : words.look(words.it(one)), ...later, words.acts, words.sees(one)];
+  // That nothing changes is said only of a rule whose every tool is known here.
+  const means = writes.length ? [words.change(what)] : untold.length ? [] : [words.look(words.it(one))];
+  return [...which, ...untold, ...means, ...later, words.acts, words.sees(one)];
 }
 
 // What is said once the API took it.

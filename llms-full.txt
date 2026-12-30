@@ -3101,7 +3101,7 @@ In the portal, a Workload's page has **Add a secret**, and a Secret's page has *
 
 ### 1. Allow the namespace
 
-A vault lists the namespaces that may bind its secrets in `spec.allowedNamespaces`. Write the vault as a file with [`nereus secrets vault get`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-refused), add `identity` there, then apply the file.
+A vault lists the namespaces that may bind its secrets in `spec.allowedNamespaces`. You see, add and remove those of the Environments you may get; `status.hiddenNamespaces` counts the others, which your changes keep. Write the vault as a file with [`nereus secrets vault get`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#binding-refused), add `identity` there, then apply the file.
 
 ```bash
 nereus secrets vault get default \
@@ -4692,7 +4692,7 @@ nereus rooms follow --room ops
 
 [`nereus rooms waiting --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session, which reads it at its next prompt. [`nereus rooms claim list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
 
-An idle session wakes at a direct ask of your agents, or yours from claude.ai, with [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) in its background. Where nobody set Claude Code's channels, add `--channels-unset`.
+An idle session wakes at a direct ask of your agents, or yours from claude.ai, with [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
 
 ```bash
 nereus rooms get ops
@@ -9212,7 +9212,7 @@ Who may change it edits its alias and the address people log in at there. Anothe
 
 Who may `apply` `core/tools` turns the MCP tools on and off there too, one tool or every tool of a Reef, as `nereus mcp tool enable` and `disable` do.
 
-The portal asks before each change and says which tools it changes.
+The portal asks before each change and says which tools it changes. Those you may not call are counted, with no name.
 
 The portal only reads the Profile. The steps and the names given stay with the CLI: see `nereus config installation set`.
 
@@ -11365,6 +11365,7 @@ nereus rooms wait
 ```
 
 ``` { .text .output title="output" }
+Waiting for a direct ask from: alice (you), with your agents.
 alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 
@@ -13743,7 +13744,7 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Piece | Markup |
 | --- | --- |
 | Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide`, `data-width` (the widths reached), `data-density` (`comfortable` or `compact`) and, when asked for with `splitFrame(frame, { list: "table" })`, `data-list` (`table` or `rows`, #4687): one pane at every width, the list a table where two would fit |
-| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows` and its buttons, `.nk-data-table-tools`, in `.nk-pane-head`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked and holds `.nk-data-table-acts`, what acts on it; `deleteSeveral` of `static/delete-several.js` asks with the names, sends one call each and says what became of each. With `own` (#4689) it is a list of the opened item's, in its card. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
+| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows` and its buttons, `.nk-data-table-tools`, in `.nk-pane-head`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked and holds `.nk-data-table-acts`, what acts on it; with `offers(item)` (#4694) only a row the person may act on has a checkbox, and a page with none has no strip. A column's `chip(item)` draws a state chip as the cell, and `fit` gives each column the width its longest words ask for. `deleteSeveral` of `static/delete-several.js` asks with the names, with `lineOf` what goes with each, sends one call each and says what became of each. With `own` (#4689) it is a list of the opened item's, in its card. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field) and `.nk-chips` with a `.nk-chip-count` in each chip. The field and the chips fold with the button `splitFrame` adds to a head, right under its `.nk-pane-list`, that holds a filter field when the frame is made; with no `.nk-pane-summary` the refresh line takes the button (#4013, `static/list-head.js`, `nds/components/list-head`), and the first chip of a group is its default. The two are moved into a `.nk-filter-fold`, which goes up and comes down with the list (#4400), so a screen finds them by id or class, never as children of the head. A summary drawn again whole goes in a `.nk-pane-summary-text` inside the `.nk-pane-summary` |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-state-chip` (or a `.nk-item-state`) and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
@@ -13864,7 +13865,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | --- | --- | --- | --- |
 | `title` | the item's name, or nothing for the screen's own name | the page's one `h1`, after the screen's name, in the top bar | |
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
-| `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge | `element.tab(id)` |
+| `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge; with no tabs (an item over its table, #4694), `tab` still marks the row of the menu | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
 | `list` | `"table"` while the screen's list is a table (#4690): what its frame's `table()` answers, sent again from `onLayout`; anything else is rows. A heading that leaves it out keeps the last one, so a screen that stops drawing a table sends `"rows"` | no FAB: the screen gives the same `actions` to its data table, which draws them as buttons over it. As rows, in a window under 840 px or a frame under 748 px, the FAB is back | nothing |
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
@@ -16000,7 +16001,7 @@ The integration level is no part of it (#3451, #3452): `make test-integration-ku
 | `core-imports` | no core module of the `nereus` package imports a command (`nereus.commands`) or `nereus.cli`, which loads them all, at the top of a file or inside a function, read by import-linter against an allowlist that only shrinks (#4009) | `core-imports.json` |
 | `color-ratchet` | a Reef's stylesheet's colors only as fallbacks of `--md-sys-*` tokens, against an allowlist that only shrinks (#2707) | `color-ratchet.json` |
 | `spacing-ratchet` | every gap, padding and margin of the portal's and the Reefs' stylesheets a multiple of 4 px, or 2 px (NDS LH1), against an allowlist that only shrinks | `spacing-ratchet.json` |
-| `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954) | `frame-ratchet.json` |
+| `frame-ratchet` | every screen served to the portal with its content in a frame of the kit (`.nk-split`), against an allowlist of named exceptions that only shrinks (#2954); and every list on the Split a table on a desktop, against a second one (#4693) | `frame-ratchet.json` |
 | `action-ratchet` | every portal action in its place: no screen's own FAB, no menu outside the kit's, no screen's button in the top bar, no write sent outside the kit (`raw-write`, NDS AF1, #3508), against an allowlist that only shrinks (#3153) | `action-ratchet.json` |
 | `oneshot-ratchet` | no browser test asserts on a value read once from the page (`count()`, `evaluate`, `text_content`...), which fails under load: it waits with `expect()` or `wait_for_function`, against an allowlist that only shrinks (#2263) | `oneshot-ratchet.json` |
 | `size-ratchet` | `make test` stays a unit layer: no test sleeps (`time.sleep`, `asyncio.sleep` over 0.1 s), opens a socket or starts a binary other than a file of this repository, against an allowlist that only shrinks (#3454) | `size-ratchet.json` |

@@ -13,7 +13,7 @@
 name: reef-screen
 title: Reef screen
 kind: pattern
-line: "One screen per Reef: a tab per kind, the list beside its item."
+line: "A table of the kind; a name opens the item on its own screen."
 since:
   ready: 0.1.0
   loading: 0.1.0
@@ -32,7 +32,7 @@ drawing: >-
   <span class="nds-pad"><span class="nds-bar"></span><span class="nds-box nds-pad"><span class="nds-bar nds-long"></span><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.14.0
+version: 0.15.0
 approved:
   by: owner
   date: 2026-12-22
@@ -57,6 +57,9 @@ modules:
   - controllers/nereus-portal/static/reef-document.js
   - controllers/nereus-portal/static/reef-read.js
   - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/data-table.js
+  - controllers/nereus-portal/static/delete-several.js
+  - controllers/nereus-portal/static/stepper.js
   - controllers/nereus-portal/static/listrow.js
   - controllers/nereus-portal/static/listview.js
   - controllers/nereus-portal/static/refresh.js
@@ -65,7 +68,7 @@ modules:
   - controllers/nereus-portal/static/actions.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
-  One screen per Reef: a tab for each of its kinds with its count, the list of the kind beside the chosen item, and what
+  One screen per Reef: a tab for each of its kinds with its count, a table of the kind whose names open the item on its own screen, and what
   the API serves to create, edit and delete one. The Reef's contract declares the columns, the fields, the form, the
   actions and the words as data, and one module draws them, so every Reef looks and answers the same with any Nereid.
 usage:
@@ -75,7 +78,7 @@ usage:
     - "A screen that is not a list of kinds (Tide): a Web Component its Nereid serves (ADR 0022)."
     - "A Reef's settings: they are a section of Your profile."
   states:
-    - "ready: the list beside its item, or one of them at a time on a phone."
+    - "ready: a table of the kind on a desktop; a name opens the item on its own screen; on a phone rows, then the item (the pattern list-and-item). The rooms Reef is the first on it (#4694); a Reef that has not moved yet, as this page's first one, keeps its list beside its item."
     - "loading: the kit's skeleton on the first read, the line saying Updating."
     - "empty: the kind has no object yet; one sentence says what an object of it does."
     - "failed: the first read did not answer; it says nothing was changed, with Retry."
@@ -88,7 +91,8 @@ usage:
     - "no-screen: the Reef is installed and declares no screen; 'This Reef has no screen yet: use it with the CLI.', the same for every Reef, with the command nereus <reef> --help. It is at the Reef's own address, #/<reef>; its row in the menu is under Other Reefs (#3787)."
   content:
     - The tabs, one per kind with its count; a Reef with one kind keeps its one tab.
-    - "The list: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
+    - "The table (#4694): the name, the facts the kind declares, then its state as a chip; its Nereid too when the kind has several. A checkbox only on a row the person may delete, and no strip for who may delete none. Several are deleted by one question that says under each name what goes with it."
+    - "The list in rows: the refresh line, the filter, the sort, then a row per object with its state and one line of facts."
     - "The item: its header, a notice when it is not Ready (the contract's word for it, then its Nereid's sentence, never a reason code), then one card per subject (owner, 2026-12-24): Used by, a card per list the contract declares, Points at, Fields. A card's title says how many it holds. With room (a pane from 760 px) what the object holds stands beside its Fields and Points at."
     - "What only one Reef has is a piece its kind names, the button and its card together: a Registry's Purge, with the card of what waits, what is kept with its reason and what was deleted last. It asks for the name, as a delete does. A Delivery's Logs only reads: it opens the logs' sheet at once, with no card. A Table's Rows is a card with no button in the bar: it reads 20 rows on a press, in a sheet whose header row and first column stay, and shows a cut value whole on a tap; refused, it says so and leads to asking for an access. A Delivery's Deploy takes the place of Create and Edit: a sheet asks what runs where, and a confirmation says what the API's dry run answered before anything is written."
     - "A Room's Watch live (#4481) gives the item's pane to its messages as they arrive, drawn with the NDS's message and live-list as docs/specs/portal-pattern/rooms-live.html draws them, each message as docs/specs/portal-pattern/message-head.html does (#4672), until the person leaves it."
@@ -122,4 +126,4 @@ usage:
     - Name a Nereid in the list or the form when there is only one.
     - Leave an installed Reef out of the menu because it has no screen.
 follows: [action-feedback, navigation, phone-sheets, refresh-and-live]
-components: [list-row, item-header, state-chip, command-button, fab, refresh]
+components: [data-table, list-row, item-header, state-chip, command-button, fab, refresh]

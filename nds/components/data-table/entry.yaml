@@ -1,6 +1,6 @@
 # The NDS's data table (#4687): a kind's list on a desktop, at the whole width. The first slice of the journey #4685. 0.2.0
 # (#4688): ticked rows and the strip that acts on them. 0.4.0
-# (#4692): zebra rows, a choice in Display options. Proposed: the owner approves it with the pattern after the pilots.
+# (#4692): zebra rows, a choice in Display options. 0.5.0 (#4694): a chip as a cell, and checkboxes only where can-i allows. Proposed: the owner approves it with the pattern after the pilots.
 name: data-table
 title: Data table
 kind: component
@@ -12,7 +12,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.4.0
+version: 0.5.0
 proposed:
   by: ellie
   date: 2026-12-29
@@ -51,19 +51,19 @@ usage:
   content:
     - "Beside the filter, Display options: a menu with how every table looks, kept in this browser; today Zebra rows alone."
     - "The first column: the item's name, a link, with a chip after it only for a state that asks for something."
-    - "A cell: a few words or a number, one line; what is cut shows whole in its tooltip."
+    - "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters."
     - "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them, and what acts on them at its end."
     - "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
   do:
     - Keep the page, the sort, the filter and the ticks while an item is open and across a reload (NDS NV7), for the same account alone, and come back to them with the focus on the name of the item last seen, brought into view (the scroll itself is not kept).
     - Keep the ticks by id, across a read, a sort, a page and an opened item, and hold the order while rows are ticked.
-    - Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted.
+    - Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted; or, where the rights are asked ahead, of the page's rows, and give a checkbox only to those it allows, with neither checkboxes nor strip when there is none; until the first answer keep their room, empty.
     - List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.
     - Mark the column a narrow frame can do without as wide.
     - Fill one button over the table, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows.
   dont:
     - Give a row an action of its own; an item is changed in its own screen, and the strip acts on the ticked ones.
-    - Hide the strip when nothing is ticked; the rows would move at the first tick.
+    - Hide the strip when nothing is ticked and something may be; the rows would move at the first tick.
     - Show an unread value as zero or as nobody; its cell has a dash.
     - Disable the page button that was just pressed; at an end it keeps the focus and does nothing.
 follows: [refresh-and-live, navigation, accessibility, action-feedback, messages]

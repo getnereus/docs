@@ -6,16 +6,16 @@
 const WORDS = {
   en: {
     remove: "Delete", cancel: "Cancel", close: "Close", list: "What will be deleted", ends: "What became of each", sending: (at, all) => `Deleting ${at} of ${all}…`,
-    now: "Deleting…", deleted: "Deleted", already: "Already deleted", unknown: "It may have been deleted.", untried: "Not tried", kept: "The ones not deleted are still selected.",
+    now: "Deleting…", deleted: "Deleted", going: "Being deleted", already: "Already deleted", unknown: "It may have been deleted.", untried: "Not tried", kept: "The ones not deleted are still selected.",
   },
   pt: {
     remove: "Apagar", cancel: "Cancelar", close: "Fechar", list: "O que será apagado", ends: "O que houve com cada um", sending: (at, all) => `Apagando ${at} de ${all}…`,
-    now: "Apagando…", deleted: "Apagado", already: "Já estava apagado", unknown: "Pode ter sido apagado.", untried: "Não foi tentado", kept: "Os que não foram apagados continuam selecionados.",
+    now: "Apagando…", deleted: "Apagado", going: "Sendo apagado", already: "Já estava apagado", unknown: "Pode ter sido apagado.", untried: "Não foi tentado", kept: "Os que não foram apagados continuam selecionados.",
   },
 };
 const wordsOf = (lang) => WORDS[String(lang || "").slice(0, 2)] || WORDS.en;
 
-// Sends one after another. send(item) resolves an end: { done: true, already } or { done: false, why, known, stop }: known false when no
+// Sends one after another. send(item) resolves an end: { done: true, already, going (the API took it, and it is not gone yet) } or { done: false, why, known, stop }: known false when no
 // answer says whether it was deleted, and stop when the next ones cannot go either (the session ended, the API is silent): those end
 // as { done: false, untried: true }, never sent. heard(item, end, at) hears each one twice: with no end as it is sent, then with it.
 // Resolves every { item, end }, in order.
@@ -39,15 +39,15 @@ export async function oneByOne(items, send, heard = () => {}) {
 export function endWords(lang, end) {
   const words = wordsOf(lang);
   if (end.done) {
-    return end.already ? words.already : words.deleted;
+    return end.already ? words.already : end.going ? words.going : words.deleted;
   }
   return end.untried ? words.untried : [...(end.known === false ? [words.unknown] : []), end.why].filter(Boolean).join(" ");
 }
 
-// The dialog. items, nameOf(item); title and text, the question; part(done, all), the title once some stayed; saved, the parts of the
-// green's title; send(item) as oneByOne's; ended(item, end) is called as each one ends, under the dialog. Resolves every { item, end },
+// The dialog. items, nameOf(item), and lineOf(item), what its delete takes with it, under its name until it is sent; title and text, the question; part(done, all), the title once some stayed; saved, the parts of the
+// green's title, or a function that gives them once every one ended; send(item) as oneByOne's; ended(item, end) is called as each one ends, under the dialog. Resolves every { item, end },
 // or null when nothing was sent.
-export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, nameOf, title: asks, text: says, part, saved, send, ended }) {
+export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, nameOf, lineOf = () => "", title: asks, text: says, part, saved, send, ended }) {
   const view = doc.defaultView;
   const words = wordsOf(lang);
   let sending = null;
@@ -81,7 +81,7 @@ export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, n
     const list = h("ul", "nk-list project-delete-list");
     list.setAttribute("aria-label", words.list);
     const lines = items.map((item) => {
-      const line = h("span", "project-delete-line");
+      const line = h("span", "project-delete-line", lineOf(item));
       const row = h("li", "");
       row.append(h("span", "project-delete-name", nameOf(item)), line);
       list.append(row);
@@ -123,7 +123,10 @@ export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, n
         return;
       }
       kit.settle(box, close, ok, {
-        waits: [cancel], back: cancel, feedback: { saved, failed: saved, unknown: saved },
+        waits: [cancel], back: cancel, feedback: () => {
+          const parts = typeof saved === "function" ? saved() : saved;
+          return { saved: parts, failed: parts, unknown: parts };
+        },
         send: async () => {
           sending = oneByOne(items, send, heard);
           const ends = await sending;

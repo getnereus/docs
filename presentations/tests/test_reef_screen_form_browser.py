@@ -27,6 +27,8 @@ sheets = load("phone_sheets_browser", HERE / "test_phone_sheets_browser.py")
 lists_page = reefs.lists_page
 PHONE, SHORT, DESKTOP = reefs.PHONE, reefs.SHORT, reefs.DESKTOP
 SIZES = [PHONE, SHORT, DESKTOP]
+# What makes one: the shell's +, or the table's button over a table (#4694).
+PLUS = "#shell-fab:visible, [data-role='new-create']:visible"
 SHEET = "dialog.nk-sheet"
 SOURCE = "https://git.example.com/acme/checkout"
 
@@ -142,13 +144,13 @@ def opened_at(opened, size, start="#/scm/mirrors", may=("create", "apply"), scre
 
 
 def create(page):
-  page.locator("#shell-fab").click()
+  page.locator(PLUS).click()
   return page.locator(SHEET)
 
 
 def edit(page):
-  """Presses the item's Edit, from the bar or from its More."""
-  bar = page.locator("nereus-reef-screen:visible .nk-item-bar")
+  """Presses the item's Edit, from its bar, the shell's over a table, or from its More."""
+  bar = page.locator("nereus-reef-screen:visible .nk-split:not([data-list='table']) .nk-item-bar, #shell-commands:visible")
   button = bar.locator('[data-act="edit"]')
   button.wait_for(state="attached")
   if button.get_attribute("data-away") is None:

@@ -77,7 +77,8 @@ export function sortedBy(sort, id) {
 }
 
 // A table left, as state() gave it and the browser's entry kept it (#4689), read again: { sort, page, per, filter, ticked }, what no longer
-// means something at its start; null when nothing was kept. A tick keeps which object it was put on, so one made again is not ticked.
+// means something at its start; null when nothing was kept. A tick keeps which object it was put on, so one made again is not ticked;
+// order: null, since the order a table holds under its ticks is not the one brought back.
 export function keptOf(saved, columns) {
   if (!saved || typeof saved !== "object") {
     return null;
@@ -85,7 +86,7 @@ export function keptOf(saved, columns) {
   const { sort, page, per, filter, ticked } = saved;
   const sorts = sort && columns.some((each) => each.id === sort.id) && ["asc", "desc"].includes(sort.dir);
   return {
-    sort: sorts ? { id: sort.id, dir: sort.dir } : { id: columns[0].id, dir: "asc" }, page: Number.isInteger(page) && page > 0 ? page : 1, per: PER.includes(per) ? per : PER[0], filter: typeof filter === "string" ? filter : "",
+    sort: sorts ? { id: sort.id, dir: sort.dir } : { id: columns[0].id, dir: "asc" }, page: Number.isInteger(page) && page > 0 ? page : 1, per: PER.includes(per) ? per : PER[0], filter: typeof filter === "string" ? filter : "", order: null,
     ticked: new Map((Array.isArray(ticked) ? ticked : []).filter((each) => Array.isArray(each) && typeof each[0] === "string" && each[1] && typeof each[1].made === "string").map(([id, { made, why }]) => [id, { made, why: typeof why === "string" ? why : "" }])),
   };
 }
@@ -116,12 +117,30 @@ export function ticksAfter(ticked, id, end) {
   return left;
 }
 
+// How the columns share a table's width, in percent: columns is [{ label, texts, chip }], the first the name. Each weighs its longest words, its
+// header's too, with the room of its padding and its mark; past CHARS_MOST a text gives way, so one long value takes no more than that from the
+// others, and a list of short names keeps NAME_LEAST for the ones to come.
+const CHARS_MOST = 32;
+const NAME_LEAST = 16;
+const CHARS_AROUND = 4;
+// A chip has a dot and a padding of its own.
+const CHARS_CHIP = 3;
+export function widthsOf(columns) {
+  const weights = columns.map(({ label, texts, chip }, at) => {
+    const longest = texts.reduce((most, each) => Math.max(most, each.length), label.length);
+    return Math.min(Math.max(longest, at === 0 ? NAME_LEAST : 0), CHARS_MOST) + CHARS_AROUND + (chip ? CHARS_CHIP : 0);
+  });
+  const all = weights.reduce((sum, each) => sum + each, 0);
+  return weights.map((each) => Math.round((each / all) * 1000) / 10);
+}
+
 // The strip's sentence, for ticksOf's answer: things(n), the screen's words for n items; total of all, what the filter leaves; note, what the
-// screen says of what may be done; reasons, why those that failed did: one is said here, several in a list of their own.
-export function stripWords(lang, { count: ticks, away, hidden, gone, total, all, things, note = "", reasons = [] }) {
+// screen says of what may be done; reasons, why those that failed did: one is said here, several in a list of their own; hint, whether
+// the page has a row to tick.
+export function stripWords(lang, { count: ticks, away, hidden, gone, total, all, things, note = "", reasons = [], hint = true }) {
   const words = wordsOf(lang);
   if (!ticks) {
-    return total < all ? words.match(total, things(all)) : [things(all), ...(all ? [words.hint] : [])].join(" · ");
+    return total < all ? words.match(total, things(all)) : [things(all), ...(all && hint ? [words.hint] : [])].join(" · ");
   }
   return [
     words.selected(ticks), ...(away ? [words.away(away)] : []), ...(hidden ? [words.hidden(hidden)] : []), ...(gone ? [words.gone(gone)] : []), ...(note ? [note] : []),
@@ -130,15 +149,20 @@ export function stripWords(lang, { count: ticks, away, hidden, gone, total, all,
 }
 
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
-// the name), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
+// the name), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
 // lang(); act(id, button, items), what a button does, over the table or, with the items ticked, in the strip. select, for a table whose rows
 // are ticked: { things(n) ("6 roles"), acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
+// Its offers(item) (#4694), for a kind whose rights are asked ahead: whether the row may be ticked, null while nobody answered, which keeps
+// the checkbox's room; asked of the rows of the page alone. A page with no row to tick, and nothing ticked, has neither checkboxes nor strip.
+// Until the first answer (data-asked) their room is kept and nothing is drawn in it: who may tick sees no row move, who may not no checkbox.
 // own (#4689): a list of the opened item's, inside its card: its texts are read whole, on as many lines as they take, and its foot shows
 // only past the smallest page. onChange() hears each change of what the table shows: state(), which restore(saved) brings back (keptOf).
+// fit (#4694): each column's width follows what it holds (widthsOf), for a table whose columns are declared elsewhere; without it the
+// first has 30%, a wide one 26% and the others share the rest.
 // Answers its node, its tools (the buttons, which go beside the screen's filter), draw(what) and ids(), every row the filter leaves
 // in the order shown; and of the ticks: ended(id, end), after an action on one (ticksAfter), why(item), toTick(), the
 // checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again.
-export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, select = null, own = false, onChange = () => {} }) {
+export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, select = null, own = false, fit = false, onChange = () => {} }) {
   const h = (tag, className = "", text = null) => {
     const node = doc.createElement(tag);
     if (className) {
@@ -157,11 +181,14 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   };
   const madeOf = (select && select.madeOf) || (() => "");
   const on = (item) => isTicked(state.ticked, item, idOf, madeOf);
-  const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, rows: state.view.rows, ids: state.view.ids, idOf, madeOf });
-  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null };
+  const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, rows: state.boxed, ids: state.view.ids, idOf, madeOf });
+  // boxed, the rows of the page drawn with a checkbox; selects, whether the page has the checkboxes' column and the strip, null until known.
+  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null, boxed: [], selects: select ? (select.offers ? null : true) : false };
 
   const node = h("div", "nk-data-table");
   node.toggleAttribute("data-own", own);
+  node.toggleAttribute("data-fit", fit);
+  node.toggleAttribute("data-asked", state.selects === null);
   const scroll = h("div", "nk-data-table-scroll");
   const table = h("table");
   const head = h("thead");
@@ -197,19 +224,19 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     return { label, box };
   };
   const whole = select && tickBox();
+  const wholeCell = select && h("th");
   if (select) {
-    const cell = h("th");
-    cell.scope = "col";
-    cell.dataset.tick = "";
+    wholeCell.scope = "col";
+    wholeCell.dataset.tick = "";
     whole.box.dataset.act = "tick-page";
     whole.box.addEventListener("change", () => {
-      for (const item of state.view.rows) {
+      for (const item of state.boxed) {
         tick(item, whole.box.checked);
       }
       again();
     });
-    cell.append(whole.label);
-    headRow.prepend(cell);
+    wholeCell.append(whole.label);
+    headRow.prepend(wholeCell);
   }
   head.append(headRow);
   table.append(head, body);
@@ -336,7 +363,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const failed = found.live.filter((item) => state.ticked.get(idOf(item)).why);
     const reasons = failed.map((item) => state.ticked.get(idOf(item)).why);
     const { actions = [], note = "" } = found.live.length ? select.acts(found.live) : {};
-    write(stripText, stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons }));
+    write(stripText, stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons, hint: state.boxed.length > 0 }));
     write(clear, words.clear);
     clear.hidden = !found.count;
     missed.hidden = failed.length < 2;
@@ -360,10 +387,10 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     whole.box.checked = found.page === "all";
     whole.box.indeterminate = found.page === "some";
-    whole.box.disabled = !view.rows.length;
-    whole.box.setAttribute("aria-label", words.tickPage(view.rows.length));
+    whole.box.disabled = !state.boxed.length;
+    whole.box.setAttribute("aria-label", words.tickPage(state.boxed.length));
     for (const [at, box] of body.querySelectorAll('[data-act="tick"]').entries()) {
-      box.checked = on(view.rows[at]);
+      box.checked = on(state.boxed[at]);
       box.closest("tr").toggleAttribute("data-ticked", box.checked);
     }
   }
@@ -372,6 +399,11 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const id = idOf(item);
     const cell = h("td");
     cell.dataset.tick = "";
+    if (!state.boxed.includes(item)) {
+      // As tall as one with a checkbox, so the rows keep their place when it comes.
+      cell.append(h("span", "nk-data-table-tick"));
+      return cell;
+    }
     const { label, box } = tickBox();
     box.dataset.act = "tick";
     box.dataset.id = id;
@@ -397,7 +429,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
 
   function rowOf(item) {
     const row = h("tr");
-    row.append(...(select ? [tickCell(item)] : []));
+    row.append(...(state.selects !== false ? [tickCell(item)] : []));
     for (const [at, column] of columns.entries()) {
       const cell = h("td");
       cell.toggleAttribute("data-wide", Boolean(column.wide));
@@ -416,7 +448,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
         named.append(link, ...(column.marks ? column.marks(item) : []));
         cell.append(named);
       } else if (said) {
-        cell.append(column.code ? h("code", "", said) : said);
+        cell.append((column.chip && column.chip(item)) || (column.code ? h("code", "", said) : said));
       } else {
         const dash = h("span", "", "–");
         dash.setAttribute("role", "img");
@@ -437,13 +469,25 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const row = h("tr");
     const blank = h("td");
     blank.dataset.tick = "";
-    row.append(...(select ? [blank] : []), ...columns.map((column) => {
+    row.append(...(state.selects !== false ? [blank] : []), ...columns.map((column) => {
       const cell = h("td");
       cell.toggleAttribute("data-wide", Boolean(column.wide));
       cell.append(h("span", "nk-skeleton", "placeholder"));
       return cell;
     }));
     return row;
+  }
+
+  // What a cell says, where a column has words of its own for its value.
+  const saysOf = (column, item) => String((column.text || column.value)(item) ?? "");
+
+  // Every item counts, not the page's alone: the columns stay where they are from one page to the next.
+  // A narrow frame leaves some out (kit.css), and the ones it keeps share the whole of it.
+  function drawWidths(items) {
+    const share = (name, shown) => widthsOf(shown.map(({ column }) => ({ label: column.label(), texts: items.map((item) => saysOf(column, item)), chip: Boolean(column.chip) })))
+      .forEach((width, at) => shown[at].cell.style.setProperty(name, `${width}%`));
+    share("--nk-column", heads);
+    share("--nk-column-narrow", heads.filter(({ column }) => !column.wide || state.sort.id === column.id));
   }
 
   function drawHeads() {
@@ -458,6 +502,31 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
         each.button.replaceChildren(each.label, icon(doc, glyph));
       }
     }
+  }
+
+  // Whether the page has the checkboxes and the strip, which come and go together: any row that may be ticked says yes, all that may not say
+  // no; while some wait for an answer, or a filter leaves no row, it is as it was.
+  function selectsNow(offered) {
+    if (!select.offers || state.ticked.size > 0 || offered.includes(true)) {
+      return true;
+    }
+    return offered.every((each) => each === false) && (offered.length > 0 || !state.view.all) ? false : state.selects;
+  }
+
+  function drawSelects() {
+    const { rows } = state.view;
+    const offered = rows.map((item) => (on(item) || !select.offers ? true : select.offers(item)));
+    state.boxed = rows.filter((item, at) => offered[at]);
+    const selects = selectsNow(offered);
+    if (state.selects === false && selects) {
+      headRow.prepend(wholeCell);
+      node.prepend(strip);
+    } else if (selects === false) {
+      wholeCell.remove();
+      strip.remove();
+    }
+    state.selects = selects;
+    node.toggleAttribute("data-asked", selects === null);
   }
 
   function again() {
@@ -497,10 +566,16 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       return;
     }
     table.inert = false;
+    if (fit) {
+      drawWidths(what.items);
+    }
     const view = tableView({ items: what.items, columns, sort: state.sort, keep: what.keep, page: state.page, per: state.per, current: what.current ?? null, order: state.ticked.size ? state.order : null, idOf });
     state.view = view;
     state.order = state.ticked.size ? view.ids : null;
     state.page = view.page;
+    if (select) {
+      drawSelects();
+    }
     body.replaceChildren(...view.rows.map(rowOf));
     if (select) {
       stripText.classList.remove("nk-skeleton");

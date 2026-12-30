@@ -90,14 +90,15 @@ export function backWords(list, close) {
 // title's chips and the item's own actions, beside the kit's. Returns its parts ({ head, bar, top, tile, titles, title,
 // name, tags, line, own, end, widen, close, back, facts }): the screen puts head and then bar in the item's pane, in that
 // order and before splitFrame, and hides both by hiding head. holding(open) runs More's menu for a screen that holds its
-// redraws or its keys while a menu is open (Approvals). end is where a pane button of the screen's own goes.
+// redraws or its keys while a menu is open (Approvals). inWords false keeps on a phone every button that fits, whatever the kind's
+// list is on a desktop (a Reef's screen, #4694, whose phone is as it was). end is where a pane button of the screen's own goes.
 //
 // act({ item, primary, secondary, others, yaml, command }) draws the bar. item is the opened item's id, its name when two
 // never share one: an action picked in More runs only on the item More was opened on. primary and secondary are the screen's own buttons,
 // each with its icon in data-icon, its word its text (or data-word, for a button of an icon alone) and data-danger when it
 // destroys; others are entries { id, label, icon, danger, run(from) } the bar makes buttons of; yaml is a button and
 // command actions.js's commandButton. say({ close, back }) writes the close's words: Close, and the list it returns to.
-export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {}, tags: tagsClass = "", own: ownClass = "", holding = (open) => open() } = {}) {
+export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {}, tags: tagsClass = "", own: ownClass = "", inWords = true, holding = (open) => open() } = {}) {
   const h = (tag, className, id) => {
     const node = doc.createElement(tag);
     if (className) {
@@ -307,7 +308,7 @@ export function itemHeader(doc, { icon = (name) => kitIcon(doc, name), ids = {},
       const shown = all.map((each) => ({ ...each, width: wide(each.node) })).filter((each) => each.width > 0);
       const fold = wide(widen);
       const frame = bar.closest(".nk-split");
-      const under = frame && frame.dataset.list === "rows" ? underMore(shown) : [];
+      const under = frame && inWords && frame.dataset.list === "rows" ? underMore(shown) : [];
       const left = new Set(leaving(shown, inner - (fold ? fold + RULE + 2 * GAP : 0), wide(more), under));
       away.clear();
       for (const each of shown.filter((one) => left.has(one.id))) {

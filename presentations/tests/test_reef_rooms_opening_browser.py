@@ -46,7 +46,7 @@ class Opening:
 
   def watch(self, given, last=63):
     """The stream gives those of the last 30 minutes, then says how far the room has gone."""
-    self.screen.locator('[data-act="live"]:visible').click()
+    self.page.locator(searches.rooms.WATCH).click()
     self.page.wait_for_function("() => window.__room.control")
     self.room.say(live.here(*AGENTS), *given, {"event": "caught-up", "sequence": last})
     self.room.is_("live")
@@ -298,7 +298,7 @@ def test_the_whole_window_taken_while_the_page_is_read_shows_it_at_the_end(lists
 
 def test_a_room_opened_behind_another_tab_is_full_when_it_is_looked_at(lists_page):
   opening = Opening(lists_page, [*OLDER, *LATEST])
-  opening.screen.locator('[data-act="live"]:visible').click()
+  opening.page.locator(searches.rooms.WATCH).click()
   opening.page.wait_for_function("() => window.__room.control")
   opening.room.seen(False)
   opening.room.say(live.here(*AGENTS), *LATEST, {"event": "caught-up", "sequence": 63})

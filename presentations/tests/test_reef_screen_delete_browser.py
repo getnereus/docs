@@ -104,9 +104,13 @@ def opened_at(opened, size, start="#/scm/mirrors/billing", may=True, screen=None
   return page, stand
 
 
+# The opened item's buttons: in its bar, or in the shell's over a table (#4694).
+ITEM_BAR = "nereus-reef-screen:visible .nk-split:not([data-list='table']) .nk-item-bar, #shell-commands:visible"
+
+
 def press(page):
-  """Presses the item's Delete, from the bar or, when it left the bar, from its More."""
-  bar = page.locator("nereus-reef-screen:visible .nk-item-bar")
+  """Presses the item's Delete, from its bar, the shell's over a table, or, when it left the bar, from its More."""
+  bar = page.locator(ITEM_BAR)
   button = bar.locator('[data-act="delete"]')
   button.wait_for(state="attached")
   if button.get_attribute("data-away") is None:
@@ -185,7 +189,8 @@ def shot(page, name, size):
 
 
 def rows(page):
-  return page.locator("nereus-reef-screen:visible .nk-pane-row-name")
+  """The names in the list, of rows or of a table."""
+  return page.locator("nereus-reef-screen:visible :is(.nk-pane-row-name, .nk-data-table a[data-kind])")
 
 
 @pytest.mark.parametrize("size", SIZES)

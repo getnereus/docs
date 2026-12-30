@@ -93,6 +93,6 @@ Who may change it edits its alias and the address people log in at there. Anothe
 
 Who may `apply` `core/tools` turns the MCP tools on and off there too, one tool or every tool of a Reef, as `nereus mcp tool enable` and `disable` do.
 
-The portal asks before each change and says which tools it changes.
+The portal asks before each change and says which tools it changes. Those you may not call are counted, with no name.
 
 The portal only reads the Profile. The steps and the names given stay with the CLI: see `nereus config installation set`.

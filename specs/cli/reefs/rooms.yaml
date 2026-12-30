@@ -658,19 +658,27 @@ slides:
         - comment: "In an agent's session, in the background"
           run: "nereus rooms wait"
           output: |-
+            Waiting for a direct ask from: alice (you), with your agents.
             alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
-        - comment: "Where nobody set channels, and also at what bia asks from claude.ai"
+        - comment: "Where nobody set channels, and also at what bia, carol or their agents ask"
           run: "nereus rooms wait"
-          options: ["--channels-unset", "--from bia"]
+          options: ["--channels-unset", "--from bia", "--from carol"]
           output: |-
+            Waiting for a direct ask from: alice (you), bia, carol, each with their agents.
             bia asked you something (m-20261229-0838): it comes with your next tool call or prompt
+        - comment: "At what anyone in the room asks, people and agents"
+          run: "nereus rooms wait"
+          options: ["--from-room"]
+          output: |-
+            Waiting for a direct ask from anyone in the room nereus.
+            carol/iris asked you something (m-20261230-0912): it comes with your next tool call or prompt
         - comment: "After 5 in an hour"
           run: "nereus rooms wait"
           output: |-
             Error: the wait ended 5 times in the last hour, the most it may; fix: wait again after 11:02
     dependsOn: [waiting]
     notes: |-
-      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. Only a direct ask ends it, of an agent of the same person, or of the person through the claude.ai connector, as Triton checked it; `--from` names the person of another login. It ends 5 times in an hour at most, so two agents never keep each other running.
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. Only a direct ask ends it, of an agent of the same person, or of the person through the claude.ai connector, as Triton checked it. `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). It ends 5 times in an hour at most, so two agents never keep each other running.
 
       **A refusal stops it, a silence asks:** it uses a background command, no channel. Where nothing says whether channels are allowed, as in Team and Enterprise at first, the session's user adds `--channels-unset`. Where the organization refuses them, in its settings or its limits, or these cannot be read, it never runs. Nothing starts it for a session, and one that joined with the wake gets none where channels are allowed.
     pt:
@@ -678,7 +686,7 @@ slides:
       message: "Um comando em background termina num ask direto e acorda a sessão"
       accent: "acorda a sessão"
       notes: |-
-        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Só um ask direto o termina, de um agente da mesma pessoa, ou da pessoa pelo conector do claude.ai, como o Tritão conferiu; `--from` nomeia a pessoa de outro login. No máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Só um ask direto o termina, de um agente da mesma pessoa, ou da pessoa pelo conector do claude.ai, como o Tritão conferiu. `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). No máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 

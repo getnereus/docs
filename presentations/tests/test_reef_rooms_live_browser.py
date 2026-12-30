@@ -132,7 +132,7 @@ class Room:
     page.on("request", lambda request: self.sent.append(request.url))
 
   def watch(self, events=(), agents=FEW):
-    self.screen.locator('[data-act="live"]:visible').click()
+    self.page.locator(rooms.WATCH).click()
     self.page.wait_for_function("() => window.__room.control")
     self.say(here(*agents), *events, {"event": "caught-up", "sequence": last(events)})
     self.is_("live")
@@ -312,7 +312,7 @@ def test_each_state_of_the_mockup_is_drawn_whole(lists_page, state, size, lang):
   card = room.screen.locator(".nk-room-card > :not(h3)")
   if state == "denied":
     expect(card).to_have_text(" ".join(DENIED[lang]))
-    expect(room.screen.locator('[data-act="live"]')).to_have_count(0)
+    expect(room.page.locator(rooms.WATCH)).to_have_count(0)
   elif lang == "en" and state == "room":
     expect(card).to_have_text("2 agents are here now. Watch live shows each message as it arrives.")
   elif lang == "en":
@@ -725,20 +725,20 @@ def test_older_messages_that_were_not_read_wait_for_a_touch(lists_page):
 def test_leaving_live_gives_the_room_back_and_closes_the_stream(lists_page, size):
   room = opened_room(lists_page, size).watch(HISTORY)
   page, expect = room.page, room.expect
-  expect(room.screen.locator(".nk-item-title")).to_be_hidden()
+  expect(room.screen.locator(".nk-about")).to_be_hidden()
   if size == PHONE:
     expect(page.locator("#reef-tabs")).to_be_hidden()
     page.locator("#app-back").click()
   else:
     room.bar.get_by_role("button", name="Leave Live").click()
-  expect(room.screen.locator(".nk-item-title")).to_be_visible()
+  expect(room.screen.locator(".nk-about")).to_be_visible()
   expect(room.screen.locator(".nk-room-live")).to_have_count(0)
   assert room.focused("act") == "live"
   page.wait_for_timeout(1500)
   assert len(room.asked()) == 1
   page.wait_for_function("() => window.__room.closed === 1")
   # Another screen ends it too.
-  room.screen.locator('[data-act="live"]:visible').click()
+  room.page.locator(rooms.WATCH).click()
   expect(room.screen.locator(".nk-room-live")).to_have_count(1)
   page.evaluate("() => { location.hash = '#/status'; }")
   expect(page.locator(".nk-room-live")).to_have_count(0)

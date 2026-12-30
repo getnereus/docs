@@ -520,7 +520,8 @@ export function declared(before, detail) {
     back: has("back") ? text(sent.back, TITLE_MOST) : had.back,
     arrow: has("back") ? sent.back !== false : had.arrow,
     tabs,
-    tab: tabs.some((each) => each.id === tab) ? tab : "",
+    // With no tab drawn (an item over its table, #4694) it still says which of the menu's rows the screen is in.
+    tab: !tabs.length || tabs.some((each) => each.id === tab) ? tab : "",
     actions: has("actions") ? actionsOf(sent.actions) : has("action") ? actionsOf([sent.action]) : had.actions,
     live: has("live") ? liveOf(sent.live) : had.live,
     ...(has("summary") ? { summary: summaryOf(sent.summary) } : had.summary ? { summary: had.summary } : {}),

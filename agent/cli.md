@@ -182,7 +182,7 @@ nereus config set check_interval 24h
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
 | `-E` | `--allow-environment`, `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
 | `-f` | `--file`, `--fix`, `--follow`, `--for`, `--from`, `--from-file` |
-| `-F` | `--force`, `--from-env` |
+| `-F` | `--force`, `--from-env`, `--from-room` |
 | `-g` | `--generate-file`, `--registry` |
 | `-H` | `--hostname`, `--thermometer` |
 | `-I` | `--invitation-expires`, `--issue` |

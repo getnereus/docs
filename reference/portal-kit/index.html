@@ -9478,7 +9478,7 @@
 </tr>
 <tr>
 <td>Data table</td>
-<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code> and its buttons, <code>.nk-data-table-tools</code>, in <code>.nk-pane-head</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise. With <code>select</code> (#4688) its rows are ticked: <code>.nk-data-table-strip</code>, on top of the card and always there, says what is ticked and holds <code>.nk-data-table-acts</code>, what acts on it; <code>deleteSeveral</code> of <code>static/delete-several.js</code> asks with the names, sends one call each and says what became of each. With <code>own</code> (#4689) it is a list of the opened item's, in its card. <code>onChange</code> hears each change, <code>state()</code> is what the table shows and <code>restore(saved)</code> brings it back: a screen keeps it with <code>trail.keepView(name, value)</code> and reads it once with <code>trail.view(name)</code> (<code>back.js</code>), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view</td>
+<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code> and its buttons, <code>.nk-data-table-tools</code>, in <code>.nk-pane-head</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise. With <code>select</code> (#4688) its rows are ticked: <code>.nk-data-table-strip</code>, on top of the card and always there, says what is ticked and holds <code>.nk-data-table-acts</code>, what acts on it; with <code>offers(item)</code> (#4694) only a row the person may act on has a checkbox, and a page with none has no strip. A column's <code>chip(item)</code> draws a state chip as the cell, and <code>fit</code> gives each column the width its longest words ask for. <code>deleteSeveral</code> of <code>static/delete-several.js</code> asks with the names, with <code>lineOf</code> what goes with each, sends one call each and says what became of each. With <code>own</code> (#4689) it is a list of the opened item's, in its card. <code>onChange</code> hears each change, <code>state()</code> is what the table shows and <code>restore(saved)</code> brings it back: a screen keeps it with <code>trail.keepView(name, value)</code> and reads it once with <code>trail.view(name)</code> (<code>back.js</code>), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view</td>
 </tr>
 <tr>
 <td>List's pane</td>
@@ -9683,7 +9683,7 @@
 <tr>
 <td><code>tabs</code>, <code>tab</code></td>
 <td>up to six <code>{id, label, count}</code> and the selected id</td>
-<td>the tabs row, a count as a badge</td>
+<td>the tabs row, a count as a badge; with no tabs (an item over its table, #4694), <code>tab</code> still marks the row of the menu</td>
 <td><code>element.tab(id)</code></td>
 </tr>
 <tr>

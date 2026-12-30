@@ -1,6 +1,6 @@
 # The NDS's pattern of a kind's list and its item (#4691, journey #4685): the shell's two rows over them on a desktop, the table and the
 # item on a screen of its own, and a phone's rows. The owner approved the mockup desktop-table.html on 2026-12-28; the entry is proposed,
-# and the owner approves it with the pieces after the three pilots (#4696). Its first screen is Roles.
+# and the owner approves it with the pieces after the three pilots (#4696). Its first screens are Roles and the rooms Reef's (#4694).
 name: list-and-item
 title: List and item
 kind: pattern

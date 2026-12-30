@@ -4521,6 +4521,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   margin-left: auto;
 }
 
+/* Nobody answered yet whether a row may be ticked (#4694): their room, and nothing in it. */
+.nk-data-table[data-asked] :is(.nk-data-table-strip, .nk-data-table-tick) {
+  visibility: hidden;
+}
+
 .nk-data-table-strip :is(.nk-button, .nk-data-table-acts)[hidden] {
   display: none;
 }
@@ -4586,6 +4591,10 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   place-items: center;
   height: 40px;
   cursor: pointer;
+}
+
+.nk-data-table-tick:empty {
+  cursor: auto;
 }
 
 .nk-data-table-tick input {
@@ -4772,6 +4781,15 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 /* The columns a narrow frame leaves out, never the one the table is sorted by. */
 .nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted]) {
   display: none;
+}
+
+/* What each column's words ask for (fit, #4694, static/data-table.js). */
+.nk-data-table[data-fit] th:not([data-tick]):nth-child(n) {
+  width: var(--nk-column);
+}
+
+.nk-split:not([data-width~="1008"]) .nk-data-table[data-fit] th:not([data-tick]):nth-child(n) {
+  width: var(--nk-column-narrow);
 }
 
 .nk-data-table-none {
@@ -5122,6 +5140,13 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   margin: 8px 0 0;
   padding: 8px 12px;
   border-radius: var(--nk-small);
+}
+
+/* So does the one over the cards of a Reef's item on its own screen (#4694), with the cards' corners. */
+.nk-subjects-body > .nk-notice[data-tone] {
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: var(--nk-medium);
 }
 
 /* A settings row on a narrow container (#3040): the text keeps room for a few words, and a control too wide to sit beside

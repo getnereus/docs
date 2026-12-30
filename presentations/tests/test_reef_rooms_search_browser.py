@@ -686,7 +686,7 @@ def test_earlier_messages_that_were_not_read_say_so_and_the_next_touch_reads_the
 def test_a_room_that_was_quiet_for_long_shows_its_last_messages(lists_page):
   opened = live.opened_room(lists_page)
   kept = Kept(opened.page, [note(at) for at in range(1, 41)])
-  opened.screen.locator('[data-act="live"]:visible').click()
+  opened.page.locator(rooms.WATCH).click()
   opened.page.wait_for_function("() => window.__room.control")
   opened.say(live.here(*live.FEW), {"event": "caught-up", "sequence": 40})
   opened.expect(opened.stream.locator('[data-id="m-0040"]')).to_be_in_viewport()
@@ -785,7 +785,7 @@ def test_back_closes_the_sheet_then_full_screen_then_live_one_step_each(lists_pa
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(1)
   search.back()
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
-  search.expect(search.screen.locator(".nk-item-title")).to_be_visible()
+  search.expect(search.screen.locator(".nk-about")).to_be_visible()
   search.page.wait_for_function("(where) => location.hash === where", arg=where)
 
 
@@ -840,7 +840,7 @@ def test_a_reload_in_full_screen_and_live_opens_both_again_and_back_leaves_each(
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(1)
   search.back()
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
-  search.expect(search.screen.locator(".nk-item-title")).to_be_visible()
+  search.expect(search.screen.locator(".nk-about")).to_be_visible()
 
 
 def test_live_opens_again_in_its_own_room_alone_when_another_was_chosen_meanwhile(lists_page):
@@ -850,13 +850,13 @@ def test_live_opens_again_in_its_own_room_alone_when_another_was_chosen_meanwhil
   waits = []
   search.page.route("**/v1/authorization/can-i", lambda route: waits.append(route))
   search.page.reload()
-  search.expect(search.screen.get_by_text("payments", exact=True).first).to_be_visible()
+  search.expect(search.page.locator("#app-title")).to_have_text("ops")
   search.page.evaluate("() => { location.hash = '#/rooms/rooms/payments'; }")
   search.page.unroute("**/v1/authorization/can-i")
   search.page.route("**/v1/authorization/can-i", lambda route: route.fulfill(status=200, json={"allowed": True}))
   for route in waits:
     route.fulfill(status=200, json={"allowed": True})
-  search.expect(search.screen.locator('[data-act="live"]:visible')).to_be_visible()
+  search.expect(search.page.locator(rooms.WATCH)).to_be_visible()
   search.page.wait_for_timeout(500)
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
   search.full(False)
@@ -902,7 +902,7 @@ def test_the_whole_window_holds_the_search_the_way_back_and_the_reader_s_place(l
   search.room.bar.get_by_role("button", name="Leave Live").click()
   search.full(False)
   search.expect(search.page.locator("#jump-open")).to_have_attribute("aria-label", "Search or jump to")
-  search.screen.locator('[data-act="live"]:visible').click()
+  search.page.locator(rooms.WATCH).click()
   search.full(True)
 
 
