@@ -587,7 +587,7 @@ def test_a_step_back_kept_for_one_project_or_team_never_leads_another_back(still
   page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/open/{CHECKOUT}")
   expect(page.locator("#app-title")).to_have_text("checkout")
   page.locator("#app-back").click()
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{CHECKOUT}")
+  page.wait_for_function("(want) => window.location.hash === want", arg="#/projects")
   page.evaluate("(hash) => { window.location.hash = hash; }", f"{OPENED}/teams/{ONCALL}")
   item_ready(page, "payments-oncall")
   page.locator('#org-one [data-role="open-team"]').click()
@@ -911,7 +911,10 @@ def test_a_person_in_two_organizations_switches_from_the_context_panel(still_pag
   crumb_fits(page, size)
   still(page)
   # The Projects list's own New Project (#3434), drawn once can-i says yes.
-  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
+  if size == PHONE:
+    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
+  else:
+    expect(page.locator("#projects-list .nk-data-table-tools [data-role]")).to_have_text(["New Project"])
   baseline.matches(page, name("context", size))
   # The panel: the Organization's line has Change, which lists every Organization in /v1/me's order, the current checked.
   org_part.click()
@@ -1342,7 +1345,7 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   expect(crumb.locator('[data-kind="all"]')).to_be_focused()
   still(page)
   # The Projects list's own New Project (#3434), drawn once can-i says yes.
-  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
+  expect(page.locator("#projects-list .nk-data-table-tools [data-role]")).to_have_text(["New Project"])
   baseline.matches(page, name("context", NARROW_DESK))
 
 

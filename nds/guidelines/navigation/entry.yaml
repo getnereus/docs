@@ -48,6 +48,7 @@ rules:
     check: docs/presentations/tests/test_back_journeys_browser.py
 journeys:
   - name: a team opened from a Project's Teams tab
+    size: phone
     start: "#/projects"
     clicks:
       - '#projects-rows [data-id="{payments}"]'
@@ -58,11 +59,29 @@ journeys:
     opens: "#/teams/open/{oncall}"
     says: on the Teams screen
     back: ["#/projects/open/{payments}/teams/{oncall}"]
+  - name: a team opened from a Project's table of teams
+    size: desktop
+    start: "#/projects"
+    clicks:
+      - '#projects-rows a[data-id="{payments}"]'
+      - '#reef-tabs [data-own="teams"]'
+      - '#projects-rows a[data-id="{oncall}"]'
+    opens: "#/teams/open/{oncall}"
+    says: on the Teams screen
+    back: ["#/projects/open/{payments}/teams/{oncall}"]
   - name: an Environment opened from a Project
+    size: phone
     start: "#/projects/open/{payments}"
     clicks:
       - '#projects-rows [data-id="shared-qa"]'
       - '#projects-one [data-role="env-screen"]'
+    opens: "#/environments/shared-qa"
+    says: Open in Environments
+    back: ["#/projects/open/{payments}/environments/shared-qa"]
+  - name: an Environment opened from a Project's table of Environments
+    size: desktop
+    start: "#/projects/open/{payments}"
+    clicks: ['#projects-rows a[data-id="shared-qa"]']
     opens: "#/environments/shared-qa"
     says: Open in Environments
     back: ["#/projects/open/{payments}/environments/shared-qa"]

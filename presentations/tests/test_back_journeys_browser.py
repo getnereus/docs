@@ -33,7 +33,21 @@ EVERY = yaml.safe_load((REPO / "nds/guidelines/navigation/entry.yaml").read_text
 JOURNEYS = [journey for journey in EVERY if "leave" not in journey]
 # From a table to its item and back (#4689, NDS NV7): on a desktop alone, by the item's own way back, on many roles.
 TABLES = [journey for journey in EVERY if "leave" in journey]
+WIDTHS = {"phone": PHONE, "desktop": DESK}
 SIZES = pytest.mark.parametrize("size", [PHONE, DESK], ids=["phone", "desktop"])
+
+
+def at_its_sizes(journeys):
+  """Each journey on a phone and on a desktop, or at the one size it names: a Project's lists are tables on a desktop (#4695)."""
+  return pytest.mark.parametrize("journey, size", [pytest.param(each, size, id=f"{each['name']}-{at}") for each in journeys
+                                                   for at, size in WIDTHS.items() if each.get("size", at) == at])
+
+
+def opened_from_a_project(kind, size):
+  """The journey of a team or an Environment opened from a Project, at this size."""
+  return next(each for each in JOURNEYS if each["name"].startswith(f"{kind} opened from a Project") and WIDTHS[each["size"]] == size)
+
+
 SHOTS = os.environ.get("NEREUS_SHOTS")
 
 
@@ -72,8 +86,7 @@ def is_at(page, expect, route):
   expect(page).to_have_url(f"{page.stand_url}/{named(route)}")
 
 
-@SIZES
-@pytest.mark.parametrize("journey", JOURNEYS, ids=[journey["name"] for journey in JOURNEYS])
+@at_its_sizes(JOURNEYS)
 def test_a_journey_s_back_reaches_where_it_came_from(still_page, journey, size):
   opened, expect = still_page
   page = walked(opened, expect, journey, size)
@@ -90,8 +103,7 @@ def test_a_journey_s_back_reaches_where_it_came_from(still_page, journey, size):
     is_at(page, expect, journey["back"][-1])
 
 
-@SIZES
-@pytest.mark.parametrize("journey", [each for each in JOURNEYS if each["clicks"]], ids=[each["name"] for each in JOURNEYS if each["clicks"]])
+@at_its_sizes([each for each in JOURNEYS if each["clicks"]])
 def test_the_browser_s_own_back_reaches_the_same_place_and_a_reload_keeps_it(still_page, journey, size):
   opened, expect = still_page
   page = walked(opened, expect, journey, size)
@@ -113,25 +125,27 @@ def test_a_team_s_tabs_keep_the_step_and_one_back_leaves_the_team_then_the_proje
   """Item 21: from the opened team's other tab the arrow returns to the Project's Teams tab, the team chosen, then out of
   the Project, never through the Teams screen's list."""
   opened, expect = still_page
-  page = walked(opened, expect, JOURNEYS[0], size)
+  page = walked(opened, expect, opened_from_a_project("a team", size), size)
   page.locator('#reef-tabs [data-own="access"]').click()
   is_at(page, expect, "#/teams/open/{oncall}/access")
   page.locator("#app-back").click()
   is_at(page, expect, "#/projects/open/{payments}/teams/{oncall}")
-  # The button that opened it takes the focus again.
-  expect(page.locator('#projects-one [data-role="open-team"]')).to_be_focused()
+  # What opened it takes the focus again.
+  expect(page.locator('#projects-one [data-role="open-team"]' if size == PHONE else named('#projects-rows a[data-id="{oncall}"]'))).to_be_focused()
   page.locator("#app-back").click()
-  if size == PHONE:
-    # On a phone the item gives its list back first.
-    is_at(page, expect, "#/projects/open/{payments}/teams")
-    page.locator("#app-back").click()
+  if size == DESK:
+    is_at(page, expect, "#/projects")
+    return
+  # On a phone the item gives its list back first.
+  is_at(page, expect, "#/projects/open/{payments}/teams")
+  page.locator("#app-back").click()
   is_at(page, expect, "#/projects/projects/{payments}")
 
 
 @SIZES
 def test_an_environment_chosen_on_its_own_screen_has_no_step_and_gives_its_list_back(still_page, size):
   opened, expect = still_page
-  page = walked(opened, expect, JOURNEYS[1], size)
+  page = walked(opened, expect, opened_from_a_project("an Environment", size), size)
   # Another Environment, chosen here (never the first, which side by side is chosen already): it came from nowhere else.
   page.evaluate("() => { window.location.hash = '#/environments'; }")
   is_at(page, expect, "#/environments")
@@ -149,7 +163,8 @@ def test_an_environment_chosen_on_its_own_screen_has_no_step_and_gives_its_list_
 def test_an_item_s_close_goes_to_its_list_and_the_arrow_after_it_still_leaves_the_project(still_page):
   """NV4: "‹ Teams" over an opened Project's team is not Back: it gives the list, and Back from there leaves the Project."""
   opened, expect = still_page
-  journey = {**JOURNEYS[0], "clicks": JOURNEYS[0]["clicks"][:4], "says": "payments-oncall", "opens": "#/projects/open/{payments}/teams/{oncall}"}
+  team = opened_from_a_project("a team", PHONE)
+  journey = {**team, "clicks": team["clicks"][:4], "says": "payments-oncall", "opens": "#/projects/open/{payments}/teams/{oncall}"}
   page = walked(opened, expect, journey, PHONE)
   page.locator("#projects-one .nk-item-back").click()
   is_at(page, expect, "#/projects/open/{payments}/teams")
@@ -160,7 +175,7 @@ def test_an_item_s_close_goes_to_its_list_and_the_arrow_after_it_still_leaves_th
 
 def test_the_menu_leaves_with_no_step_and_a_later_open_of_the_same_team_is_not_led_back(still_page):
   opened, expect = still_page
-  page = walked(opened, expect, JOURNEYS[0], DESK)
+  page = walked(opened, expect, opened_from_a_project("a team", DESK), DESK)
   org.navigation.through_the_menu(page, "teams")
   is_at(page, expect, "#/teams")
   # The Teams list is drawn, so its entry was read before the next address comes.

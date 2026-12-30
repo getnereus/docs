@@ -385,7 +385,11 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
   stand = Stand(can_teams={CHECKOUT: ALLOWED})
   page = opened(stand, DESK, "light", NOW, f"#/projects/open/{CHECKOUT}/teams")
   page.locator("#projects:not([hidden]) #projects-split:not([data-loading])").wait_for()
-  form = open_sheet(page, expect)
+  # A table's own button makes what goes into it (#4695).
+  tools = page.locator("#projects-list .nk-data-table-tools [data-role]")
+  expect(tools).to_have_text(["New team"])
+  tools.click()
+  form = sheet(page)
   expect(form.locator("#team-new-owner .team-owner-path")).to_have_text("checkout")
   expect(form.locator("#team-new-access")).to_have_text("developer · checkout")
   form.locator('input[name="name"]').fill("audit")
@@ -394,9 +398,10 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/audit") == [{"spec": {"owner": {"kind": "Project", "id": CHECKOUT}}, "mustNotExist": True}]
   # The Project's Teams tab lists it.
   expect(page.locator("#projects-rows [data-kind=team]", has_text="audit")).to_have_count(1)
-  # Only on its Teams tab: Sub-projects has the list's own New Project alone (#3434).
+  # Only on its Teams tab.
   page.locator('#reef-tabs [data-own="sub-projects"]').click()
-  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New Project")
+  expect(page.locator('#reef-tabs [data-own="sub-projects"]')).to_have_attribute("aria-selected", "true")
+  expect(tools).to_have_count(0)
 
 
 # ---- Edit team (owner, 2026-12-19, on #3417): read-only Name and Owner, Access read-only, Save writes the description.

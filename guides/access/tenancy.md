@@ -88,7 +88,7 @@ Next steps:
 
 Your default owner follows, on this machine. Change the name in your files too: `apply` creates another Project from a file that still has the old one.
 
-In the portal, **Edit** is on the Project's row and on its item, for who may change it: its name and its repository. An Organization has it too, for its name.
+In the portal, **Edit** is on the Project's own screen, and on a phone on its row too, for who may change it: its name and its repository. An Organization has it too, for its name.
 
 ## Check it worked
 
@@ -116,7 +116,9 @@ Repository:  -
 nereus tenancy project delete shop --cascade
 ```
 
-In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds. An Organization is deleted the same way.
+In the portal, **Delete** is on the Project's own screen, and on a phone on its row too, for who may delete it. On a desktop, tick several in the list to delete them at once.
+
+It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds. An Organization is deleted the same way.
 
 ## Next
 

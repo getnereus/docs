@@ -643,6 +643,11 @@ ROW_IS = """([at, left, inside]) => {
 }"""
 
 
+# Where each tree is still rows: the Projects are a table on a desktop (#4695), so theirs are a phone's.
+WIDEST = {"projects": PHONE, "org": DESK}
+TREES = pytest.mark.parametrize("screen, size", [("projects", PHONE), ("org", PHONE), ("org", DESK)])
+
+
 def tree_of(screen, opened, size, scheme="light", flat=False):
   """The tree on Projects or on an opened Organization; flat, with no sub-project."""
   stand = org.org_stand()
@@ -662,8 +667,7 @@ def a_team_s_row(opened, size):
   return page.evaluate(ROW_AT, f'#teams-rows [data-id="{PAYMENTS}"]')
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("screen", ["projects", "org"])
+@TREES
 def test_a_tree_where_no_row_folds_starts_its_rows_where_the_teams_do_4011(still_page, screen, size):
   opened, expect = still_page
   team = a_team_s_row(opened, size)
@@ -674,8 +678,7 @@ def test_a_tree_where_no_row_folds_starts_its_rows_where_the_teams_do_4011(still
     page.wait_for_function(ROW_IS, arg=[f'#{screen}-rows [data-id="{key}"]', team["left"], team["inside"]])
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("screen", ["projects", "org"])
+@TREES
 def test_a_tree_with_a_row_that_folds_keeps_one_column_no_wider_than_its_chevron_4011(still_page, screen, size):
   opened, expect = still_page
   team = a_team_s_row(opened, size)
@@ -695,7 +698,7 @@ def test_a_tree_with_a_row_that_folds_keeps_one_column_no_wider_than_its_chevron
     page.wait_for_function(ROW_IS, arg=[f'#{screen}-rows [data-id="{key}"]', start + 18 * depth, team["inside"]])
 
 
-@pytest.mark.parametrize("screen", ["projects", "org"])
+@pytest.mark.parametrize("screen", ["org"])
 def test_the_chosen_row_keeps_a_chosen_team_s_space_before_its_avatar_at_every_level_4011(still_page, screen):
   opened, expect = still_page
   team = a_team_s_row(opened, DESK)
@@ -710,7 +713,7 @@ def test_the_chosen_row_keeps_a_chosen_team_s_space_before_its_avatar_at_every_l
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_fold_keeps_the_keyboard_s_focus_on_its_chevron_4011(still_page, screen):
   opened, expect = still_page
-  page = tree_of(screen, opened, DESK)
+  page = tree_of(screen, opened, WIDEST[screen])
   chevron = page.locator(f'#{screen}-rows [data-node="{org.API}"] button.nk-tree-fold')
   chevron.focus()
   for shown in ("false", "true"):
@@ -723,7 +726,7 @@ def test_a_fold_keeps_the_keyboard_s_focus_on_its_chevron_4011(still_page, scree
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_tree_s_row_says_its_level_to_a_screen_reader_4146(still_page, screen, lang, level):
   opened, expect = still_page
-  page = tree_of(screen, opened, DESK)
+  page = tree_of(screen, opened, WIDEST[screen])
   if lang != "en":
     page.evaluate("window.localStorage.setItem('nereus.language', 'pt-BR')")
     page.reload()
@@ -741,7 +744,7 @@ def test_a_tree_s_row_says_its_level_to_a_screen_reader_4146(still_page, screen,
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_tree_where_nothing_is_nested_says_no_level_4146(still_page, screen):
   opened, expect = still_page
-  page = tree_of(screen, opened, DESK, flat=True)
+  page = tree_of(screen, opened, WIDEST[screen], flat=True)
   expect(page.locator(f"#{screen}-rows [data-node]")).to_have_count(2)
   for key in (org.PAY, org.CHECKOUT):
     expect(page.locator(f'#{screen}-rows [data-id="{key}"]')).to_have_accessible_description("")
@@ -750,7 +753,7 @@ def test_a_tree_where_nothing_is_nested_says_no_level_4146(still_page, screen):
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_tree_s_column_stays_while_the_filter_shows_only_rows_with_nothing_to_fold_4011(still_page, screen):
   opened, expect = still_page
-  page = tree_of(screen, opened, DESK)
+  page = tree_of(screen, opened, WIDEST[screen])
   row = f'#{screen}-rows [data-id="{org.CHECKOUT}"]'
   before = page.evaluate(ROW_AT, row)
   page.locator(f"#{screen}-filter").fill("checkout")
@@ -761,10 +764,10 @@ def test_a_tree_s_column_stays_while_the_filter_shows_only_rows_with_nothing_to_
 @pytest.mark.parametrize("screen", ["projects", "org"])
 def test_a_tree_s_placeholder_has_no_column_until_the_last_tree_had_one_4011(still_page, screen):
   opened, expect = still_page
-  team = a_team_s_row(opened, DESK)
+  team = a_team_s_row(opened, WIDEST[screen])
   stand = org.org_stand()
   gate = stand.hold_once("GET", "/v1/tenancy/projects", times=50)
-  page = opened(stand, DESK, "light", org.NOW, "#/projects" if screen == "projects" else org.OPENED)
+  page = opened(stand, WIDEST[screen], "light", org.NOW, "#/projects" if screen == "projects" else org.OPENED)
   first = f'#{screen}-rows [data-id="payments"][data-kind="placeholder"]'
   page.locator(first).wait_for()
   page.wait_for_function(ROW_IS, arg=[first, team["left"], team["inside"]])
@@ -780,7 +783,7 @@ def test_a_tree_s_placeholder_has_no_column_until_the_last_tree_had_one_4011(sti
   page.locator(row).wait_for()
 
 
-@pytest.mark.parametrize("screen", ["projects", "org"])
+@pytest.mark.parametrize("screen", ["org"])
 def test_on_the_compact_density_the_chevron_keeps_44_px_and_never_makes_a_row_taller_4011(still_page, screen):
   opened, _ = still_page
   page = tree_of(screen, opened, DESK)

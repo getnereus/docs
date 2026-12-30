@@ -45,9 +45,9 @@ export function endWords(lang, end) {
 }
 
 // The dialog. items, nameOf(item), and lineOf(item), what its delete takes with it, under its name until it is sent; title and text, the question; part(done, all), the title once some stayed; saved, the parts of the
-// green's title, or a function that gives them once every one ended; send(item) as oneByOne's; ended(item, end) is called as each one ends, under the dialog. Resolves every { item, end },
+// green's title, or a function that gives them once every one ended; send(item) as oneByOne's; ended(item, end) is called as each one ends, under the dialog. none (#4695): not one of them can go, so it only says why, beside each name. Resolves every { item, end },
 // or null when nothing was sent.
-export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, nameOf, lineOf = () => "", title: asks, text: says, part, saved, send, ended }) {
+export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, nameOf, lineOf = () => "", title: asks, text: says, part, saved, send, ended, none = false }) {
   const view = doc.defaultView;
   const words = wordsOf(lang);
   let sending = null;
@@ -92,7 +92,10 @@ export async function deleteSeveral(anchor, { doc, kit, lang, icon }, { items, n
     cancel.classList.add("cancel");
     const ok = button("ok", words.remove, "filled");
     ok.dataset.tone = "error";
-    actions.append(cancel, ok);
+    if (none) {
+      cancel.textContent = words.close;
+    }
+    actions.append(cancel, ...(none ? [] : [ok]));
     box.append(mark, title, text, list, actions);
 
     const heard = (item, end, at) => {

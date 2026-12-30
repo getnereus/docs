@@ -51,10 +51,11 @@ def top_of(locator):
 
 
 SCREENS = {"projects": (at_projects, "pay", "payments"), "devices": (at_devices, "firefox", "Firefox on Linux")}
+# On a desktop the Projects are a table, whose filter never folds (#4695).
+PLACES = pytest.mark.parametrize("screen, size", [("projects", SIZES[0]), *(("devices", size) for size in SIZES)])
 
 
-@pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("screen", SCREENS)
+@PLACES
 def test_the_button_folds_the_filter_and_the_chips_and_the_choice_is_kept(still_page, monkeypatch, screen, size):
   opened, expect = still_page
   page, root = SCREENS[screen][0](opened, monkeypatch, size)
@@ -88,8 +89,7 @@ def test_the_button_folds_the_filter_and_the_chips_and_the_choice_is_kept(still_
   expect(find).to_be_visible()
 
 
-@pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("screen", SCREENS)
+@PLACES
 def test_folded_with_a_filter_on_the_head_says_which_and_opens_it(still_page, monkeypatch, screen, size):
   opened, expect = still_page
   page, root = SCREENS[screen][0](opened, monkeypatch, size)
@@ -168,7 +168,7 @@ def test_a_chip_that_filters_is_named_and_the_default_one_is_not(still_page, mon
 
 def test_an_opened_project_names_its_expired_environments_and_speaks_the_page_s_language(still_page, monkeypatch):
   opened, expect = still_page
-  page = projects.opened_on(opened, projects.org.org_stand(), SIZES[1], route=f"#/projects/open/{projects.PAY}/environments")
+  page = projects.opened_on(opened, projects.org.org_stand(), SIZES[0], route=f"#/projects/open/{projects.PAY}/environments")
   root = page.locator("#projects")
   root.locator('.nk-chips [data-status="expired"]').click()
   root.locator(".nk-filter-toggle").click()
@@ -216,8 +216,7 @@ def moving(page):
   page.emulate_media(reduced_motion="no-preference")
 
 
-@pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("screen", SCREENS)
+@PLACES
 def test_the_panel_and_the_icon_move_and_the_list_goes_with_them(still_page, monkeypatch, screen, size):
   opened, expect = still_page
   page, root = SCREENS[screen][0](opened, monkeypatch, size)
@@ -359,9 +358,9 @@ def test_the_list_keeps_its_scroll(still_page, monkeypatch):
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("size", SIZES)
-def test_a_folded_head_with_a_filter_on_matches_its_baseline(still_page, monkeypatch, size, scheme):
+def test_a_folded_head_with_a_filter_on_matches_its_baseline(still_page, monkeypatch, scheme):
   opened, expect = still_page
+  size = SIZES[0]
   page = projects.opened_on(opened, projects.org.org_stand(), size, scheme=scheme)
   root = page.locator("#projects")
   root.locator("#projects-filter").fill("pay")

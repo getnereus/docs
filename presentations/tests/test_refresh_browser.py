@@ -115,7 +115,7 @@ def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_move
   # A second press is the read in flight; the filter works meanwhile.
   control.click()
   page.locator(f"#{screen}-filter").fill("zebra")
-  expect(page.locator(f"#{screen}-rows .nk-pane-none")).to_be_visible()
+  expect(page.locator(f"#{screen}-rows .nk-pane-none, #{screen}-rows .nk-data-table-none")).to_be_visible()
   page.locator(f"#{screen}-filter").fill("")
   asked = reads(stand, READ[screen])
   gate.set()
@@ -366,7 +366,8 @@ def test_a_read_that_ends_under_a_finger_waits_for_the_row_to_be_let_go(still_pa
   expect(page.locator(bruno)).to_have_attribute("data-open", "")
 
 
-@pytest.mark.parametrize("screen", SCREENS)
+# The Projects are a table on a desktop (#4695): test_projects_table_browser.py has its redraw.
+@pytest.mark.parametrize("screen", [each for each in SCREENS if each != "projects"])
 def test_a_redraw_keeps_the_item_the_scroll_and_the_focus(still_page, screen):
   opened, expect = still_page
   stand = Stand()
@@ -395,14 +396,15 @@ def test_a_redraw_keeps_the_item_the_scroll_and_the_focus(still_page, screen):
 def test_the_first_item_the_list_chose_stays_chosen_when_a_read_puts_another_first(still_page):
   opened, expect = still_page
   stand = Stand()
-  page = projects.opened_on(opened, stand, DESK)
-  first = page.locator("#projects-name").text_content()
-  shown = page.locator("#projects-rows [data-kind]").count()
-  later(page, stand, "projects", "aaa")
-  page.locator(LIST.format("projects") + CONTROL).click()
-  expect(page.locator("#projects-rows [data-kind]")).to_have_count(shown + 1)
-  expect(page.locator("#projects-rows .nk-pane-row-name").first).to_have_text("aaa")
-  expect(page.locator("#projects-name")).to_have_text(first)
+  # An Organization's Projects still stand beside their item; the Projects screen is a table (#4695).
+  page = OPENED["org"](opened, stand, DESK)
+  first = page.locator("#org-name").text_content()
+  shown = page.locator("#org-rows [data-kind]").count()
+  later(page, stand, "org", "aaa")
+  page.locator(LIST.format("org") + CONTROL).click()
+  expect(page.locator("#org-rows [data-kind]")).to_have_count(shown + 1)
+  expect(page.locator("#org-rows .nk-pane-row-name").first).to_have_text("aaa")
+  expect(page.locator("#org-name")).to_have_text(first)
 
 
 @pytest.mark.parametrize("screen", SCREENS)

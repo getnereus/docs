@@ -78,6 +78,13 @@ def test_a_rename_with_no_answer_that_was_saved_is_said_saved(still_page):
   assert edits.writes(stand) == [("PATCH", AT, {"name": "books"})]
 
 
+def asked(page):
+  """The PATCHes the page itself asks for, as they come: over a dropped connection the stand-in may receive one of them twice (#4716)."""
+  found = []
+  page.on("request", lambda request: found.append(request.post_data_json) if request.method == "PATCH" and request.url.endswith(AT) else None)
+  return found
+
+
 def failing(route):
   route.fulfill(status=503, json={"error": {"code": "Unavailable", "message": "nereus project list"}})
 
@@ -87,6 +94,7 @@ def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(stil
   stand = edits.edit_stand()
   stand.dropped.add(("PATCH", AT))
   page, sheet = opened_sheet(opened, expect, stand)
+  patches = asked(page)
   # The read before the write goes through; the API fails from the write on.
   page.route(f"**{AT}", lambda route: failing(route) if route.request.method == "GET" and edits.writes(stand) else route.fallback())
   typed(sheet, "name", "books")
@@ -100,11 +108,11 @@ def test_a_rename_whose_outcome_cannot_be_read_is_read_before_the_next_save(stil
   typed(sheet, "name", "ledger")
   edits.save(sheet)
   red = edits.red_in(expect, sheet, "Project ledger may not have been saved", UNREAD)
-  assert len(edits.writes(stand)) == 1
+  assert patches == [{"name": "books"}]
   page.unroute(f"**{AT}")
   red.locator('[data-act="again"]').click()
   saved(page, expect, "Project ledger saved")
-  assert edits.writes(stand)[1:] == [("PATCH", AT, {"name": "ledger"})]
+  assert patches == [{"name": "books"}, {"name": "ledger"}]
 
 
 def test_a_repository_with_no_answer_that_was_saved_is_said_saved(still_page):
@@ -197,7 +205,7 @@ def test_a_refresh_on_its_way_before_the_rename_never_puts_the_old_name_back(sti
     held[0].fulfill(json=before)
   expect(refresh).to_have_attribute("aria-busy", "false")
   page.wait_for_timeout(300)
-  expect(page.locator(f'#{screen}-rows [data-id="{LEDGER}"] .nk-pane-row-name')).to_contain_text("books")
+  expect(edits.name_in_list(page, LEDGER, screen)).to_contain_text("books")
   expect(edits.help_of(sheet, "name")).to_have_text("The name was saved.")
 
 

@@ -4731,6 +4731,24 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-decoration-color: currentColor;
 }
 
+/* A name with what is over it before it (#4695): the quiet part gives way first, and is cut at its end. */
+.nk-data-table td a[data-lead] {
+  display: flex;
+}
+
+.nk-data-table td a[data-lead] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.nk-data-table td a[data-lead] > .nk-data-table-lead {
+  flex: 0 1000 auto;
+  min-width: 2ch;
+  color: var(--nk-on-surface-variant);
+  font-weight: 400;
+}
+
 /* A list of the opened item's (#4689), in its card, which is its border: each text is read whole, on as many lines as it takes. */
 .nk-data-table[data-own] {
   margin: 0 calc(-1 * var(--nk-card-pad, 16px));

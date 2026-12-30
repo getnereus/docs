@@ -98,12 +98,18 @@ def opened_at(opened, stand, size, route, language, ready):
     page.evaluate(f"window.localStorage.setItem('nereus.language', '{language}')")
     page.reload()
     page.locator(f"html[lang={language}]").wait_for(state="attached")
+  if size == DESK and ready == KNOWN and "/open/" not in route:
+    # A desktop asks only for what the screen shows (#4695): the table of Projects offers no Edit, a Project's Overview no New.
+    ready = ready.replace("[data-can-edit=known]" if route == "#/projects" else "[data-rights=known]", "")
   page.locator(ready).first.wait_for(state="attached")
   return page
 
 
 def entry(page, words):
-  """The FAB's entry: the one it has, or the dial's."""
+  """The FAB's entry: the one it has, or the dial's; over a table of the Projects screen on a desktop, its button (#4695)."""
+  if page.viewport_size["width"] >= 840 and "#/projects" in page.url:
+    page.locator("#projects-list .nk-data-table-tools [data-role]", has_text=words).click()
+    return
   fab = page.locator("#shell-fab")
   fab.wait_for()
   fab.click()

@@ -25,7 +25,7 @@ const WORDS = {
     tick: (name) => `Select ${name}`, tickPage: (n) => `Select the ${n} ${n === 1 ? "row" : "rows"} of this page`, clear: "Clear selection", acts: "Actions on the selection",
     display: "Display options", zebra: "Zebra rows",
     hint: "Tick rows to act on them", match: (n, all) => `${n} of ${all} match the filter`, selected: (n) => `${n} selected`, away: (n) => `${n} not on this page`, hidden: (n) => `${n} hidden by the filter`,
-    gone: (n) => (n === 1 ? "1 no longer exists" : `${n} no longer exist`), missed: (why) => `Not deleted: ${why}`, missedMany: (n) => `${n} were not deleted: see why`,
+    out: (n) => `${n} not in this list`, gone: (n) => (n === 1 ? "1 no longer exists" : `${n} no longer exist`), missed: (why) => `Not deleted: ${why}`, missedMany: (n) => `${n} were not deleted: see why`,
   },
   pt: {
     rows: "Linhas por página", showing: (from, to, total) => `Mostrando ${from} a ${to} de ${total}`, inAll: (all) => ` (${all} no total)`, page: (page, pages) => `Página ${page} de ${pages}`,
@@ -33,7 +33,7 @@ const WORDS = {
     tick: (name) => `Selecionar ${name}`, tickPage: (n) => (n === 1 ? "Selecionar a linha desta página" : `Selecionar as ${n} linhas desta página`), clear: "Limpar a seleção", acts: "Ações sobre a seleção",
     display: "Opções de exibição", zebra: "Linhas zebradas",
     hint: "Marque linhas para agir sobre elas", match: (n, all) => `${n} de ${all} passam pelo filtro`, selected: (n) => `${n} ${n === 1 ? "selecionado" : "selecionados"}`, away: (n) => `${n} fora desta página`, hidden: (n) => `${n} ${n === 1 ? "escondido" : "escondidos"} pelo filtro`,
-    gone: (n) => (n === 1 ? "1 não existe mais" : `${n} não existem mais`), missed: (why) => `Não foi apagado: ${why}`, missedMany: (n) => `${n} não foram apagados: veja por quê`,
+    out: (n) => `${n} fora desta lista`, gone: (n) => (n === 1 ? "1 não existe mais" : `${n} não existem mais`), missed: (why) => `Não foi apagado: ${why}`, missedMany: (n) => `${n} não foram apagados: veja por quê`,
   },
 };
 const wordsOf = (lang) => WORDS[String(lang || "").slice(0, 2)] || WORDS.en;
@@ -95,15 +95,16 @@ export function keptOf(saved, columns) {
 // failed, "" when none did }. One made again under the id is another, and is not ticked.
 const isTicked = (ticked, item, idOf, madeOf) => ticked.has(idOf(item)) && ticked.get(idOf(item)).made === madeOf(item);
 
-// What is ticked, of the items, of the rows of this page and of ids, all the filter leaves. live: the items ticked that still exist; away:
-// how many of those are on another page; hidden: how many the filter leaves out; gone: how many exist no more; page: whether this page is
-// ticked, "all", "some" or "none".
-export function ticksOf({ ticked, items, rows, ids, idOf, madeOf }) {
+// What is ticked, of the items, of the rows of this page and of ids, all the filter leaves; every, all that exist, where the items are a part
+// of them. live: the items ticked that still exist; away: how many of those are on another page; hidden: how many the filter leaves out; out:
+// how many exist and are not among the items; gone: how many exist no more; page: whether this page is ticked, "all", "some" or "none".
+export function ticksOf({ ticked, items, every = items, rows, ids, idOf, madeOf }) {
   const live = items.filter((item) => isTicked(ticked, item, idOf, madeOf));
   const here = rows.filter((item) => isTicked(ticked, item, idOf, madeOf)).length;
   const left = new Set(ids);
   const hidden = live.filter((item) => !left.has(idOf(item))).length;
-  return { count: ticked.size, live, away: live.length - here - hidden, hidden, gone: ticked.size - live.length, page: !here ? "none" : here === rows.length ? "all" : "some" };
+  const exist = every.filter((item) => isTicked(ticked, item, idOf, madeOf)).length;
+  return { count: ticked.size, live, away: live.length - here - hidden, hidden, out: exist - live.length, gone: ticked.size - exist, page: !here ? "none" : here === rows.length ? "all" : "some" };
 }
 
 // The ticks once an action on one of them ended: a done one leaves, one that was not stays with why.
@@ -137,19 +138,20 @@ export function widthsOf(columns) {
 // The strip's sentence, for ticksOf's answer: things(n), the screen's words for n items; total of all, what the filter leaves; note, what the
 // screen says of what may be done; reasons, why those that failed did: one is said here, several in a list of their own; hint, whether
 // the page has a row to tick.
-export function stripWords(lang, { count: ticks, away, hidden, gone, total, all, things, note = "", reasons = [], hint = true }) {
+export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, total, all, things, note = "", reasons = [], hint = true }) {
   const words = wordsOf(lang);
   if (!ticks) {
     return total < all ? words.match(total, things(all)) : [things(all), ...(all && hint ? [words.hint] : [])].join(" · ");
   }
   return [
-    words.selected(ticks), ...(away ? [words.away(away)] : []), ...(hidden ? [words.hidden(hidden)] : []), ...(gone ? [words.gone(gone)] : []), ...(note ? [note] : []),
+    words.selected(ticks), ...(away ? [words.away(away)] : []), ...(hidden ? [words.hidden(hidden)] : []), ...(out ? [words.out(out)] : []), ...(gone ? [words.gone(gone)] : []), ...(note ? [note] : []),
     ...(reasons.length === 1 ? [words.missed(reasons[0])] : []),
   ].join(" · ");
 }
 
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
-// the name), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
+// the name), lead(item) (#4695: what stands quiet before the name, in its link, as a Project's parents: it is cut before the name is), hint(item) (the link's
+// tooltip, when the name alone does not say where it leads, NDS NV3), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
 // lang(); act(id, button, items), what a button does, over the table or, with the items ticked, in the strip. select, for a table whose rows
 // are ticked: { things(n) ("6 roles"), acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
 // Its offers(item) (#4694), for a kind whose rights are asked ahead: whether the row may be ticked, null while nobody answered, which keeps
@@ -181,7 +183,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   };
   const madeOf = (select && select.madeOf) || (() => "");
   const on = (item) => isTicked(state.ticked, item, idOf, madeOf);
-  const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, rows: state.boxed, ids: state.view.ids, idOf, madeOf });
+  const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, every: state.what.every, rows: state.boxed, ids: state.view.ids, idOf, madeOf });
   // boxed, the rows of the page drawn with a checkbox; selects, whether the page has the checkboxes' column and the strip, null until known.
   const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null, boxed: [], selects: select ? (select.offers ? null : true) : false };
 
@@ -344,8 +346,10 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }));
   }
 
+  // What a cell says, where a column has words of its own for its value, with what stands before a name.
+  const saysOf = (column, item) => `${column.lead ? column.lead(item) : ""}${(column.text || column.value)(item) ?? ""}`;
   // The words of an item's first column: its name, whatever its id is.
-  const nameOf = (item) => String((columns[0].text || columns[0].value)(item) ?? "");
+  const nameOf = (item) => saysOf(columns[0], item);
 
   function tick(item, wanted) {
     if (!wanted) {
@@ -437,7 +441,15 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       const value = column.value(item);
       const said = column.text ? column.text(item) : unread(value) ? "" : String(value);
       if (at === 0) {
-        const link = h(hrefOf ? "a" : "span", "", said);
+        const lead = column.lead ? column.lead(item) : "";
+        const link = h(hrefOf ? "a" : "span", "", lead ? null : said);
+        if (lead) {
+          link.dataset.lead = "";
+          link.append(h("span", "nk-data-table-lead", lead), h("span", "", said));
+        }
+        if (column.hint) {
+          link.title = column.hint(item);
+        }
         if (hrefOf) {
           link.href = hrefOf(item);
         }
@@ -457,7 +469,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       }
       // One line, cut at the cell's edge: the whole of it is in its tooltip.
       if (!own) {
-        cell.title = said;
+        cell.title = saysOf(column, item) || said;
       }
       row.append(cell);
     }
@@ -477,9 +489,6 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }));
     return row;
   }
-
-  // What a cell says, where a column has words of its own for its value.
-  const saysOf = (column, item) => String((column.text || column.value)(item) ?? "");
 
   // Every item counts, not the page's alone: the columns stay where they are from one page to the next.
   // A narrow frame leaves some out (kit.css), and the ones it keeps share the whole of it.
@@ -535,7 +544,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
   }
 
-  // what: { items, keep, filter (its words: another filter starts at the first page), current, actions, label, note, empty, noMatch,
+  // what: { items, every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), keep, filter (its words: another filter starts at the first page), current, actions, label, note, empty, noMatch,
   // loading }. empty and noMatch are the sentences of a table with no item, and of a filter that leaves none.
   function draw(what) {
     const words = wordsOf(lang());

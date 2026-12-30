@@ -1,6 +1,6 @@
 # The NDS's pattern of a kind's list and its item (#4691, journey #4685): the shell's two rows over them on a desktop, the table and the
 # item on a screen of its own, and a phone's rows. The owner approved the mockup desktop-table.html on 2026-12-28; the entry is proposed,
-# and the owner approves it with the pieces after the three pilots (#4696). Its first screens are Roles and the rooms Reef's (#4694).
+# and the owner approves it with the pieces after the three pilots (#4696). Its first screens are Roles, the rooms Reef's (#4694) and Projects (#4695).
 name: list-and-item
 title: List and item
 kind: pattern
@@ -42,7 +42,7 @@ usage:
     - "item-with-tabs: the buttons come after the item's tabs and a line, on every tab."
     - "short: in a bar with no room the word Nereus goes first, then the parents behind …, the search to one word, the names of the context to 22 characters, the path, the search to its icon, and the item's name last."
   content:
-    - "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, its stepper, the search."
+    - "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, one tag for what is no state of the item's (Not the active Project, #4695), its stepper, the search."
     - "The row: the tabs, a line, the item's own buttons with Delete last, a line, Show YAML and Command, and More for what does not fit."
     - "The item: what it holds, and a Fields card with its state and its facts, at the right where there is room and first where there is not."
   do:

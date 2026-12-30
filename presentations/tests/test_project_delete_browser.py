@@ -107,7 +107,11 @@ def known(page, expect, section="projects"):
 
 
 def item_delete(page, screen="projects"):
-  """Presses the item's Delete, from the bar or, when it left the bar, from its More."""
+  """Presses the item's Delete, from the bar or, when it left the bar, from its More; of a Project's own screen on a desktop
+  (#4695), from the shell's row."""
+  if screen == "projects" and page.viewport_size["width"] >= 840:
+    page.locator('#shell-commands [data-act="delete"]').click()
+    return
   button = page.locator(f'#{screen}-one [data-role="delete"]')
   button.wait_for(state="attached")
   if button.get_attribute("data-away") is None:
@@ -118,7 +122,12 @@ def item_delete(page, screen="projects"):
 
 
 def row_delete(page, project, size, screen="projects"):
-  """Presses the row's Delete: pointed at on a desktop, by its menu (Shift+F10, as the long press) on a phone."""
+  """Presses the row's Delete: pointed at on a desktop, by its menu (Shift+F10, as the long press) on a phone; in the table of
+  Projects (#4695), ticked and from the strip."""
+  if screen == "projects" and size == DESK:
+    page.locator(f'#projects-rows [data-act="tick"][data-id="{project}"]').check()
+    page.locator('#projects-rows [data-act="ticked-delete"]').click()
+    return
   row = page.locator(f'#{screen}-rows [data-kind="project"][data-id="{project}"]')
   if size == DESK:
     row.hover(position={"x": 30, "y": 20})
@@ -199,16 +208,15 @@ def test_the_item_s_delete_says_what_goes_asks_the_name_and_the_list_comes_back_
   # Its item closed, the list shown, the focus on the row that came after it.
   expect(page).to_have_url(f"{stand.url}/#/projects")
   expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
-  expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
+  expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{API}"]')).to_be_focused()
   shot(page, "after", size)
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_row_s_delete_keeps_the_item_chosen_elsewhere(still_page, size):
+def test_the_row_s_delete_stays_on_the_list(still_page, size):
   opened, expect = still_page
   stand = delete_stand()
-  route = f"#/projects/projects/{CHECKOUT}" if size == DESK else "#/projects"
-  page = projects.opened_on(opened, stand, size, route=route)
+  page = projects.opened_on(opened, stand, size)
   known(page, expect)
   row_delete(page, HOOKS, size)
   dialog_in(page, expect, "ready")
@@ -217,10 +225,8 @@ def test_the_row_s_delete_keeps_the_item_chosen_elsewhere(still_page, size):
   expect(page.locator(".nk-outcome-said")).to_have_text("webhooks deleted")
   projects.rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API])
   # The last row: the focus goes to the one before it.
-  expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
-  expect(page).to_have_url(f"{stand.url}/{route}")
-  if size == DESK:
-    expect(page.locator("#projects-name")).to_have_text("checkout")
+  expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{API}"]')).to_be_focused()
+  expect(page).to_have_url(f"{stand.url}/#/projects")
 
 
 def test_a_swipe_uncovers_delete_last_on_a_phone(still_page):
@@ -230,7 +236,7 @@ def test_a_swipe_uncovers_delete_last_on_a_phone(still_page):
   acts = page.locator(f'#projects-rows .nk-swipe[data-key="{LEDGER}"] .nk-swipe-act')
   projects.attributes_are(expect, acts, "data-id", ["new-env", "activate", "delete"])
   expect(acts.last).to_have_attribute("data-danger", "")
-  row = page.locator(f'#projects-rows [data-id="{LEDGER}"]')
+  row = page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')
   box = row.bounding_box()
   y = box["y"] + box["height"] / 2
   page.mouse.move(340, y)
@@ -295,10 +301,15 @@ def test_only_who_may_delete_a_project_sees_it(still_page, size):
   stand = delete_stand(may=(API,))
   page = projects.opened_on(opened, stand, size, route=f"#/projects/projects/{LEDGER}")
   known(page, expect)
-  expect(page.locator("#projects-rows .nk-swipe-act[data-id=delete]")).to_have_count(2)
-  for each in (API, HOOKS):
-    expect(page.locator(f'#projects-rows .nk-swipe[data-key="{each}"] .nk-swipe-act[data-id="delete"]')).to_have_count(1)
-  expect(page.locator('#projects-one [data-role="delete"]')).to_have_count(0)
+  if size == DESK:
+    projects.attributes_are(expect, page.locator('#projects-rows [data-act="tick"]'), "data-id", [API, HOOKS])
+    expect(page.locator('#shell-commands [data-act="command"]')).to_be_visible()
+    expect(page.locator('#shell-commands [data-act="delete"]')).to_have_count(0)
+  else:
+    expect(page.locator("#projects-rows .nk-swipe-act[data-id=delete]")).to_have_count(2)
+    for each in (API, HOOKS):
+      expect(page.locator(f'#projects-rows .nk-swipe[data-key="{each}"] .nk-swipe-act[data-id="delete"]')).to_have_count(1)
+    expect(page.locator('#projects-one [data-role="delete"]')).to_have_count(0)
   assert {"verb": "delete", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "project", "id": API}} in stand.sent("POST", "/v1/authorization/can-i")
 
 
@@ -306,7 +317,7 @@ def test_the_active_project_deleted_leaves_the_bar_for_its_parent(still_page):
   opened, expect = still_page
   stand = delete_stand()
   page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{HOOKS}")
-  page.locator('#projects-one [data-role="activate"]').click()
+  page.locator('#shell-commands [data-act="activate"]').click()
   current = page.locator('#context-crumb .context-part[aria-current="true"]')
   expect(current).to_contain_text("webhooks")
   known(page, expect)
@@ -316,7 +327,7 @@ def test_the_active_project_deleted_leaves_the_bar_for_its_parent(still_page):
   expect(page.locator(".nk-outcome-said")).to_have_text("webhooks deleted")
   expect(current).to_contain_text("payments-api")
   projects.rows_are(expect, page, [API])
-  expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
+  expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{API}"]')).to_be_focused()
 
 
 def test_a_second_press_sends_nothing_more_and_nothing_closes_the_dialog_meanwhile(still_page):
@@ -363,7 +374,7 @@ def test_what_holds_it_by_the_time_of_the_delete_is_said_in_the_same_dialog(stil
   confirm(page, "ledger")
   box = dialog_in(page, expect, "held")
   expect(box.locator("li")).to_have_text(["receiptsBucket in ledger"])
-  expect(page.locator(f'#projects-rows [data-id="{LEDGER}"]')).to_have_count(1)
+  expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')).to_have_count(1)
 
 
 def test_an_answer_after_the_person_moved_away_changes_no_address(still_page):
@@ -425,7 +436,9 @@ def test_the_list_drawn_again_under_the_dialog_keeps_it_and_a_cancel_gives_the_f
   expect(box.locator("input")).to_be_focused()
   page.keyboard.press("Escape")
   expect(page.locator(DIALOG)).to_have_count(0)
-  if by == "row":
+  if size == DESK:
+    expect(page.locator('#shell-commands [data-act="delete"]' if by == "item" else '#projects-rows [data-act="ticked-delete"]')).to_be_focused()
+  elif by == "row":
     expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')).to_be_focused()
   elif page.locator('#projects-one [data-role="delete"]').get_attribute("data-away") is None:
     expect(page.locator('#projects-one [data-role="delete"]')).to_be_focused()
@@ -445,7 +458,7 @@ def test_a_refresh_asks_no_right_again_and_a_failed_question_is_asked_at_the_nex
   assert first[0] == ORG and sorted(first[1:]) == sorted([CHECKOUT, PAY])
   stand.can[("delete", "projects", PAY)] = (200, {"allowed": True})
   refresh(page, stand)
-  expect(page.locator("#projects-rows .nk-swipe-act[data-id=delete]")).to_have_count(4)
+  expect(page.locator('#projects-rows [data-act="tick"]')).to_have_count(4)
   assert asked_delete(stand) == [*first, PAY]
   refresh(page, stand)
   known(page, expect)
@@ -499,7 +512,7 @@ def test_a_delete_stopped_midway_says_so_reads_the_lists_again_and_goes_on(still
   box = dialog_in(page, expect, "ready")
   # Its team went before it stopped.
   stand.teams = [each for each in stand.teams if each["spec"]["name"] != "ledger"]
-  row = page.locator(f'#projects-rows [data-id="{LEDGER}"]')
+  row = page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')
   expect(row).to_contain_text("1 team")
   confirm(page, "ledger")
   red = box.locator('.nk-outcome[data-kind="failed"]')
@@ -528,7 +541,10 @@ def test_two_projects_of_one_name_are_told_apart_by_their_parent(still_page, siz
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(DIALOG)).to_have_count(0)
   page.evaluate(f"window.location.hash = '#/projects/projects/{twin}'")
-  expect(page.locator(f'#projects-one [data-role="delete"][data-project="{twin}"]')).to_be_attached()
+  if size == DESK:
+    expect(page.locator("#app-subtitle")).to_have_text("Projects")
+  else:
+    expect(page.locator(f'#projects-one [data-role="delete"][data-project="{twin}"]')).to_be_attached()
   item_delete(page)
   expect(dialog_in(page, expect, "ready").locator("h2")).to_have_text("Delete ledger in example?")
   confirm(page, "ledger")
@@ -563,7 +579,7 @@ def test_an_api_that_does_not_answer_says_so_and_can_be_asked_again(still_page, 
   red.locator('[data-act="again"]').click()
   expect(page.locator(".nk-outcome-said")).to_have_text("ledger deleted")
   projects.rows_are(expect, page, [CHECKOUT, PAY, API, HOOKS])
-  expect(page.locator(f'#projects-rows [data-id="{API}"]')).to_be_focused()
+  expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{API}"]')).to_be_focused()
 
 
 def test_a_right_taken_away_meanwhile_is_one_short_sentence(still_page):

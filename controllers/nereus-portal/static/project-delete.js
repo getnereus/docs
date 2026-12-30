@@ -14,6 +14,7 @@
 // of a Reef's objects (reef-screen.js, #3786), with its own words and its own reading of the answers.
 
 import { deletion } from "./actions.js";
+import { deleteSeveral } from "./delete-several.js";
 import { ACT_FOR, CHECK_FOR, sure, whyUnsure } from "./onboard.js";
 
 export const TENANCY = "/v1/tenancy";
@@ -73,6 +74,14 @@ const TEXTS = {
     look: "Check the list before you delete again.",
     ask: "Ask an administrator.",
     waits: "It waits for an approval: nothing changes before it is given.",
+    // Several at once (#4695), each with what goes with it, or why it stays, under its name.
+    several: {
+      title: (n, all) => (n < all ? `Delete ${n} of ${all} Projects?` : `Delete ${n} Projects?`), noneTitle: "None of them can be deleted yet", text: "This cannot be undone.", noneText: "Nothing was deleted.", heldText: "Delete or move what each one holds first.",
+      leftOut: (n) => `${n} selected ${n === 1 ? "is" : "are"} left out: you may not delete ${n === 1 ? "it" : "them"}.`,
+      alone: "Nothing goes with it.", alsoGo: (names) => `These go too: ${names}.`, after: (names) => `Goes after ${names}, with its own team if it has one.`, stays: (names) => `It stays: it still holds ${names}.`,
+      more: (names, n) => `${names} and ${n} more`, and: " and ", part: (done, all) => `${done} of ${all} Projects deleted`,
+      saved: (names) => (names.length > 3 ? ["", `${names.length} Projects`, " deleted"] : ["Projects ", names.join(", "), " deleted"]),
+    },
   },
   "pt-BR": {
     lang: "pt-BR",
@@ -117,6 +126,13 @@ const TEXTS = {
     look: "Confira a lista antes de apagar de novo.",
     ask: "Peça a um administrador.",
     waits: "Espera uma aprovação: nada muda antes dela.",
+    several: {
+      title: (n, all) => (n < all ? `Apagar ${n} de ${all} Projetos?` : `Apagar ${n} Projetos?`), noneTitle: "Nenhum deles pode ser apagado ainda", text: "Não dá para desfazer.", noneText: "Nada foi apagado.", heldText: "Apague ou mova antes o que cada um tem.",
+      leftOut: (n) => (n === 1 ? "1 selecionado fica de fora: você não pode apagá-lo." : `${n} selecionados ficam de fora: você não pode apagá-los.`),
+      alone: "Nada vai junto.", alsoGo: (names) => `Estes vão junto: ${names}.`, after: (names) => `Vai depois de ${names}, com o time próprio, se tiver.`, stays: (names) => `Ele fica: ainda tem ${names}.`,
+      more: (names, n) => `${names} e mais ${n}`, and: " e ", part: (done, all) => `${done} de ${all} Projetos apagados`,
+      saved: (names) => (names.length > 3 ? ["", `${names.length} Projetos`, " apagados"] : ["Projetos ", names.join(", "), " apagados"]),
+    },
   },
 };
 
@@ -231,6 +247,48 @@ export function checkedOf(answer, id, name, words, kind = "project") {
     };
   }
   return { state: "failed", lines: [reasonOf(answer, name, words)], rows: [], tab: null, again: helps(answer) };
+}
+
+// Several names in a sentence: three of them at most, then how many more.
+const NAMES_MOST = 3;
+function namesOf(names, words) {
+  if (names.length > NAMES_MOST) {
+    return words.more(names.slice(0, NAMES_MOST).join(", "), names.length - NAMES_MOST);
+  }
+  return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + words.and + names[names.length - 1];
+}
+
+// What a delete of several does to each (#4695): nodes, { id, name, depth, answer }, answer the API's to its dry run. Answers them in the order
+// they are sent, the deepest first, so a Project goes after the ones ticked under it: { id, name, stays, held, line }, stays when it is not sent at all, held when that is for what it holds, and
+// line what goes with it or why it stays. One already gone is sent, and said so then.
+export function severalPlan(nodes, words) {
+  const goes = new Set();
+  return [...nodes].sort((a, b) => b.depth - a.depth).map(({ id, name, answer }) => {
+    const found = checkedOf(answer, id, name, words);
+    const plan = (stays, line, held = false) => {
+      if (!stays) {
+        goes.add(id);
+      }
+      return { id, name, stays, held, line };
+    };
+    if (found.state === "gone") {
+      return plan(false, "");
+    }
+    if (found.state === "ready") {
+      const [first] = found.lines;
+      return plan(false, found.rows.length ? words.several.alsoGo(namesOf(found.rows.map((each) => each.name), words.several)) : found.lines.length > 1 ? first : words.several.alone);
+    }
+    if (found.state === "held") {
+      const holds = objects(answer.holds);
+      const rest = holds.filter((each) => !(each.plural === PLURALS.project && goes.has(each.id)));
+      const names = (each) => namesOf(each.map((one) => said(one.name)), words.several);
+      if (holds.length && !rest.length) {
+        return plan(false, words.several.after(names(holds)));
+      }
+      return plan(true, rest.length ? words.several.stays(names(rest)) : found.lines[0], true);
+    }
+    return plan(true, found.lines[0]);
+  });
 }
 
 // ---- Who is offered it.
@@ -678,7 +736,12 @@ export function screenRights(deps, screen, question, mark) {
     ask: screen.canI, gen: screen.gen, me: deps.me, question: (node) => question(node, kind),
     ...(kind === "organization" ? { scope: () => "" } : {}),
     asking: (pending) => {
-      deps.section.dataset[kind === "organization" ? `${mark}Organization` : mark] = pending ? "asked" : "known";
+      const key = kind === "organization" ? `${mark}Organization` : mark;
+      const settled = !pending && deps.section.dataset[key] === "asked";
+      deps.section.dataset[key] = pending ? "asked" : "known";
+      if (settled && screen.answered) {
+        screen.answered();
+      }
     },
     known: () => {
       if (!deps.section.hidden) {
@@ -699,20 +762,22 @@ export function giveBack({ doc, section }, screen, role, id, from) {
   const key = CSS.escape(id);
   const kind = screen.kind || "project";
   const button = from.dataset.role === role ? screen.one.querySelector(`[data-role="${role}"][data-${kind === "project" ? "project" : "id"}="${key}"]`) : null;
-  const places = [button, screen.rowsNode.querySelector(`[data-kind="${kind}"][data-id="${key}"]`), ...screen.one.querySelectorAll(".nk-item-bar button")];
+  const places = [button, screen.button && screen.button(role), screen.rowsNode.querySelector(`[data-kind="${kind}"][data-id="${key}"]`), ...screen.one.querySelectorAll(".nk-item-bar button")];
   const next = places.find((each) => each && each.getClientRects().length);
   if (next) {
     next.focus({ preventScroll: true });
   }
 }
 
-// ---- The screens' part: { may(id), remove(id, from), refocus() }.
+// ---- The screens' part: { may(id), offers(id), remove(id, from), removeSeveral(ids, left, from), refocus() }.
 // deps: the screen's own (doc, kit, icon, lang, token, section, activate). screen: kind ("project" unless given), send(sent, wait) and canI(question),
 // each resolving the API's answer, gen() (its load), org() (its id),
 // path(id) (the Project's ids from the root), node(id), tree() (every Project of the Organization), orgName(), command(id),
 // cli(), rows() (the ids listed), rowsNode, one (the item's pane), filter,
 // chosen(), active(), anchor(), drop(id) (out of the lists held), leave(id) (its item closes), open(id, tab), draw(),
-// redraw() (the focus kept), load() and reloadMe(). refocus() is called at the end of each draw.
+// redraw() (the focus kept), load() and reloadMe(); answered(), when can-i's every answer is in, a no too, for a screen that says no only then; and,
+// for a table of Projects whose rows are ticked (#4695), ended(id, end) as each one of several ends, toTick(), the checkbox of the first
+// that stayed, button(role), the shell's own, and closed(), once a dialog left in doubt is gone and the lists are read. refocus() is called at the end of each draw.
 export function projectDeleter(deps, screen) {
   const { doc, kit, section } = deps;
   const kind = screen.kind || "project";
@@ -828,6 +893,9 @@ export function projectDeleter(deps, screen) {
       } else {
         // Closed after a delete with no answer: the lists read behind say whether it went.
         await reread;
+        if (screen.closed) {
+          screen.closed();
+        }
         const now = screen.rows();
         target = { id: now.includes(id) ? id : nextRow(was.shown, id, now), from: [] };
         refocus();
@@ -839,9 +907,117 @@ export function projectDeleter(deps, screen) {
     }
   }
 
+  // One of several, as delete-several.js's end: what the API says of this delete, and, when no answer came, what a dry run says of the Project now.
+  async function removeOne(id, name, words) {
+    const sent = (dryRun, wait) => screen.send(deleteRequest(id, deps.token(), dryRun, kind), wait);
+    const done = await sent(false, ACT_FOR);
+    if (done.status === 403) {
+      rights.refresh();
+    }
+    if (done.ok || done.code === "NotFound") {
+      return { done: true, already: !done.ok };
+    }
+    if (done.code === "Held") {
+      return { done: false, why: words.waits };
+    }
+    if (done.code === "InUse") {
+      const names = namesOf(objects(done.holds).map((each) => said(each.name)), words.several);
+      return { done: false, why: names ? words.several.stays(names) : words.holdsSome };
+    }
+    const red = failureOf(done, name, words);
+    if (red.known === false) {
+      const now = await sent(true, CHECK_FOR);
+      return now.code === "NotFound" ? { done: true } : { done: false, known: false, why: red.why, stop: !done.status };
+    }
+    return { done: false, why: red.why, stop: done.status === 401 };
+  }
+
+  // Several (#4695): what goes with each is read first, by the API's dry run, and said under its name; then one call each, the deepest first.
+  // left: how many of the ticked are not asked about.
+  async function removeSeveral(ids, left, from) {
+    const nodes = ids.map((id) => screen.node(id)).filter(Boolean);
+    if (open || !nodes.length) {
+      return;
+    }
+    open = true;
+    target = null;
+    const lang = deps.lang();
+    const words = textOf(lang, kind);
+    const was = { org: screen.org(), at: doc.defaultView.location.hash, shown: screen.rows(), active: screen.active() ? screen.path(screen.active()) : [] };
+    const here = () => !section.hidden && screen.org() === was.org && doc.defaultView.location.hash === was.at;
+    const shownOf = ({ id, name }) => {
+      const parent = parentNameOf(screen.tree(), id, screen.orgName());
+      return parent === null ? name : words.placed(name, parent);
+    };
+    let ends = null;
+    try {
+      const answers = new Map();
+      await kit.busy(from, async () => {
+        const queue = [...nodes];
+        await Promise.all(Array.from({ length: FLIGHT }, async () => {
+          for (let node = queue.shift(); node; node = queue.shift()) {
+            answers.set(node.id, await screen.send(deleteRequest(node.id, deps.token(), true, kind), CHECK_FOR));
+          }
+        }));
+      });
+      // The person went on meanwhile: nothing opens over another screen.
+      if (!here()) {
+        return;
+      }
+      const plan = severalPlan(nodes.map((node) => ({ id: node.id, name: node.name, depth: screen.path(node.id).length, answer: answers.get(node.id) })), words)
+        .map((each) => ({ ...each, shown: shownOf(each) }));
+      const none = plan.every((each) => each.stays);
+      const { several } = words;
+      const text = none ? (plan.some((each) => each.held) ? several.heldText : several.noneText) : several.text;
+      ends = await deleteSeveral(screen.anchor(from), { doc, kit, lang, icon: deps.icon }, {
+        items: plan, nameOf: (each) => each.shown, lineOf: (each) => each.line, none,
+        title: none ? several.noneTitle : several.title(plan.filter((each) => !each.stays).length, plan.length), text: [text, ...(left ? [several.leftOut(left)] : [])].join(" "),
+        part: several.part, saved: several.saved(plan.map((each) => each.shown)),
+        send: (each) => (each.stays ? { done: false, why: each.line } : removeOne(each.id, each.name, words)),
+        ended: (each, end) => {
+          if (screen.org() !== was.org) {
+            return;
+          }
+          screen.ended(each.id, end);
+          if (end.done) {
+            screen.drop(each.id);
+          }
+          if (!section.hidden) {
+            screen.draw();
+          }
+        },
+      });
+    } finally {
+      open = false;
+    }
+    if (!ends || screen.org() !== was.org) {
+      return;
+    }
+    // The active Project gone, the nearest one over it that stayed is the active one.
+    if (was.active.length && deps.activate && !screen.node(was.active[was.active.length - 1])) {
+      deps.activate([...was.active].reverse().find((id) => screen.node(id)) || null);
+    }
+    const focus = () => {
+      const went = ends.find(({ end }) => end.done);
+      const next = went && nextRow(was.shown, went.item.id, screen.rows());
+      const row = next && screen.rowsNode.querySelector(`[data-kind="${kind}"][data-id="${CSS.escape(next)}"]`);
+      (screen.toTick() || row || screen.filter).focus({ preventScroll: true });
+    };
+    if (here()) {
+      focus();
+    }
+    await screen.load();
+    await screen.reloadMe();
+  }
+
   return {
     may: rights.may,
+    // The same for a row that is ticked: null while can-i has not answered, so nobody is shown a no that is none.
+    offers: (id) => rights.may(id) || (section.dataset.canDelete === "asked" ? null : false),
+    // Whether its dialog is on the screen.
+    asking: () => open,
     remove,
+    removeSeveral,
     refocus,
   };
 }

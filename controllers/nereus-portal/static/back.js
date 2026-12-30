@@ -19,6 +19,11 @@ const MOVE_MS = 500;
 // What a step belongs to: an opened Organization, Project or team with all its tabs and items, a section of the profile (#4373), or one Environment. ""
 // for any other hash: a list has no step.
 export function openedOf(hash) {
+  // A Project's Overview is the opened Project too (#4695): on a desktop it is the first of its tabs.
+  const overview = /^#\/projects\/projects\/([^/]+)$/.exec(hash || "");
+  if (overview) {
+    return `#/projects/open/${overview[1]}`;
+  }
   const match = /^#\/(?:(?:(?:organizations|projects|teams)\/open|profile)\/[^/]+(?=\/|$)|environments\/[^/]+$)/.exec(hash || "");
   return match ? match[0] : "";
 }

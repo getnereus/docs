@@ -55,6 +55,13 @@ CHOSEN = {
   "opened-team-invitation": (f"#/teams/open/{PAYMENTS}/invitations/inv-1ab2cd", "teams", "eli@example.com"),
 }
 
+
+
+def places(chosen):
+  """Each on a phone, and on a desktop where its list is beside it: the Projects are a table there, with no such header (#4695)."""
+  return pytest.mark.parametrize("chosen, size", [(name, size) for name in chosen for size in (PHONE, DESK) if size == PHONE or chosen[name][1] != "projects"])
+
+
 # What is wrong with a head, as words (none when it draws well): the name narrower than its longest word, an action
 # that covers the name, its chips or its line, an action outside the window.
 HEAD_FAULTS = """(id) => {
@@ -114,8 +121,7 @@ HEAD_FAULTS = """(id) => {
 }"""
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("chosen", list(CHOSEN))
+@places(CHOSEN)
 def test_a_chosen_item_keeps_its_name_readable_and_its_actions_beside_or_under_it(still_page, size, chosen):
   opened, expect = still_page
   route, prefix, shown = CHOSEN[chosen]
@@ -207,8 +213,7 @@ def open_header(still_page, chosen, size):
   return page, expect, prefix
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("chosen", list(HEADERS))
+@places(HEADERS)
 def test_a_chosen_item_s_actions_come_in_the_one_order_of_the_item_header(still_page, size, chosen):
   """#3800: the fold (beside a list), the item's actions, the destructive ones, the command, More, the close (beside a list)."""
   page, _, prefix = open_header(still_page, chosen, size)
@@ -247,7 +252,7 @@ def test_on_a_phone_the_close_is_a_link_over_the_title_that_names_the_list_it_re
   expect(page.locator(f"#{prefix}-split")).to_have_attribute("data-pane", "list")
 
 
-@pytest.mark.parametrize("chosen", list(HEADERS))
+@pytest.mark.parametrize("chosen", [name for name in HEADERS if HEADERS[name][1] != "projects"])
 def test_beside_a_list_the_close_is_the_glyph_and_the_word_close(still_page, chosen):
   """#3514: on a desktop the close says Close beside its glyph, last of the bar's controls; a click chooses nothing."""
   page, expect, prefix = open_header(still_page, chosen, DESK)
@@ -281,7 +286,7 @@ def test_the_close_speaks_portuguese_in_the_screen_s_words(still_page, chosen):
 
 
 def test_beside_a_list_the_close_says_fechar_in_portuguese(still_page):
-  page, expect, prefix = open_header(still_page, "project", DESK)
+  page, expect, prefix = open_header(still_page, "organization", DESK)
   in_portuguese(page)
   expect(page.locator(f"#{prefix}-close")).to_have_text("Fechar")
 
@@ -317,7 +322,7 @@ def test_on_a_phone_the_facts_fold_and_each_screen_remembers_its_own(still_page,
 
 
 def test_beside_a_list_the_facts_show_with_no_toggle(still_page):
-  page, expect, prefix = open_header(still_page, "project", DESK)
+  page, expect, prefix = open_header(still_page, "organization", DESK)
   expect(page.locator(f"#{prefix}-facts")).to_be_visible()
   expect(page.locator(f"#{prefix}-head .nk-facts-toggle")).to_be_hidden()
 
@@ -412,7 +417,7 @@ def test_on_a_phone_a_scrolled_item_keeps_the_way_back_and_its_name(still_page, 
 @pytest.mark.parametrize("size, focused", [((1280, 800), "close"), ((844, 390), "close"), ((390, 2400), "back")], ids=["widened", "turned", "taller"])
 def test_a_window_that_grows_keeps_the_focus_of_the_compact_header_s_arrow(still_page, size, focused):
   """Beside a list the link over the title is not drawn, so the bar's Close takes the focus, never the page's body."""
-  page, expect, prefix = open_header(still_page, "opened-project-sub-project", PHONE)
+  page, expect, prefix = open_header(still_page, "opened-organization-project", PHONE)
   page.locator(f"#{prefix}-main").evaluate("(node) => { node.style.minHeight = '1200px'; }")
   page.locator(f"#{prefix}-back").focus()
   scrolled(page, prefix, "end")
@@ -423,8 +428,8 @@ def test_a_window_that_grows_keeps_the_focus_of_the_compact_header_s_arrow(still
   expect(page.locator(f"#{prefix}-{focused}")).to_be_focused()
 
 
-@pytest.mark.parametrize("size", [PHONE, SMALL, DESK], ids=lambda size: str(size[0]))
-@pytest.mark.parametrize("chosen", list(NAMED))
+@pytest.mark.parametrize("chosen, size", [pytest.param(name, size, id=f"{name}-{size[0]}") for name in NAMED for size in (PHONE, SMALL, DESK)
+                                          if size != DESK or name != "project"])
 def test_an_item_the_top_bar_names_has_no_compact_header(still_page, chosen, size):
   opened, expect = still_page
   route, prefix, shown, made = NAMED[chosen]

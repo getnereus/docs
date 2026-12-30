@@ -2315,6 +2315,27 @@ body:has(#screen:not([hidden]) > [data-focused="true"]:not([hidden])) .card {
     margin-left: 4px;
   }
 
+  /* What a screen says of its opened item, beside the name (#4695); the bar gives it up before it cuts the name. */
+  .app-tag:not([hidden]) {
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--md-sys-shape-corner-small, 8px);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: 500 12px/20px var(--nereus-font);
+    white-space: nowrap;
+  }
+
+  .app-tag[data-quiet] {
+    border-color: var(--nereus-outline-variant);
+    background: none;
+    color: var(--nereus-on-surface-variant);
+  }
+
+  .app-bar[data-short~="lens"] .app-tag {
+    display: none;
+  }
+
   /* The search is a field to press: a 36 px pill in the 44 px a finger needs. */
   .app-search .jump-open {
     position: relative;
@@ -6541,8 +6562,30 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   vertical-align: middle;
 }
 
-.projects-tags .projects-active {
+.projects-tags .projects-active,
+#projects-split[data-list="table"] .nk-data-table .projects-active {
   margin-left: 0;
+}
+
+/* Why a list could not be read, on a line of its own over the filter and the table's buttons. */
+#projects-split[data-list="table"] > .nk-pane-list > .nk-pane-head {
+  flex-wrap: wrap;
+}
+
+#projects-split[data-list="table"] #projects-list-notice {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* The Environments' Live and Expired, beside the filter of their table. */
+#projects-split[data-list="table"][data-tab="environments"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold {
+  flex-basis: 640px;
+}
+
+#projects-split[data-list="table"][data-tab="environments"] .nk-filter-body {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
 .projects-rule {

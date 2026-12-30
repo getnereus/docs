@@ -58,7 +58,10 @@ ORGANIZATION = {"route": f"#/organizations/open/{org.ORG}/environments", "screen
                 "name": "#org-name", "line": "#org-item-line", "facts": "#org-facts", "filter": "#org-filter", "chips": "#org-chips",
                 "live": ["api-dev", "checkout-dev", "org-wide", "pay-dev", "shared-qa", "wide"], "expired": ["pay-late", "pay-old"]}
 SCREENS = pytest.mark.parametrize("at", [PROJECT, ORGANIZATION], ids=["project", "organization"])
-SIZES = pytest.mark.parametrize("size", [PHONE, DESK], ids=["phone", "desk"])
+# A Project's own list is a table on a desktop (#4695), whose names open the Environment's own screen: its summary is a
+# phone's alone (test_projects_table_browser.py has the table).
+PLACES = pytest.mark.parametrize("size, at", [(PHONE, PROJECT), (PHONE, ORGANIZATION), (DESK, ORGANIZATION)],
+                                 ids=["phone-project", "phone-organization", "desk-organization"])
 
 
 def opened_on(opened, size, at, item="", made=None):
@@ -76,8 +79,7 @@ def chip(page, at, status):
   return page.locator(f"{at['chips']} [data-status={status}]")
 
 
-@SCREENS
-@SIZES
+@PLACES
 def test_a_live_environment_is_a_summary_with_the_rest_on_its_own_screen(still_page, size, at):
   opened, expect = still_page
   page = opened_on(opened, size, at, "pay-dev")
@@ -102,8 +104,7 @@ def test_a_live_environment_is_a_summary_with_the_rest_on_its_own_screen(still_p
   org.baseline.assert_no_overflow(page)
 
 
-@SCREENS
-@SIZES
+@PLACES
 @pytest.mark.parametrize("item, line", [("pay-old", "Ended 2 days ago · vcluster"), ("pay-late", "Ended 1 hour ago · vcluster")])
 def test_an_expired_environment_speaks_of_the_past(still_page, size, at, item, line):
   opened, expect = still_page
@@ -120,8 +121,7 @@ def test_an_expired_environment_speaks_of_the_past(still_page, size, at, item, l
   expect(names(page, at)).to_have_text(at["expired"])
 
 
-@SCREENS
-@SIZES
+@PLACES
 @pytest.mark.parametrize("item", ["pay-dev", "pay-old"])
 def test_open_in_environments_and_back_returns_to_the_tab_with_the_same_item(still_page, size, at, item):
   opened, expect = still_page
@@ -136,8 +136,7 @@ def test_open_in_environments_and_back_returns_to_the_tab_with_the_same_item(sti
   expect(page.locator(f'{at["one"]} [data-role="env-screen"]')).to_be_focused()
 
 
-@SCREENS
-@SIZES
+@PLACES
 def test_the_rows_say_what_each_serves_and_when_it_expires_and_the_expired_are_behind_their_chip(still_page, size, at):
   opened, expect = still_page
   page = opened_on(opened, size, at)
@@ -189,8 +188,8 @@ def test_a_list_with_only_expired_ones_says_no_live_one_is_there(still_page, at)
 def test_the_projects_and_the_organization_count_live_environments_only(still_page):
   opened, expect = still_page
   page = opened(stand(), DESK, "light", NOW, f"#/projects/projects/{org.PAY}")
-  expect(page.locator(f'#projects-rows [data-id="{org.PAY}"] .nk-pane-row-meta')).to_contain_text("3 Environments")
-  expect(page.locator("#projects-facts dd").first).to_have_text("3")
+  expect(page.locator("#projects-fields dl > div").filter(has_text="Environments").locator("dd")).to_have_text("3")
+  expect(page.locator('#reef-tabs [data-own="environments"] .tab-count')).to_have_text("3")
   page.evaluate(f"() => {{ location.hash = '#/organizations/organizations/{org.ORG}'; }}")
   expect(page.locator(f'#org-rows [data-id="{org.ORG}"] .nk-pane-row-meta')).to_contain_text("6 Environments")
   expect(page.locator("#org-facts dd").nth(2)).to_have_text("6")
@@ -247,26 +246,29 @@ def test_one_that_ends_while_open_on_a_phone_stays_and_its_list_is_the_live_one(
   expect(chip(page, at, "expired")).to_have_attribute("aria-pressed", "true")
 
 
-@pytest.mark.parametrize("item", ["", "pay-dev"], ids=["chosen-by-the-list", "in-the-address"])
+@pytest.mark.parametrize("item", ["", "pay-dev"], ids=["chosen-in-the-list", "in-the-address"])
 def test_one_that_ends_while_open_beside_the_list_stays_until_a_chip_is_tapped(still_page, item):
   opened, expect = still_page
-  page = opened_on(opened, DESK, PROJECT, item, ends_soon())
-  expect(page.locator("#projects-name")).to_have_text("pay-dev")
-  read_after_its_end(page, expect, PROJECT, ".nk-pane-list")
-  expect(chip(page, PROJECT, "live")).to_have_attribute("aria-pressed", "true")
-  expect(names(page, PROJECT)).to_have_text(["shared-qa", "wide"])
+  at = ORGANIZATION
+  page = opened_on(opened, DESK, at, item, ends_soon())
+  if not item:
+    page.locator(f"{at['rows']} [data-id=pay-dev]").click()
+  expect(page.locator(at["name"])).to_have_text("pay-dev")
+  read_after_its_end(page, expect, at, ".nk-pane-list")
+  expect(chip(page, at, "live")).to_have_attribute("aria-pressed", "true")
+  expect(names(page, at)).to_have_text([each for each in ORGANIZATION["live"] if each != "pay-dev"])
   # A second read leaves it there too.
   page.clock.set_fixed_time("2026-12-12T12:04:00Z")
-  page.locator("#projects-split .nk-pane-list .nk-refresh [data-act=refresh]").click()
-  expect(page.locator("#projects-item-line")).to_have_text("Ended 2 minutes ago · vcluster")
-  expect(page.locator("#projects-name")).to_have_text("pay-dev")
-  chip(page, PROJECT, "live").click()
-  expect(page.locator("#projects-name")).to_have_text("shared-qa")
+  page.locator(f"{at['split']} .nk-pane-list .nk-refresh [data-act=refresh]").click()
+  expect(page.locator(at["line"])).to_have_text("Ended 2 minutes ago · vcluster")
+  expect(page.locator(at["name"])).to_have_text("pay-dev")
+  chip(page, at, "live").click()
+  expect(page.locator(at["name"])).to_have_text(ORGANIZATION["live"][0])
 
 
-@SCREENS
-def test_a_chip_tapped_beside_an_item_in_the_address_shows_that_list_and_its_first(still_page, at):
+def test_a_chip_tapped_beside_an_item_in_the_address_shows_that_list_and_its_first(still_page):
   opened, expect = still_page
+  at = ORGANIZATION
   page = opened_on(opened, DESK, at, "shared-qa")
   chip(page, at, "expired").click()
   # The address drops the item (a Project's own drops its first tab too).
@@ -305,14 +307,16 @@ def test_the_refresh_line_is_over_the_summary_when_the_list_is_not_beside_it(sti
   line = page.locator(f"{at['one']} .nk-refresh")
   expect(line).to_be_visible()
   expect(line.locator(".nk-refresh-text")).to_contain_text("Updated")
+  if at is PROJECT:
+    return
   page.set_viewport_size({"width": DESK[0], "height": DESK[1]})
   expect(line).to_be_hidden()
   expect(page.locator(f"{at['split']} .nk-pane-list .nk-refresh")).to_be_visible()
 
 
-@SCREENS
-def test_the_summary_and_the_rows_in_pt_br(still_page, at):
+def test_the_summary_and_the_rows_in_pt_br(still_page):
   opened, expect = still_page
+  at = ORGANIZATION
   page = opened_on(opened, DESK, at, "shared-qa")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   page.locator(f"{at['rows']} [data-id=pay-dev]").click()

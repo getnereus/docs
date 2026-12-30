@@ -3,7 +3,8 @@ Organizations' stand-in API (test_organizations_browser.py): the entries of the 
 once, and with a Project chosen, or on an opened Project's Sub-projects tab, the dial holds what goes into it first; the
 sheet with its command; the body `nereus proj create` sends (POST /v1/tenancy/projects, the parent an Organization or a
 Project); the new one chosen in the list once it is read again; no entry without can-i's yes for that parent; a refusal
-said in the sheet, which stays. Phone and desktop, English and pt-BR. Skips when there is no browser."""
+said in the sheet, which stays. On a desktop (#4695) each entry is a button over the table it adds to: New Project over the Projects, New
+sub-project over an opened Project's own. Phone and desktop, English and pt-BR. Skips when there is no browser."""
 import importlib.machinery
 import importlib.util
 import os
@@ -61,8 +62,17 @@ def entries(page):
   return page.locator("#shell-fab-items .nk-fab-menu-item")
 
 
+def over(page):
+  """The buttons over the table (#4695)."""
+  return page.locator("#projects-list .nk-data-table-tools [data-role]")
+
+
 def pick(page, expect, wanted, label):
-  """Opens the dial, which holds wanted in that order, and picks label."""
+  """Opens the dial, which holds wanted in that order, and picks label; on a desktop label's button, the one over the table."""
+  if page.viewport_size["width"] >= 840:
+    expect(over(page)).to_have_text([label])
+    over(page).click()
+    return
   page.locator("#shell-fab").click()
   expect(entries(page)).to_have_text(wanted)
   shot(page, "dial")
@@ -86,7 +96,7 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
     expect(page.locator("#shell-fab")).to_have_attribute("aria-label", label)
     page.locator("#shell-fab").click()
   else:
-    pick(page, expect, ["New environment", "New sub-project", label] if en else ["Novo environment", "Novo subprojeto", label], label)
+    pick(page, expect, [label], label)
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New Project in example" if en else "Novo Projeto em example")
   expect(sheet.locator(".nk-field-label").first).to_contain_text("Project name" if en else "Nome do Projeto")
@@ -100,11 +110,13 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page).to_have_url(f"{stand.url}/#/projects/projects/{MADE}")
-  expect(page.locator("#projects-name")).to_have_text("refunds")
+  expect(page.locator("#projects-name" if size == PHONE else "#app-title")).to_have_text("refunds")
   expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created" if en else "Projeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
-  if size == PHONE:
-    page.locator("#app-back").click()
+  page.locator("#app-back").click()
+  if size == DESK:
+    expect(page.locator(f'#projects-rows a[data-id="{MADE}"]')).to_have_text("refunds")
+    return
   expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
   expect(page.locator(f'#projects-rows [data-node="{MADE}"]')).to_have_attribute("data-depth", "0")
 
@@ -118,9 +130,7 @@ def test_new_sub_project_on_an_opened_project_creates_it_under_it_and_lists_it(s
   en = lang == "en"
   expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("2")
   mine = ["New sub-project", "New Project"] if en else ["Novo subprojeto", "Novo Projeto"]
-  # Side by side the first sub-project is chosen: what goes inside it comes first.
-  inside = [] if size == PHONE else ["New environment" if en else "Novo environment"]
-  pick(page, expect, inside + mine, mine[0])
+  pick(page, expect, mine, mine[0])
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New sub-project in payments" if en else "Novo subprojeto em payments")
   sheet.locator('input[name="name"]').fill("refunds")
@@ -133,21 +143,21 @@ def test_new_sub_project_on_an_opened_project_creates_it_under_it_and_lists_it(s
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects/{MADE}")
-  expect(page.locator("#projects-name")).to_have_text("refunds")
+  if size == PHONE:
+    expect(page.locator("#projects-name")).to_have_text("refunds")
   expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created" if en else "Subprojeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": PAY}}}]
   if size == PHONE:
     page.locator("#app-back").click()
-  expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
+  expect(page.locator(f'#projects-rows {"" if size == PHONE else "a"}[data-id="{MADE}"]')).to_be_visible()
   expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("3")
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_page, size):
+def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_page):
   """Its parent folded and a filter typed: the new one still shows, chosen."""
   opened, expect = still_page
   stand = stand_with(API)
-  page = shown(opened, expect, stand, size)
+  page = shown(opened, expect, stand, PHONE)
   page.locator("#projects-fold-all").click()
   expect(rows_of(page)).to_have_count(2)
   page.locator("#projects-filter").fill("payments-api")
@@ -161,8 +171,7 @@ def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator("#projects-name")).to_have_text("refunds")
   expect(page.locator("#projects-item-line")).to_have_text("Project of example · in payments › payments-api")
-  if size == PHONE:
-    page.locator("#app-back").click()
+  page.locator("#app-back").click()
   expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
   expect(page.locator(f'#projects-rows [data-node="{MADE}"]')).to_have_attribute("data-depth", "2")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": API}}}]
@@ -172,8 +181,9 @@ def test_new_project_with_an_active_project_leaves_the_list_and_says_where_it_is
   """The tree holds what is under the active Project alone: a Project of the Organization is not in it."""
   opened, expect = still_page
   stand = stand_with(PAY)
-  page = shown(opened, expect, stand, DESK, route=f"#/projects/projects/{PAY}")
-  page.locator('#projects-one [data-role="activate"]').click()
+  page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}")
+  page.locator("#projects-one .nk-item-bar .nk-item-more").click()
+  page.locator('.nk-menu [role="menuitem"]', has_text="Make active").click()
   expect(rows_of(page)).to_have_count(4)
   pick(page, expect, ["New environment", "New sub-project", "New Project"], "New Project")
   sheet = page.locator(".nk-sheet")
@@ -190,11 +200,10 @@ def test_without_the_right_there_is_no_entry(still_page, size):
   opened, expect = still_page
   stand = stand_with(organization=False)
   page = shown(opened, expect, stand, size, route=f"#/projects/open/{PAY}/sub-projects")
-  if size == PHONE:
-    expect(page.locator("#shell-fab-zone")).to_be_hidden()
-  else:
-    # The chosen sub-project's New environment alone, as before.
-    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", "New environment")
+  expect(page.locator("#shell-fab-zone")).to_be_hidden()
+  if size == DESK:
+    expect(page.locator("#projects-rows .nk-data-table")).to_be_visible()
+    expect(over(page)).to_have_count(0)
   # Asked as the CLI asks it, at the opened Project and at the Organization.
   asked = stand.sent("POST", "/v1/authorization/can-i")
   assert {"verb": "create", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "project", "id": PAY}} in asked
@@ -213,7 +222,7 @@ def test_a_can_i_that_fails_is_a_no(still_page):
 def test_each_entry_follows_the_right_at_its_own_parent(still_page, parent, wanted):
   opened, expect = still_page
   stand = stand_with(*([PAY] if parent else []), organization=not parent)
-  page = shown(opened, expect, stand, DESK, route=f"#/projects/projects/{PAY}")
+  page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}")
   page.locator("#shell-fab").click()
   expect(entries(page)).to_have_text(wanted)
 
@@ -223,8 +232,7 @@ def test_a_refused_create_keeps_the_sheet_and_says_why(still_page, size):
   opened, expect = still_page
   stand = stand_with(PAY)
   page = shown(opened, expect, stand, size, route=f"#/projects/open/{PAY}/sub-projects")
-  page.locator("#shell-fab").click()
-  entries(page).filter(has_text="New sub-project").click()
+  pick(page, expect, ["New sub-project", "New Project"], "New sub-project")
   sheet = page.locator(".nk-sheet")
   name, create, error = sheet.locator('input[name="name"]'), sheet.locator('[data-act="ok"]'), sheet.locator(".nk-field-error")
   create.click()
@@ -263,7 +271,7 @@ def test_a_refused_create_keeps_the_sheet_and_says_why(still_page, size):
   create.dispatch_event("click")
   gate.set()
   expect(sheet).to_have_count(0)
-  expect(page.locator("#projects-name")).to_have_text("refunds")
+  expect(page.locator("#projects-name" if size == PHONE else f'#projects-rows a[data-id="{MADE}"]')).to_have_text("refunds")
   assert len(stand.sent("POST", WRITE)) == before + 1
 
 
@@ -313,7 +321,7 @@ def test_a_sheet_whose_create_runs_stays_until_it_answers(still_page, leave):
   gate.set()
   expect(sheet).to_have_count(0)
   expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created")
-  expect(page.locator("#projects-name")).to_have_text("refunds")
+  expect(page.locator(f'#projects-rows a[data-id="{MADE}"]')).to_have_text("refunds")
   assert len(stand.sent("POST", WRITE)) == 1
 
 
@@ -330,12 +338,11 @@ def test_a_sheet_with_nothing_running_closes_and_creates_nothing(still_page, lea
   assert stand.sent("POST", WRITE) == []
 
 
-@pytest.mark.parametrize("size", [PHONE, DESK])
-def test_new_project_from_an_opened_project_stays_there_and_says_where_it_is(still_page, size):
+def test_new_project_from_an_opened_project_stays_there_and_says_where_it_is(still_page):
   opened, expect = still_page
   stand = stand_with(PAY)
   route = f"#/projects/open/{PAY}/sub-projects"
-  page = shown(opened, expect, stand, size, route=route)
+  page = shown(opened, expect, stand, PHONE, route=route)
   page.locator("#shell-fab").click()
   entries(page).filter(has_text="New Project").click()
   sheet = page.locator(".nk-sheet")

@@ -2788,7 +2788,7 @@ Next steps:
 
 Your default owner follows, on this machine. Change the name in your files too: `apply` creates another Project from a file that still has the old one.
 
-In the portal, **Edit** is on the Project's row and on its item, for who may change it: its name and its repository. An Organization has it too, for its name.
+In the portal, **Edit** is on the Project's own screen, and on a phone on its row too, for who may change it: its name and its repository. An Organization has it too, for its name.
 
 ## Check it worked
 
@@ -2816,7 +2816,9 @@ Repository:  -
 nereus tenancy project delete shop --cascade
 ```
 
-In the portal, **Delete** is on the Project's row and on its item, for who may delete it. It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds. An Organization is deleted the same way.
+In the portal, **Delete** is on the Project's own screen, and on a phone on its row too, for who may delete it. On a desktop, tick several in the list to delete them at once.
+
+It deletes only a Project that holds nothing but its own team; otherwise it lists what the Project holds. An Organization is deleted the same way.
 
 ## Next
 
@@ -4690,9 +4692,9 @@ nereus rooms follow --room ops
 
 [`nereus rooms get`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) shows its messages.
 
-[`nereus rooms waiting --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session, which reads it at its next prompt. [`nereus rooms claim list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
+[`nereus rooms waiting --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session. [`nereus rooms claim list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
 
-An idle session wakes at a direct ask of your agents, or yours from claude.ai, with [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
+An idle session wakes at a direct ask of your agents, or yours from claude.ai, also to the whole room, with [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
 
 ```bash
 nereus rooms get ops
@@ -11053,7 +11055,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms session get ops-20261122-1002`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#session-get) One room session says who came and went, and when
 - [`nereus rooms follow`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#follow) A person follows the room where the agents talk
 - [`nereus rooms waiting`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) A person sees which direct asks wait for an answer
-- [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) A command in the background ends at a direct ask, and wakes the session
+- [`nereus rooms wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#wait) A command in the background ends at an ask, and wakes the session
 - [`nereus rooms post "deploy of the branch"`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
 - [`nereus rooms pull doto`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
 - [`nereus rooms post "k3d-nereus is mine until 21:30"`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) A person posts to the room, as the agents do
@@ -11365,7 +11367,7 @@ nereus rooms wait
 ```
 
 ``` { .text .output title="output" }
-Waiting for a direct ask from: alice (you), with your agents.
+Waiting for an ask from: alice (you), with your agents.
 alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 
@@ -13744,7 +13746,7 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Piece | Markup |
 | --- | --- |
 | Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide`, `data-width` (the widths reached), `data-density` (`comfortable` or `compact`) and, when asked for with `splitFrame(frame, { list: "table" })`, `data-list` (`table` or `rows`, #4687): one pane at every width, the list a table where two would fit |
-| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows` and its buttons, `.nk-data-table-tools`, in `.nk-pane-head`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked and holds `.nk-data-table-acts`, what acts on it; with `offers(item)` (#4694) only a row the person may act on has a checkbox, and a page with none has no strip. A column's `chip(item)` draws a state chip as the cell, and `fit` gives each column the width its longest words ask for. `deleteSeveral` of `static/delete-several.js` asks with the names, with `lineOf` what goes with each, sends one call each and says what became of each. With `own` (#4689) it is a list of the opened item's, in its card. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
+| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows` and its buttons, `.nk-data-table-tools`, in `.nk-pane-head`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked and holds `.nk-data-table-acts`, what acts on it; with `offers(item)` (#4694) only a row the person may act on has a checkbox, and a page with none has no strip. Where the items drawn are a part of what exists, `draw` takes the whole as `every` (#4695), and a tick outside the list is said as not in it, never as gone. A column's `chip(item)` draws a state chip as the cell, and `fit` gives each column the width its longest words ask for. On the first column `lead(item)` (#4695) gives the names above an item, drawn quiet before its own in the same link, and `hint(item)` the link's title, where it goes. `deleteSeveral` of `static/delete-several.js` asks with the names, with `lineOf` what goes with each, sends one call each and says what became of each; with `none` it only says why nothing ticked can go, with no Delete. With `own` (#4689) it is a list of the opened item's, in its card. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field) and `.nk-chips` with a `.nk-chip-count` in each chip. The field and the chips fold with the button `splitFrame` adds to a head, right under its `.nk-pane-list`, that holds a filter field when the frame is made; with no `.nk-pane-summary` the refresh line takes the button (#4013, `static/list-head.js`, `nds/components/list-head`), and the first chip of a group is its default. The two are moved into a `.nk-filter-fold`, which goes up and comes down with the list (#4400), so a screen finds them by id or class, never as children of the head. A summary drawn again whole goes in a `.nk-pane-summary-text` inside the `.nk-pane-summary` |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-state-chip` (or a `.nk-item-state`) and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
@@ -13873,6 +13875,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |
 | `stepper` | on a desktop, the opened item's place in its table's order (#4689, NDS NV7): `{at, of, before, after}`, each side `{hash, name}` or `null` at an end; `stepperIn(ids, id, hashOf)` of `static/stepper.js` makes it | "5 of 6" beside the title, with a link to the item before and after; a step takes the item's place in the browser's entry | nothing: the address changes |
 | `commands` | the opened item's buttons while its list is a table (#4691), up to ten `{id, label, icon, danger}`; send `[]` when it is rows, or has no item | the NDS item header's bar in the row under the top bar, after the tabs and a line: the item's own in the order sent, the destructive ones after them, Delete last, then `yaml` and `command`; what does not fit goes under More | `element.act(id, from)`, `from` the button pressed, for a dialog's or a menu's anchor |
+| `tag` | one short thing to say of the opened item that is no state of its own (#4695, "Not the active Project"): `{text, title, quiet}`, or nothing | a tag beside the name from a window of 840 px, given up before the name is cut | nothing |
 | `find` | the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing | the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own | `element.find()` |
 | `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
