@@ -220,7 +220,7 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
     expect(cell(page, "auditor", "From")).to_have_text("Created here")
     expect(cell(page, "administrator", "Gives")).to_have_text("Everything")
     expect(page.locator("#roles-rows button:not([data-act])")).to_have_count(0)
-    expect(page.locator(".nk-data-table-tools button")).to_have_text(["Display options", "New binding", "New role"])
+    expect(page.locator(".nk-data-table-tools button")).to_have_text(["New binding", "New role"])
     expect(page.locator("#shell-fab")).to_be_hidden()
     expect(page.locator("#roles-one")).to_be_hidden()
   else:
@@ -1670,7 +1670,7 @@ def test_a_button_shows_only_at_the_place_where_the_person_may(still_page):
   # No right to give a role anywhere: neither the item nor the + offers it.
   expect(page.locator('#shell-commands [data-act="bind"]')).to_have_count(0)
   page.locator("#app-back").click()
-  expect(page.locator(".nk-data-table-tools button")).to_have_text(["Display options", "New role"])
+  expect(page.locator(".nk-data-table-tools button")).to_have_text(["New role"])
 
 
 def test_an_environment_s_access_is_removed_by_who_may_at_that_environment(still_page):

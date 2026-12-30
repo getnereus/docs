@@ -9,8 +9,8 @@
 // With select (#4688) each row has a checkbox and the card a strip on top, always there: how many items there are, or what is ticked and
 // the buttons that act on it. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
 // counted and is said as gone, and while rows are ticked a read moves none of them (NDS RL6, proposed).
-// Before the buttons over the table, Display options holds how every table looks, kept per browser (prefs.js): Zebra rows (#4692), off
-// until chosen. A list of the opened item's shows no tools, so it has none, and follows the same choice.
+// At the right end of the foot, the sliders open Display options (#4754): how every table looks, kept per browser (prefs.js): Zebra rows
+// (#4692), off until chosen. A list of the opened item's with no foot has none, and follows the same choice.
 // Every text through textContent.
 import { menu } from "./actions.js";
 import { icon } from "./icons.js";
@@ -280,10 +280,8 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const first = pager("first", () => 1);
   const previous = pager("previous", () => state.page - 1);
   const next = pager("next", () => state.page + 1);
-  // One piece: in a narrow foot the pager goes to the second line whole.
   const pages = h("div", "nk-data-table-pager");
   pages.append(first, previous, where, next);
-  foot.append(note, perLabel, count, pages);
   const strip = h("div", "nk-data-table-strip");
   const stripText = h("span", "nk-data-table-said");
   stripText.setAttribute("role", "status");
@@ -306,8 +304,9 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const missedList = h("ul");
   missed.append(missedTitle, missedList);
   missed.hidden = true;
-  const display = h("button", "nk-button nk-data-table-display");
+  const display = h("button", "nk-data-table-display");
   display.type = "button";
+  display.append(icon(doc, "tune"));
   display.dataset.act = "display";
   display.setAttribute("aria-haspopup", "menu");
   display.setAttribute("aria-expanded", "false");
@@ -316,10 +315,14 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const prefs = doc.defaultView.nereusPrefs;
     const on = prefs?.get("zebra") === "on";
     // The mark of one chosen is its check, never the colour alone.
-    if ((await menu(display, [[{ id: "zebra", label: words.zebra, toggle: true, checked: on, icon: on ? "check" : "" }]])) === "zebra") {
+    if ((await menu(display, [[{ id: "zebra", label: words.zebra, toggle: true, checked: on, icon: on ? "check" : "" }]], { over: true })) === "zebra") {
       prefs?.set("zebra", on ? "off" : "on");
     }
   });
+  // One piece: in a narrow foot the pager and the sliders go to the second line whole.
+  const end = h("div", "nk-data-table-end");
+  end.append(pages, display);
+  foot.append(note, perLabel, count, end);
   strip.append(stripText, clear, acts, missed);
   node.append(...(select ? [strip] : []), scroll, foot);
 
@@ -333,7 +336,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     tools.dataset.actions = key;
     // The screen's order, its main one last, at the edge.
-    tools.replaceChildren(display, ...[...actions].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main))).map((each) => {
+    tools.replaceChildren(...[...actions].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main))).map((each) => {
       const button = h("button", "nk-button", each.label);
       button.type = "button";
       button.dataset.role = `new-${each.id}`;
@@ -370,6 +373,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     write(stripText, stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons, hint: state.boxed.length > 0 }));
     write(clear, words.clear);
     clear.hidden = !found.count;
+    strip.toggleAttribute("data-ticks", found.count > 0);
     missed.hidden = failed.length < 2;
     missed.open = missed.open && !missed.hidden;
     write(missedTitle, words.missedMany(failed.length));
@@ -544,6 +548,24 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
   }
 
+  // The foot of a view, tableView's. While the table loads (wait) its words hold their place, unseen.
+  function drawFoot(view, noted, wait = false) {
+    const words = wordsOf(lang());
+    foot.toggleAttribute("data-wait", wait);
+    write(note, noted);
+    write(perWords, words.rows);
+    per.value = String(state.per);
+    write(count, words.showing(view.start, view.end, view.total) + (view.total < view.all ? words.inAll(view.all) : ""));
+    write(where, words.page(view.page, view.pages));
+    for (const [button, id, on] of [[first, "first", view.page > 1], [previous, "previous", view.page > 1], [next, "next", view.page < view.pages]]) {
+      write(button, words[id]);
+      button.setAttribute("aria-label", words.pageOf[id]);
+      button.setAttribute("aria-disabled", String(!on));
+    }
+    display.setAttribute("aria-label", words.display);
+    display.title = words.display;
+  }
+
   // what: { items, every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), keep, filter (its words: another filter starts at the first page), current, actions, label, note, empty, noMatch,
   // loading }. empty and noMatch are the sentences of a table with no item, and of a filter that leaves none.
   function draw(what) {
@@ -555,16 +577,17 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     state.what = what;
     drawTools(what.actions || []);
-    write(display, words.display);
     tools.hidden = false;
     table.setAttribute("aria-label", what.label);
     drawHeads();
     if (what.loading) {
       none.hidden = true;
-      foot.hidden = true;
+      foot.hidden = own;
+      drawFoot({ start: 0, end: 0, total: 0, all: 0, page: state.page, pages: state.page }, "", true);
       body.replaceChildren(placeholder(), placeholder(), placeholder());
       if (select) {
         stripText.classList.add("nk-skeleton");
+        strip.removeAttribute("data-ticks");
         write(stripText, words.hint);
         clear.hidden = true;
         acts.hidden = true;
@@ -593,16 +616,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     none.hidden = view.total > 0;
     write(none, view.total > 0 ? "" : view.all ? what.noMatch : what.empty);
     foot.hidden = own && view.all <= PER[0];
-    write(note, what.note || "");
-    write(perWords, words.rows);
-    per.value = String(state.per);
-    write(count, words.showing(view.start, view.end, view.total) + (view.total < view.all ? words.inAll(view.all) : ""));
-    write(where, words.page(view.page, view.pages));
-    for (const [button, id, on] of [[first, "first", view.page > 1], [previous, "previous", view.page > 1], [next, "next", view.page < view.pages]]) {
-      write(button, words[id]);
-      button.setAttribute("aria-label", words.pageOf[id]);
-      button.setAttribute("aria-disabled", String(!on));
-    }
+    drawFoot(view, what.note || "");
     onChange();
   }
 

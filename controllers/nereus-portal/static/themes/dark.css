@@ -89,6 +89,12 @@
   --nereus-failed: #8c1d18;
   --nereus-on-failed: #fff4f3;
   --nereus-failed-wash: #c2483f;
+  /* The data table's rows that stay (#4754, owner 2026-12-30): the edge is the strip on top and the foot, always one tone; the head
+     is told from it, and every second row (zebra) from both; the rule is the line under the header and over the foot. */
+  --nereus-table-edge: #1a1f1f;
+  --nereus-table-head: #262e2e;
+  --nereus-table-stripe: #131313;
+  --nereus-table-rule: #45504f;
 }
 
 /* The agent's mark (#4480, nds/components/agent-mark): 12 hues, soft and strong in turn, a fill and its letters at 4.5:1 or more, the

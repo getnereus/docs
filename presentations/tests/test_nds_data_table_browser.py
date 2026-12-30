@@ -53,3 +53,24 @@ def test_a_row_s_checkbox_is_named_by_its_first_column_not_by_its_id(opened):
     table.draw({ items: [{ uid: "0b1c-77", name: "payments" }], label: "Rooms", empty: "", noMatch: "" });
   }""")
   expect(page.get_by_role("checkbox", name="Select payments", exact=True)).to_be_visible()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_entry_shows_the_fixed_rows_loaded_loading_with_zebra_rows_and_with_ticked_ones(opened, theme):
+  """The tones of #4754, told apart in each state; test_data_table_fixed_rows_browser.py has what the owner chose, in the portal."""
+  from playwright.sync_api import expect
+  page = opened("data-table", width=1100, theme=theme)
+  grounds = {}
+  for state in ("ready", "loading", "zebra", "many-selected"):
+    part = page.locator(f'[data-nds-state="{state}"]')
+    expect(part.locator(".nk-data-table-foot")).to_be_visible()
+    grounds[state] = part.evaluate("""(part) => {
+      const of = (at) => getComputedStyle(part.querySelector(at)).backgroundColor;
+      return { strip: of(".nk-data-table-strip"), foot: of(".nk-data-table-foot"), head: of("thead th"), row: part.querySelector("tbody tr:nth-child(4)") && of("tbody tr:nth-child(4)") };
+    }""")
+  assert grounds["ready"] == grounds["loading"] | {"row": grounds["ready"]["row"]}
+  for state in ("ready", "loading"):
+    assert grounds[state]["strip"] == grounds[state]["foot"] != grounds[state]["head"], grounds
+  for state in ("zebra", "many-selected"):
+    assert grounds[state]["foot"] == grounds["ready"]["foot"] != grounds[state]["strip"], grounds
+  assert len({grounds["zebra"]["row"], grounds["zebra"]["foot"], grounds["zebra"]["head"], grounds["ready"]["row"]}) == 4, grounds

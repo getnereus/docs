@@ -5,7 +5,7 @@
  "line": "A kind's list on a desktop, sorted, paged, and acted on by ticking rows.",
  "drawing": "<span class=\"nds-box\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.6.0",
+ "version": "0.7.0",
  "proposed": {
   "by": "ellie",
   "date": "2026-12-29"
@@ -34,16 +34,17 @@
   "states": [
    "ready: the items by name, 25 a page, and the pages in the foot.",
    "sorted: the header of the column that sorts in bold, with an arrow for its direction, said by aria-sort.",
-   "one-selected: one row ticked, with a bar, a heavier name and its checkbox; the strip has what acts on it.",
+   "one-selected: one row ticked, with a bar, a heavier name and its checkbox; the strip, on a ground of its own, has what acts on it.",
    "many-selected: several ticked; the strip says how many, how many are on another page or hidden by the filter, and how many the action is for.",
    "gone-selected: a ticked item that a read no longer brings stays counted, said as gone, until the selection is cleared, and one that exists outside the list drawn as not in it; one made again under its name is another, and not ticked.",
    "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows.",
    "zebra: every second row on a ground of its own, chosen in Display options and off until then; a row under the pointer has lines above and below, a ticked one its bar.",
    "empty: no item at all, said in one sentence where the rows would be.",
-   "loading: the first read, three rows of the kit's skeleton under the headers' places."
+   "loading: the first read, three rows of the kit's skeleton between the strip, the headers and the foot, which have their tones from the first moment; the foot's words come with the rows."
   ],
   "content": [
-   "Beside the filter, Display options: a menu with how every table looks, kept in this browser; today Zebra rows alone.",
+   "At the right end of the foot, the sliders, named Display options in a tooltip and for a screen reader: a menu over the foot with how every table looks, kept in this browser; today Zebra rows alone. A table of one page keeps its foot for them; an item's own short list has no foot, and follows the same choice.",
+   "The rows that stay have tones of their own, told from the data in both themes (--nereus-table-edge, -head, -stripe and -rule): the strip and the foot one, the header row another, a zebra row a third, a line under the header and over the foot.",
    "The first column: the item's name, a link, with a chip after it only for a state that asks for something. In a tree (#4695) the names above the item come before its own, quiet, in the same link (payments / payments-api), and are cut before it; the sort by name follows the whole path.",
    "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters.",
    "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them, and what acts on them at its end.",

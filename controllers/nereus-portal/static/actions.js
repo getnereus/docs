@@ -59,7 +59,7 @@ let shown = null;
 // under it, in the anchor's own root (a Reef's shadow root or the page). The first entry takes the focus; the arrows,
 // Home and End move it; Escape, Tab or a click elsewhere closes it and gives the focus back. Resolves with the id
 // picked, or null when the menu closed with no pick.
-export function menu(anchor, groups) {
+export function menu(anchor, groups, { over = false } = {}) {
   if (shown) {
     shown.close(null);
   }
@@ -148,7 +148,7 @@ export function menu(anchor, groups) {
       }
     });
     host.append(sheet);
-    place(sheet, anchor);
+    place(sheet, anchor, over);
     anchor.setAttribute("aria-expanded", "true");
     doc.addEventListener("click", outside, true);
     const first = items.find((item) => item.getAttribute("aria-checked") === "true") || items[0];
@@ -158,13 +158,14 @@ export function menu(anchor, groups) {
   });
 }
 
-// Under the anchor, its right edge on the anchor's; above it when the window has no room under it; never off the window.
-function place(sheet, anchor) {
+// Under the anchor, its right edge on the anchor's; above it when the window has no room under it, or with over (#4754, a table's foot)
+// while there is room above; never off the window.
+function place(sheet, anchor, over) {
   const view = anchor.ownerDocument.defaultView;
   const at = anchor.getBoundingClientRect();
   const width = sheet.offsetWidth;
   const height = sheet.offsetHeight;
-  const below = at.bottom + 4 + height <= view.innerHeight - 8;
+  const below = at.bottom + 4 + height <= view.innerHeight - 8 && !(over && at.top - 4 - height >= 8);
   const top = below ? at.bottom + 4 : Math.max(8, at.top - 4 - height);
   const left = Math.min(Math.max(8, at.right - width), view.innerWidth - width - 8);
   sheet.style.top = `${top}px`;

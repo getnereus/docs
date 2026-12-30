@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table fixed rows</title>
+<!-- The approved mockup of issue #4754 (the data table's fixed rows stand out from the data, and its options are a small icon in the foot).
+     The owner chose it on 2026-12-30 among three combinations; the two that lost are not kept. ?theme=dark opens it in dark.
+
+     The colours, the lines, the zebra rows and the icon are what was approved: the words of the strip and the foot are the portal's table's.
+     The page stands alone, so it stays as it was approved whatever the kit draws later. Invented data: nothing is read from a platform. -->
+<style>
+  :root { --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --outline: #6f7978; --primary: #006a6a; --on-primary: #fff; --ok: #1d7337; --ok-bg: #e2f0e6; --ghost: #e3e3e3;
+    /* The combination chosen: grey with a hint of the portal's colour. */
+    --edge: #f0f4f4; --head: #e2eaea; --stripe: #f8f8f8; --rule: #a9bcbb; }
+  [data-theme="dark"] { --page: #000; --card: #0c0c0c; --line: #262626; --text: #f5f5f5; --muted: #a3a3a3; --outline: #889392; --primary: #4cdada; --on-primary: #003737; --ok: #5cc27e; --ok-bg: #12301c; --ghost: #2a2a2a;
+    --edge: #1a1f1f; --head: #262e2e; --stripe: #131313; --rule: #45504f; }
+  body { margin: 0; padding: 32px; background: var(--page); color: var(--text); font: 14px/20px system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  svg { width: 20px; height: 20px; fill: currentColor; }
+  h1 { font-size: 22px; line-height: 28px; }
+  h2 { margin: 32px 0 4px; font-size: 16px; line-height: 24px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .theme { min-height: 36px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 18px; background: none; }
+  .table { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .strip, .foot { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px 0 16px; background: var(--edge); }
+  .strip { border-radius: 11px 11px 0 0; }
+  .foot { justify-content: flex-end; border-top: 1px solid var(--rule); border-radius: 0 0 11px 11px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { height: 40px; padding: 0 16px; text-align: left; }
+  th { border-bottom: 1px solid var(--rule); background: var(--head); font-size: 13px; }
+  tr + tr td { border-top: 1px solid var(--line); }
+  td:first-child { font-weight: 600; }
+  [data-zebra="on"] tbody tr:nth-child(even) { background: var(--stripe); }
+  .chip { padding: 4px 10px; border-radius: 6px; background: var(--ok-bg); color: var(--ok); font-weight: 500; }
+  .ghost { display: inline-block; height: 12px; border-radius: 6px; background: var(--ghost); }
+  .tool { position: relative; }
+  .tool > button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+  .tool > button:is(:hover, [aria-expanded="true"]) { background: var(--head); color: var(--text); }
+  .menu { position: absolute; right: 0; bottom: 40px; min-width: 220px; padding: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 16px rgb(0 0 0 / 20%); }
+  .menu[hidden] { display: none; }
+  .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; border: 0; background: none; }
+  .menu [aria-checked="false"] svg { visibility: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rooms</h1>
+  <button class="theme" type="button">Light or dark</button>
+  <h2>The icon in the foot, with the pages</h2>
+  <p>It opens the options of the table: today, Zebra rows.</p>
+  <div class="table" id="ready" data-zebra="on"></div>
+  <h2>While it loads</h2>
+  <p>The fixed rows are there, and stand out, from the first moment.</p>
+  <div class="table" id="loading" data-zebra="on"></div>
+</main>
+<script>
+  const root = document.documentElement;
+  if (new URLSearchParams(location.search).get("theme") === "dark") root.dataset.theme = "dark";
+  document.querySelector(".theme").addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; });
+  const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const SLIDERS = icon("M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z");
+  const CHECK = icon("M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z");
+  const HEADS = ["Name", "Owner", "Keeps for", "Keeps up to", "State"];
+  const ROWS = [["billing", "Project billing", "30 days", "16 MB"], ["ops", "Organization example", "7 days", "64 MB"], ["shop", "Project shop", "30 days", "16 MB"], ["research", "Project shop", "12 hours", "512 KB"]];
+  const draw = (loading) => {
+    const cell = (words, shown = words) => `<td>${loading ? `<span class="ghost" style="width:${40 + words.length * 6}px"></span>` : shown}</td>`;
+    const tool = `<span class="tool"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Display options" title="Display options">${SLIDERS}</button>
+      <span class="menu" role="menu" aria-label="Display options" hidden><button type="button" role="menuitemcheckbox" aria-checked="true">${CHECK}Zebra rows</button></span></span>`;
+    return `<div class="strip">${loading ? "" : "4 rooms · Tick rows to act on them"}</div>
+      <table><thead><tr>${HEADS.map((each) => `<th scope="col">${each}</th>`).join("")}</tr></thead>
+      <tbody>${ROWS.map((row) => `<tr>${row.map((each) => cell(each)).join("")}${cell("Ready", '<span class="chip">Ready</span>')}</tr>`).join("")}</tbody></table>
+      <div class="foot">${loading ? "" : `<span>Showing 1 to 4 of 4</span><span>Page 1 of 1</span>${tool}`}</div>`;
+  };
+  document.getElementById("loading").innerHTML = draw(true);
+  const table = document.getElementById("ready");
+  table.innerHTML = draw(false);
+  const [open, zebra] = table.querySelectorAll(".tool button");
+  const menu = table.querySelector(".menu");
+  const show = (on) => { menu.hidden = !on; open.setAttribute("aria-expanded", String(on)); (on ? zebra : open).focus(); };
+  open.addEventListener("click", () => show(menu.hidden));
+  menu.addEventListener("keydown", (event) => { if (event.key === "Escape") show(false); });
+  zebra.addEventListener("click", () => {
+    const on = zebra.getAttribute("aria-checked") !== "true";
+    zebra.setAttribute("aria-checked", String(on));
+    table.dataset.zebra = on ? "on" : "off";
+    show(false);
+  });
+</script>
+</body>
+</html>
