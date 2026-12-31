@@ -166,8 +166,8 @@ slides:
         - comment: "The Topic Triton asked the messaging Reef for"
           run: "nereus messaging topic list"
           output: |-
-            TOPIC     ORGANIZATION  PROJECT   ENGINE  MANDATE  READY
-            room-ops  example       payments  nats    nats     True
+            TOPIC     ID        ROOM  ORGANIZATION  PROJECT   ENGINE  MANDATE  MAX AGE  MAX BYTES  READY
+            room-ops  room-ops  ops   example       payments  -       nats     -        -          True
     dependsOn: [apply-triton]
     notes: |-
       **`Room` is the Reef's default kind,** so `nereus rooms create` acts on it (#1491). Without a name it takes the repository's; without `--owner`, the owner of your team. Triton applies the Topic `room-<room>`, owned by the Room and closed to other clients (#2073, #2071).
@@ -195,34 +195,36 @@ slides:
           run: "nereus rooms list"
           output: |-
             NAME    ORGANIZATION  PROJECT   STATUS   PEERS  MESSAGES  LAST MESSAGE  AGE
-            nereus  example       -         Ready    3      -         -             12d
+            nereus  example       -         Ready    3      128       4m            12d
             ops     example       payments  Pending  2      -         -             1m
         - comment: "One room and the Ready peers in it"
           run: "nereus rooms get ops"
           output: |-
             NAME  ORGANIZATION  PROJECT   DESCRIPTION       PEERS  MESSAGES  READY
-            ops   example       payments  Operations peers  2      -         True
+            ops   example       payments  Operations peers  2      42        True
 
             PEERS: ana.doto (Ready), bia.speo (Ready)
     dependsOn: [room-create]
     reference: |-
+      `MESSAGES` counts the messages to the whole room that it holds, once a minute, and `LAST MESSAGE` says how long ago the last one came. Direct messages are not counted.
+
       The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may.
 
       A Peer has **Delete** for the person it works for and for who administers the instance. One that is connected is refused.
 
       A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
     notes: |-
-      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` and `spec.loop`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
+      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` and `spec.loop`; Triton writes `status.topic`, `status.messages` and `status.lastMessageAt` (ADR 0030). The retention goes to the Topic (#2070).
 
-      **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
+      **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` is how many messages to the whole room it holds, direct ones left out, and `LAST MESSAGE` how long ago the last one came, both counted by Triton once a minute on `status.messages` and `status.lastMessageAt` (#2332), `-` before its first count. The outputs are the commands' contract.
     pt:
       topic: "list e get"
       message: "Uma sala mostra de quem é e os pares nela"
       accent: "os pares nela"
       notes: |-
-        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` e `spec.loop`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
+        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` e `spec.loop`; o Tritão escreve `status.topic`, `status.messages` e `status.lastMessageAt` (ADR 0030). A retenção vai para o Topic (#2070).
 
-        **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
+        **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` é quantas mensagens para a sala toda ela guarda, sem as diretas, e `LAST MESSAGE` há quanto tempo chegou a última, contadas pelo Tritão uma vez por minuto em `status.messages` e `status.lastMessageAt` (#2332), `-` antes da primeira contagem. As saídas são o contrato dos comandos.
 
   - name: room-apply
     act: room

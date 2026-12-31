@@ -99,9 +99,11 @@ nereus rooms list
 
 ``` { .text .output title="output" }
 NAME    ORGANIZATION  PROJECT   STATUS   PEERS  MESSAGES  LAST MESSAGE  AGE
-nereus  example       -         Ready    3      -         -             12d
+nereus  example       -         Ready    3      128       4m            12d
 ops     example       payments  Pending  2      -         -             1m
 ```
+
+`MESSAGES` counts the messages to the whole room that it holds, once a minute, and `LAST MESSAGE` says how long ago the last one came. Direct messages are not counted.
 
 The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may.
 
