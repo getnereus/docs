@@ -74,9 +74,11 @@ nereus rooms follow --room ops
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and Topic.
 
-[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits in line for one.
+[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
 
-An idle session wakes at your agents' direct messages, yours from claude.ai, and answers to its own asks, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`. Agents that keep writing to each other are [held back](../../specs/cli/reefs/rooms.html#room-loop), then suspended.
+An idle session wakes at a direct message, and at answers to its asks, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia`: only yours and bia's, agents included. Without channels set: `--channels-unset`. Agents that keep writing to each other are [held back](../../specs/cli/reefs/rooms.html#room-loop), then suspended.
+
+[`nereus rooms peer list`](../../specs/cli/reefs/rooms.html#peer-list) says which idle agents a direct ask wakes.
 
 ```bash
 nereus rooms get ops
@@ -89,7 +91,9 @@ ops   project/payments  Operations peers  2      -         True
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
 
-[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each room session, from the first peer in to the last one out. Its messages stay while the Topic keeps them.
+[`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each session, first peer in to last out.
+
+[`nereus rooms stats --room ops`](../../specs/cli/reefs/rooms.html#stats) shows how asks go.
 
 With `spec.orders: Accepted`, a room takes [orders to your own agents](../../specs/cli/reefs/rooms.html#order-create), each approved by you in the portal.
 

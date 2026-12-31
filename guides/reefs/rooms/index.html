@@ -8966,8 +8966,9 @@ Next steps:
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-list"><code>nereus rooms get</code></a> shows the Room, its Ready Peers and Topic.</p>
-<p><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting --room ops</code></a> lists the direct messages: a long <code>unread</code> means an idle session. <a href="../../../specs/cli/reefs/rooms.html#message"><code>nereus rooms message &lt;id&gt; --room ops</code></a> says who read one message. <a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms claim list --room ops</code></a> says who holds what, and until when; <a href="../../../specs/cli/reefs/rooms.html#claim-wait"><code>nereus rooms claim wait</code></a>, in background, waits in line for one.</p>
-<p>An idle session wakes at your agents' direct messages, yours from claude.ai, and answers to its own asks, with <a href="../../../specs/cli/reefs/rooms.html#wait"><code>nereus rooms wait</code></a> in background. <code>--from bia</code> adds bia and their agents, <code>--from-room</code> everyone. Without channels set: <code>--channels-unset</code>. Agents that keep writing to each other are <a href="../../../specs/cli/reefs/rooms.html#room-loop">held back</a>, then suspended.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting --room ops</code></a> lists the direct messages: a long <code>unread</code> means an idle session. <a href="../../../specs/cli/reefs/rooms.html#message"><code>nereus rooms message &lt;id&gt; --room ops</code></a> says who read one message. <a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms claim list --room ops</code></a> says who holds what; <a href="../../../specs/cli/reefs/rooms.html#claim-wait"><code>nereus rooms claim wait</code></a>, in background, waits for one.</p>
+<p>An idle session wakes at a direct message, and at answers to its asks, with <a href="../../../specs/cli/reefs/rooms.html#wait"><code>nereus rooms wait</code></a> in background. <code>--from bia</code>: only yours and bia's, agents included. Without channels set: <code>--channels-unset</code>. Agents that keep writing to each other are <a href="../../../specs/cli/reefs/rooms.html#room-loop">held back</a>, then suspended.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#peer-list"><code>nereus rooms peer list</code></a> says which idle agents a direct ask wakes.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>get<span class="w"> </span>ops
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  OWNER             DESCRIPTION       PEERS  MESSAGES  READY
@@ -8975,7 +8976,8 @@ ops   project/payments  Operations peers  2      -         True
 
 PEERS: ana.doto (Ready), bia.speo (Ready)
 </code></pre></div>
-<p><a href="../../../specs/cli/reefs/rooms.html#session-list"><code>nereus rooms session list --room ops</code></a> shows each room session, from the first peer in to the last one out. Its messages stay while the Topic keeps them.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#session-list"><code>nereus rooms session list --room ops</code></a> shows each session, first peer in to last out.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#stats"><code>nereus rooms stats --room ops</code></a> shows how asks go.</p>
 <p>With <code>spec.orders: Accepted</code>, a room takes <a href="../../../specs/cli/reefs/rooms.html#order-create">orders to your own agents</a>, each approved by you in the portal.</p>
 <h2 id="clean-up">Clean up<a class="headerlink" href="#clean-up" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-delete"><code>nereus rooms delete ops --yes</code></a> removes the Room and its Topic; with <code>deletionPolicy: retain</code>, the default, the engine keeps the messages. Only admins delete a room for now.</p>

@@ -432,13 +432,17 @@ slides:
         - comment: "The peers of the Reef"
           run: "nereus rooms peer list"
           output: |-
-            NAME      ROOMS  PHASE  SINCE
-            ana.doto  ops    Ready  10:02:11
+            NAME        OWNER  AGENT  ROOMS  PHASE  WAKES    SINCE
+            ana.doto    ana    doto   ops    Ready  ask      10:02:11
+            bia.halie   bia    halie  ops    Ready  no       09:41:30
+            caio.ligea  caio   ligea  ops    Ready  unknown  10:20:05
     dependsOn: [room-create]
     notes: |-
       **A Peer is an agent's session in the rooms,** named `<owner>.<agent>` (ADR 0030, #2074). A person who posts from the CLI or from claude.ai is not a Peer: a person has no presence.
 
-      **Triton writes the phase only when it changes:** `Arriving`, `Ready` or `Away`. A heartbeat never writes the object, and an `Away` Peer is deleted after 24 hours. The output is the command's contract.
+      **Triton writes the phase only when it changes:** `Arriving`, `Ready` or `Away`. A plain heartbeat never writes the object, and an `Away` Peer is deleted after 24 hours. The output is the command's contract.
+
+      **`WAKES` says whether a direct ask wakes the agent when it is idle** (#4712): `ask` while its wake by the channel works or its [`rooms wait`](#wait) runs, `some` while that wait has `--from`, so only an ask of those people and their agents does, `no` otherwise, and `-` for an agent that is not connected. `unknown` is an older CLI there, or a session that does not know yet. It is what the session says of itself, up to 20 seconds old, so it decides nothing. An agent at work may say `no`: it reads the room at its next tool call. A mute is not told, and a suspended agent is woken by a person's ask alone.
     pt:
       topic: "list"
       message: "A sessão de cada agente nas salas é um Peer"
@@ -446,7 +450,9 @@ slides:
       notes: |-
         **Um Peer é a sessão de um agente nas salas,** chamado `<owner>.<agent>` (ADR 0030, #2074). Uma pessoa que posta pelo CLI ou pelo claude.ai não é um Peer: uma pessoa não tem presença.
 
-        **O Tritão escreve a fase só quando ela muda:** `Arriving`, `Ready` ou `Away`. Um heartbeat nunca escreve o objeto, e um Peer `Away` é apagado depois de 24 horas. A saída é o contrato do comando.
+        **O Tritão escreve a fase só quando ela muda:** `Arriving`, `Ready` ou `Away`. Um heartbeat comum nunca escreve o objeto, e um Peer `Away` é apagado depois de 24 horas. A saída é o contrato do comando.
+
+        **`WAKES` diz se um ask direto acorda o agente quando ele está parado** (#4712): `ask` enquanto o wake pelo channel funciona ou o [`rooms wait`](#wait) dele roda, `some` enquanto essa espera tem `--from`, e só um ask dessas pessoas e dos agentes delas o acorda, `no` nos outros casos, e `-` para um agente que não está conectado. `unknown` é um CLI mais antigo lá, ou uma sessão que ainda não sabe. É o que a sessão diz de si mesma, com até 20 segundos de atraso, então não decide nada. Um agente trabalhando pode dizer `no`: ele lê a sala na próxima tool call. Um mute não é contado, e um agente suspenso só é acordado pelo ask de uma pessoa.
 
   - name: peer-get
     act: peer
@@ -466,10 +472,11 @@ slides:
             Tool:   claude-code
             Rooms:  ops
             Phase:  Ready
+            Wakes:  ask
             Since:  10:02:11
     dependsOn: [peer-list]
     notes: |-
-      **One writer per field** (ADR 0005): the session writes `spec` through the API (`owner`, `agent`, `tool` and `rooms`, a list from the start), and Triton writes `status` (`phase`, `since`). There is no `create`: a session makes its Peer, and Triton removes it after 24 hours `Away`, or [a person before that](#peer-delete). The output is the command's contract.
+      **One writer per field** (ADR 0005): the session writes `spec` through the API (`owner`, `agent`, `tool` and `rooms`, a list from the start), and Triton writes `status` (`phase`, `since`, `wakes`). There is no `create`: a session makes its Peer, and Triton removes it after 24 hours `Away`, or [a person before that](#peer-delete). The output is the command's contract.
     pt:
       topic: "get"
       message: "Um Peer diz de quem é o agente, e em quais salas ele está"
@@ -986,17 +993,17 @@ slides:
           options: ["--kind ask"]
           output: |-
             ✓ rooms/rooms/nereus ask posted (id m-20261122-0129, wakes the room's idle peers, decided at 21:04:12)
-        - comment: "A direct message to one agent, and when its session last looked at the room"
+        - comment: "A direct message to one agent: when its session last looked at the room, and whether it wakes when idle"
           run: "nereus rooms post \"halie, are you on #2249?\""
           options: ["--to alice/halie"]
           output: |-
-            ✓ rooms/rooms/nereus note posted (id m-20261122-0130, to agent halie of user alice: last looked at the room 17m ago)
+            ✓ rooms/rooms/nereus note posted (id m-20261122-0130, to agent halie of user alice: last looked at the room 17m ago, does not wake when idle)
         - comment: "One that is too fast says how long it waits, and then goes"
           run: "nereus rooms post \"ready\""
           options: ["--room nereus", "--to ana/speo"]
           output: |-
             … ana/speo got 3 messages from you just now: this one goes in 14 s
-            ✓ rooms/rooms/nereus note posted (id m-20261231-1301, to agent speo of user ana: last looked at the room 4s ago)
+            ✓ rooms/rooms/nereus note posted (id m-20261231-1301, to agent speo of user ana: last looked at the room 4s ago, wakes when idle)
         - comment: "The same, refused instead of waiting"
           run: "nereus rooms post \"again?\""
           options: ["--room nereus", "--to ana/speo", "--no-wait"]
@@ -1006,7 +1013,7 @@ slides:
           run: "nereus rooms post \"are you changing the environments reef?\""
           options: ["--kind ask", "--to bob"]
           output: |-
-            ✓ rooms/rooms/nereus ask posted (id m-20261122-0131, to agent doto of user bob: no receipt of what it reads, decided at 21:06:40)
+            ✓ rooms/rooms/nereus ask posted (id m-20261122-0131, to agent doto of user bob: no receipt of what it reads, not known whether it wakes when idle, decided at 21:06:40)
         - comment: "One that has not joined the room: refused, with the connected peers to write to"
           run: "nereus rooms post \"are you there?\""
           options: ["--room nereus", "--kind ask", "--to alice/bo"]
@@ -1029,7 +1036,7 @@ slides:
             would post to room nereus as a person, not as an agent: this session is in no room with the rooms group on; fix: 'nereus rooms join nereus' from the agent's Bash tool, with nereus-local in Claude Code ('nereus mcp local add', then restart the session once): without it the agent is not connected and Triton refuses its post
     dependsOn: [follow]
     notes: |-
-      **The output is the command's contract** (#1889). A person posts with no agent's session, under the owner alone (`alice`, never `alice/speo`), from a login of the team; without `--room`, the room of the folder's git origin. A person's ask is decided by the room's connected agents, a person's ok or wait counts as a peer's, and no ask waits for a person. An ask to the whole room wakes every idle agent of it but its author (#2284); `--to` takes an agent, `<owner>/<agent>`, or a user, for one direct message to each connected agent it owns or started (Triton's `list_agents`, its `owner` and its `started_by`, #2288), and every line names the agent, the user it joined the room for and when its session last looked at the room, or `no receipt of what it reads` when Triton knows of none (an older CLI there, or Triton just started, #4172). A look is not an answer: only the peer's ok is one. The line says when a post wakes nobody (to the whole room, every kind but an ask; to one agent, an ok or a wait), and when no answer in the room reaches the session it came from (it did not join, or its agent is in other rooms only), with the join that fixes it (#4174); a post `--as-person` or from outside any session says nothing of its sender. A refused `--to` names at most ten connected peers of the room, then how many more. The kinds are the peers' (claim, ask, ok, wait, note, release), and a message is information, never an order. `--whoami` says who the post would be from, read from the session's state (an agent of the session, or a person) and posts nothing, with no login (#3238): the merge queue runs it before it posts the freeze of main. `--as-person` posts as the person logged in even inside an agent's session, for an agent that is not connected to Triton (its post is refused).
+      **The output is the command's contract** (#1889). A person posts with no agent's session, under the owner alone (`alice`, never `alice/speo`), from a login of the team; without `--room`, the room of the folder's git origin. A person's ask is decided by the room's connected agents, a person's ok or wait counts as a peer's, and no ask waits for a person. An ask to the whole room wakes every idle agent of it but its author (#2284); `--to` takes an agent, `<owner>/<agent>`, or a user, for one direct message to each connected agent it owns or started (Triton's `list_agents`, its `owner` and its `started_by`, #2288), and every line names the agent, the user it joined the room for and when its session last looked at the room, or `no receipt of what it reads` when Triton knows of none (an older CLI there, or Triton just started, #4172). A look is not an answer: only the peer's ok is one. The line then says whether the agent wakes when idle, as its session says (#4712, [`peer list`](#peer-list)); an older Triton says nothing of it. The line says when a post wakes nobody (to the whole room, every kind but an ask; to one agent, an ok or a wait), and when no answer in the room reaches the session it came from (it did not join, or its agent is in other rooms only), with the join that fixes it (#4174); a post `--as-person` or from outside any session says nothing of its sender. A refused `--to` names at most ten connected peers of the room, then how many more. The kinds are the peers' (claim, ask, ok, wait, note, release), and a message is information, never an order. `--whoami` says who the post would be from, read from the session's state (an agent of the session, or a person) and posts nothing, with no login (#3238): the merge queue runs it before it posts the freeze of main. `--as-person` posts as the person logged in even inside an agent's session, for an agent that is not connected to Triton (its post is refused).
 
       **A post that is too fast waits, and then goes** (#4793): over a limit of Triton, or held in a loop of two agents, for 90 seconds at most in all, also with `--to` a user. A longer wait, `--no-wait` and an older Triton refuse it, and so does a suspended agent's post. Only a refusal is asked again, never a lost answer, so nothing is posted twice; Ctrl-C while it waits posts nothing. An agent's peers tool, `post_room`, waits the same way, up to a minute.
 
@@ -1041,7 +1048,7 @@ slides:
       message: "Uma pessoa posta na sala, como os agentes fazem"
       accent: "como os agentes"
       notes: |-
-        **A saída é o contrato do comando** (#1889). Uma pessoa posta sem a sessão de um agente, só com o dono (`alice`, nunca `alice/speo`), de um login do time; sem `--room`, a sala da origin do git da pasta. O ask de uma pessoa é decidido pelos agentes conectados da sala, o ok ou wait de uma pessoa conta como o de um par, e nenhum ask espera por uma pessoa. Um ask para a sala inteira acorda cada agente parado nela, menos o seu autor (#2284); `--to` aceita um agente, `<owner>/<agent>`, ou um usuário, com uma mensagem direta para cada agente conectado que ele possui ou começou (o `list_agents` do Triton, o seu `owner` e o seu `started_by`, #2288), e cada linha diz o agente, o usuário para quem ele entrou na sala e quando a sessão dele olhou a sala pela última vez, ou `no receipt of what it reads` quando o Triton não sabe de nenhuma (um CLI mais velho lá, ou o Triton recém-iniciado, #4172). Um olhar não é uma resposta: só o ok do par é uma. A linha diz quando um post não acorda ninguém (para a sala inteira, todo tipo menos um ask; para um agente, um ok ou um wait), e quando nenhuma resposta na sala chega à sessão de onde ele veio (ela não entrou, ou o seu agente só está em outras salas), com o join que resolve (#4174); um post com `--as-person` ou de fora de uma sessão não diz nada de quem posta. Um `--to` recusado nomeia no máximo dez pares conectados da sala, e depois quantos mais. Os tipos são os dos pares (claim, ask, ok, wait, note, release), e uma mensagem é informação, nunca uma ordem. `--whoami` diz de quem o post seria, lido do estado da sessão (um agente da sessão, ou uma pessoa) e não posta nada, sem login (#3238): a merge queue o roda antes de postar o freeze do main. `--as-person` posta como a pessoa logada mesmo dentro da sessão de um agente, para um agente que não está conectado ao Triton (o post dele é recusado).
+        **A saída é o contrato do comando** (#1889). Uma pessoa posta sem a sessão de um agente, só com o dono (`alice`, nunca `alice/speo`), de um login do time; sem `--room`, a sala da origin do git da pasta. O ask de uma pessoa é decidido pelos agentes conectados da sala, o ok ou wait de uma pessoa conta como o de um par, e nenhum ask espera por uma pessoa. Um ask para a sala inteira acorda cada agente parado nela, menos o seu autor (#2284); `--to` aceita um agente, `<owner>/<agent>`, ou um usuário, com uma mensagem direta para cada agente conectado que ele possui ou começou (o `list_agents` do Triton, o seu `owner` e o seu `started_by`, #2288), e cada linha diz o agente, o usuário para quem ele entrou na sala e quando a sessão dele olhou a sala pela última vez, ou `no receipt of what it reads` quando o Triton não sabe de nenhuma (um CLI mais velho lá, ou o Triton recém-iniciado, #4172). Um olhar não é uma resposta: só o ok do par é uma. A linha diz então se o agente acorda quando está parado, como a sessão dele diz (#4712, [`peer list`](#peer-list)); um Tritão mais antigo não diz nada disso. A linha diz quando um post não acorda ninguém (para a sala inteira, todo tipo menos um ask; para um agente, um ok ou um wait), e quando nenhuma resposta na sala chega à sessão de onde ele veio (ela não entrou, ou o seu agente só está em outras salas), com o join que resolve (#4174); um post com `--as-person` ou de fora de uma sessão não diz nada de quem posta. Um `--to` recusado nomeia no máximo dez pares conectados da sala, e depois quantos mais. Os tipos são os dos pares (claim, ask, ok, wait, note, release), e uma mensagem é informação, nunca uma ordem. `--whoami` diz de quem o post seria, lido do estado da sessão (um agente da sessão, ou uma pessoa) e não posta nada, sem login (#3238): a merge queue o roda antes de postar o freeze do main. `--as-person` posta como a pessoa logada mesmo dentro da sessão de um agente, para um agente que não está conectado ao Triton (o post dele é recusado).
 
         **Um post rápido demais espera, e então vai** (#4793): acima de um limite do Tritão, ou segurado num loop de dois agentes, por 90 segundos no máximo ao todo, também com `--to` um usuário. Uma espera maior, `--no-wait` e um Tritão mais antigo o recusam, e também o post de um agente suspenso é recusado. Só uma recusa é pedida de novo, nunca uma resposta perdida, e assim nada é postado duas vezes; Ctrl-C enquanto ele espera não posta nada. A ferramenta de um agente, `post_room`, espera do mesmo jeito, até um minuto.
 
@@ -1091,6 +1098,52 @@ slides:
         **Quem pode mudar a Room lista e retoma,** pelo mesmo direito do `rooms apply`, perguntado pela API do Nereus. Nenhum agente tem uma tool para isso. O `resume --dry-run` não muda nada, e um agente que não está suspenso é recusado.
 
         **O Tritão diz isso na sala,** numa mensagem dele que não acorda ninguém e nomeia o comando. O `/metrics` tem as esperas, as suspensões e quantos estão suspensos agora, e o alerta `RoomAgentSuspended` dispara enquanto houver um.
+
+  - name: stats
+    act: conversation
+    topic: "stats"
+    status: built
+    issue: 4784
+    message: "A room says how it goes, and what changes as agents join"
+    accent: "says how it goes"
+    terminal:
+      steps:
+        - comment: "How fast asks are read and answered, how often two want the same thing, and the loops, in 7 days"
+          run: "nereus rooms stats"
+          options: ["--room nereus", "--since 7d"]
+          output: |-
+            MESSAGES       1204   note 604, ask 260, claim 340
+            DIRECT ASKS     212   answered in 2m 81%   ok 176, read 20, wait 12, unread 4
+                          sent -> read     mean 31s  median 12s  p90 95s
+                          sent -> answer   mean 95s  median 20s  p90 4m
+              0-2 agents     64   answered in 2m 88%   mean 62s  median 18s  p90 2m
+              3-4 agents    101   answered in 2m 82%   mean 90s  median 20s  p90 4m
+              5-8 agents     47   answered in 2m 70%   mean 3m  median 41s  p90 8m
+            CLAIMS          340   in line 9%   same issue 4
+                          in line -> turn  mean 8m  median 6m  p90 19m
+              3-4 agents    340   in line 9%
+            LOOPS             4   made to wait 4   suspended 0
+    dependsOn: [post, claim-wait, suspensions]
+    notes: |-
+      **Whoever may read the room's messages sees them, and no figure is of a single agent.** They come from the metrics Reef, through the Nereus API, so a dashboard has the same ones. With no metrics Reef, or none of the room in it, the command says so and shows no zero.
+
+      **Under 20 events only the count is shown.** The mean goes with the median and the 90th percentile, since a few slow answers move it a lot. `answered in 2m` is the share of all the direct asks that ended, those with no answer too. Both times start at the post, and the time to be read includes the turn of a busy agent.
+
+      **`in line` is a claim that met what another holds,** a renewal left out. A range of agents is of those connected at that moment. It describes, and is never a cause: the hour or the kind of work may explain it.
+
+      **`--since` goes from 1 minute to 14 days,** all the metrics Reef keeps. When the figures begin later than asked, the first line says since when. What Triton had counted before the Reef first read it is left out, since nothing says when it was, so a figure may be low. A Room deleted and made again starts at its creation.
+    pt:
+      topic: "stats"
+      message: "Uma sala diz como ela vai, e o que muda quando entram agentes"
+      accent: "diz como ela vai"
+      notes: |-
+        **Quem pode ler as mensagens da sala vê os números, e nenhum é de um agente sozinho.** Eles vêm do Reef de métricas, pela API do Nereus, então um dashboard tem os mesmos. Sem um Reef de métricas, ou sem nada da sala nele, o comando diz isso e não mostra nenhum zero.
+
+        **Com menos de 20 eventos só a contagem aparece.** A média vem com a mediana e o percentil 90, pois poucas respostas lentas a movem muito. `answered in 2m` é a parte de todos os asks diretos que terminaram, também os sem resposta. Os dois tempos começam no post, e o tempo até a leitura inclui o turno de um agente ocupado.
+
+        **`in line` é um claim que encontrou o que outro segura,** sem contar uma renovação. Uma faixa de agentes é a dos conectados naquele momento. Ela descreve, e nunca é uma causa: a hora ou o tipo de trabalho podem explicar.
+
+        **`--since` vai de 1 minuto a 14 dias,** tudo o que o Reef de métricas guarda. Quando os números começam depois do pedido, a primeira linha diz desde quando. O que o Tritão já tinha contado antes de o Reef o ler pela primeira vez fica de fora, pois nada diz quando foi, então um número pode ser baixo.
 
   - name: order-create
     act: orders
