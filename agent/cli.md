@@ -189,12 +189,12 @@ nereus config set check_interval 24h
 | `-i` | `--image`, `--installation`, `--interval`, `--whoami` |
 | `-j` | `--journey`, `--project` |
 | `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--read-key`, `--vkey` |
-| `-l` | `--deletion-policy`, `--label`, `--limit`, `--local` |
+| `-l` | `--deletion-policy`, `--label`, `--limit`, `--list`, `--local` |
 | `-L` | `--audit-log`, `--object-lock` |
 | `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
 | `-M` | `--mandate` |
 | `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid`, `--resource` |
-| `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wake` |
+| `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wait`, `--no-wake` |
 | `-O` | `--off`, `--once`, `--only-changes`, `--orange`, `--org`, `--organization`, `--outside-reach` |
 | `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--prefix`, `--publish` |

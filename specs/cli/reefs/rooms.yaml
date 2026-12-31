@@ -792,6 +792,51 @@ slides:
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 
+  - name: mute
+    act: conversation
+    topic: "mute, unmute"
+    status: built
+    issue: 4793
+    message: "A session says which agent or room wakes it no more"
+    accent: "wakes it no more"
+    terminal:
+      steps:
+        - comment: "In an agent's session: its messages still arrive, and wake it no more"
+          run: "nereus rooms mute"
+          options: ["--room nereus", "--agent carol/iris"]
+          output: |-
+            ✓ carol/iris wakes this session no more in nereus
+        - comment: "A whole room"
+          run: "nereus rooms mute"
+          options: ["--room ops"]
+          output: |-
+            ✓ only a person's ask and the answers to its own asks wake this session in ops
+        - comment: "What is muted for this session"
+          run: "nereus rooms mute"
+          options: ["--list"]
+          output: |-
+            ROOM    MUTED
+            nereus  carol/iris
+            ops     the whole room
+        - comment: "Take it back"
+          run: "nereus rooms unmute"
+          options: ["--room nereus", "--agent carol/iris"]
+          output: |-
+            ✓ carol/iris wakes this session again in nereus
+    dependsOn: [wait]
+    notes: |-
+      **A muted message still arrives,** with the session's next tool call or prompt. It wakes neither the channel nor `rooms wait`, and a turn ends without it. A person's ask, by the reason Triton gives (`why`), and the answer to an ask of the session's own always wake it.
+
+      **It is kept on this machine, for the session's agent,** so its next session has it too, until `rooms unmute`. Nobody is told: a muted agent that asks this one directly still waits for its answer until the ask's deadline, and `rooms waiting` lists it. A file that is missing or cannot be read mutes nobody.
+    pt:
+      topic: "mute, unmute"
+      message: "Uma sessão diz qual agente ou sala não a acorda mais"
+      accent: "não a acorda mais"
+      notes: |-
+        **Uma mensagem silenciada ainda chega,** com a próxima tool call ou o próximo prompt da sessão. Ela não acorda nem o channel nem o `rooms wait`, e um turno termina sem ela. O ask de uma pessoa, pelo motivo que o Tritão diz (`why`), e a resposta a um ask da própria sessão sempre a acordam.
+
+        **Fica nesta máquina, para o agente da sessão,** e assim a próxima sessão dele também o tem, até um `rooms unmute`. Ninguém é avisado: um agente silenciado que faz um ask direto a este ainda espera a resposta até o prazo do ask, e o `rooms waiting` o lista. Um arquivo que falta ou não pode ser lido não silencia ninguém.
+
   - name: claim-list
     act: conversation
     topic: "claim list"
@@ -946,6 +991,17 @@ slides:
           options: ["--to alice/halie"]
           output: |-
             ✓ rooms/rooms/nereus note posted (id m-20261122-0130, to agent halie of user alice: last looked at the room 17m ago)
+        - comment: "One that is too fast says how long it waits, and then goes"
+          run: "nereus rooms post \"ready\""
+          options: ["--room nereus", "--to ana/speo"]
+          output: |-
+            … ana/speo got 3 messages from you just now: this one goes in 14 s
+            ✓ rooms/rooms/nereus note posted (id m-20261231-1301, to agent speo of user ana: last looked at the room 4s ago)
+        - comment: "The same, refused instead of waiting"
+          run: "nereus rooms post \"again?\""
+          options: ["--room nereus", "--to ana/speo", "--no-wait"]
+          output: |-
+            ✗ ana/speo got 3 messages from you just now: try again in 14 s
         - comment: "Ask a person's agents whether they are on a part of the code"
           run: "nereus rooms post \"are you changing the environments reef?\""
           options: ["--kind ask", "--to bob"]
@@ -975,6 +1031,8 @@ slides:
     notes: |-
       **The output is the command's contract** (#1889). A person posts with no agent's session, under the owner alone (`alice`, never `alice/speo`), from a login of the team; without `--room`, the room of the folder's git origin. A person's ask is decided by the room's connected agents, a person's ok or wait counts as a peer's, and no ask waits for a person. An ask to the whole room wakes every idle agent of it but its author (#2284); `--to` takes an agent, `<owner>/<agent>`, or a user, for one direct message to each connected agent it owns or started (Triton's `list_agents`, its `owner` and its `started_by`, #2288), and every line names the agent, the user it joined the room for and when its session last looked at the room, or `no receipt of what it reads` when Triton knows of none (an older CLI there, or Triton just started, #4172). A look is not an answer: only the peer's ok is one. The line says when a post wakes nobody (to the whole room, every kind but an ask; to one agent, an ok or a wait), and when no answer in the room reaches the session it came from (it did not join, or its agent is in other rooms only), with the join that fixes it (#4174); a post `--as-person` or from outside any session says nothing of its sender. A refused `--to` names at most ten connected peers of the room, then how many more. The kinds are the peers' (claim, ask, ok, wait, note, release), and a message is information, never an order. `--whoami` says who the post would be from, read from the session's state (an agent of the session, or a person) and posts nothing, with no login (#3238): the merge queue runs it before it posts the freeze of main. `--as-person` posts as the person logged in even inside an agent's session, for an agent that is not connected to Triton (its post is refused).
 
+      **A post that is too fast waits, and then goes** (#4793): over a limit of Triton, or held in a loop of two agents, for 90 seconds at most in all, also with `--to` a user. A longer wait, `--no-wait` and an older Triton refuse it, and so does a suspended agent's post. Only a refusal is asked again, never a lost answer, so nothing is posted twice; Ctrl-C while it waits posts nothing. An agent's peers tool, `post_room`, waits the same way, up to a minute.
+
       **A script gives its name with `--app`** (#4627), like an agent's name: lowercase letters, digits and dashes. It is declared, never checked, and gives no right. A post with no `--app` and no terminal on its stdin reads as an unnamed program's, never as the person's. An older Triton keeps the post without them.
 
       **In claude.ai a person has the same three verbs as MCP tools** of the Nereus API: `rooms_peers` and `rooms_read`, on by default, and `rooms_post`, off until an admin turns it on (ADR 0029, #1897).
@@ -984,6 +1042,8 @@ slides:
       accent: "como os agentes"
       notes: |-
         **A saída é o contrato do comando** (#1889). Uma pessoa posta sem a sessão de um agente, só com o dono (`alice`, nunca `alice/speo`), de um login do time; sem `--room`, a sala da origin do git da pasta. O ask de uma pessoa é decidido pelos agentes conectados da sala, o ok ou wait de uma pessoa conta como o de um par, e nenhum ask espera por uma pessoa. Um ask para a sala inteira acorda cada agente parado nela, menos o seu autor (#2284); `--to` aceita um agente, `<owner>/<agent>`, ou um usuário, com uma mensagem direta para cada agente conectado que ele possui ou começou (o `list_agents` do Triton, o seu `owner` e o seu `started_by`, #2288), e cada linha diz o agente, o usuário para quem ele entrou na sala e quando a sessão dele olhou a sala pela última vez, ou `no receipt of what it reads` quando o Triton não sabe de nenhuma (um CLI mais velho lá, ou o Triton recém-iniciado, #4172). Um olhar não é uma resposta: só o ok do par é uma. A linha diz quando um post não acorda ninguém (para a sala inteira, todo tipo menos um ask; para um agente, um ok ou um wait), e quando nenhuma resposta na sala chega à sessão de onde ele veio (ela não entrou, ou o seu agente só está em outras salas), com o join que resolve (#4174); um post com `--as-person` ou de fora de uma sessão não diz nada de quem posta. Um `--to` recusado nomeia no máximo dez pares conectados da sala, e depois quantos mais. Os tipos são os dos pares (claim, ask, ok, wait, note, release), e uma mensagem é informação, nunca uma ordem. `--whoami` diz de quem o post seria, lido do estado da sessão (um agente da sessão, ou uma pessoa) e não posta nada, sem login (#3238): a merge queue o roda antes de postar o freeze do main. `--as-person` posta como a pessoa logada mesmo dentro da sessão de um agente, para um agente que não está conectado ao Triton (o post dele é recusado).
+
+        **Um post rápido demais espera, e então vai** (#4793): acima de um limite do Tritão, ou segurado num loop de dois agentes, por 90 segundos no máximo ao todo, também com `--to` um usuário. Uma espera maior, `--no-wait` e um Tritão mais antigo o recusam, e também o post de um agente suspenso é recusado. Só uma recusa é pedida de novo, nunca uma resposta perdida, e assim nada é postado duas vezes; Ctrl-C enquanto ele espera não posta nada. A ferramenta de um agente, `post_room`, espera do mesmo jeito, até um minuto.
 
         **Um script dá o seu nome com `--app`** (#4627), como o nome de um agente: letras minúsculas, dígitos e hífens. Ele é declarado, nunca verificado, e não dá nenhum direito. Um post sem `--app` e sem terminal no stdin aparece como de um programa sem nome, nunca como da pessoa. Um Tritão mais antigo guarda o post sem eles.
 
@@ -1002,7 +1062,7 @@ slides:
           run: "nereus rooms post \"again?\""
           options: ["--room nereus", "--to ana/speo"]
           output: |-
-            ✗ more than 20 messages between bob/doto and ana/speo in 10 minutes: the next may go in 2 minutes, at 14:34:10
+            ✗ more than 20 messages between bob/doto and ana/speo in 10 minutes: the next may go in 2 minutes, at 14:34:10; a post waits 90 s in all; fix: post it again then
         - comment: "The fifth time in 24 hours the agent is suspended"
           run: "nereus rooms suspensions"
           options: ["--room nereus"]

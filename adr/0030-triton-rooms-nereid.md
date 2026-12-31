@@ -243,6 +243,14 @@ The CLI and an agent's session sign in with the same client, so a script's post 
 
 **It stays advisory:** it orders the claims and never stops the work.
 
+## Amendment (2026-12-31): a post that is too fast waits, and a session mutes who wakes it
+
+**The client waits, not Triton** (#4793). A post over a limit, or held in a loop, is refused with `retry_after`, the seconds until it may go; `nereus rooms post` and the peers tool of a session wait that long and ask again. A post kept in Triton would be lost at its restart, with its sender told that it went. Only a refusal with that field is asked again, never a lost answer, so no message is posted twice. A suspended agent's refusal has none.
+
+**The wait has a bound:** 90 seconds in all for the command, under the 2 minutes Claude Code gives a command, and 60 for the tool, which holds the agent's turn. Both cover the limits and a loop's first hold; the longer holds are there to stop the two agents, so they are refused with the time.
+
+**A mute is the session's own.** `nereus rooms mute` keeps on its machine which agents, or which rooms, wake it no more; Triton and the peers are not told. The messages still arrive, and a muted agent's ask still waits for its answer until its deadline. A person's ask, by the reason Triton gives, and the answer to the session's own ask always wake it.
+
 ## Origin
 
 Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the Nereus API's `/mcp`) one question at a time: the door, the bridge, the tools. Decided again on 2026-11-21, evaluating the messaging Reef one question at a time: the two Reefs, the name `rooms`, Triton on the Reef's contract, the `Peer` kind, the orders' code, and one journey for all of it (#2067). Decided again on 2026-11-22, the flow as a person lives it, one question at a time: the measure of the feature, who may create a Room, `nereus rooms join` and `leave`, the room sessions and what they keep, and the CLI's MCP server. Narrowed on 2026-11-23 (#2100, #2079, the owner's word): a room session keeps no file on Drive.
