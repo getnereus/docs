@@ -51,6 +51,14 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **Two pieces of the portal's kit:** the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.
 - **Left out: a delete text that depends on a count or a value.** The text says the general case, and the API's refusal says the count. A Topic's or a Queue's messages, kept or deleted by its policy, are said by a field in the text.
 
+**A kind may say an opened item in three levels** (amended 2026-12-31, #4755; the levels are the owner's, 2026-12-30): what matters, what to do with it, the rest.
+
+- **`sentence` on a kind:** per state, at most two sentences with `{id}`s in them, in both languages. Each is a list of wordings, and the first whose fields all have a value is said: that is its only condition. A value outside its field's options, or over 200 characters, counts as none. A kind that declares none keeps its item.
+- **`commands` on a kind:** a line and a verb each, drawn as the kind's own `command` with that verb and the object's name, to copy. A contract never writes a whole command, and the verb is `get`, `list` or `join`: none that deletes or changes the object.
+- **`said` on an option:** its words inside a sentence, where the label does not read on.
+- **`duration` and `size`, the seventh and eighth sorts:** two Reefs keep messages for a time and up to a size, messaging and rooms.
+- **`nereus reef apply` refuses** a sentence or a command that names a field its kind does not have, and a sentence that leaves out a state its kind has.
+
 **A kind with no state says so, and no screen shows a reason code** (amended 2026-12-25, #3786).
 
 - **`stateless: true` on a kind:** its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. `nereus reef apply` refuses the clause on a kind that declares `states`, reasons or phases of its own, or whose CRD has a printer column over `.status.conditions` or `.status.phase`. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.

@@ -8878,6 +8878,14 @@
 <li><strong>Two pieces of the portal's kit:</strong> the sheet with its row of chips (a query's rows, a Trail's entries), and Compare on a Trail.</li>
 <li><strong>Left out: a delete text that depends on a count or a value.</strong> The text says the general case, and the API's refusal says the count. A Topic's or a Queue's messages, kept or deleted by its policy, are said by a field in the text.</li>
 </ul>
+<p><strong>A kind may say an opened item in three levels</strong> (amended 2026-12-31, #4755; the levels are the owner's, 2026-12-30): what matters, what to do with it, the rest.</p>
+<ul>
+<li><strong><code>sentence</code> on a kind:</strong> per state, at most two sentences with <code>{id}</code>s in them, in both languages. Each is a list of wordings, and the first whose fields all have a value is said: that is its only condition. A value outside its field's options, or over 200 characters, counts as none. A kind that declares none keeps its item.</li>
+<li><strong><code>commands</code> on a kind:</strong> a line and a verb each, drawn as the kind's own <code>command</code> with that verb and the object's name, to copy. A contract never writes a whole command, and the verb is <code>get</code>, <code>list</code> or <code>join</code>: none that deletes or changes the object.</li>
+<li><strong><code>said</code> on an option:</strong> its words inside a sentence, where the label does not read on.</li>
+<li><strong><code>duration</code> and <code>size</code>, the seventh and eighth sorts:</strong> two Reefs keep messages for a time and up to a size, messaging and rooms.</li>
+<li><strong><code>nereus reef apply</code> refuses</strong> a sentence or a command that names a field its kind does not have, and a sentence that leaves out a state its kind has.</li>
+</ul>
 <p><strong>A kind with no state says so, and no screen shows a reason code</strong> (amended 2026-12-25, #3786).</p>
 <ul>
 <li><strong><code>stateless: true</code> on a kind:</strong> its Nereid writes no Ready condition and no phase (an Installation, a room's Session), so each object would read Pending for good. The portal offers no sort by state for it, and an object with no Ready condition, no phase and no delete under way has no state chip and no notice. An object that has one of them shows it as any other does: a delete, a gate's hold, a failure. <code>nereus reef apply</code> refuses the clause on a kind that declares <code>states</code>, reasons or phases of its own, or whose CRD has a printer column over <code>.status.conditions</code> or <code>.status.phase</code>. The clause is declared, and not computed from the object, because an object its Nereid has not looked at yet looks the same, and that one is Pending.</li>

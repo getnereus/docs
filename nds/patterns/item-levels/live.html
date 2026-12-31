@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item in three levels · Nereus Design System</title>
+  <!-- The NDS's pattern of an opened item in three levels (#4755, as the chosen mockup docs/specs/portal-pattern/item-levels.html draws
+       it): the portal's own modules, never a copy. Each stage is reef-screen.js on a stand-in API, with one Queue opened, its sentence
+       declared as a Reef's contract declares it. Opened with ?theme=<id> it is the live page; with no theme it shows it once per theme
+       of the portal's list, at 390 px and on a desktop. Nothing here reaches an API. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 780px; }
+    .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
+    .nds-demo h2.nds-title { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-stage { display: flex; flex-direction: column; height: 640px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .nds-stage > nereus-reef-screen { flex: 1; min-height: 0; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <template id="nds-stages">
+    <section><h2 class="nds-title">Ready: what it does, in the values it has; who uses it and how to reach it; the rest</h2><div class="nds-stage" data-nds-state="ready"></div></section>
+    <section><h2 class="nds-title">Failed: what it means for the person, since when, and why in its Nereid's words</h2><div class="nds-stage" data-nds-state="failed"></div></section>
+    <section><h2 class="nds-title">Not ready: what is still being done</h2><div class="nds-stage" data-nds-state="not-ready"></div></section>
+    <section><h2 class="nds-title">Empty: it is Ready, and nothing uses it yet</h2><div class="nds-stage" data-nds-state="empty"></div></section>
+  </template>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { ELEMENT, declarationOf } from "../../../controllers/nereus-portal/static/reef-screen.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", ...inside) => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      node.append(...inside);
+      return node;
+    };
+
+    // ---- What a Reef's contract declares: a sentence per state, each a list of wordings, the first that is whole.
+    const text = (en) => ({ en });
+    const said = (value, label, words) => ({ value, label: text(label), said: text(words) });
+    const QUEUES = {
+      kind: "queues", title: text("Queues"), one: text("queue"), command: "messaging queue", empty: text("A queue holds each message until one worker takes it."),
+      row: [text("{owner}")], facts: ["owner"],
+      fields: [
+        { id: "access", path: ".spec.access", label: text("Access"), options: [said("owner", "Owner only", "Only its owner may use it")] },
+        { id: "when-full", path: ".spec.discard", label: text("When full"), options: [said("new", "Refuses the new message", "refuses new ones")] },
+        { id: "max-age", path: ".spec.maxAge", as: "duration", label: text("Keeps messages for") },
+        { id: "max-bytes", path: ".spec.maxBytes", as: "size", label: text("Keeps at most") },
+        { id: "engine", path: ".spec.engine", label: text("Engine") },
+        { id: "secret", path: ".status.binding.secret", label: text("Secret") },
+      ],
+      sentence: {
+        ready: [[text("Keeps messages for {max-age}, up to {max-bytes}."), text("Keeps each message until one worker takes it.")], [text("When it is full, it {when-full}.")]],
+        pending: [[text("Not ready yet: what was asked of it is still being done.")]],
+        failed: [[text("It may take no messages: what was asked of it could not be done.")]],
+        empty: [[text("No writer that you can see publishes on it yet.")]],
+        under: text("{access}"),
+      },
+      commands: [{ title: text("Connect to it"), line: text("Your code finds where to reach it in the Secret {secret}."), verb: "get" }],
+    };
+    const WRITERS = {
+      kind: "writers", title: text("Writers"), one: text("writer"), command: "messaging writer", empty: text("A writer lets code publish on one queue."), row: [text("{queue}")], facts: ["queue"],
+      fields: [{ id: "queue", path: ".spec.queue", label: text("Queue"), as: "reference", to: "messaging/queues", line: text("The queue it publishes on"), used: text("Publishes on it") }],
+    };
+    const mandates = [{ name: "nats", nereid: "nats", default: true }];
+    const reef = declarationOf({
+      name: "messaging", icon: "hub", screen: { title: text("Messaging"), area: "network", kinds: [QUEUES, WRITERS] },
+      kinds: { queues: { kind: "Queue", owner: true, served: true, mandates }, writers: { kind: "Writer", owner: false, served: true, mandates } },
+    });
+
+    // ---- The API of a stage: one Queue in its state, and the Writer that names it but in the empty one.
+    const PHASES = { ready: "Ready", empty: "Ready", failed: "Failed", "not-ready": "Pending" };
+    const WHY = { failed: "The account has no room for its stream, which asks 32 GB. Give the queue a smaller size, or the account a larger one." };
+    const made = (kind, name, phase, spec, message = "") => ({
+      apiVersion: "messaging.getnereus.dev/v1alpha1", kind, metadata: { name, creationTimestamp: "2026-11-02T10:00:00Z" }, spec,
+      status: { phase, nereid: "nats", mandate: "nats", ...(phase === "Ready" ? { binding: { secret: `${name}-queue` } } : {}),
+        conditions: [{ type: "Ready", status: phase === "Ready" ? "True" : phase === "Failed" ? "False" : "Unknown", reason: "Provisioned", message, lastTransitionTime: "2026-12-23T14:20:00Z" }] },
+    });
+    function standIn(state) {
+      const orders = made("Queue", "orders", PHASES[state], { owner: { kind: "Project", id: "shop" }, access: "owner", engine: "nats", discard: "new", maxAge: "5d", maxBytes: "32G" }, WHY[state]);
+      const writers = state === "empty" ? [] : [made("Writer", "checkout", "Ready", { queue: "orders" })];
+      return { get: async (path) => new Response(JSON.stringify({ items: path.includes("queues") ? [orders] : writers }), { status: 200 }) };
+    }
+
+    const head = h("header", "nds-head", h("h1", "", "Item in three levels"), h("p", "", "Pattern · Alpha · 0.1.0 · proposed by ellie on 2026-12-31"));
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo", doc.getElementById("nds-stages").content.cloneNode(true));
+      main.append(head, demo);
+      for (const stage of demo.querySelectorAll("[data-nds-state]")) {
+        const state = stage.dataset.ndsState;
+        stage.append(Object.assign(doc.createElement(ELEMENT), { id: `levels-${state}`, reef, api: standIn(state), start: { tab: "queues", name: "orders" }, lang: "en", admin: () => false }));
+      }
+    }
+  </script>
+</body>
+</html>

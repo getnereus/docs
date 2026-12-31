@@ -7630,6 +7630,125 @@ button.nk-room-marks {
   border-radius: 10px;
 }
 
+/* An opened Room's latest messages, who is here now and its protocol (#4755, room-latest.js). */
+.nk-room-latest .nk-messages {
+  margin: 0 0 12px;
+}
+
+/* A notice is a bar over the whole pane; in a card it stays inside its edges. */
+.nk-room-latest > .nk-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.nk-room-card:focus {
+  outline: none;
+}
+
+.nk-room-present {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-room-present li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nk-room-present li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-room-protocol {
+  max-width: 720px;
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 14px/22px system-ui, sans-serif;
+}
+
+.nk-room-protocol[data-folded] {
+  max-height: 220px;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+
+.nk-room-change {
+  margin: 0 0 0 -12px;
+}
+
+/* A page of text beside what changes in it (#4755, the mockup item-levels.html): one under the other when they do not fit. */
+.reef-form-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 20px;
+}
+
+.reef-form-diff > h3 {
+  margin: 0 0 8px;
+}
+
+.reef-form-diff-said {
+  margin: 0 0 8px;
+  color: var(--nk-on-surface-variant);
+}
+
+.reef-form-diff-said[hidden],
+.reef-form-diff-lines[hidden] {
+  display: none;
+}
+
+.reef-form-diff-lines {
+  max-height: 320px;
+  padding: 8px 0;
+  overflow: auto;
+  border: 1px solid var(--nk-outline-variant);
+  border-radius: 8px;
+  font: 400 13px/20px ui-monospace, "Roboto Mono", monospace;
+}
+
+.reef-form-diff-lines > * {
+  display: block;
+  min-height: 20px;
+  margin: 0;
+  padding: 2px 12px;
+  text-decoration: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reef-form-diff-lines > ins {
+  background: rgba(92, 194, 126, .18);
+  background: color-mix(in srgb, var(--nk-mono-ok) 18%, transparent);
+}
+
+.reef-form-diff-lines > del {
+  background: rgba(217, 83, 79, .18);
+  background: color-mix(in srgb, var(--nk-mono-error) 18%, transparent);
+}
+
+@media (min-width: 900px) {
+  .nk-sheet:has(.reef-form-compare) {
+    width: min(1080px, 100vw - 96px);
+  }
+
+  .reef-form-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nk-room-protocol + .nk-level-copy {
+  margin: 0 0 8px -12px;
+}
+
 .nk-room-agents {
   margin: 0 0 16px;
   padding: 0;

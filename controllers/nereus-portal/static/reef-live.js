@@ -22,7 +22,9 @@ import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList,
 import { asked, nextOf, whyOf } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { asksReader } from "./room-asks.js";
+import { latestCard } from "./room-latest.js";
 import { PAGE, roomLog } from "./room-log.js";
+import { claimIn, dataFrom, peersIn, sentBy, whoOf } from "./room-message.js";
 import { MOST as LETTERS_MOST, roomSearch, wordsOf as searchedIn } from "./room-search.js";
 import { roomSheet } from "./room-sheet.js";
 import { isMessage, roomStream } from "./room-stream.js";
@@ -67,10 +69,6 @@ const MARKS = 3;
 // The kinds that may change how an ask stands.
 const ASKS = ["ask", "ok", "wait", "decided"];
 
-// Who sent it, from the kind of the message: only Triton decides, an agent's ref has its owner, and a person's is a name alone.
-export const whoOf = ({ from, kind }) => (kind === "decided" ? "triton" : from.includes("/") ? "agent" : "person");
-const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
-
 // What a refusal says, and what comes next. Never the API's own words: they are for a terminal, and in English alone.
 function refusalOf(done, words, lang) {
   const next = nextOf(done);
@@ -95,8 +93,7 @@ export function liveView(deps) {
   let read = false;
   // The hue of each agent of the room (#4703), by the Peers the screen read; one that is here, or in a message drawn, with no Peer among them has
   // them read again, once for each such agent, and never after a refusal. While this view is open a hue once worn stays, whoever leaves.
-  const peersOf = (items) => listOf(items).filter((each) => isObject(each) && listOf(valueAt(each, ".spec.rooms")).includes(decodeURIComponent(path.split("/").at(-1))))
-    .map((each) => ({ ref: `${valueAt(each, ".spec.owner.name")}/${valueAt(each, ".spec.agent")}`, created: valueAt(each, ".metadata.creationTimestamp"), name: nameIn(each) }));
+  const peersOf = (items) => peersIn(items, decodeURIComponent(path.split("/").at(-1)));
   let hues = roomHues(peersOf(deps.items("rooms", "peers")));
   const hue = (ref) => hueIn(hues, ref);
   const sought = new Set();
@@ -309,22 +306,13 @@ export function liveView(deps) {
   }
 
   // ---- The conversation: what the log says is drawn, made of the nodes that are there.
-  const sentBy = (message) => ({ from: message.from, who: whoOf(message), app: message.app, unattended: message.unattended, through: message.through });
-  const dataOf = (message) => ({
-    id: message.id, ...sentBy(message), via: message.via, kind: message.kind, text: message.text, when: time(message.at), at: message.at, to: message.to, toWho: partyOf(message.to),
-    resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, waits: message.waits, whole: opened.has(message.id),
-    ...(message.kind === "ask" ? { ask: log.askOf(message.id) || "unknown" } : {}), ...(message.kind === "claim" ? { claim: claimOf(message.id) } : {}),
-  });
+  const dataOf = (message) => dataFrom(message, { log, time, whole: opened.has(message.id) });
   // Who sent the message of an id, and when, as its link says it; null for one that is not held.
   const knownOf = (id) => {
     const message = log.message(id);
     return message ? { ...sentBy(message), when: time(message.at) } : null;
   };
-  const claimOf = (id) => {
-    const found = log.claimOf(id);
-    // One whose end nobody saw wears no word.
-    return found ? { state: found.state, when: found.at ? time(found.at) : "" } : { state: "unknown" };
-  };
+  const claimOf = (id) => claimIn(log, id, time);
   const standOf = (message) => (message?.kind === "ask" ? log.askOf(message.id) : message?.kind === "claim" ? JSON.stringify(claimOf(message.id)) : "");
   // A text opened whole at the end leaves the reader above it, though nothing was scrolled.
   function onWhole(id, whole) {
@@ -1270,8 +1258,13 @@ export const live = {
 
   // The Messages card. deps.may() says what can-i answered ("yes", "no", "failed" or "asked"); deps.items(reef, plural) the objects read, or null.
   shows: (object) => typeof nameIn(object) === "string" && !valueAt(object, ".metadata.deletionTimestamp"),
-  card(object, { h, lang, may, items }) {
+  // Of a kind in three levels (#4755) it is the latest messages and who is here.
+  card(object, deps) {
+    const { h, lang, may, items } = deps;
     const words = wordsOf(lang);
+    if (deps.levels) {
+      return latestCard(object, deps, { refusal: (done) => refusalOf(done, words, lang), denied: `${words.denied} ${words.ask}`, how: words.how });
+    }
     const title = h("h3", "nk-card-title", h("span", "", words.messages));
     const element = h("div", "nk-card nk-room-card", title);
     let shown = null;

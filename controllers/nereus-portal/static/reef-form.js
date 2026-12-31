@@ -13,6 +13,7 @@
 //
 // The first half is pure, so node runs it (test_reef_form.mjs). Every text through textContent.
 import { textOf as meanwhileOf } from "./meanwhile.js";
+import { linesOf } from "./text-diff.js";
 import { nextOf, sure, whyOf } from "./onboard.js";
 import { isHeld, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { shellWord } from "./teams.js";
@@ -23,11 +24,11 @@ const TEXT = {
     create: (one) => `New ${one}`, edit: (name) => `Edit ${name}`, make: "Create", save: "Save", change: "Edit", cancel: "Cancel", close: "Close",
     name: "Name", nameHelp: "Lowercase letters, digits and '-'.", nameless: "Empty, the platform makes one.", taken: "This name is taken: choose another.", unusable: "This name cannot be used: choose another.", star: "required",
     locked: "It cannot change.", perLine: "One per line.", pairs: "One key=value per line.", yes: "Yes", no: "No", none: "None", mandate: "Mandate", owner: "Owner", placed: "The place chosen in the bar.", unplaced: "This place is gone, or you may not see it: cancel, and choose another in the bar.",
-    wrong: { name: "A name takes lowercase letters, digits and '-'.", required: (label) => `${label} is required.`, integer: "It takes a whole number.", number: "It takes a number.", pair: "Each line is key=value.", twice: "Each key goes once." },
+    wrong: { name: "A name takes lowercase letters, digits and '-'.", required: (label) => `${label} is required.`, integer: "It takes a whole number.", number: "It takes a number.", pair: "Each line is key=value.", twice: "Each key goes once.", long: (most, has) => `It takes ${most} characters at most, and has ${has}.` },
     reading: "Reading the list…", unread: "The list could not be read.", refusedList: "You may not see this list: ask an administrator.", empty: "There is none to choose yet.",
     retry: "Try again", find: (label) => `Filter ${label}`, noMatch: "None matches.", more: (n) => `And ${n} more: filter them.`, unlisted: "Not in the list", now: "The one it has now",
     looks: (nereid, first) => `Looked after by ${nereid}${first ? ", the default" : ""}`,
-    stale: "It changed meanwhile: copy your text, close this and edit it again.", tooLong: "The text is too long.", rebuilt: "Comments and what Nereus does not keep are not here.", unopened: (name) => `${name} was not opened.`, unreadText: "The API did not give its text.", later: "Try again in a moment.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
+    leave: "Discard what you changed?", unsaved: "What you typed is not saved.", discard: "Discard", goOn: "Keep editing", changes: "What changes", unchanged: "Nothing yet.", moreLines: (many) => `And ${many} more lines.`, stale: "It changed meanwhile: copy your text, close this and edit it again.", tooLong: "The text is too long.", rebuilt: "Comments and what Nereus does not keep are not here.", unopened: (name) => `${name} was not opened.`, unreadText: "The API did not give its text.", later: "Try again in a moment.", gone: (name) => `${name} was deleted meanwhile.`, several: "More than one item has this name: ask an administrator.",
     unchecked: "The API could not check it: try again.", forbidden: "You may not do this: ask an administrator.", refused: "The API refused it.",
     kept: (labels) => `The API kept its own value of ${labels}.`, madeWith: (labels) => `The API created it with its own value of ${labels}.`,
     ask: (name) => `Change ${name}?`, typeName: (name) => `Type ${name} to confirm`,
@@ -48,11 +49,11 @@ const TEXT = {
     create: (one) => `Criar ${one}`, edit: (name) => `Editar ${name}`, make: "Criar", save: "Salvar", change: "Editar", cancel: "Cancelar", close: "Fechar",
     name: "Nome", nameHelp: "Letras minúsculas, dígitos e '-'.", nameless: "Vazio, a plataforma cria um.", taken: "Este nome já existe: escolha outro.", unusable: "Este nome não pode ser usado: escolha outro.", star: "obrigatório",
     locked: "Este campo não muda.", perLine: "Um por linha.", pairs: "Um chave=valor por linha.", yes: "Sim", no: "Não", none: "Nada", mandate: "Mandate", owner: "Dono", placed: "O lugar escolhido na barra.", unplaced: "Este lugar não existe mais, ou você não pode vê-lo: cancele e escolha outro na barra.",
-    wrong: { name: "Um nome leva letras minúsculas, dígitos e '-'.", required: (label) => `Falta preencher: ${label}.`, integer: "Este campo leva um número inteiro.", number: "Este campo leva um número.", pair: "Cada linha é chave=valor.", twice: "Cada chave aparece uma vez." },
+    wrong: { name: "Um nome leva letras minúsculas, dígitos e '-'.", required: (label) => `Falta preencher: ${label}.`, integer: "Este campo leva um número inteiro.", number: "Este campo leva um número.", pair: "Cada linha é chave=valor.", twice: "Cada chave aparece uma vez.", long: (most, has) => `Este campo leva até ${most} caracteres, e tem ${has}.` },
     reading: "Lendo a lista…", unread: "Não foi possível ler a lista.", refusedList: "Você não pode ver esta lista: peça a um administrador.", empty: "Ainda não há o que escolher.",
     retry: "Tentar de novo", find: (label) => `Filtrar ${label}`, noMatch: "Nada combina com o filtro.", more: (n) => `E mais ${n}: use o filtro.`, unlisted: "Fora da lista", now: "O valor de agora",
     looks: (nereid, first) => `Nereid ${nereid}${first ? ", a padrão" : ""}`,
-    stale: "Houve uma mudança nesse meio-tempo: copie o seu texto, feche e edite de novo.", tooLong: "O texto é longo demais.", rebuilt: "Comentários e o que o Nereus não guarda não estão aqui.", unopened: (name) => `Não foi possível abrir: ${name}.`, unreadText: "A API não deu o texto.", later: "Tente de novo daqui a pouco.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
+    leave: "Descartar o que você mudou?", unsaved: "O que você digitou não foi salvo.", discard: "Descartar", goOn: "Continuar editando", changes: "O que muda", unchanged: "Nada ainda.", moreLines: (many) => `E mais ${many} linhas.`, stale: "Houve uma mudança nesse meio-tempo: copie o seu texto, feche e edite de novo.", tooLong: "O texto é longo demais.", rebuilt: "Comentários e o que o Nereus não guarda não estão aqui.", unopened: (name) => `Não foi possível abrir: ${name}.`, unreadText: "A API não deu o texto.", later: "Tente de novo daqui a pouco.", gone: (name) => `${name} não existe mais.`, several: "Há mais de um item com este nome: peça a um administrador.",
     unchecked: "A API não conseguiu verificar: tente de novo.", forbidden: "Você não pode fazer isto: peça a um administrador.", refused: "A API recusou.",
     kept: (labels) => `A API manteve o valor dela em ${labels}.`, madeWith: (labels) => `A API criou com o valor dela em ${labels}.`,
     ask: (name) => `Alterar ${name}?`, typeName: (name) => `Digite ${name} para confirmar`,
@@ -238,8 +239,18 @@ export function boxOf(entry, spec) {
       : isObject(value) && Object.entries(value).every(([key, each]) => scalar(each) && !key.includes("=")) && Object.entries(value).map(([key, each]) => `${key}=${each}`);
     return lines && lines.every((each) => each && each === each.trim() && !each.includes("\n")) ? lines.join("\n") : null;
   }
+  // A page of text, asked by a screen's own piece (room-latest.js): with its lines, as the box writes their ends.
+  if (control === "page") {
+    return typeof value === "string" ? value.replaceAll("\r\n", "\n") : null;
+  }
   return scalar(value) && !String(value).includes("\n") ? String(value) : null;
 }
+
+// How many lines of a comparison are drawn, whatever was pasted.
+const LINES_MOST = 500;
+
+// How many characters a text has, as the API counts them.
+const lengthOf = (text) => [...text].length;
 
 function cast(type, text) {
   if (type === "integer" || type === "number") {
@@ -255,6 +266,11 @@ export function valueIn(entry, box) {
   if (control === "ticks") {
     // None is said, not left out: what is there would else be taken for kept.
     return entry.required && !box.length ? { value: undefined } : { value: box };
+  }
+  if (control === "page") {
+    // Emptied, it is sent empty: left out, the API would keep the one it has.
+    const text = box.trimEnd();
+    return lengthOf(text) > entry.most ? { error: "long" } : { value: text };
   }
   if (control !== "chips" && control !== "lines") {
     const text = box.trim();
@@ -310,7 +326,8 @@ export function made(base, asked) {
   const [changed, errors] = [[], []];
   for (const { entry, first, now } of asked) {
     const { value, error } = valueIn(entry, now);
-    const had = valueAt({ spec: base }, entry.path);
+    // A page is compared as it is sent, with no blank at its end.
+    const had = entry.control === "page" ? (boxOf(entry, base) ?? "").trimEnd() : valueAt({ spec: base }, entry.path);
     if (error || (value === undefined && entry.required)) {
       errors.push({ id: entry.id, error: error || "required" });
     } else if (!sameText(first, now) || (entry.required && had === undefined)) {
@@ -471,8 +488,38 @@ export function boxes(doc, kit, words, lang) {
     error.hidden = !message;
   };
 
+  // A page beside what changes in it, against(text) being what it is compared with: the text as it was read, line by line and as text.
+  const compared = (entry, box, value) => {
+    const [said_, lines] = [h("p", "reef-form-diff-said"), h("div", "reef-form-diff-lines")];
+    const title = h("h3", "nk-field-label", words.changes);
+    count += 1;
+    title.id = `reef-form-diff-${count}`;
+    said_.setAttribute("role", "status");
+    // It scrolls by itself, so the keyboard reaches it.
+    Object.assign(lines, { tabIndex: 0 });
+    lines.setAttribute("role", "region");
+    lines.setAttribute("aria-labelledby", title.id);
+    let from = value;
+    const draw = () => {
+      const [before, after] = [from.trimEnd(), box.get().trimEnd()];
+      const all = before === after ? [] : linesOf(before, after);
+      said_.textContent = before === after ? words.unchanged : after ? "" : said(entry.emptied, lang);
+      said_.hidden = !said_.textContent;
+      lines.hidden = !all.length;
+      lines.replaceChildren(...all.slice(0, LINES_MOST).map(({ is, text }) => h({ same: "p", out: "del", in: "ins" }[is], "", { same: "", out: "− ", in: "+ " }[is] + text)),
+        ...(all.length > LINES_MOST ? [h("p", "", words.moreLines(all.length - LINES_MOST))] : []));
+    };
+    box.element.addEventListener("input", draw);
+    draw();
+    return {
+      element: h("div", "reef-form-compare", box.element, h("div", "reef-form-diff", title, said_, lines)),
+      set: (next) => { box.set(next); draw(); },
+      against: (text) => { from = text; draw(); },
+    };
+  };
+
   const typed = (entry, value) => {
-    const lines = entry.control === "lines";
+    const lines = ["lines", "page"].includes(entry.control);
     const help = entry.help ? said(entry.help, lang) : lines ? words[entry.type.type === "object" ? "pairs" : "perLine"] : "";
     const element = kit.field(doc, { name: entry.id, label: said(entry.label, lang), required: entry.required, help, placeholder: entry.example || (entry.type.default === undefined ? "" : String(entry.type.default)) });
     let input = element.querySelector("input");
@@ -490,7 +537,14 @@ export function boxes(doc, kit, words, lang) {
     }
     const say = marks(element, input);
     input.addEventListener("input", () => say(""));
-    return { element, get: () => input.value, set: (next) => { input.value = next; }, say, focus: () => input.focus() };
+    const box = { element, get: () => input.value, set: (next) => { input.value = next; }, say, focus: () => input.focus() };
+    if (entry.control !== "page") {
+      return box;
+    }
+    element.classList.add("reef-form-document");
+    // The sheet gives it the focus: a long text stays at its top.
+    input.addEventListener("focus", () => { input.setSelectionRange(0, 0); input.scrollTop = 0; }, { once: true });
+    return { ...box, ...compared(entry, box, value) };
   };
 
   // The frame of a choice: its label, what is chosen from, its help and its error.
@@ -827,7 +881,7 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
   const wrong = (faults) => {
     for (const { id, error } of faults) {
       const label = id === "name" ? words.name : said(entries.find((each) => each.id === id).label, lang);
-      boxNamed(id).say(error === "required" ? words.wrong.required(label) : words.wrong[error]);
+      boxNamed(id).say(error === "required" ? words.wrong.required(label) : error === "long" ? words.wrong.long(entries.find((each) => each.id === id).most, lengthOf(boxNamed(id).get().trimEnd())) : words.wrong[error]);
     }
     boxNamed(faults[0].id).focus();
     return false;
@@ -965,6 +1019,10 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
       if (touched && held !== null && each.entry.control === "ticks") {
         box.set(metTicks(each.first, box.get(), held));
       }
+      if (held !== null) {
+        // The page's comparison is with what is there now.
+        box.against?.(held);
+      }
       each.first = held === null ? each.first : held;
       if (!touched && held !== null) {
         box.set(held);
@@ -1054,8 +1112,27 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
   // A Create stays one in its words, also once the API kept a value of its own.
   const fresh = !object;
   const over = replaces(kind, Boolean(object));
-  await kit.sheet(anchor, {
-    title: object ? words.edit(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, ...(over ? { runs: words.replaces } : {}), cancel: words.cancel, close: words.close },
+  // Of a form that shows what changes, Save waits for a change: but a try before, whose end nobody knows, may be asked about.
+  const ready = () => {
+    const box = body.closest(".nk-sheet");
+    const button = box?.querySelector('.nk-sheet-actions [data-act="ok"]');
+    if (button && form.compares && !box.hasAttribute("data-holding")) {
+      const { changed, errors } = now();
+      button.disabled = !tries.length && !changed.length && !errors.length;
+    }
+  };
+  body.addEventListener("input", ready);
+  // A page typed is not lost by a key: what would be is asked about once, in the kit's own question, whose Cancel, to go on, has the focus.
+  const leaving = form.compares ? {
+    holds: () => {
+      const { changed, errors } = now();
+      return !result && changed.length + errors.length > 0;
+    },
+    ask: () => kit.confirm(body.querySelector("textarea"), { verb: "discard", name: name(), title: words.leave, what: [words.unsaved], button: words.discard, cancel: words.goOn }),
+  } : undefined;
+  const closed = kit.sheet(anchor, {
+    leaving,
+    title: object ? (form.titled || words.edit)(name()) : words.create(said(kind.one, lang)), body, verb: object ? words.save : words.make, words: { ...cli, ...(over ? { runs: words.replaces } : {}), cancel: words.cancel, close: words.close },
     command: () => commandWith(reef, kind, { name: name(), spec: now().spec, entries, edit: Boolean(object), owner: whose ? place.path : "" }),
     yaml: () => ({ ...fileWith(kind, name(), now().spec), hint: over ? words.yamlReplaces : form.changes ? words.yamlChanges : words.yamlHint }),
     save: () => {
@@ -1073,5 +1150,7 @@ export async function formSheet(anchor, { doc, kit, lang }, { reef, kind, object
     },
     feedback: () => (fresh ? words.ends.create : words.ends.save)((result && result.called) || name() || said(kind.one, lang)),
   });
+  ready();
+  await closed;
   return result;
 }

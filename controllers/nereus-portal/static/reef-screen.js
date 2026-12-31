@@ -14,6 +14,7 @@ import { dataTable } from "./data-table.js";
 import { deleteSeveral } from "./delete-several.js";
 import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
+import { commandCard, itemLevels, levelLead, levelsOf } from "./item-levels.js";
 import { factsFold, released } from "./listrow.js";
 import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
 import { ACT_FOR, CAN_I, CHECK_FOR, asked, sure } from "./onboard.js";
@@ -24,6 +25,7 @@ import { deploy } from "./reef-deploy.js";
 import { documentSheet } from "./reef-document.js";
 import { commandWith, formOf, formSheet, formWords, listedIn } from "./reef-form.js";
 import { live } from "./reef-live.js";
+import { protocol } from "./room-latest.js";
 import { logs } from "./reef-logs.js";
 import { rows as tableRows } from "./reef-rows.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
@@ -56,7 +58,7 @@ const TEXT = {
     nothing: "Nothing to open yet", nothingText: (one) => `${article(one, true)} opens here once there is one.`,
     byCli: (command) => `To change it, use nereus ${command} apply.`, away: (command) => `The CLI looks after it: nereus ${command} list.`, unread: "Nothing to open", unreadText: "The list was not read.",
     gone: (one, name) => `There is no ${one} ${name}`,
-    fields: "Fields", used: "Used by", unreadUse: "What uses it could not be read.", unreadRest: "The rest could not be read.", readsUse: "Reading what uses it…", readsRest: "Reading the rest…", points: "Points at", looks: "The Nereid that looks after it", more: (n) => `And ${n} more.`, back: (many) => `All ${many}`, close: "Close", widen: "Hide the list", narrow: "Show the list",
+    fields: "Fields", used: "Used by", unreadUse: "What uses it could not be read.", unreadRest: "The rest could not be read.", readsUse: "Reading what uses it…", readsRest: "Reading the rest…", points: "Points at", looks: "The Nereid that looks after it", lookedAfter: "Looked after by", uses: "Who uses it", details: "Details", since: (time) => `since ${time}`, more: (n) => `And ${n} more.`, back: (many) => `All ${many}`, close: "Close", widen: "Hide the list", narrow: "Show the list",
     yaml: "Show YAML", yamlHint: "The object as the API gives it.",
     command: {
       show: "Show CLI command", title: "CLI command", runs: "The portal runs the same as this command.", shows: "The portal shows the same as this command.", command: "The command",
@@ -104,7 +106,7 @@ const TEXT = {
     nothing: "Ainda não há o que abrir", nothingText: () => "O item escolhido abre aqui quando houver algum.",
     byCli: (command) => `Para alterar, use nereus ${command} apply.`, away: (command) => `A CLI cuida dele: nereus ${command} list.`, unread: "Não há o que abrir", unreadText: "A lista não foi lida.",
     gone: (one, name) => `${name} não existe mais na lista`,
-    fields: "Campos", used: "Usado por", unreadUse: "Não foi possível ler o que usa este item.", unreadRest: "Não foi possível ler o resto.", readsUse: "Lendo o que usa este item…", readsRest: "Lendo o resto…", points: "Aponta para", looks: "A Nereid responsável", more: (n) => `E mais ${n}.`, back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
+    fields: "Campos", used: "Usado por", unreadUse: "Não foi possível ler o que usa este item.", unreadRest: "Não foi possível ler o resto.", readsUse: "Lendo o que usa este item…", readsRest: "Lendo o resto…", points: "Aponta para", looks: "A Nereid responsável", lookedAfter: "Quem cuida", uses: "Quem usa", details: "Detalhes", since: (time) => `desde ${time}`, more: (n) => `E mais ${n}.`, back: (many) => `Voltar a ${many}`, close: "Fechar", widen: "Esconder a lista", narrow: "Mostrar a lista",
     yaml: "Mostrar o YAML", yamlHint: "O objeto como a API o entrega.",
     write: { same: "Nada mudou" }, cli: "Comando", to: (name) => `Voltar a ${name}`,
     table: {
@@ -134,6 +136,8 @@ const TEXT = {
   },
 };
 const wordsOf = (lang) => TEXT[lang] || TEXT.en;
+// The language those words are in: one the portal has none in reads English.
+const spokenIn = (lang) => (TEXT[lang] ? lang : "en");
 function article(word, first = false) {
   const said = `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
   return first ? said[0].toUpperCase() + said.slice(1) : said;
@@ -147,7 +151,7 @@ const PATH = /^\.(metadata\.name|(spec|status)(\.[A-Za-z][A-Za-z0-9]*){1,7})$/;
 // Where an object sits is the platform's own business: no screen shows a namespace (owner, 2026-12-24).
 const HIDDEN = /namespaces?$/i;
 const COMMAND = /^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*){0,3}$/;
-const SORTS = ["text", "reference", "digest", "link", "time", "list"];
+const SORTS = ["text", "reference", "digest", "link", "time", "list", "duration", "size"];
 const TARGET = /^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}$/;
 // A part of a shown name: never a flag, a path or two words, since the command names the object by it.
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/;
@@ -158,7 +162,7 @@ export const TABLE_REEFS = ["rooms"];
 // What the shell draws of an opened item (app.js), whose focus this screen takes over when it goes.
 const SHELL = ["app-back", "app-step", "shell-commands"];
 
-const PIECES = [purge, deploy, live, logs, tableRows, workloadSecrets, usedBy, give, tools];
+const PIECES = [purge, deploy, live, protocol, logs, tableRows, workloadSecrets, usedBy, give, tools];
 // Of a kind in an Environment, only one that knows its objects by it (#4599), and that one of no other kind.
 const piecesOf = (names, scoped) => PIECES.filter((each) => Boolean(each.placed) === scoped && names.includes(each.id));
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];
@@ -183,7 +187,7 @@ function fieldOf(value, scoped) {
   if (!label || !matches(ID, own(value, "id")) || builtInOf(scoped).includes(value.id) || !matches(PATH, own(value, "path")) || HIDDEN.test(value.id) || HIDDEN.test(value.path)) {
     return null;
   }
-  const options = listOf(own(value, "options")).map((each) => ({ value: own(each, "value"), label: textOf(own(each, "label")), line: textOf(own(each, "line")) })).filter((each) => typeof each.value === "string" && each.label);
+  const options = listOf(own(value, "options")).map((each) => ({ value: own(each, "value"), label: textOf(own(each, "label")), line: textOf(own(each, "line")), said: textOf(own(each, "said")) })).filter((each) => typeof each.value === "string" && each.label);
   // A sort of a newer platform shows as text.
   const as = SORTS.includes(own(value, "as")) ? value.as : "text";
   // A reference with no kind to name, or no line, is a value of Fields alone.
@@ -244,7 +248,7 @@ function kindOf(reef, value, joined) {
   return {
     scoped, environments, parts: whole && !scoped ? parts : [], form: scoped ? null : formOf(value, { fields, joined: joins, parts: listOf(own(value, "name")) }), nereids: [...new Set(nereids)], deletes: listOf(own(value, "delete")).map(textOf).filter(Boolean), fixed: textOf(own(value, "fixed")), note: textOf(own(value, "note")),
     stateless: own(value, "stateless") === true, identified: own(joins, "identified") === true,
-    pieces: piecesOf(listOf(own(value, "pieces")), scoped),
+    pieces: piecesOf(listOf(own(value, "pieces")), scoped), levels: levelsOf(value),
     plural, name: name.slice(0, 63), title, one, empty, command, fields, row: row.length ? row : [{ en: `{${fields[0].id}}` }], facts: facts.slice(0, FACTS_MOST), states, served: own(joins, "served") !== false, unserved: unservedOf(own(joins, "unserved")),
   };
 }
@@ -303,25 +307,37 @@ function asTime(value, { lang, clock = {}, timeZone }) {
   return Number.isNaN(time) ? "" : new Date(time).toLocaleString(lang, { ...clock, timeZone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+// A duration (5d) and a size in the decimal units NATS takes (32G), in the language's own words; anything else shows as it is.
+const UNITS = { duration: { s: "second", m: "minute", h: "hour", d: "day" }, size: { "": "byte", K: "kilobyte", M: "megabyte", G: "gigabyte" } };
+function asAmount(value, as, lang) {
+  const [, count, letter] = /^(\d{1,15})([smhdKMG]?)$/.exec(value) || [];
+  const unit = own(UNITS[as], letter);
+  return unit ? new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: as === "size" && letter ? "short" : "long" }).format(Number(count)) : value;
+}
+
 const cut = (value) => (value.startsWith("sha256:") ? `${value.slice(0, 13)}…${value.slice(-4)}` : value.slice(0, 7));
 
 // A field's value as a person reads it, null when it has none: an absent one, an empty one, one of the wrong type.
-// context.whole: as Fields shows it, a digest not cut and a link with its https://.
+// context.whole: as Fields shows it, a digest not cut and a link with its https://. context.saying: inside a sentence, an option's words for one.
 export function valueOf(object, field, context) {
   const words = wordsOf(context.lang);
   const value = valueAt(object, field.path);
   // Only these have a word of their own: an object's own toString may throw, and a list of one reads as its item.
   const key = ["string", "number", "boolean"].includes(typeof value) ? String(value) : null;
   const option = (field.options || []).find((each) => each.value === key);
+  // A sentence is written around the values its contract knows.
+  if (context.saying && field.options?.length && !option) {
+    return null;
+  }
   let text = "";
   if (option) {
-    text = said(option.label, context.lang);
+    text = said((context.saying && option.said) || option.label, context.lang);
   } else if (!field.as || field.as === "text") {
     text = asText(value, words);
   } else if (field.as === "list") {
     text = elementsOf(value, words).map((each) => each.name).join(", ");
   } else if (typeof value === "string") {
-    text = field.as === "time" ? asTime(value, context) : field.as === "digest" && !context.whole ? cut(value) : field.as === "link" && !context.whole ? value.replace(/^https:\/\//, "") : value;
+    text = Object.hasOwn(UNITS, field.as) ? asAmount(value, field.as, context.saying ? context.lang : spokenIn(context.lang)) : field.as === "time" ? asTime(value, context) : field.as === "digest" && !context.whole ? cut(value) : field.as === "link" && !context.whole ? value.replace(/^https:\/\//, "") : value;
   }
   return text.trim() ? text.slice(0, VALUE_MOST) : null;
 }
@@ -493,8 +509,8 @@ export function listsOf(object, kind, { lang }) {
 }
 
 // The card Fields: Name, the declared fields with no place of their own, then what every kind may have: [{ label, text, href }], href for a link.
-// Its state is the chip's to say.
-export function fieldsOf(object, kind, context) {
+// Its state is the chip's to say. told: the ids that are said somewhere else.
+export function fieldsOf(object, kind, context, told = []) {
   const whole = { ...context, whole: true };
   // A piece may give a field another label here, a line after it, or leave it out.
   const { labels = {}, after = {}, without = [] } = kind.pieces.find((each) => each.fields)?.fields(object, context) || {};
@@ -508,7 +524,7 @@ export function fieldsOf(object, kind, context) {
   // What was asked and what it got, under one label, is one line: what it got (a Build's commit).
   const got = (field) => field.path.startsWith(".spec.") && kind.fields.some((each) => each.path === `.status.${field.path.slice(6)}` && each.label.en === field.label.en);
   const fields = drawnOnce(kind).filter((each) => each.as !== "list" && !each.linkOnly && !got(each)).map((each) => each.id);
-  return ["name", ...(kind.scoped ? [ENVIRONMENT] : []), ...fields, "owner", "mandate", "created"].filter((id) => !without.includes(id))
+  return ["name", ...(kind.scoped ? [ENVIRONMENT] : []), ...fields, "owner", "mandate", "created"].filter((id) => !without.includes(id) && !told.includes(id))
     .flatMap((id) => [line(id), ...(own(after, id) ? [{ ...after[id], href: null }] : [])]).filter((each) => each.text !== null);
 }
 
@@ -553,6 +569,29 @@ export function stateOf(object, kind, { lang }) {
   return found.key === "ready" && old && !final ? { ...of("pending"), why: "", message: waits } : found;
 }
 
+// Whether the sentence of a state's reason is said: of one that is not Ready, its Nereid's; of one being deleted, only what is wrong with it.
+const explains = (state, object) => Boolean(state && state.message) && state.key !== "ready" && !(state.key === "deleting" && readyOf(object).status === "True");
+
+// An opened item's three levels (#4755, item-levels.js), null for a kind that declares no sentence. unused: nothing names the object, and
+// every list that could was read; quiet: what the item's own card adds to the quiet line.
+export function levelsFor(object, kind, context, { unused = false, quiet = "" } = {}) {
+  if (!kind.levels) {
+    return null;
+  }
+  const state = stateOf(object, kind, context);
+  // A phase that says Ready beside a condition that says it is not, with no word of the contract for either.
+  const { status, reason, message: why } = readyOf(object);
+  const torn = state?.key === "ready" && Boolean(status) && status !== "True" && !kind.states.some((each) => [reason, valueAt(object, ".status.phase")].includes(each.when));
+  const levels = itemLevels(kind.levels, {
+    state, torn, unused, helper: said(kind.empty, context.lang), lang: context.lang,
+    valueOf: (id, lang) => named(object, kind, id, { ...context, lang, saying: true }), commandOf: (verb) => commandFor(kind, verb, object),
+  });
+  const message = torn ? why : explains(state, object) ? state.message : "";
+  const found = state?.key === "failed" && message ? listOf(valueAt(object, ".status.conditions")).find((each) => own(each, "type") === "Ready") : null;
+  const at = found && valueOf(found, { path: ".lastTransitionTime", as: "time" }, { ...context, lang: spokenIn(context.lang) });
+  return { ...levels, under: [quiet, levels.under].filter(Boolean).join(" · "), state: state && { key: state.key, word: state.word }, why: state?.why && state.why !== state.word ? state.why : "", message, since: at ? wordsOf(context.lang).since(at) : "" };
+}
+
 // ---- What an object points at and what uses it, from the lists the person may read. around: { reefs, items }, the Reefs that
 // declare a screen, items(reef, plural), a kind's objects or null when they were not read, and state(reef, plural), how that
 // read stands: "read", "refused" (the person may not list it), "failed", "waiting", or "slow" once it takes more than a moment. A row is { icon, title, line,
@@ -577,6 +616,8 @@ const names = (value, object, kind) => typeof value === "string" && value !== ""
 // What an object of a kind may point at: the references its contract declares, and its Environment.
 const pointing = (kind, lang) => [...drawnOnce(kind).filter((each) => each.to), ...(kind.scoped ? [{ ...WHERE, line: { en: wordsOf(lang).where } }] : [])];
 
+const nereidRow = (nereid, reef, context) => ({ icon: "shield", title: nereid, line: wordsOf(context.lang).looks, hash: matches(NAME, nereid) ? `#/nereids/${reef.name}/${nereid}` : null });
+
 export function pointsOf(object, kind, reef, around, context) {
   const rows = [];
   // A list of Environments points at each.
@@ -596,7 +637,8 @@ export function pointsOf(object, kind, reef, around, context) {
     }
   }
   const nereid = builtIn(object, kind, "nereid", context);
-  return nereid ? [...rows, { icon: "shield", title: nereid, line: wordsOf(context.lang).looks, hash: matches(NAME, nereid) ? `#/nereids/${reef.name}/${nereid}` : null }] : rows;
+  // In three levels the rest says it, on one line.
+  return nereid && !kind.levels ? [...rows, nereidRow(nereid, reef, context)] : rows;
 }
 
 export function usedOf(object, kind, reef, around, context) {
@@ -621,6 +663,13 @@ const namingOf = (kind, reef, reefs) => reefs.flatMap((each) => each.kinds.filte
 export function gapOf(kind, reef, around) {
   const states = namingOf(kind, reef, around.reefs).map((each) => around.state(each.reef.name, each.kind.plural));
   return ["failed", "slow", "waiting"].find((each) => states.includes(each)) || "";
+}
+
+// Whether nothing uses an object, which only a kind that others name can tell, once every list that could name it was read: one the
+// person may not read says nothing.
+export function unusedOf(object, kind, reef, around, context) {
+  const naming = namingOf(kind, reef, around.reefs);
+  return naming.length > 0 && naming.every((each) => around.state(each.reef.name, each.kind.plural) === "read") && !usedOf(object, kind, reef, around, context).length;
 }
 
 // The kinds of other Reefs whose lists an item of this kind needs: [{ reef, kind }], those it names, those that name it and those a
@@ -839,6 +888,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #own = null;
   // The view of a piece that took the item's pane (a Room's messages live): { key, id, view }.
   #view = null;
+  // How many reads of the lists were answered.
+  #answers = 0;
+  // What the person opened whole in the open item's cards, and the item it is of.
+  #opened = { of: "", what: new Set() };
   // Whether the screen has the whole window, while a view is open (full.js, #4484); and the view the browser's history asks for
   // (a reload, or forward), { id, of }, until its object is read and the person may; of is that object, when it is known.
   #full = false;
@@ -1026,6 +1079,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       }
     }
     this.#live = { ...this.#live, reading: false, failed, updated: failed ? this.#live.updated : Date.now() };
+    this.#answers += failed ? 0 : 1;
     const left = this.#settleGoing();
     this.#settleRoute();
     if (person) {
@@ -1417,6 +1471,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const kept = piece && this.#own?.item === item ? this.#own.card.kept?.() : null;
     this.#keepOwn(piece ? JSON.stringify([kind.plural, metaName(object), valueAt(object, ".metadata.uid"), piece.follows ? null : object.spec, context.lang, context.clock]) : "", () => piece.card(object, {
       h: (...all) => this.#h(...all), doc: this.ownerDocument, api: this.api, lang: this.lang, cli: wordsOf(this.lang).command,
+      clock: context.clock, levels: Boolean(kind.levels), answers: () => this.#answers, reread: () => this.#read(), changed: () => this.#draw(), signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })),
       time: (value) => asTime(value, context), ask: () => this.#leads(piece.needs, object),
       path: objectAt(this.reef, kind, object), may: () => this.#answered(piece, object), items: (reef, plural) => this.#around().items(reef, plural),
       ...(piece.follows ? { kit: { confirm, field, legend, sheet }, again: () => this.#read(), say: (line) => snack(this, line), kept } : {}),
@@ -1753,6 +1808,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const own = frame.table() && Boolean(this.trail);
     head.head.hidden = !object || own;
     this.#ownCard(kind, object, context);
+    const card = this.#own?.card;
+    const levels = object ? levelsFor(object, kind, context, { unused: Boolean(kind.levels) && (card?.empty ? card.empty() : unusedOf(object, kind, this.reef, this.#around(), context)), quiet: card?.quiet?.() || "" }) : null;
     if (!object) {
       this.#drawn = { head: "", cards: "" };
       const { items, refused } = this.#list();
@@ -1768,8 +1825,9 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const mayEdit = mayApply && !older;
     const may = this.#mayDelete(kind, object);
     const pieces = this.#offered(kind, object);
-    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, { ...context, items: around.items }) };
+    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, { ...context, items: around.items }, levels?.told) };
     cards.own = this.#own?.key;
+    cards.mayEdit = mayEdit;
     cards.pieces = kind.pieces.map((each) => [each.id, each.read(object, this.lang, (value, as) => valueOf({ value }, { path: ".value", as }, context))]).filter(([, read]) => read);
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
     cards.fixed = nowhere(object, kind) ? words.away(kind.command) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : mayEdit && kind.note ? said(kind.note, this.lang) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
@@ -1777,7 +1835,11 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     // The owner as shown, not every path there is; and the facts, where a name may come after the object.
     const facts = factsOf(object, kind, context);
     const state = stateOf(object, kind, context);
-    if (own) {
+    if (levels) {
+      const nereid = builtIn(object, kind, "nereid", context);
+      cards.levels = levels;
+      cards.nereid = nereid && nereidRow(nereid, this.reef, context);
+    } else if (own) {
       cards.table = true;
       cards.fields = [...(state ? [{ label: words.sortFields.state, text: state.word, state: state.key }] : []), ...cards.fields,
         ...facts.filter(([label]) => !cards.fields.some((each) => each.label === label)).map(([label, text]) => ({ label, text, href: null }))];
@@ -1798,7 +1860,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const name = nameShown(object, kind);
     head.tile.replaceChildren(icon(doc, this.reef.icon));
     head.name.textContent = name;
-    head.tags.replaceChildren(...(state ? [stateChip(doc, state.key, state.word)] : []));
+    // In three levels the sentence says the state and the rest the facts.
+    head.tags.replaceChildren(...(state && !levels ? [stateChip(doc, state.key, state.word)] : []));
     head.line.textContent = kind.name;
     head.say({ close: words.close, back: words.back(said(kind.title, this.lang)) });
     const command = commandFor(kind, "get", object);
@@ -1807,14 +1870,14 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.#parts.shown = [{ id: "yaml", label: words.yaml, icon: "code", run: showYaml }, { id: "command", label: words.cli, icon: "terminal", run: (from) => commandModal(from, command, words.command) }];
     this.#drawBar(kind, object, { mayEdit, may, pieces });
     const pair = (label, value) => [this.#h("dt", "", label), this.#h("dd", "", value)];
-    head.facts.replaceChildren(...facts.map(([label, value]) => this.#h("div", "", ...pair(label, value))));
+    head.facts.replaceChildren(...(levels ? [] : facts).map(([label, value]) => this.#h("div", "", ...pair(label, value))));
     // Again with the facts in: folded, it says their names.
     fold.set(!frame.two());
     if (!own && notice.parentNode !== head.head) {
       head.head.append(notice);
     }
     // Why it is not Ready, in its Nereid's sentence, after the contract's word; of one being deleted, only what is wrong with it.
-    notice.hidden = !state || state.key === "ready" || (state.key === "deleting" && readyOf(object).status === "True") || !state.message;
+    notice.hidden = Boolean(levels) || !explains(state, object);
     notice.dataset.tone = state?.key === "failed" ? "error" : "neutral";
     notice.replaceChildren(this.#h("span", "", state?.why ? this.#h("b", "", `${state.why}. `) : null, state ? state.message : ""));
   }
@@ -1984,12 +2047,21 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return { state: "read", options: options.sort((a, b) => a.title.localeCompare(b.title)) };
   }
 
-  async #write(kind, object, from, place = null, start = {}) {
+  // The form a piece has of its own, on the object as the last read gave it.
+  #editPiece(piece, from) {
+    const [kind, object] = [this.#kind(), this.#chosen()];
+    if (object) {
+      this.#write(kind, object, from, null, {}, piece.form(kind.form, this.lang));
+    }
+  }
+
+  async #write(kind, object, from, place = null, start = {}, form = kind.form) {
     if (this.#asking) {
       return;
     }
     this.#asking = true;
     const [doc, lang, path] = [this.ownerDocument, this.lang, addressOf(this.reef, kind)];
+    const act = form.act || "edit";
     let context = this.#context();
     const names = new Set((this.#lists.get(kind.plural)?.items || []).map(metaName));
     const had = (each) => names.has(metaName(each));
@@ -2005,8 +2077,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
           return;
         }
       }
-      saved = kind.form.document ? await this.#document(kind, object, from, { read, had }) : await formSheet(from.isConnected ? from : this.#barButton("edit") || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
-        reef: this.reef, kind, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
+      saved = kind.form.document ? await this.#document(kind, object, from, { read, had }) : await formSheet(from.isConnected ? from : this.#barButton(act) || this.#parts.pane, { doc, kit: { confirm, field, legend, sheet }, lang }, {
+        reef: this.reef, kind: { ...kind, form }, object, cli: wordsOf(lang).command, owner: object ? builtIn(object, kind, "owner", context) || "" : "", place, start,
         shown: (entry, of) => named(of, kind, entry.id, { ...context, whole: true }),
         choices: (entry) => this.#choices(entry, object ? null : kind),
         beside: (entry, of) => (listsThem(kind, entry) && besides(of, context).length ? wordsOf(lang).keeps(besides(of, context).join(", ")) : ""),
@@ -2039,7 +2111,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.#asking = false;
     }
     if (!saved) {
-      this.#giveBack(from, "edit");
+      this.#giveBack(from, act);
       return;
     }
     const words = wordsOf(lang).write;
@@ -2048,7 +2120,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     await this.#land(kind, saved, !object);
     if (object) {
-      this.#giveBack(from, "edit");
+      this.#giveBack(from, act);
     }
     if (saved.changed) {
       await this.#read();
@@ -2545,7 +2617,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
 
   #barButton(id) {
     const bar = this.#parts.frame.table() && this.trail ? this.ownerDocument.getElementById("shell-commands") : this.#parts.head.bar;
-    return bar?.querySelector(`[data-act="${id}"]`) || null;
+    return bar?.querySelector(`[data-act="${id}"]`) || this.#parts.body.querySelector(`[data-act="${id}"]`);
   }
 
   // Cancelled after the bar was drawn again under the dialog: the button that opened it is gone.
@@ -2570,30 +2642,63 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // One card per subject (owner, 2026-12-24, look A): what the object holds leads; what it is and what it points at stand
   // aside, beside it where there is room, where Fields comes first. What was not read is said, and the count, which would
   // not be whole, is not.
-  #drawCards({ roomy, gap, used, lists, points, fields, fixed, pieces, table = false }, words) {
+  #drawCards({ roomy, gap, used, lists, points, fields, fixed, pieces, table = false, levels = null, nereid = null, mayEdit = false }, words) {
     // Moved to its new place, the sheet would go back to its start.
     const held = this.#own?.card.element.querySelector(".nk-rows-scroll");
     const [left, top] = [held?.scrollLeft, held?.scrollTop];
     const more = (count) => (count > ROWS_MOST ? [this.#h("p", "nk-card-foot", words.more(count - ROWS_MOST))] : []);
     const rows = (all, card) => [this.#h("div", "nk-list", ...all.slice(0, ROWS_MOST).map((each) => this.#linkRow(each, card))), ...more(all.length)];
     const missing = { failed: used.length ? words.unreadRest : words.unreadUse, slow: used.length ? words.readsRest : words.readsUse }[gap];
+    const h = (...all) => this.#h(...all);
+    const card = this.#own?.card;
+    const opened = this.#openedOf();
     const lead = [
-      this.#own?.card.element,
-      used.length || missing ? this.#card(words.used, gap ? 0 : used.length, ...(used.length ? rows(used, "used") : []), missing ? this.#h("p", "nk-card-foot", missing) : null) : null,
+      levels ? null : card?.element,
+      used.length || missing ? this.#card(levels ? words.uses : words.used, gap ? 0 : used.length, ...(used.length ? rows(used, "used") : []), missing ? this.#h("p", "nk-card-foot", missing) : null) : null,
+      ...(levels ? levels.commands.map((each) => this.#card(each.title, 0, ...commandCard(this.ownerDocument, h, each, words.command))) : []),
+      levels ? card?.element : null,
       ...lists.map((each) => this.#card(each.label, each.count, each.count
         ? this.#h("ul", "nk-elements", ...each.rows.map(({ name, value }) => this.#h("li", "", this.#h("span", "nk-element-name", name), value ? this.#h("span", "nk-element-value", value) : null)))
         : this.#h("p", "nk-card-foot", each.none), ...more(each.count))),
-      ...pieces.map(([id, read]) => this.#card(read.title, 0, ...PIECES.find((each) => each.id === id).draw(read, { h: (...all) => this.#h(...all), icon: (name) => icon(this.ownerDocument, name), more }))),
+      ...pieces.map(([id, read]) => {
+        const piece = PIECES.find((each) => each.id === id);
+        const edit = mayEdit && piece.form ? (from) => this.#editPiece(piece, from) : null;
+        return this.#card(read.title, 0, ...piece.draw(read, { h, icon: (name) => icon(this.ownerDocument, name), more, opened, edit }));
+      }),
     ].filter(Boolean);
     // A value longer than half a card takes the whole line.
-    const about = this.#h("dl", "nk-about", ...fields.map(({ label, text, href, state }) => this.#h("div", text.length > 28 ? "nk-about-wide" : "", this.#h("dt", "", label), this.#h("dd", "", state ? stateChip(this.ownerDocument, state, text) : href ? this.#link(href, text) : text))));
-    const aside = [points.length ? this.#card(words.points, points.length, ...rows(points, "points")) : null, this.#card(words.fields, 0, about, fixed ? this.#h("p", "nk-card-foot", fixed) : null)];
-    const side = this.#h("div", "nk-subjects-side", ...(roomy ? aside.reverse() : aside));
+    const about = levels ? this.#quiet(fields, nereid, words) : this.#h("dl", "nk-about", ...fields.map(({ label, text, href, state }) => this.#h("div", text.length > 28 ? "nk-about-wide" : "", this.#h("dt", "", label), this.#h("dd", "", state ? stateChip(this.ownerDocument, state, text) : href ? this.#link(href, text) : text))));
+    const aside = [points.length ? this.#card(words.points, points.length, ...rows(points, "points")) : null, this.#card(levels ? words.details : words.fields, 0, about, fixed ? this.#h("p", "nk-card-foot", fixed) : null)];
+    const side = this.#h("div", "nk-subjects-side", (levels && card?.side) || null, ...(roomy ? aside.reverse() : aside));
     const subjects = this.#h("div", "nk-subjects", lead.length ? this.#h("div", "nk-subjects-lead", ...lead) : null, side);
     subjects.toggleAttribute("data-alone", !lead.length);
     // Over a table the head is away, and why it is not Ready is said before the cards.
-    this.#parts.body.replaceChildren(...(table ? [this.#parts.notice] : []), subjects);
+    this.#parts.body.replaceChildren(...(levels ? [levelLead(this.ownerDocument, h, levels)] : table ? [this.#parts.notice] : []), subjects);
     held?.scrollTo({ left, top, behavior: "instant" });
+  }
+
+  // What is open of the item on the screen: another one starts with nothing open.
+  #openedOf() {
+    const of = this.#keyOf(this.#chosen());
+    if (this.#opened.of !== of) {
+      this.#opened = { of, what: new Set() };
+    }
+    return this.#opened.what;
+  }
+
+  // The rest of an item in three levels: a label and its value on one line, who looks after it before when it was made.
+  #quiet(fields, nereid, words) {
+    const pair = (label, ...value) => this.#h("div", "", this.#h("dt", "", label), this.#h("dd", "", ...value));
+    const rows = fields.map(({ label, text, href }) => pair(label, href ? this.#link(href, text) : text));
+    if (nereid) {
+      const link = this.#h(nereid.hash && this.trail ? "a" : "span", "", nereid.title);
+      if (link.tagName === "A") {
+        link.href = nereid.hash;
+        link.dataset.id = `points ${nereid.hash}`;
+      }
+      rows.splice(fields.at(-1)?.label === words.created ? -1 : rows.length, 0, pair(words.lookedAfter, link));
+    }
+    return this.#h("dl", "nk-level-rest", ...rows);
   }
 
   #card(title, count, ...inside) {

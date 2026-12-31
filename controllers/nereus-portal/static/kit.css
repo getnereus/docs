@@ -79,6 +79,9 @@
      pane measured from 760 px; its .nk-card-title takes a .nk-card-count, its .nk-row is plain, .nk-about holds each label over
      its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line,
      .nk-card-part the title of a part of the card's list.
+   - .nk-level-lead (#4755, item-levels.js, data-state): over .nk-subjects, a .nk-level-sentence whose <strong> are the item's values, a
+     .nk-level-state of its chip and a quiet line, and .nk-level-why; in its cards a .nk-level-line, a .nk-level-command (a code and its
+     .nk-level-copy) and .nk-level-rest, the quiet pairs of the rest.
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
      chip, then its .nk-card-body. A .nk-card-summary (data-tone warn or error, #4429) is the line under the name, seen
@@ -4923,6 +4926,138 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-pane-item[data-width~="760"] .nk-elements > li {
   grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr);
+}
+
+/* An opened item in three levels (#4755, item-levels.js, nds/patterns/item-levels): what matters over the cards, then in .nk-subjects what the
+   person does with it and, quiet, the rest. */
+.nk-level-lead {
+  max-width: 1000px;
+  margin: 4px 0 8px;
+}
+
+.nk-level-lead[data-state="failed"] {
+  padding-inline-start: 16px;
+  border-inline-start: 4px solid var(--nk-mono-error);
+}
+
+.nk-level-sentence {
+  margin: 0;
+  color: var(--nk-mono-text);
+  font: 400 20px/28px system-ui, sans-serif;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.nk-level-sentence strong,
+.nk-level-lead[data-state="failed"] .nk-level-sentence > :first-child {
+  font-weight: 700;
+}
+
+.nk-level-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 12px;
+  color: var(--nk-mono-muted);
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-level-why {
+  max-width: 720px;
+  margin: 12px 0 0;
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-pane-item[data-width~="760"] .nk-level-lead {
+  margin: 8px 0 16px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-level-sentence {
+  font-size: 22px;
+  line-height: 32px;
+}
+
+.nk-level-line {
+  margin: 0 0 12px;
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-level-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--nk-small);
+  background: var(--nk-mono-container);
+}
+
+.nk-level-command code {
+  flex: 1;
+  min-width: 0;
+  font: 400 14px/20px var(--nk-mono-font);
+  overflow-wrap: anywhere;
+}
+
+.nk-level-copy {
+  flex: none;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--nk-primary);
+  font: 500 14px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nk-level-copy:hover {
+  background: var(--nk-mono-high);
+}
+
+.nk-level-copy:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 1px;
+}
+
+.nk-level-rest {
+  margin: 0;
+}
+
+.nk-level-rest > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-level-rest > div + div {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-level-rest dt {
+  flex: none;
+  max-width: 50%;
+  color: var(--nk-mono-muted);
+}
+
+.nk-level-rest dd {
+  min-width: 0;
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.nk-level-rest a {
+  color: var(--nk-primary);
+}
+
+.nk-pane-item[data-width~="760"] .nk-level-copy {
+  min-height: 40px;
 }
 
 /* Pairs: a label at the left, its value at the right (the side column's details). */

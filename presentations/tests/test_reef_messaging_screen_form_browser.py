@@ -30,9 +30,9 @@ JOINED = {"queues": {
   "engine": {"type": "string", "enum": ["nats"], "required": True}, "access": {"type": "string", "enum": ["shared", "owner"], "default": "shared", "required": False},
   "deletion-policy": {"type": "string", "enum": ["retain", "delete"], "default": "retain", "required": False}}}
 WORDS = {
-  "en": {"one": "queue", "labels": ["Engine", "Access", "When deleted", "Mandate"], "owner-only": "Owner only", "deleted": "The messages it holds are deleted",
+  "en": {"one": "queue", "labels": ["Engine", "Access", "When deleted", "Mandate"], "owner-only": "Owner only", "owner-said": "Only its owner may use it", "deleted": "The messages it holds are deleted",
          "helps": ["The protocol its code speaks.", "Who may use it, which never changes."]},
-  "pt-BR": {"one": "fila", "labels": ["Engine", "Acesso", "Ao apagar", "Mandate"], "owner-only": "Só do dono", "deleted": "As mensagens guardadas são apagadas",
+  "pt-BR": {"one": "fila", "labels": ["Engine", "Acesso", "Ao apagar", "Mandate"], "owner-only": "Só do dono", "owner-said": "Só o dono dela pode usar", "deleted": "As mensagens guardadas são apagadas",
             "helps": ["O protocolo que o código dela fala.", "Quem pode usar, o que nunca muda."]},
 }
 
@@ -71,7 +71,10 @@ def test_a_queue_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   assert stand.sent == [("queues/invoices", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
   expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("invoices"))
   expect(page).to_have_url(re.compile("#/messaging/queues/invoices$"))
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/acme/shop", words["owner-only"], words["deleted"]])
+  rest = page.locator(f"{SCREEN_AT} .nk-level-rest dd")
+  expect(rest.filter(has_text="project/")).to_have_text("project/acme/shop")
+  expect(rest.first).to_have_text(words["deleted"])
+  expect(page.locator(f"{SCREEN_AT} .nk-level-state")).to_contain_text(words["owner-said"])
 
 
 def test_a_queue_left_as_it_comes_is_shared_and_keeps_its_messages(lists_page):
@@ -134,7 +137,8 @@ def test_an_edit_changes_what_a_delete_does_and_keeps_what_the_form_does_not_ask
   expect(sheet).to_have_count(0)
   assert stand.sent == [("queues/jobs", {"spec": {**before, "deletionPolicy": "delete"}, "mustNotExist": False})] and stand.marks == [False]
   expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("jobs"))
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").last).to_have_text(words["deleted"])
+  rest = page.locator(f"{SCREEN_AT} .nk-level-rest > div", has=page.get_by_text(words["labels"][2], exact=True))
+  expect(rest.locator("dd")).to_have_text(words["deleted"])
 
 
 def test_who_may_not_change_a_queue_sees_no_edit(lists_page):

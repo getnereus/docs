@@ -54,6 +54,11 @@ def about(page, expect, size, labels):
   expect(page.locator(f"{SCREEN_AT} .nk-about dt")).to_have_text([*(["State"] if size == DESKTOP else []), *labels])
 
 
+def rest(page, label):
+  """What an opened Room, which is in three levels (#4755), says of a field."""
+  return page.locator(f"{SCREEN_AT} .nk-level-rest > div", has=page.get_by_text(label, exact=True)).locator("dd")
+
+
 def field(page, label):
   return page.locator(f"{SCREEN_AT} .nk-about > div", has=page.get_by_text(label, exact=True)).locator("dd")
 
@@ -137,6 +142,8 @@ class Api(deletes.Api):
     self.places = None
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?(\?create=true)?$"), self.answer)
+    # The latest messages of an opened Room (#4755): none, unless a test says otherwise.
+    page.route(re.compile(r"/v1/rooms/rooms/[^/]+/messages\?limit=5$"), lambda route: route.fulfill(status=200, json={"messages": [], "previous": None}))
 
   def can_i(self, route):
     """may: yes or no to a delete, or the verbs the person has."""
@@ -251,18 +258,18 @@ def test_a_room_says_whose_it_is_what_it_keeps_and_its_topic(lists_page, size):
   page, _ = opened_at(opened, size, "rooms/ops")
   screen = page.locator(SCREEN_AT)
   expect(page.locator(TITLE)).to_contain_text("ops")
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Keeps for", "Keeps up to"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["organization/org-7k3m9q2x4p", "7d", "64M"])
-  about(page, expect, size, ["Name", "Description", "Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
-  expect(screen.locator(".nk-about dd")).to_have_text([*([] if size != DESKTOP else ["Ready"]), "ops", "Operations peers", "7d", "64M", "deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
+  expect(screen.locator(".nk-level-sentence")).to_contain_text("Operations peers.")
+  expect(screen.locator(".nk-level-state .nk-state-chip")).to_have_text("Ready")
+  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(screen.locator(".nk-level-rest dd")).to_have_text(["7d", "64M", "deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
   # Its Topic is a name alone: the messaging API holds none of a Room's.
   expect(screen.locator(".nk-subjects-side .nk-row")).to_have_count(0)
   expect(screen.locator(":is(.nk-item-head, .nk-subjects-body) > .nk-notice")).to_be_hidden()
-  # The protocol is left to the CLI and the YAML, and no namespace shows.
-  expect(screen).not_to_contain_text("The room protocol", use_inner_text=True)
+  # Its protocol is read here (#4755), and no namespace shows.
+  expect(screen.locator(".nk-room-protocol")).to_contain_text("The room protocol")
   expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}", re.IGNORECASE), use_inner_text=True)
   deletes.shot(page, "room", size)
-  screen.locator(".nk-about dd").last.scroll_into_view_if_needed()
+  screen.locator(".nk-level-rest dd").last.scroll_into_view_if_needed()
   deletes.shot(page, "room-end", size)
 
 
@@ -270,22 +277,23 @@ def test_a_room_with_no_limits_says_so(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, PHONE, "rooms/new")
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dd")).to_have_text(["project/prj-7k2m9x4q1b", "Not set", "Not set"])
+  for label, value in {"Owner": "project/prj-7k2m9x4q1b", "Keeps for": "Not set", "Keeps up to": "Not set"}.items():
+    expect(rest(page, label)).to_have_text(value)
   # Not looked at yet: no Topic.
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Keeps for", "Keeps up to", "Messages after a delete", "Owner", "Created"])
+  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Owner", "Created"])
 
 
-@pytest.mark.parametrize("name, tone, words", [("payments", "neutral", f"Opening. {OPENS}"), ("research", "error", FAILS)])
+@pytest.mark.parametrize("name, state, chip, words", [("payments", "pending", "Opening", OPENS), ("research", "failed", "Failed", FAILS)])
 @pytest.mark.parametrize("size", SIZES)
-def test_a_room_that_is_not_ready_says_why(lists_page, size, name, tone, words):
+def test_a_room_that_is_not_ready_says_why(lists_page, size, name, state, chip, words):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, f"rooms/{name}")
   screen = page.locator(SCREEN_AT)
-  notice = screen.locator(":is(.nk-item-head, .nk-subjects-body) > .nk-notice")
-  expect(notice).to_be_visible()
-  expect(notice).to_have_text(words)
-  expect(notice).to_have_attribute("data-tone", tone)
-  expect(screen.locator(".nk-pane-item .nk-state-chip:visible")).to_have_text(STATES[NAMES.index(name)])
+  expect(screen.locator(".nk-level-why")).to_have_text(words)
+  # Said once.
+  expect(screen.locator(":is(.nk-item-head, .nk-subjects-body) > .nk-notice")).to_be_hidden()
+  expect(screen.locator(".nk-pane-item .nk-state-chip:visible")).to_have_text(chip)
+  expect(screen.locator(".nk-level-lead")).to_have_attribute("data-state", state)
   deletes.shot(page, f"room-{name}", size)
 
 
@@ -409,7 +417,8 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, ma
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "rooms/ops", may=may)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dd")).to_have_text(["organization/org-7k3m9q2x4p", "7d", "64M"])
+  expect(rest(page, "Owner")).to_have_text("organization/org-7k3m9q2x4p")
+  expect(rest(page, "Keeps for")).to_have_text("7d")
   expect(page.locator(deletes.ITEM_BAR).locator('[data-act="delete"]')).to_have_count(0)
   for name in ("Create", "Edit"):
     expect(screen.get_by_role("button", name=name)).to_have_count(0)
@@ -509,7 +518,8 @@ def test_a_room_is_edited_and_keeps_its_owner_and_its_protocol(lists_page, size,
   expect(sheet).to_have_count(0)
   assert stand.put == [("rooms/rooms/billing", {"spec": {"owner": BILLING, "deletionPolicy": "delete", "protocol": PROTOCOL, "maxAge": "7d", "maxBytes": "16M"}, "mustNotExist": False})]
   expect(page.locator(".nk-outcome-said")).to_contain_text(words["saved"])
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd")).to_have_text(["project/prj-3c8v5n0w6d", "7d", "16M"])
+  for at, value in {1: "project/prj-3c8v5n0w6d", 3: "7d", 4: "16M"}.items():
+    expect(rest(page, words["labels"][at])).to_have_text(value)
   deletes.shot(page, f"edited-{lang}", size)
 
 
@@ -588,7 +598,7 @@ def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "description": "Who helps whom", "maxAge": "30d"}, "mustNotExist": True})]
   expect(page.locator(".nk-outcome-said")).to_contain_text(words["made"])
   expect(page.locator(TITLE)).to_contain_text("support")
-  expect(page.locator(f"{SCREEN_AT} .nk-facts dd").first).to_have_text("project/acme/shop")
+  expect(rest(page, WORDS[lang]["labels"][1])).to_have_text("project/acme/shop")
   deletes.shot(page, f"created-{lang}", size)
 
 
@@ -844,8 +854,7 @@ def test_an_owner_shows_by_its_path_and_one_outside_the_tree_by_its_id(lists_pag
   expect(deletes.rows(page)).to_have_text(["near"])
   deletes.shot(page, "owner-path", size)
   deletes.rows(page).first.click()
-  expect(screen.locator(".nk-facts dd").first).to_have_text("project/acme/shop/web")
-  expect(screen.locator(".nk-about dd", has_text="project/")).to_have_text("project/acme/shop/web")
+  expect(screen.locator(".nk-level-rest dd", has_text="project/")).to_have_text("project/acme/shop/web")
 
 
 def test_an_edit_sends_the_stored_owner_whatever_the_bar_says(lists_page):
@@ -955,9 +964,8 @@ def test_the_rooms_in_portuguese(lists_page, size):
   page, stand = opened_at(opened, size, "rooms/ops")
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Dono", "Guarda por", "Guarda até"])
-  expect(screen.locator(".nk-about dt")).to_have_text([*([] if size != DESKTOP else ["Estado"]), "Nome", "Descrição", "Guarda por", "Guarda até", "Mensagens após apagar", "Topic", "Dono", "Criação"])
-  expect(field(page, "Mensagens após apagar")).to_have_text("apagadas")
+  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Guarda por", "Guarda até", "Mensagens após apagar", "Topic", "Dono", "Criação"])
+  expect(rest(page, "Mensagens após apagar")).to_have_text("apagadas")
   expect(screen.locator(CHIPS)).to_have_text(["Pronto", "Pendente", "Pronto", "Abrindo", "Falhou"])
   if size != DESKTOP:
     expect(screen.locator(".nk-pane-row-meta").first).to_have_text("project/prj-3c8v5n0w6d · guarda 30d · 16M")
@@ -969,8 +977,9 @@ def test_the_rooms_in_portuguese(lists_page, size):
   deletes.shot(page, "delete-pt", size)
   box.locator('[data-act="cancel"]').click()
   page.evaluate("() => { location.hash = '#/rooms/rooms/new'; }")
-  expect(screen.locator(".nk-facts dd")).to_have_text(["project/prj-7k2m9x4q1b", "Não definido", "Não definido"])
-  expect(field(page, "Mensagens após apagar")).to_have_text("mantidas")
+  for label, value in {"Dono": "project/prj-7k2m9x4q1b", "Guarda por": "Não definido", "Guarda até": "Não definido"}.items():
+    expect(rest(page, label)).to_have_text(value)
+  expect(rest(page, "Mensagens após apagar")).to_have_text("mantidas")
   stand.reads = (200, {"items": []})
   read_again(page)
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Uma sala é onde os agentes de um time reservam, perguntam e deixam notas.")

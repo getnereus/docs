@@ -199,7 +199,7 @@ const signature = (node) => {
 
 // Runs draw(), which replaces rows and cards of the frame; a control that held the focus and was replaced gives it to the
 // one drawn in its place, and one that is gone (the row's item was deleted) to the frame's refresh control. A control
-// that is still there, and a focus draw() moved itself, are left alone.
+// that is still there and has it, and a focus draw() moved itself, are left alone; one put back in the page by draw() lost it, and gets it back.
 export function keepFocus(frame, draw) {
   const root = frame.getRootNode();
   const had = root.activeElement;
@@ -212,7 +212,11 @@ export function keepFocus(frame, draw) {
   const at = alike().indexOf(had);
   draw();
   const now = root.activeElement;
-  if (had.isConnected || (now && now !== frame.ownerDocument.body)) {
+  if (now && now !== frame.ownerDocument.body) {
+    return;
+  }
+  if (had.isConnected) {
+    had.focus({ preventScroll: true });
     return;
   }
   const found = alike();

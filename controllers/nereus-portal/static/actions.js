@@ -866,6 +866,10 @@ function followKeyboard(box, root) {
 // and the browser's own back wait for the save. Resolves with what close was given. Exported for a screen's own large dialog (Environments'
 // New environment, #3201): build(box, close) fills the <dialog> and returns what takes the focus first. A box with
 // data-leave (a number of ms) stays that long after it closes, without data-in, for its way out (none under reduced motion).
+// build's third argument, dismiss(), is the person leaving it, as Escape does. A box in guards (a sheet's leaving, #4755) that
+// holds() what would be lost asks first, once, and the scrim, which is touched by accident, does nothing.
+const guards = new WeakMap();
+
 export function modal(anchor, build) {
   const doc = anchor.ownerDocument;
   const root = anchor.getRootNode();
@@ -913,12 +917,25 @@ export function modal(anchor, build) {
       resolve(answer);
     };
     // The person leaves it: not while it holds, since nothing is written into a box that is gone.
-    const dismiss = () => {
-      if (!box.hasAttribute("data-holding")) {
+    let asks = false;
+    const holds = () => Boolean(guards.get(box)?.holds());
+    const dismiss = (scrim = false) => {
+      if (box.hasAttribute("data-holding") || asks) {
+        return;
+      }
+      if (!holds()) {
         close(false);
+      } else if (!scrim) {
+        asks = true;
+        guards.get(box).ask().then((yes) => {
+          asks = false;
+          if (yes) {
+            close(false);
+          }
+        });
       }
     };
-    const first = build(box, close);
+    const first = build(box, close, () => dismiss());
     // On the document, in capture: Escape and Tab are the modal's even when the focus fell to the page (a click on its
     // text, Safari's click that focuses no button), and a Split behind it never sees the Escape.
     const keys = (event) => {
@@ -956,8 +973,12 @@ export function modal(anchor, build) {
     // The browser may close it with no cancel to refuse (Android's back pressed twice): one that holds opens again.
     box.addEventListener("close", () => {
       if (open && box.isConnected && !box.open) {
+        // Back before it asks, or it would cover its own question.
+        if (holds()) {
+          box.showModal();
+        }
         dismiss();
-        if (open) {
+        if (open && !box.open) {
           box.showModal();
         }
       }
@@ -973,7 +994,7 @@ export function modal(anchor, build) {
     });
     box.addEventListener("click", (event) => {
       if (pressed && outside(event)) {
-        dismiss();
+        dismiss(true);
       }
       pressed = false;
     });
@@ -1226,12 +1247,16 @@ const sheetWords = (doc) => SHEET_WORDS[String((doc.documentElement && doc.docum
 // answer of the API says whether it was saved (known: false). A title is its parts, [before, name, after]. false still
 // keeps the form, with what it says itself (an approval that holds the write), and { held: true } closes the sheet, which
 // resolves "held", for the caller to say it. feedback may be a function, read when the outcome is drawn (#4470). The browser's back closes no sheet whose
-// write runs.
-export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save, feedback } = {}) {
+// write runs. leaving, { holds(), ask() } (#4755): while holds() says that closing it would lose what was typed, Escape, Cancel and the close ask
+// first, ask() being a promise of yes, and a click outside does nothing.
+export function sheet(anchor, { title, body, verb = "Save", command, yaml, words, save, feedback, leaving } = {}) {
   const doc = anchor.ownerDocument;
   const name = text(title, NAME_MOST);
   const said = { ...sheetWords(doc), ...words };
-  return modal(anchor, (box, close) => {
+  return modal(anchor, (box, close, dismiss) => {
+    if (leaving) {
+      guards.set(box, leaving);
+    }
     box.className = "nk-sheet";
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-label", name);
@@ -1262,8 +1287,8 @@ export function sheet(anchor, { title, body, verb = "Save", command, yaml, words
     const ok = actionButton(doc, text(verb, LABEL_MOST) || "Save", "ok", "filled");
     actions.append(cancel, ok);
     box.append(head, content, actions);
-    shut.addEventListener("click", () => close(false));
-    cancel.addEventListener("click", () => close(false));
+    shut.addEventListener("click", dismiss);
+    cancel.addEventListener("click", dismiss);
     // What waits while a save runs: the Show buttons too, so no modal opens over a sheet about to go away.
     const waits = [ok, cancel, shut, ...(shows ? shows.children : [])];
     let saving = false;

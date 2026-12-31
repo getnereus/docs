@@ -44,7 +44,10 @@ modules:
   - controllers/nereus-portal/static/reef-logs.js
   - controllers/nereus-portal/static/reef-live.js
   - controllers/nereus-portal/static/room-stream.js
+  - controllers/nereus-portal/static/room-latest.js
   - controllers/nereus-portal/static/room-log.js
+  - controllers/nereus-portal/static/room-message.js
+  - controllers/nereus-portal/static/text-diff.js
   - controllers/nereus-portal/static/room-asks.js
   - controllers/nereus-portal/static/room-sheet.js
   - controllers/nereus-portal/static/message-window.js
@@ -68,6 +71,7 @@ modules:
   - controllers/nereus-portal/static/listview.js
   - controllers/nereus-portal/static/refresh.js
   - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/item-levels.js
   - controllers/nereus-portal/static/state.js
   - controllers/nereus-portal/static/actions.js
   - controllers/nereus-portal/static/kit.css

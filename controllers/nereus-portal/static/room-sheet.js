@@ -84,8 +84,8 @@ const isAgent = (value) => isObject(value) && Boolean(text(value.agent)) && PHAS
 const partyOf = (ref) => (ref.includes("/") ? "agent" : "person");
 const cut = (words) => (words.length > SHORT ? `${words.slice(0, SHORT - 2)}…` : words);
 
-// deps: { h, doc, api, path, name (the room's), log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs), written(ref) (its name in the bar of the filter in use), named() (that bar is drawn again),
-// owners() (whether a list of names says their owner), land(message) (the message in its place in the conversation), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
+// deps: { h, doc, api, path, name (the room's), log() (room-log.js's, the one in use), dataOf(message) and whoOf(message) (what message.js is given), filter() (the refs that show), setFilter(refs) (null where there is no conversation to filter), written(ref) (its name in the bar of the filter in use), named() (that bar is drawn again),
+// owners() (whether a list of names says their owner), land(message) (the message in its place in the conversation; null with none), signin(), place() (what is in sight and takes the focus on closing), back(anchor) (gives the focus to what opened it), asks() (how the asks stand is read again) }.
 // Answers { open(view, anchor), came(messages, peers), changed(), lost(), anew(), close() }: a view is "agents", "agent:<ref>" or "message:<id>".
 export function roomSheet(deps) {
   const { h, doc, api, path } = deps;
@@ -307,16 +307,19 @@ export function roomSheet(deps) {
     const name = nameOf(ref);
     const said = [name, ownerOf(ref)].filter(Boolean).join(", ");
     const chosen = deps.filter();
-    const pick = button("nk-room-pick", h("i", "", icon(doc, "check")), `pick ${ref}`, () => {
+    // With no conversation behind the sheet (room-latest.js) there is nothing to filter: the row only opens the agent.
+    const pick = deps.setFilter && button("nk-room-pick", h("i", "", icon(doc, "check")), `pick ${ref}`, () => {
       deps.setFilter(chosen.includes(ref) ? chosen.filter((one) => one !== ref) : [...chosen, ref]);
       paint();
     });
-    pick.setAttribute("role", "checkbox");
-    pick.setAttribute("aria-checked", String(chosen.includes(ref)));
-    pick.setAttribute("aria-label", t.pick(said));
+    if (pick) {
+      pick.setAttribute("role", "checkbox");
+      pick.setAttribute("aria-checked", String(chosen.includes(ref)));
+      pick.setAttribute("aria-label", t.pick(said));
+    }
     const open = button("nk-room-open", agentMark(doc, ref, { hue: deps.hue }), `open agent:${ref}`, opens(`agent:${ref}`));
     open.append(h("span", "nk-room-open-text", h("span", "", ...[...agentName(doc, ref, { owner }).childNodes].flatMap((node) => [node, " "])), h("span", "nk-room-open-line", t.line[each.phase](moment(each.since)))), icon(doc, "chevron-right"), h("span", "nk-said", t.details));
-    const line = h("li", "", pick, open);
+    const line = h("li", "", ...[pick, open].filter(Boolean));
     line.dataset.phase = each.phase;
     return line;
   }
@@ -356,7 +359,10 @@ export function roomSheet(deps) {
     const nobody = agents && none && !left.length && !groups.left.length ? t.nobodyRecent : listed === "here" && none ? t.nobody(left.length) : "";
     // A read that failed after another did says so under the list, which stays where it is.
     const refused = unread ? waiting("agents") : null;
-    const body = [agents ? null : refused, choice, nobody ? means(nobody) : null, cards.length ? means(t.hint) : null, ...cards, !agents && listed === "recent" ? means(t.unknownLeft) : null, agents ? refused : null];
+    const body = [agents ? null : refused, choice, nobody ? means(nobody) : null, cards.length && deps.setFilter ? means(t.hint) : null, ...cards, !agents && listed === "recent" ? means(t.unknownLeft) : null, agents ? refused : null];
+    if (!deps.setFilter) {
+      return { name: t.agents, title: [t.agents], body };
+    }
     const inUse = filterBar(doc, () => {
       deps.setFilter([]);
       paint();
@@ -405,11 +411,14 @@ export function roomSheet(deps) {
     } else {
       body.push(card(t.work, sentRow), waiting("agents"));
     }
-    const only = button("nk-button", t.only, "only", () => {
+    // With no conversation behind the sheet (room-latest.js) there is nothing to filter, nor a place to show a message in.
+    const only = deps.setFilter && button("nk-button", t.only, "only", () => {
       deps.setFilter([ref]);
       close();
     });
-    only.dataset.variant = "filled";
+    if (only) {
+      only.dataset.variant = "filled";
+    }
     return { name: nameOf(ref) || t.agent, title: [t.agent], back: sheet.stack.length > 1 ? t.back : t.allAgents, body, foot: only };
   }
 
@@ -611,7 +620,7 @@ export function roomSheet(deps) {
       ...none, ...log.placeOf(id), whole: Boolean(here().whole), route: nodes, label: t.label(kind, from, to), kind, means: own(t.means, message.kind),
       today, day: today ? t.today : time ? `${day(message.at)},` : "", time: time || t.unknown,
       exact: [time && day(message.at, { year: "numeric" }), clock(message.at, true), message.id].filter(Boolean).join(", "),
-      show: shows ? () => {
+      show: shows && deps.land ? () => {
         close();
         deps.land(message);
       } : null,

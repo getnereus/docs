@@ -59,6 +59,9 @@ class Kept:
 
   def answer(self, route):
     query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(route.request.url).query))
+    # The card of the opened Room reads its latest five (#4755), which are not what the conversation asks for.
+    if query == {"limit": "5"}:
+      return route.fulfill(status=200, json={"messages": [], "previous": None})
     self.asked.append(query)
     said = self.said(query)
     if self.holds:
@@ -786,7 +789,7 @@ def test_back_closes_the_sheet_then_full_screen_then_live_one_step_each(lists_pa
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(1)
   search.back()
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
-  search.expect(search.screen.locator(".nk-about")).to_be_visible()
+  search.expect(search.screen.locator(".nk-level-rest")).to_be_visible()
   search.page.wait_for_function("(where) => location.hash === where", arg=where)
 
 
@@ -841,7 +844,7 @@ def test_a_reload_in_full_screen_and_live_opens_both_again_and_back_leaves_each(
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(1)
   search.back()
   search.expect(search.screen.locator(".nk-room-live")).to_have_count(0)
-  search.expect(search.screen.locator(".nk-about")).to_be_visible()
+  search.expect(search.screen.locator(".nk-level-rest")).to_be_visible()
 
 
 def test_live_opens_again_in_its_own_room_alone_when_another_was_chosen_meanwhile(lists_page):

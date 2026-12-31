@@ -314,7 +314,8 @@ def test_each_state_of_the_mockup_is_drawn_whole(lists_page, state, size, lang):
     expect(card).to_have_text(" ".join(DENIED[lang]))
     expect(room.page.locator(rooms.WATCH)).to_have_count(0)
   elif lang == "en" and state == "room":
-    expect(card).to_have_text("2 agents are here now. Watch live shows each message as it arrives.")
+    expect(card).to_have_text(re.compile("Watch live shows each message as it arrives.$"))
+    expect(room.screen.locator(".nk-level-state")).to_contain_text("2 agents here now")
   elif lang == "en":
     expect(room.said).to_have_text(SAID.get(state, "Live"))
     waits = room.screen.locator(".nk-stream-wait:visible")
@@ -725,13 +726,13 @@ def test_older_messages_that_were_not_read_wait_for_a_touch(lists_page):
 def test_leaving_live_gives_the_room_back_and_closes_the_stream(lists_page, size):
   room = opened_room(lists_page, size).watch(HISTORY)
   page, expect = room.page, room.expect
-  expect(room.screen.locator(".nk-about")).to_be_hidden()
+  expect(room.screen.locator(".nk-level-rest")).to_be_hidden()
   if size == PHONE:
     expect(page.locator("#reef-tabs")).to_be_hidden()
     page.locator("#app-back").click()
   else:
     room.bar.get_by_role("button", name="Leave Live").click()
-  expect(room.screen.locator(".nk-about")).to_be_visible()
+  expect(room.screen.locator(".nk-level-rest")).to_be_visible()
   expect(room.screen.locator(".nk-room-live")).to_have_count(0)
   assert room.focused("act") == "live"
   page.wait_for_timeout(1500)

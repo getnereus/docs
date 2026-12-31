@@ -1,0 +1,65 @@
+{
+ "name": "item-levels",
+ "title": "Item in three levels",
+ "kind": "pattern",
+ "line": "An opened item says one thing first, then what to do with it, then the rest.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <b>Keeps messages for 5 days</b> <span class=\"nds-row\"><span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-command\">Copy</span></span><span class=\"nds-pad\"><span class=\"nds-bar nds-short\"></span><span class=\"nds-bar nds-short\"></span></span></span> </span>",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2026-12-31"
+ },
+ "mockup": "docs/specs/portal-pattern/item-levels.html",
+ "modules": [
+  "controllers/nereus-portal/static/item-levels.js",
+  "controllers/nereus-portal/static/reef-screen.js",
+  "controllers/nereus-portal/static/reef-read.js",
+  "controllers/nereus-portal/static/room-latest.js",
+  "controllers/nereus-portal/static/state.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "A kind of a Reef declares its sentence in its screen.yaml: per state, one or two sentences with the object's own values in them. The opened item then has three levels. What matters: the sentence, large, its values in bold, with the state under it, and, of one that is not Ready, why. What the person does with it: who uses it and the command to copy, each a card. The rest: every other field, one quiet line each, to the side from a pane of 760 px and below on a narrower one. A value the sentence says is not said again. A kind that declares no sentence keeps the item it had.",
+ "usage": {
+  "when": [
+   "A kind of a Reef whose opened item has one thing a person wants to know first."
+  ],
+  "not-when": [
+   "A list: its rows and its table keep the state chip and the facts.",
+   "A kind with nothing to say beyond its fields: with no sentence, its item stays a card per subject."
+  ],
+  "states": [
+   "ready: what the item does, in the values it has.",
+   "not-ready: what is still being done.",
+   "failed: what it means for the person, since when, and why, in its Nereid's words.",
+   "empty: it is Ready and nothing uses it yet, or it holds nothing the person can see, said only once what would tell was read."
+  ],
+  "content": [
+   "The sentence: two at most, each the first wording whose values are all there.",
+   "The state's chip, since when it failed, and one quiet line.",
+   "Who uses it, then the commands, then what the item holds: a Room's latest messages, its protocol, the item's lists.",
+   "The rest, in the order the kind declares its fields, then its owner, who looks after it and when it was made."
+  ],
+  "do": [
+   "Say what the item does for the person, in the present, with its own values.",
+   "Give a value the words it takes inside a sentence (an option's said), where its label does not read on.",
+   "Write a wording for each value that may be missing.",
+   "Say what the API refused in the card it belongs to, and draw the rest of the item."
+  ],
+  "dont": [
+   "Name a field the kind does not have: the check of the contract refuses it.",
+   "Say what the API does not tell, such as how many messages wait.",
+   "Say in a failure that nothing works, when a change that failed may leave what was there."
+  ]
+ },
+ "follows": [
+  "messages",
+  "layout",
+  "accessibility"
+ ],
+ "components": [
+  "state-chip",
+  "item-header",
+  "card"
+ ]
+}

@@ -13636,9 +13636,31 @@ It reads `reefs/<reef>/screen.yaml`: the texts in each language and, for each ki
 
 The fields are in the `Reef` kind (`cli/src/nereus/crds/reef.yaml`). `nereus reef apply` refuses a path, a state or an id the Reef's kinds do not have.
 
-Only the texts of `row`, `delete` and `fixed` may name a field as `{id}`. Every other text is shown as it is, and an `{id}` in it is refused.
+Only the texts of `row`, `delete`, `fixed`, `sentence` and `commands` may name a field as `{id}`. Every other text is shown as it is, and an `{id}` in it is refused.
 
 An opened item has one card per subject: what uses it, a card per field of the sort `list`, what it points at, and its fields.
+
+A kind that declares its `sentence` opens in three levels instead (#4755, `static/item-levels.js`, `nds/patterns/item-levels`): the sentence with the state, what to do with the item, and the rest.
+
+```yaml
+sentence:
+  ready:                       # at most two sentences, each a list of wordings
+    - - {en: "Keeps messages for {max-age}.", pt-BR: "Guarda mensagens por {max-age}."}
+      - {en: Keeps each message until one worker takes it., pt-BR: Guarda cada mensagem até um worker pegar.}
+  pending: [[{en: Not ready yet., pt-BR: Ainda não está pronta.}]]
+  failed: [[{en: It may take no messages., pt-BR: Pode não receber mensagens.}]]
+  empty: [[{en: No writer publishes on it yet., pt-BR: Nenhum escritor publica nela ainda.}]]
+  under: {en: "{access}"}      # a quiet line beside the state
+commands:                      # a card each, with the command to copy
+  - {title: {en: Connect to it, pt-BR: Conecte-se a ela}, line: {en: "It is in the Secret {secret}.", pt-BR: "Está no Secret {secret}."}, verb: get}
+```
+
+- **Wordings:** the first whose fields all have a value is said.
+- **States:** a kind with a state gives `ready`, `pending` and `failed`; `deleting` and `empty` are optional. A state with no sentence says the kind's `empty` text.
+- **`empty` in a sentence:** it takes the place of `ready` when nothing names the object and every list that could was read.
+- **An option's `said`:** its words inside a sentence, in place of its `label`.
+- **Two sorts:** `duration` reads `5d` as 5 days, and `size` reads `32G` as 32 GB.
+- **The rest:** a field the sentence or a drawn command names is left out of it.
 
 A field of the sort `reference` names another kind (`to`, `line`). It is a row of Points at, and `used` makes it a row of the other's Used by. Both open only what the person's own lists hold.
 

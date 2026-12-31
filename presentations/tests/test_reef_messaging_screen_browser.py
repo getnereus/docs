@@ -156,11 +156,14 @@ class Api(deletes.Api):
     route.fulfill(status=200, json={"result": "deleted"})
 
 
-def opened_at(opened, size, plural="topics", name="", may=True, scheme="light", reads=None, **api):
+def opened_at(opened, size, plural="topics", name="", may=True, scheme="light", reads=None, first=None, **api):
+  """first: what a test routes of its own, over the stand-in and before anything is read."""
   page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), **{f"/v1/messaging/{each}": (200, {"items": items}) for each, items in {**ITEMS, **PLACED}.items()}})
   page.locator('#tabs [data-tab="messaging"]').wait_for(state="attached")
   stand = Api(page, may, **api)
   stand.reads = reads
+  if first:
+    first(page)
   page.evaluate("(hash) => { location.hash = hash; }", f"#/messaging/{plural}/{name}" if name else f"#/messaging/{plural}")
   page.locator(f"{SCREEN_AT} .nk-split:not([data-loading])").wait_for()
   if name:
@@ -239,32 +242,16 @@ def test_a_topic_says_only_the_limits_it_was_given_and_one_made_before_ids_shows
   expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Id", "Access", "When deleted", "Secret", "Owner", "Mandate", "Created"])
 
 
-@pytest.mark.parametrize("size", SIZES)
-def test_a_queue_says_its_limits_and_what_it_does_when_full(lists_page, size):
-  opened, expect = lists_page
-  page, _ = opened_at(opened, size, "queues", "audit")
-  screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Owner", "Access", "When deleted"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["project/audit", "Owner only", "The messages it holds are kept"])
-  expect(screen.locator(".nk-about dt")).to_have_text([
-    "Name", "Access", "When full", "Keeps messages for", "Keeps at most", "Kept on", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created"])
-  expect(screen.locator(".nk-about dd")).to_have_text([
-    "audit", "Owner only", "Refuses the new message", "5d", "32G", "Disk", "The messages it holds are kept", "nats", "audit-queue", "project/audit", "nats", re.compile("Nov 2, 2026")])
-  deletes.shot(page, "queue", size)
-
-
+# An opened Queue says its limits in a sentence (#4755): its levels are held by test_item_levels_browser.py.
 def test_a_queue_that_drops_and_is_kept_in_memory_says_so(lists_page):
   opened, expect = lists_page
   page, stand = opened_at(opened, DESKTOP, "queues", "jobs")
-  about = page.locator(f"{SCREEN_AT} .nk-about dd")
-  expect(page.locator(f"{SCREEN_AT} .nk-about dt")).to_have_text(["Name", "Access", "When deleted", "Engine", "Secret", "Owner", "Mandate", "Created"])
-  stand.items["queues"][2]["spec"].update(discard="old", storage="memory")
+  sentence = page.locator(f"{SCREEN_AT} .nk-level-sentence")
+  stand.items["queues"][2]["spec"].update(discard="old", storage="memory", maxAge="1d", maxBytes="4M")
   read_again(page)
-  expect(about.nth(2)).to_have_text("Drops its oldest message")
-  expect(about.nth(3)).to_have_text("Memory")
+  expect(sentence).to_have_text("Keeps messages for 1 day, up to 4 MB in memory. When it is full, it drops its oldest message.")
   in_portuguese(page)
-  expect(about.nth(2)).to_have_text("Descarta a mensagem mais antiga")
-  expect(about.nth(3)).to_have_text("Memória")
+  expect(sentence).to_have_text("Guarda mensagens por 1 dia, até 4 MB em memória. Quando enche, descarta a mensagem mais antiga.")
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -276,6 +263,10 @@ def test_one_that_is_not_ready_says_why(lists_page, size, plural, name, words):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, plural, name)
   screen = page.locator(SCREEN_AT)
+  if plural == "queues":
+    expect(screen.locator(".nk-level-why")).to_have_text(words)
+    expect(screen.locator(".nk-level-rest div", has=page.locator("dt", has_text=re.compile("^Secret$"))).locator("dd")).to_have_text("None yet")
+    return
   notice = screen.locator(".nk-item-head .nk-notice")
   expect(notice).to_be_visible()
   expect(notice).to_have_text(words)
@@ -290,9 +281,9 @@ def test_one_that_is_not_ready_says_why(lists_page, size, plural, name, words):
 def test_one_nobody_looked_at_yet_is_pending_with_nothing_to_explain(lists_page, plural, name):
   opened, expect = lists_page
   page, _ = opened_at(opened, PHONE, plural, name)
-  expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-state-chip")).to_have_text("Pending")
+  expect(page.locator(f"{SCREEN_AT} .nk-pane-item .nk-state-chip")).to_have_text("Pending")
   expect(page.locator(f"{SCREEN_AT} .nk-item-head .nk-notice")).to_be_hidden()
-  expect(page.locator(f"{SCREEN_AT} .nk-about dd", has_text="None yet")).to_have_count(1)
+  expect(page.locator(f"{SCREEN_AT} .nk-pane-item dd", has_text="None yet")).to_have_count(1)
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -373,7 +364,7 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, ma
   opened, expect = lists_page
   page, stand = opened_at(opened, size, plural, name, may=may)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dd").first).to_have_text("project/shop")
+  expect(screen.locator(".nk-facts dd" if plural == "topics" else ".nk-level-rest dd", has_text="project/")).to_have_text("project/shop")
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
   for action in ("Create", "Edit"):
     expect(screen.get_by_role("button", name=action)).to_have_count(0)
@@ -413,9 +404,7 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size, pl
   ("topics", ORDERS, ["Dono", "Acesso", "Guarda mensagens por"],
    ["Nome", "Id", "Acesso", "Guarda mensagens por", "Guarda no máximo", "Ao apagar", "Secret", "Dono", "Mandate", "Criação"],
    ["project/shop", "Só do dono", "30d"], "project/shop · Só do dono", "É de project/shop: o código que o usa pode parar. Se guarda mensagens, elas ficam.", "Um tópico leva cada mensagem a todos que escutam."),
-  ("queues", "audit", ["Dono", "Acesso", "Ao apagar"],
-   ["Nome", "Acesso", "Quando cheia", "Guarda mensagens por", "Guarda no máximo", "Guardada em", "Ao apagar", "Engine", "Secret", "Dono", "Mandate", "Criação"],
-   ["project/audit", "Só do dono", "As mensagens guardadas ficam"], "project/audit · Só do dono", "O código que usa este item pode parar. As mensagens guardadas ficam.", "Uma fila guarda cada mensagem até um worker pegar."),
+  ("queues", "audit", [], ["Ao apagar", "Engine", "Dono", "Mandate", "Quem cuida", "Criação"], [], "project/audit · Só do dono", "O código que usa este item pode parar. As mensagens guardadas ficam.", "Uma fila guarda cada mensagem até um worker pegar."),
 ])
 def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels, values, meta, messages, empty):
   opened, expect = lists_page
@@ -424,11 +413,11 @@ def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels,
   screen = page.locator(SCREEN_AT)
   expect(screen.locator(".nk-facts dt")).to_have_text(facts)
   expect(screen.locator(".nk-facts dd")).to_have_text(values)
-  expect(screen.locator(".nk-about dt")).to_have_text(labels)
+  about = screen.locator(".nk-about" if plural == "topics" else ".nk-level-rest")
+  expect(about.locator("dt")).to_have_text(labels)
   expect(screen.locator(".nk-pane-row-meta").nth(NAMES[plural].index(name))).to_have_text(meta)
   if plural == "queues":
-    expect(screen.locator(".nk-about dd").nth(2)).to_have_text("Recusa a mensagem nova")
-    expect(screen.locator(".nk-about dd").nth(5)).to_have_text("Disco")
+    expect(screen.locator(".nk-level-state")).to_contain_text("Só o dono dela pode usar")
     expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(["Pronto", "Pronto", "Pronto", "Pendente", "Falhou"])
   deletes.shot(page, f"{plural}-pt", size)
   deletes.press(page)
@@ -440,10 +429,13 @@ def test_the_screen_in_portuguese(lists_page, size, plural, name, facts, labels,
   stand.items[plural][NAMES[plural].index(name)]["spec"].update(deletionPolicy="delete", access="shared")
   stand.items[plural][NAMES[plural].index(name)]["status"]["binding"] = None
   read_again(page)
-  about = screen.locator(".nk-about dd")
-  expect(about.nth(labels.index("Ao apagar"))).to_have_text("Se guarda mensagens, elas são apagadas" if plural == "topics" else "As mensagens guardadas são apagadas")
-  expect(about.nth(labels.index("Acesso"))).to_have_text("Compartilhado")
-  expect(about.nth(labels.index("Secret"))).to_have_text("Nenhum ainda")
+  value = lambda label: about.locator("div", has=page.locator("dt", has_text=re.compile(f"^{label}$"))).locator("dd")
+  expect(value("Ao apagar")).to_have_text("Se guarda mensagens, elas são apagadas" if plural == "topics" else "As mensagens guardadas são apagadas")
+  if plural == "topics":
+    expect(value("Acesso")).to_have_text("Compartilhado")
+  else:
+    expect(screen.locator(".nk-level-state")).to_contain_text("Quem alcança o engine dela pode usar")
+  expect(value("Secret")).to_have_text("Nenhum ainda")
   stand.reads = (200, {"items": []})
   read_again(page)
   expect(screen.locator(".nk-pane-rows")).to_contain_text(empty)

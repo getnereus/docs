@@ -252,11 +252,10 @@ def test_a_name_opens_the_room_on_its_own_screen_and_back_finds_it_in_the_table(
   expect(page.locator("#reef-tabs [data-own]:visible")).to_have_count(0)
   known(page)
   expect(page.locator("#shell-commands [data-act]:visible")).to_have_text(["Watch live", "Edit", "Delete", "Show YAML", "Command"])
-  # Its state and its facts are its Fields, and why it is not Ready is over its cards.
-  expect(screen.locator(".nk-about dt").first).to_have_text("State")
-  expect(screen.locator(".nk-about dd").first.locator(".nk-state-chip")).to_have_text("Opening")
-  expect(screen.locator(".nk-about dt")).to_have_text(["State", "Name", "Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
-  expect(screen.locator(".nk-notice:visible")).to_have_text(f"Opening. {rooms.OPENS}")
+  # Its state and why it is not Ready are over its cards (#4755), and its facts are in the rest.
+  expect(screen.locator(".nk-level-state .nk-state-chip")).to_have_text("Opening")
+  expect(screen.locator(".nk-level-why")).to_have_text(rooms.OPENS)
+  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
   deletes.shot(page, "room", DESKTOP)
   page.locator("#app-back").click()
   expect(page).to_have_url(re.compile("#/rooms/rooms$"))
@@ -279,7 +278,7 @@ def test_the_item_s_buttons_do_what_they_did_beside_the_list(lists_page):
   sheet = page.locator("dialog[open]")
   sheet.locator('[name="description"]').fill("Ours")
   rooms.forms.save(sheet)
-  expect(page.locator(f"{AT} .nk-about")).to_contain_text("Ours")
+  expect(page.locator(f"{AT} .nk-level-sentence")).to_contain_text("Ours")
   assert [body["spec"]["description"] for _, body in stand.put] == ["Ours"]
   command(page, "delete").click()
   deletes.confirm(page, "ops")
