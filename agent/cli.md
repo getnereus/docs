@@ -215,6 +215,7 @@ nereus config set check_interval 24h
 | `-y` | `--yellow`, `--yes` |
 
 - **Verbs:** kubectl's, ADR 0013 (command conventions): `create` builds from flags and fails when the thing exists, `apply` creates or updates from files or folders of `.yaml` only (every former `add`), `delete` deletes, plus `get` and `list`; every noun takes all five, and every command that changes something takes `--dry-run`. `add` and `remove` are not verbs. Installing a Reef or a Nereid by name (`nereus nereid apply <nereid>`) keeps today's form until #487 (the verb that installs a Reef or a Nereid by name) decides it.
+- **The object is an argument, its parent and the filters are flags** (ADR 0013, #4840): `nereus rooms follow nereus`, but `nereus rooms claim list --room nereus`. `old_flag` and `taken` in `cli/src/nereus/object_argument.py` keep a flag an argument replaced working, hidden.
 - **Output lines** name the object by its full path, as Azure's resource ids do: the Reef, then each kind in the plural and its name, parents before children, the platform's kinds under `core`, and end in `created`, `configured`, `unchanged` or `deleted`:
 
     ```text

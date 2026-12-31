@@ -4,7 +4,8 @@
 # quiet before its name. 0.7.0 (#4754): the rows that stay stand out from the data, and Display options is the sliders in the foot. Its mockup: docs/specs/portal-pattern/table-fixed-rows.html. 0.8.0 (#4766): the list's
 # commands share one place, the strip's right end, and what does not fit is in More. Its mockup: docs/specs/portal-pattern/list-commands.html. 0.9.0 (#4782): the strip says the count also in a
 # list whose rows are not ticked. 0.10.0 (#4767): each column has its own filter in the header, and no filter stands over the table. Its mockup: docs/specs/portal-pattern/column-filters.html. 0.11.0 (#4808): the header holds the box of a text
-# filter, so it covers no row, and ArrowDown goes from it to the first name found. Proposed: the owner approves it with the pattern after the pilots.
+# filter, so it covers no row, and ArrowDown goes from it to the first name found. 0.12.0 (#4835, #4836): zebra rows are on until turned off, and a name has room between its text and its
+# focus ring. Proposed: the owner approves it with the pattern after the pilots.
 name: data-table
 title: Data table
 kind: component
@@ -16,7 +17,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.11.0
+version: 0.12.0
 proposed:
   by: ellie
   date: 2026-12-31
@@ -51,7 +52,7 @@ usage:
     - "many-selected: several ticked; the strip says how many, how many are on another page or hidden by the filter, and how many the action is for."
     - "gone-selected: a ticked item that a read no longer brings stays counted, said as gone, until the selection is cleared, and one that exists outside the list drawn as not in it; one made again under its name is another, and not ticked."
     - "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows."
-    - "zebra: every second row on a ground of its own, chosen in Display options and off until then; a row under the pointer has lines above and below, a ticked one its bar."
+    - "zebra: every second row on a ground of its own, on until turned off in Display options; a row under the pointer has lines above and below, a ticked one its bar."
     - "filtered: the icons of the columns that filter are filled, the strip says how many are left of how many (4 of 5 roles) and offers Clear filters, also with no row left; a list whose strip is not there gets it while a filter is on."
     - "filter-open: the box under a column's icon, a text to type or, for a column of a few known words, its values to tick; the rows change while the person types. The header grows to hold a text's box, so the row it finds is whole and one press opens it: the rows move once as it opens and once as it closes, never by a letter typed. A box of values is over the rows, as is any box in a window too short for it and a row."
     - "empty: no item at all, said in one sentence where the rows would be."

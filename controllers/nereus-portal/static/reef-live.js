@@ -19,7 +19,7 @@ import { fullButton } from "./full.js";
 import { icon } from "./icons.js";
 import { WORDS as BARS, filterBar, newDivider, newPill, news, searchBar, waitBar } from "./live-list.js";
 import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, nameLinks, presence, setAsk, setClaim, settle, showFound, watchMessages } from "./message.js";
-import { asked, nextOf, whyOf } from "./onboard.js";
+import { asked, whyOf } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { asksReader } from "./room-asks.js";
 import { latestCard } from "./room-latest.js";
@@ -27,7 +27,7 @@ import { PAGE, roomLog } from "./room-log.js";
 import { claimIn, dataFrom, peersIn, sentBy, whoOf } from "./room-message.js";
 import { MOST as LETTERS_MOST, roomSearch, wordsOf as searchedIn } from "./room-search.js";
 import { roomSheet } from "./room-sheet.js";
-import { isMessage, roomStream } from "./room-stream.js";
+import { isMessage, nextOf, roomStream } from "./room-stream.js";
 import { stateChip } from "./state.js";
 
 const plural = (count, one, many) => (count === 1 ? one : many);

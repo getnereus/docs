@@ -5536,7 +5536,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   font-weight: 800;
 }
 
-/* Zebra rows (#4692), chosen in Display options: every second row on a ground of its own. A row under the pointer then has a ground
+/* Zebra rows (#4692), on until turned off in Display options (#4836): every second row on a ground of its own. A row under the pointer then has a ground
    of its own and a line above and below, so it is told from a striped one by more than the colour; a ticked row keeps its bar. */
 [data-zebra="on"] .nk-data-table tbody tr:nth-child(even):not([data-ticked]) {
   background: var(--nk-table-stripe);
@@ -5580,6 +5580,13 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-decoration: underline;
   text-decoration-color: var(--nk-outline);
   text-underline-offset: 3px;
+}
+
+/* Room between the name and its ring (#4835), which moves no text. */
+.nk-data-table td a:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 4px;
 }
 
 .nk-data-table td a:hover {

@@ -653,30 +653,31 @@ def stripes(page):
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_zebra_rows_are_turned_on_by_the_keyboard_and_kept_across_a_reload(still_page, scheme):
+def test_zebra_rows_are_on_and_turned_off_by_the_keyboard_and_kept_across_a_reload(still_page, scheme):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
-  off = stripes(page)
-  assert len(set(off)) == 1, off
+  on = stripes(page)
+  assert on[1] != on[0] and on == [on[at % 2] for at in range(len(on))], on
   button = page.locator("#roles").get_by_role("button", name="Display options")
   button.focus()
   page.keyboard.press("Enter")
   entry = page.get_by_role("menuitemcheckbox", name="Zebra rows")
   expect(entry).to_be_focused()
-  expect(entry).to_have_attribute("aria-checked", "false")
+  expect(entry).to_have_attribute("aria-checked", "true")
+  expect(entry.locator("svg")).to_have_count(1)
   page.keyboard.press("Enter")
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
   expect(button).to_be_focused()
   page.reload()
   page.locator("#roles-rows tbody tr").first.wait_for()
   page.locator("#tabs[data-ready]").wait_for(state="attached")
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
-  on = stripes(page)
-  assert on[0] == off[0] and on[1] != on[0] and on == [on[at % 2] for at in range(len(on))], on
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
+  off = stripes(page)
+  assert len(set(off)) == 1 and off[0] == on[0], off
   button.click()
-  expect(entry).to_have_attribute("aria-checked", "true")
-  expect(entry.locator("svg")).to_have_count(1)
-  page.keyboard.press("Escape")
+  expect(entry).to_have_attribute("aria-checked", "false")
+  page.keyboard.press("Enter")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
   expect(button).to_be_focused()
   # A ticked row, a hovered one and a focused one are told apart by more than the colour: a bar, lines and a ring.
   tick(page, "builder").check()

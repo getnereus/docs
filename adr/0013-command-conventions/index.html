@@ -8797,7 +8797,7 @@
 <h1 id="0013-command-conventions-one-shape-kubectls-verbs-create-apply-delete-dry-runs-examples-and-refusals-that-list-what-to-run">0013. Command conventions: one shape, kubectl's verbs (create, apply, delete), dry runs, examples, and refusals that list what to run<a class="headerlink" href="#0013-command-conventions-one-shape-kubectls-verbs-create-apply-delete-dry-runs-examples-and-refusals-that-list-what-to-run" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>Commands share one shape, <code>nereus &lt;noun&gt; &lt;verb&gt; &lt;name&gt;</code>, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05).</p>
+<p>Commands share one shape, <code>nereus &lt;noun&gt; &lt;verb&gt; &lt;name&gt;</code>, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15, 2026-12-05 and 2026-12-31).</p>
 </div>
 <p><strong>Status:</strong> Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -8806,6 +8806,7 @@
 <p>On 2026-10-29, designing the secrets Reef's commands (#529) and porting the Keycloak login (#89), the owner sharpened four points: what <code>create</code> and <code>apply</code> each take, what a Reef's commands mean without a kind, how an output line names an object that lives inside another, and which commands take <code>--dry-run</code>.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
 <p><strong>The shape</strong> stays ADR 0010's: <code>nereus &lt;noun&gt; &lt;verb&gt; &lt;name&gt;</code>, with the platform's nouns top-level (<code>reef</code>, <code>nereid</code>, <code>mandate</code>) and a Reef's nouns under its group (<code>nereus release source apply</code>). Options are long-form (<code>--reef</code>, <code>--nereid</code>), one per line in examples.</p>
+<p><strong>The object the verb acts on is an argument; its parent and the filters are flags</strong> (owner, 2026-12-31, #4840): <code>nereus rooms follow nereus</code>, never <code>nereus rooms follow --room nereus</code>, but <code>nereus rooms claim list --room nereus</code>, since the command lists claims and the Room is their parent. A command whose argument is something else (<code>nereus rooms post &lt;text&gt; --room nereus</code>) takes the parent by a flag too. A flag that an argument replaces goes on working for a time, hidden from the help, and both given with different values are refused. <code>cli/tests/test_object_argument.py</code> refuses a command that asks for its own object by a flag; its exceptions only shrink.</p>
 <p><strong>The verbs:</strong></p>
 <table>
 <thead>

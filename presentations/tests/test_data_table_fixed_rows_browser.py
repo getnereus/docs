@@ -178,17 +178,17 @@ def test_the_sliders_open_the_options_by_the_mouse_at_the_foot_s_right_end(shown
   assert foot["y"] <= at["y"] and at["y"] + at["height"] <= foot["y"] + foot["height"], (foot, at)
   page.mouse.click(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
   entry = page.get_by_role("menuitemcheckbox", name="Zebra rows")
-  expect(entry).to_have_attribute("aria-checked", "false")
+  expect(entry).to_have_attribute("aria-checked", "true")
   expect(button).to_have_attribute("aria-expanded", "true")
   menu = page.locator(".nk-menu").bounding_box()
   assert menu["x"] >= 0 and menu["y"] >= 0 and menu["x"] + menu["width"] <= width and menu["y"] + menu["height"] <= at["y"], (menu, at)
   if screen == "rooms" and width == 1440:
     shot(page, "rooms-options-open-light")
   entry.click()
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
   expect(button).to_be_focused()
   page.reload()
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
 
 
 @pytest.mark.parametrize("screen", SCREENS)
@@ -208,7 +208,7 @@ def test_the_sliders_are_used_by_the_keys_alone(shown, screen):
   expect(sliders(page, screen)).to_be_focused()
   page.keyboard.press("Space")
   page.keyboard.press("Enter")
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
   expect(sliders(page, screen)).to_be_focused()
 
 
@@ -260,7 +260,7 @@ def test_a_click_outside_closes_the_options_and_changes_nothing(shown):
   page.mouse.click(720, 850)
   expect(entry).to_have_count(0)
   expect(sliders(page, "roles")).to_have_attribute("aria-expanded", "false")
-  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
 
 
 def test_a_read_under_the_open_options_leaves_them_open_and_working(shown):
@@ -276,7 +276,7 @@ def test_a_read_under_the_open_options_leaves_them_open_and_working(shown):
   expect(entry).to_be_focused()
   expect(sliders(page, "rooms")).to_have_attribute("aria-expanded", "true")
   page.keyboard.press("Enter")
-  expect(page.locator("html")).to_have_attribute("data-zebra", "on")
+  expect(page.locator("html")).to_have_attribute("data-zebra", "off")
   expect(sliders(page, "rooms")).to_be_focused()
 
 
@@ -302,3 +302,34 @@ def test_the_sliders_and_their_choice_are_named_in_portuguese(shown):
   expect(button).to_have_attribute("title", "Opções de exibição")
   button.click()
   expect(page.get_by_role("menuitemcheckbox", name="Linhas zebradas")).to_be_visible()
+
+
+RING = """(node) => {
+  const box = node.getBoundingClientRect(), style = getComputedStyle(node);
+  const by = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+  return { shown: node.matches(":focus-visible") && style.outlineStyle === "solid", room: parseFloat(style.outlineOffset),
+    top: box.top - by, bottom: box.bottom + by, right: box.right + by };
+}"""
+
+
+@pytest.mark.parametrize("screen, name", [("roles", "team-lead"), ("rooms", "ops")])
+def test_the_ring_of_a_name_and_of_the_way_back_are_clear_of_the_text_beside_them(shown, screen, name):
+  """#4835: by the keyboard, a name's ring has room around its text, and the way back's stays in the bar, before the list's name."""
+  page = shown(screen)
+  link = table(page, screen).locator("td a", has_text=re.compile(f"^{name}$"))
+  link.focus()
+  page.keyboard.press("Shift+Tab")
+  page.keyboard.press("Tab")
+  ring = link.evaluate(RING)
+  assert ring["shown"] and ring["room"] >= 3, ring
+  page.keyboard.press("Enter")
+  back = page.locator("#app-back")
+  back.wait_for()
+  back.focus()
+  page.keyboard.press("Tab")
+  page.keyboard.press("Shift+Tab")
+  ring = back.evaluate(RING)
+  bar = page.locator(".app-bar").bounding_box()
+  text = page.locator("#app-titles").bounding_box()
+  assert ring["shown"] and ring["top"] >= bar["y"] + 4 and ring["bottom"] <= bar["y"] + bar["height"] - 4, (ring, bar)
+  assert ring["right"] <= text["x"] - 3, (ring, text)

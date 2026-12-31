@@ -3807,7 +3807,7 @@ const ROOMS = {
     blocks: () => [],
     cards: (o) => [
       card("Protocol", o.protocol ? h("p", "reef-note first protocol", o.protocol) : says("It follows the installation's protocol."), foot("The CLI changes it, from a file."), commandRow(applied("rooms", o.name))),
-      card("Messages", says("Only the CLI reads a room's messages."), commandRow(`nereus rooms follow --room ${o.name} --since 1h --once`)),
+      card("Messages", says("Only the CLI reads a room's messages."), commandRow(`nereus rooms follow ${o.name} --since 1h --once`)),
     ],
     yaml: (o) => yamlOf("rooms", "Room", o.name, ["owner:", `  kind: ${o.owner.startsWith("organization/") ? "Organization" : "Project"}`, `  id: ${o.owner.split("/")[1]}`, ...(o.description ? [`description: ${o.description}`] : []), ...(o.maxAge ? [`maxAge: ${o.maxAge}`] : []), ...(o.maxBytes ? [`maxBytes: ${o.maxBytes}`] : []), `deletionPolicy: ${o.policy}`]),
     form: (o) => [nameField(o), ownerField(o),

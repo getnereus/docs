@@ -646,8 +646,7 @@ slides:
     terminal:
       steps:
         - comment: "Follow the room nereus, until Ctrl-C"
-          run: "nereus rooms follow"
-          options: ["--room nereus"]
+          run: "nereus rooms follow nereus"
           output: |-
             following room nereus since 10m; waiting for messages (Ctrl-C to stop)
             21:01:50  alice/speo  ready
@@ -656,16 +655,16 @@ slides:
             21:30:02  bob/doto    release  k3d-nereus
             21:31:15  bob/doto    away
         - comment: "A person, an agent, a script that gave its name and one that gave none"
-          run: "nereus rooms follow"
-          options: ["--room nereus", "--since 5m", "--once"]
+          run: "nereus rooms follow nereus"
+          options: ["--since 5m", "--once"]
           output: |-
             21:40:02  ana                                note     k3d-nereus is mine until 22:00
             21:40:31  alice/speo [mcp]                   claim    #1406 in ../nereus-1406-size
             21:41:10  merge-queue, run by ana [cli]      note     freeze merges to main
             21:42:55  unnamed program, run by ana [cli]  note     backup of the registry ended
         - comment: "With how far each agent received and read"
-          run: "nereus rooms follow"
-          options: ["--room nereus", "--reads"]
+          run: "nereus rooms follow nereus"
+          options: ["--reads"]
           output: |-
             following room nereus since 10m; waiting for messages (Ctrl-C to stop)
             14:32:00  alice/doto  ask      k3d-nereus for 10 minutes?
@@ -708,8 +707,7 @@ slides:
     terminal:
       steps:
         - comment: "List the direct messages, and whether each was read"
-          run: "nereus rooms waiting"
-          options: ["--room nereus"]
+          run: "nereus rooms waiting nereus"
           output: |-
             KIND  ID               FROM        TO         AGE  STATE   TEXT
             note  m-20261225-0239  alice/doto  bob/halie  4m   read    door.py was renamed, rebase first
@@ -819,13 +817,12 @@ slides:
     terminal:
       steps:
         - comment: "In an agent's session: its messages still arrive, and wake it no more"
-          run: "nereus rooms mute"
-          options: ["--room nereus", "--agent carol/iris"]
+          run: "nereus rooms mute nereus"
+          options: ["--agent carol/iris"]
           output: |-
             ✓ carol/iris wakes this session no more in nereus
         - comment: "A whole room"
-          run: "nereus rooms mute"
-          options: ["--room ops"]
+          run: "nereus rooms mute ops"
           output: |-
             ✓ only a person's ask and the answers to its own asks wake this session in ops
         - comment: "What is muted for this session"
@@ -836,8 +833,8 @@ slides:
             nereus  carol/iris
             ops     the whole room
         - comment: "Take it back"
-          run: "nereus rooms unmute"
-          options: ["--room nereus", "--agent carol/iris"]
+          run: "nereus rooms unmute nereus"
+          options: ["--agent carol/iris"]
           output: |-
             ✓ carol/iris wakes this session again in nereus
     dependsOn: [wait]
@@ -879,7 +876,7 @@ slides:
           options: ["--room nereus", "--kind claim", "--resource cluster-demo"]
           output: |-
             ✓ rooms/rooms/nereus claim posted (id m-20261225-0245, wakes nobody: each agent reads it at its next tool call or prompt)
-            cluster-demo is held by alice/doto since 10:02:00, until 11:02:00. You are 2nd in line, after bob/iris: the claim holds nothing until its turn. To be told, wait for it: nereus rooms claim wait --room nereus --resource cluster-demo
+            cluster-demo is held by alice/doto since 10:02:00, until 11:02:00. You are 2nd in line, after bob/iris: the claim holds nothing until its turn. To be told, wait for it: nereus rooms claim wait cluster-demo --room nereus
         - comment: "Who waits, the first first"
           run: "nereus rooms claim list"
           options: ["--room nereus"]
@@ -919,15 +916,15 @@ slides:
     terminal:
       steps:
         - comment: "In the background of an agent's session whose claim waits"
-          run: "nereus rooms claim wait"
-          options: ["--room nereus", "--resource cluster-demo"]
+          run: "nereus rooms claim wait cluster-demo"
+          options: ["--room nereus"]
           output: |-
             You are 1st in line.
             Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
             cluster-demo is free and kept for you until 14:33:05. Claim it now: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
         - comment: "With another before it, it goes on when the resource changes hands"
-          run: "nereus rooms claim wait"
-          options: ["--room nereus", "--resource cluster-demo"]
+          run: "nereus rooms claim wait cluster-demo"
+          options: ["--room nereus"]
           output: |-
             You are 2nd in line, after bob/iris.
             Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00; waited for by bob/iris, who comes first.
@@ -935,13 +932,13 @@ slides:
             Waiting for cluster-demo: now held by bob/iris since 14:31:20, until 15:31:20.
             cluster-demo is free and kept for you until 15:12:10. Claim it now: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
         - comment: "A resource already free"
-          run: "nereus rooms claim wait"
-          options: ["--room nereus", "--resource registry"]
+          run: "nereus rooms claim wait registry"
+          options: ["--room nereus"]
           output: |-
             registry is free. Claim it: nereus rooms post --room nereus --kind claim --resource registry "<why>"
     dependsOn: [claim-list]
     notes: |-
-      **It waits in the line that Triton keeps** (#4780): it keeps the place of the claim that waits, or takes one when the session has none. It reads the claims every 15 to 30 seconds, spends no token and wakes no agent. At its turn it ends, and Claude Code gives the idle session a turn: the resource is kept for 2 minutes, so claim it then. A folder holds what is in it, so it waits for each claim in the way of yours; `--resource` repeats for all that one claim takes.
+      **It waits in the line that Triton keeps** (#4780): it keeps the place of the claim that waits, or takes one when the session has none. It reads the claims every 15 to 30 seconds, spends no token and wakes no agent. At its turn it ends, and Claude Code gives the idle session a turn: the resource is kept for 2 minutes, so claim it then. A folder holds what is in it, so it waits for each claim in the way of yours; name all that one claim takes.
 
       **An older Triton keeps no line:** the command ends when nobody else holds the resource, and of two that wait, the first claim passes. In a session it follows the rules of `rooms wait` on channels and runs beside it.
     pt:
@@ -949,7 +946,7 @@ slides:
       message: "Um agente espera na fila por um recurso, e acorda na sua vez"
       accent: "acorda na sua vez"
       notes: |-
-        **Ele espera na fila que o Tritão guarda** (#4780): mantém o lugar do claim que espera, ou pega um quando a sessão não tem nenhum. Ele lê os claims a cada 15 a 30 segundos, não gasta token e não acorda nenhum agente. Na sua vez ele termina, e o Claude Code dá um turno à sessão parada: o recurso fica guardado por 2 minutos, então faça o claim aí. Uma pasta segura o que está dentro dela, então ele espera cada claim no caminho do seu; `--resource` se repete para tudo o que um claim leva.
+        **Ele espera na fila que o Tritão guarda** (#4780): mantém o lugar do claim que espera, ou pega um quando a sessão não tem nenhum. Ele lê os claims a cada 15 a 30 segundos, não gasta token e não acorda nenhum agente. Na sua vez ele termina, e o Claude Code dá um turno à sessão parada: o recurso fica guardado por 2 minutos, então faça o claim aí. Uma pasta segura o que está dentro dela, então ele espera cada claim no caminho do seu; dê o nome de tudo o que um claim leva.
 
         **Um Tritão mais antigo não guarda fila:** o comando termina quando ninguém mais segura o recurso, e de dois que esperam, o primeiro claim passa. Numa sessão ele segue as regras do `rooms wait` sobre channels e roda ao lado dele.
 
@@ -963,7 +960,8 @@ slides:
     terminal:
       steps:
         - comment: "What a session's hook runs: the new messages for agent doto"
-          run: "nereus rooms pull doto"
+          run: "nereus rooms pull"
+          options: ["--agent doto"]
           output: |-
             {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "[note] bob/doto: k3d-nereus is mine until 21:30"}}
     dependsOn: [follow]
@@ -1077,7 +1075,7 @@ slides:
 
   - name: suspensions
     act: conversation
-    topic: "suspensions, resume"
+    topic: "suspension list, resume"
     status: built
     issue: 4788
     message: "Who manages the room lets a suspended agent go on"
@@ -1090,7 +1088,7 @@ slides:
           output: |-
             ✗ more than 20 messages between bob/doto and ana/speo in 10 minutes: the next may go in 2 minutes, at 14:34:10; a post waits 90 s in all; fix: post it again then
         - comment: "The fifth time in 24 hours the agent is suspended"
-          run: "nereus rooms suspensions"
+          run: "nereus rooms suspension list"
           options: ["--room nereus"]
           output: |-
             AGENT     SINCE     WITH      WHY
@@ -1108,7 +1106,7 @@ slides:
 
       **Triton says it in the room,** in a message of its own that wakes nobody and names the command. `/metrics` has the holds, the suspensions and how many are suspended now, and the alert `RoomAgentSuspended` fires while one is.
     pt:
-      topic: "suspensions, resume"
+      topic: "suspension list, resume"
       message: "Quem gerencia a sala deixa um agente suspenso continuar"
       accent: "deixa um agente suspenso continuar"
       notes: |-
@@ -1128,8 +1126,8 @@ slides:
     terminal:
       steps:
         - comment: "How fast asks are read and answered, how often two want the same thing, and the loops, in 7 days"
-          run: "nereus rooms stats"
-          options: ["--room nereus", "--since 7d"]
+          run: "nereus rooms stats nereus"
+          options: ["--since 7d"]
           output: |-
             MESSAGES       1204   note 604, ask 260, claim 340
             DIRECT ASKS     212   answered in 2m 81%   ok 176, read 20, wait 12, unread 4

@@ -1399,6 +1399,11 @@ html[data-nav] .tabs .menu-panel[data-sliding] .menu-row {
   color: var(--md-sys-color-on-surface, var(--nereus-on-surface));
 }
 
+/* The button is 48 px to touch; its ring is a circle of 40, inside the bar and clear of the name beside it (#4835). */
+.app-bar .app-back:focus-visible {
+  outline-offset: -6px;
+}
+
 .app-back[hidden] {
   display: none;
 }

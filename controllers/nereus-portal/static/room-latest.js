@@ -11,22 +11,25 @@ import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { roomLog } from "./room-log.js";
 import { dataFrom, peersIn, whoOf } from "./room-message.js";
 import { roomSheet } from "./room-sheet.js";
-import { isMessage } from "./room-stream.js";
+import { isMessage, notReady } from "./room-stream.js";
 import { stateChip } from "./state.js";
 
 export const LATEST = 5;
 // How many pages are read for one with a message to show: what passed between others is left out of a page, which may be empty for that.
 export const PAGES_MOST = 3;
 const WAIT_MS = 15_000;
+// A Room not open yet (#4832) is asked again this soon, so many times, and then only with the screen's own reads.
+const OPENING_MS = 3000;
+const OPENINGS_MOST = 40;
 const TEXT = {
   en: {
-    latest: "Latest messages", here: "Here now", quiet: (n) => (n === 1 ? "1 agent here now" : `${n} agents here now`), nobody: "No agent here now", reading: "Reading the messages.", none: "It has no message you can read.", unseen: "None of its latest messages is one you can read.",
+    latest: "Latest messages", here: "Here now", quiet: (n) => (n === 1 ? "1 agent here now" : `${n} agents here now`), nobody: "No agent here now", reading: "Reading the messages.", opening: "The room is not ready yet.", none: "It has no message you can read.", unseen: "None of its latest messages is one you can read.",
     again: "Try again", signin: "Sign in again", phase: { Ready: "Ready", Arriving: "Arriving" },
     protocol: "Protocol", every: "This room's own. Every agent that joins gets it.", unset: "It has none of its own: an agent that joins gets the installation's.", change: "Edit protocol", changing: (name) => `Edit the protocol of ${name}`,
     asks: "Every agent in this room reads it, other people's agents too.", emptied: "Emptied: once saved, the agents of this room get the installation's protocol.", more: "Show all", less: "Show less",
   },
   "pt-BR": {
-    latest: "Últimas mensagens", here: "Aqui agora", quiet: (n) => (n === 1 ? "1 agente aqui agora" : `${n} agentes aqui agora`), nobody: "Nenhum agente aqui agora", reading: "Lendo as mensagens.", none: "Ela não tem mensagem que você possa ler.", unseen: "Nenhuma das últimas mensagens dela é uma que você possa ler.",
+    latest: "Últimas mensagens", here: "Aqui agora", quiet: (n) => (n === 1 ? "1 agente aqui agora" : `${n} agentes aqui agora`), nobody: "Nenhum agente aqui agora", reading: "Lendo as mensagens.", opening: "A sala ainda não está pronta.", none: "Ela não tem mensagem que você possa ler.", unseen: "Nenhuma das últimas mensagens dela é uma que você possa ler.",
     again: "Tentar de novo", signin: "Entrar de novo", phase: { Ready: "Pronto", Arriving: "Chegando" },
     protocol: "Protocolo", every: "É desta sala. Todo agente que entra o recebe.", unset: "Ela não tem um próprio: o agente que entra recebe o da instalação.", change: "Editar protocolo", changing: (name) => `Editar o protocolo de ${name}`,
     asks: "Todo agente desta sala o lê, também os de outras pessoas.", emptied: "Vazio: depois de salvar, os agentes desta sala recebem o protocolo da instalação.", more: "Mostrar tudo", less: "Mostrar menos",
@@ -99,6 +102,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
   // The read of the screen the messages were read with, and what is drawn.
   let [at, shown, shownHere, ended] = [undefined, null, null, false];
   let state = { is: "asked" };
+  let [soon, openings] = [0, 0];
 
   const time = (when) => {
     const date = new Date(when);
@@ -150,7 +154,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
       failed.push(notice(why, next === "signin" ? words.signin : words.again, next === "signin" ? signin : () => read(true)));
     }
     if (!held) {
-      return failed.length ? failed : [line(words.reading)];
+      return failed.length ? failed : [line(state.is === "opening" ? words.opening : words.reading)];
     }
     if (!held.length) {
       return [...failed, line(none ? words.none : words.unseen), line(how)];
@@ -204,6 +208,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
   function read(touched = false) {
     if (touched) {
       state = { is: "asked" };
+      openings = 0;
       draw();
     }
     turn();
@@ -214,13 +219,22 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
       return;
     }
     const was = empty();
+    doc.defaultView.clearTimeout(soon);
     if (found.messages) {
+      openings = 0;
       [held, none, log] = [found.messages, found.none, roomLog()];
       held.forEach((message) => log.add({ event: "message", message }));
       state = { is: "read" };
     } else if (found.done.status === 403) {
       // Who may not read them any more keeps none on the screen.
       [state, held] = [{ is: "denied" }, null];
+    } else if (state.is !== "denied" && notReady(found.done) && openings < OPENINGS_MOST) {
+      state = { is: "opening" };
+      soon = doc.defaultView.setTimeout(() => {
+        openings += 1;
+        at = undefined;
+        redraw();
+      }, OPENING_MS);
     } else if (state.is !== "denied") {
       state = { is: "failed", done: found.done };
     }
@@ -249,6 +263,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
     },
     end() {
       ended = true;
+      doc.defaultView.clearTimeout(soon);
       stop();
       sheet.close();
     },

@@ -9301,6 +9301,7 @@ nereus config set check_interval 24h
 </table>
 <ul>
 <li><strong>Verbs:</strong> kubectl's, ADR 0013 (command conventions): <code>create</code> builds from flags and fails when the thing exists, <code>apply</code> creates or updates from files or folders of <code>.yaml</code> only (every former <code>add</code>), <code>delete</code> deletes, plus <code>get</code> and <code>list</code>; every noun takes all five, and every command that changes something takes <code>--dry-run</code>. <code>add</code> and <code>remove</code> are not verbs. Installing a Reef or a Nereid by name (<code>nereus nereid apply &lt;nereid&gt;</code>) keeps today's form until #487 (the verb that installs a Reef or a Nereid by name) decides it.</li>
+<li><strong>The object is an argument, its parent and the filters are flags</strong> (ADR 0013, #4840): <code>nereus rooms follow nereus</code>, but <code>nereus rooms claim list --room nereus</code>. <code>old_flag</code> and <code>taken</code> in <code>cli/src/nereus/object_argument.py</code> keep a flag an argument replaced working, hidden.</li>
 <li>
 <p><strong>Output lines</strong> name the object by its full path, as Azure's resource ids do: the Reef, then each kind in the plural and its name, parents before children, the platform's kinds under <code>core</code>, and end in <code>created</code>, <code>configured</code>, <code>unchanged</code> or <code>deleted</code>:</p>
 <div class="language-text highlight"><pre><span></span><code>secrets/vaults/default/secrets/google-oauth created (key SHA256:Xy3…)

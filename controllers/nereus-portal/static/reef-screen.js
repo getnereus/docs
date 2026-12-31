@@ -844,7 +844,7 @@ const sortKeysOf = (kind) => SORT_KEYS.filter((key) => key !== "state" || !kind.
 const WAIT_MS = 15000;
 // After this, a list still on its way is said.
 const MOMENT_MS = 1000;
-// How often, and how many times, what is being deleted is read again until it is gone.
+// How often, and how many times, what is being deleted is read again until it is gone, and what is Pending until it is not (#4833).
 const FOLLOW_MS = 3000;
 const FOLLOWS_MOST = 40;
 // After this, a right to create that could not be asked is asked once more: nothing says why the + is away.
@@ -883,6 +883,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #going = new Map();
   // What a piece asked and its object has not answered yet.
   #asked = new Map();
+  // What is Pending in the lists in sight, by kind and uid: one that stays so is let go of, and never followed again.
+  #pending = new Map();
   #follow = null;
   // The card of a piece that reads by itself (a Table's rows), of the open item alone: { key, card }.
   #own = null;
@@ -917,11 +919,21 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       this.#leaving.push(() => target.removeEventListener(name, run));
     };
     if (this.trail) {
-      listen(view, "hashchange", () => {
+      listen(view, "hashchange", (event) => {
         if (wanted && wanted.hash !== view.location.hash) {
           wanted = null;
         }
-        return this.#route() && this.#draw();
+        // By the address left: the arrow empties the name before its move lands here.
+        const was = event.oldURL && placeOf(new URL(event.oldURL).hash, this.reef)?.name;
+        if (this.#route()) {
+          this.#draw();
+          // Back on the list from an item: what it says may be of before that item was opened, or made.
+          if (was && !this.#ui.name && this.#seen()) {
+            this.#read();
+          } else {
+            this.#followOn();
+          }
+        }
       });
       // Shown again from the menu, or the page itself back from the background: read again.
       listen(this, "nereus-screen-shown", () => {
@@ -2552,7 +2564,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #settleGoing() {
     let left = null;
     const words = deletionWords(this.lang);
-    const view = this.ownerDocument.defaultView;
     for (const [key, each] of this.#going) {
       const { items, failed } = this.#lists.get(each.kind.plural) || {};
       const now = (items || []).find((one) => idOf(one, each.kind) === each.name);
@@ -2589,17 +2600,52 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         this.#asked.delete(key);
       }
     }
-    view.clearTimeout(this.#follow);
-    const waiting = [...this.#going.values(), ...this.#asked.values()].filter((each) => each.left > 0);
-    if (waiting.length && this.isConnected) {
-      this.#follow = view.setTimeout(() => {
-        if (this.#seen()) {
-          waiting.forEach((each) => { each.left -= 1; });
-          this.#read();
-        }
-      }, FOLLOW_MS);
-    }
+    this.#settlePending();
+    this.#followOn();
     return left;
+  }
+
+  // What is still to be read again. A Pending one counts only while it is in sight: in the list, or as the item open alone.
+  #waiting() {
+    const { tab, name } = this.#ui;
+    const alone = name && !this.#parts.frame.two();
+    // Nor once the session ended, nor in a tab of the browser nobody looks at: back in it, the list is read.
+    const still = this.#live.failed === "ended" || this.ownerDocument.visibilityState === "hidden";
+    const pending = [...this.#pending.values()].filter((each) => !still && each.tab === tab && (!alone || each.name === name));
+    return [...this.#going.values(), ...this.#asked.values(), ...pending].filter((each) => each.left > 0);
+  }
+
+  #followOn() {
+    const view = this.ownerDocument.defaultView;
+    view.clearTimeout(this.#follow);
+    if (!this.#waiting().length || !this.isConnected) {
+      return;
+    }
+    this.#follow = view.setTimeout(() => {
+      // Asked again: the person may have opened another item meanwhile.
+      const waiting = this.#waiting();
+      if (waiting.length && this.#seen()) {
+        waiting.forEach((each) => { each.left -= 1; });
+        this.#read();
+      }
+    }, FOLLOW_MS);
+  }
+
+  #settlePending() {
+    const kind = this.#kind();
+    // A list refused holds none: nothing in it is followed.
+    const { items = [], failed } = this.#list();
+    if (failed) {
+      return;
+    }
+    const pending = items.filter((each) => stateOf(each, kind, { lang: this.lang })?.key === "pending");
+    const now = new Map(pending.map((each) => [`${kind.plural}/${valueAt(each, ".metadata.uid") || idOf(each, kind)}`, idOf(each, kind)]));
+    for (const key of this.#pending.keys()) {
+      if (key.startsWith(`${kind.plural}/`) && !now.has(key)) {
+        this.#pending.delete(key);
+      }
+    }
+    now.forEach((name, key) => this.#pending.has(key) || this.#pending.set(key, { tab: kind.plural, name, left: FOLLOWS_MOST }));
   }
 
   // An item's row in the list: in a table its name, the link.

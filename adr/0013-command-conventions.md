@@ -1,7 +1,7 @@
 # 0013. Command conventions: one shape, kubectl's verbs (create, apply, delete), dry runs, examples, and refusals that list what to run
 
 !!! note "In short"
-    Commands share one shape, `nereus <noun> <verb> <name>`, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05).
+    Commands share one shape, `nereus <noun> <verb> <name>`, with kubectl's verbs, dry runs, examples, and refusals that list the commands to run. Status: Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15, 2026-12-05 and 2026-12-31).
 
 **Status:** Proposed (2026-10-18, rewritten 2026-10-25, amended 2026-10-29, 2026-11-03, 2026-11-15 and 2026-12-05)
 
@@ -16,6 +16,8 @@ On 2026-10-29, designing the secrets Reef's commands (#529) and porting the Keyc
 ## Decision
 
 **The shape** stays ADR 0010's: `nereus <noun> <verb> <name>`, with the platform's nouns top-level (`reef`, `nereid`, `mandate`) and a Reef's nouns under its group (`nereus release source apply`). Options are long-form (`--reef`, `--nereid`), one per line in examples.
+
+**The object the verb acts on is an argument; its parent and the filters are flags** (owner, 2026-12-31, #4840): `nereus rooms follow nereus`, never `nereus rooms follow --room nereus`, but `nereus rooms claim list --room nereus`, since the command lists claims and the Room is their parent. A command whose argument is something else (`nereus rooms post <text> --room nereus`) takes the parent by a flag too. A flag that an argument replaces goes on working for a time, hidden from the help, and both given with different values are refused. `cli/tests/test_object_argument.py` refuses a command that asks for its own object by a flag; its exceptions only shrink.
 
 **The verbs:**
 

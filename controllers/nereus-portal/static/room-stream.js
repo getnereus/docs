@@ -2,7 +2,7 @@
 // It asks nothing of the API but the stream itself: opened once, and again after a cut with the last sequence given, so no
 // message is lost and none comes twice. What was missed, and what comes while the reading is held (Pause, a page out of
 // sight), is told as one batch. A refusal (the right is gone, the sign-in ended, no such room) ends it; anything else is tried again.
-import { nextOf, outcome } from "./onboard.js";
+import { nextOf as nextStep, outcome } from "./onboard.js";
 
 // How long each try waits after the one before it failed; the last one goes on. An end that came after a while is tried within
 // the first. A random share is added to each, so the readers of a room that ended for all do not come back in the same moment.
@@ -16,6 +16,11 @@ const LINE_MOST = 1024 * 1024;
 // What opens the last line of a stream that failed after its first (cli/src/nereus/streams.py), and the status of the codes that refuse.
 const FAILURE = "\u0015";
 const REFUSES = { Forbidden: 403, Unauthorized: 401, Unauthenticated: 401, NotFound: 404, Invalid: 400 };
+
+// Whether the Room is there and its Nereid has not opened it yet: just made, or the Nereid just started (#4832).
+export const notReady = (done) => done?.code === "NotReady";
+// What comes next after an answer about a Room: one not open yet is asked again, never refused.
+export const nextOf = (done) => (notReady(done) ? "again" : nextStep(done));
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isCount = (value) => Number.isSafeInteger(value) && value >= 0;

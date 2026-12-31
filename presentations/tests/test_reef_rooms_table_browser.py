@@ -362,6 +362,93 @@ def test_a_read_keeps_the_sort_the_page_the_ticks_the_order_and_the_focus(lists_
   expect(link(page, "room-3")).to_be_focused()
 
 
+def pending_room(lists_page):
+  """The rooms' table with one of them Pending: the room, the status it had, and its row."""
+  opened, expect = lists_page
+  page, stand = rooms.opened_at(opened, DESKTOP)
+  known(page)
+  room = next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "ops")
+  room["status"], ready = {"phase": "Pending", "conditions": []}, room["status"]
+  rooms.read_again(page)
+  row = page.locator(f'{AT} .nk-data-table tbody tr:has(a[data-id="ops"])')
+  return expect, room, ready, row
+
+
+def test_a_pending_room_is_read_again_by_itself_until_it_is_ready(lists_page):
+  """#4833: no press, and once none is Pending the screen goes back to its own reads."""
+  expect, room, ready, row = pending_room(lists_page)
+  expect(row).not_to_contain_text("Ready")
+  room["status"] = ready
+  expect(row).to_contain_text("Ready", timeout=8_000)
+
+
+def test_a_room_that_stays_pending_is_let_go_of(lists_page):
+  """#4833: read again 40 times at most, so one that is stuck does not read for ever."""
+  opened, _ = lists_page
+  page, stand = rooms.opened_at(opened, DESKTOP)
+  known(page)
+  page.clock.install()
+  asked = []
+  page.on("request", lambda request: asked.append(request.url) if request.url.endswith("/v1/rooms/rooms") else None)
+  # The stand-in's payments is Pending, and nothing makes it Ready.
+  rooms.read_again(page)
+  for _ in range(50):
+    page.wait_for_timeout(60)
+    page.clock.run_for(3000)
+  most = len(asked)
+  assert 30 <= most <= 42
+  for _ in range(5):
+    page.wait_for_timeout(60)
+    page.clock.run_for(3000)
+  assert len(asked) == most
+  # Another tab and back is no new start: the person's own reads, and none after them.
+  page.locator('#reef-tabs [data-own="peers"]').click()
+  rooms.read_again(page)
+  page.wait_for_timeout(300)
+  page.locator('#reef-tabs [data-own="rooms"]').click()
+  rooms.read_again(page)
+  page.wait_for_timeout(300)
+  most = len(asked)
+  for _ in range(5):
+    page.wait_for_timeout(60)
+    page.clock.run_for(3000)
+  assert len(asked) == most
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_pending_room_is_not_read_again_once_the_read_is_refused(lists_page, status):
+  """#4833: a session that ended, or a right that was taken, is said and not asked again."""
+  opened, _ = lists_page
+  page, stand = rooms.opened_at(opened, DESKTOP)
+  known(page)
+  stand.reads = (status, {"error": {"code": "Forbidden", "message": "no"}})
+  rooms.read_again(page)
+  page.wait_for_timeout(500)
+  asked = []
+  page.on("request", lambda request: asked.append(request.url) if request.url.endswith("/v1/rooms/rooms") else None)
+  page.wait_for_timeout(7000)
+  assert asked == []
+
+
+@pytest.mark.parametrize("way", ["the arrow", "the browser"])
+def test_back_on_the_table_the_list_is_read_again_at_once(lists_page, way):
+  """#4833: once, however the person comes back."""
+  opened, expect = lists_page
+  page, stand = rooms.opened_at(opened, DESKTOP)
+  known(page)
+  link(page, "ops").click()
+  expect(page).to_have_url(re.compile(r"#/rooms/rooms/ops$"))
+  asked = []
+  page.on("request", lambda request: asked.append(request.url) if request.url.endswith("/v1/rooms/rooms") else None)
+  if way == "the arrow":
+    page.locator("#app-back").click()
+  else:
+    page.go_back()
+  expect(link(page, "ops")).to_be_visible()
+  page.wait_for_timeout(500)
+  assert len(asked) == 1
+
+
 @pytest.mark.parametrize("may", [False, "get list"])
 def test_who_only_reads_gets_no_tick_no_strip_and_no_delete(lists_page, may):
   opened, expect = lists_page

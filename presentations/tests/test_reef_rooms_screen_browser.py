@@ -675,8 +675,10 @@ def test_there_is_no_plus_while_can_i_failed(lists_page):
   expect(page.locator(PLUS)).to_have_count(0)
 
 
-def test_a_can_i_that_failed_is_asked_once_more_by_itself(lists_page):
+def test_a_can_i_that_failed_is_asked_once_more_by_itself(lists_page, monkeypatch):
   """With no read meanwhile, and no + until it says yes; one that fails again waits for the next read."""
+  # No room is Pending here: the list would be read again by itself (#4833).
+  monkeypatch.setitem(globals(), "ROOMS", [each for each in ROOMS if each["metadata"]["name"] not in ("new", "payments")])
   opened, expect = lists_page
   page, stand = at_place(opened, DESKTOP, {SHOP["id"]: 503, BILLING["id"]: 503}, SHOP)
   expect(page.locator(f'{SCREEN_AT}[data-can-delete="known"]')).to_have_count(1)

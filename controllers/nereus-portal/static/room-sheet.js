@@ -12,11 +12,11 @@ import { icon } from "./icons.js";
 import { filterBar } from "./live-list.js";
 import { LONG, messageWindow } from "./message-window.js";
 import { KINDS, arrive, message as surfaceOf, saidOf, seenBy, settle, watchMessages, writeText, writerOf } from "./message.js";
-import { asked, nextOf, whyOf } from "./onboard.js";
+import { asked, whyOf } from "./onboard.js";
 import { readingOf } from "./readings.js";
 import { isObject, listOf, own } from "./reef-read.js";
 import { CLAIM_MINUTES } from "./room-log.js";
-import { isMessage } from "./room-stream.js";
+import { isMessage, nextOf } from "./room-stream.js";
 import { sizeControl } from "./text-size.js";
 
 const TEXT = {

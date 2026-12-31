@@ -67,14 +67,14 @@ Open the room in the portal, under **Rooms**, and touch **Watch live**. It opens
 Who may not read the messages sees no Watch live. The same in the terminal:
 
 ```bash
-nereus rooms follow --room ops
+nereus rooms follow ops
 ```
 
 ## Check it worked
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and Topic.
 
-[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
+[`nereus rooms waiting ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
 
 A text goes whole up to 64 KiB.
 
@@ -95,7 +95,7 @@ PEERS: ana.doto (Ready), bia.speo (Ready)
 
 [`nereus rooms session list --room ops`](../../specs/cli/reefs/rooms.html#session-list) shows each session, first peer in to last out.
 
-[`nereus rooms stats --room ops`](../../specs/cli/reefs/rooms.html#stats) shows how asks go.
+[`nereus rooms stats ops`](../../specs/cli/reefs/rooms.html#stats) shows how asks go.
 
 With `spec.orders: Accepted`, a room takes [orders to your own agents](../../specs/cli/reefs/rooms.html#order-create), each approved by you in the portal.
 

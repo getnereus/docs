@@ -72,11 +72,11 @@ def test_the_entry_shows_the_fixed_rows_loaded_loading_with_zebra_rows_and_with_
     expect(part.locator(".nk-data-table-foot")).to_be_visible()
     grounds[state] = part.evaluate("""(part) => {
       const of = (at) => getComputedStyle(part.querySelector(at)).backgroundColor;
-      return { strip: of(".nk-data-table-strip"), foot: of(".nk-data-table-foot"), head: of("thead th"), row: part.querySelector("tbody tr:nth-child(4)") && of("tbody tr:nth-child(4)") };
+      return { strip: of(".nk-data-table-strip"), foot: of(".nk-data-table-foot"), head: of("thead th"), row: part.querySelector("tbody tr:nth-child(4)") && of("tbody tr:nth-child(4)"), plain: part.querySelector("tbody tr:nth-child(3)") && of("tbody tr:nth-child(3)") };
     }""")
-  assert grounds["ready"] == grounds["loading"] | {"row": grounds["ready"]["row"]}
+  assert grounds["ready"] == grounds["loading"] | {each: grounds["ready"][each] for each in ("row", "plain")}
   for state in ("ready", "loading"):
     assert grounds[state]["strip"] == grounds[state]["foot"] != grounds[state]["head"], grounds
   for state in ("zebra", "many-selected"):
     assert grounds[state]["foot"] == grounds["ready"]["foot"] != grounds[state]["strip"], grounds
-  assert len({grounds["zebra"]["row"], grounds["zebra"]["foot"], grounds["zebra"]["head"], grounds["ready"]["row"]}) == 4, grounds
+  assert len({grounds["zebra"]["row"], grounds["zebra"]["foot"], grounds["zebra"]["head"], grounds["zebra"]["plain"]}) == 4, grounds

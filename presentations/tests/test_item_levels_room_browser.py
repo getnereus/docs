@@ -52,6 +52,8 @@ class Messages:
     self.messages, self.status, self.asked, self.previous, self.pages = messages, status, [], None, {}
     # hold: an answer waits in waiting until a test gives it with answer_now().
     self.hold, self.waiting = False, []
+    # How many answers say yet that the Room is not open (#4832).
+    self.not_ready = 0
     page.route(MESSAGES, self.answer)
 
   def answer(self, route):
@@ -64,6 +66,9 @@ class Messages:
     self.told(self.waiting.pop(0))
 
   def told(self, route):
+    if self.not_ready:
+      self.not_ready -= 1
+      return route.fulfill(status=409, json={"error": {"code": "NotReady", "message": "machine words"}})
     if self.status != 200:
       return route.fulfill(status=self.status, json={"error": {"code": "Refused", "message": "machine words"}})
     # A page before a sequence, when a test gives it: (messages, previous).
@@ -213,6 +218,37 @@ def test_a_read_that_failed_is_said_and_tried_again(lists_page):
   rooms.read_again(page)
   expect(latest).to_contain_text("You may not read this room's messages.")
   expect(latest.locator(".nk-messages > li")).to_have_count(0)
+
+
+@pytest.mark.parametrize("lang, words", [("en", "The room is not ready yet."), ("pt-BR", "A sala ainda não está pronta.")])
+def test_a_room_not_open_yet_says_so_and_is_read_again_by_itself(lists_page, lang, words):
+  """Just made, its Nereid opens it some seconds later (#4832): no failure, no button, no press."""
+  def closed(page, stand, told):
+    told.not_ready = 2
+  page, expect, _, told = opened_room(lists_page, lang=lang, setup=closed)
+  expect(page.locator(LATEST)).to_have_text(words)
+  expect(page.locator(f"{LATEST} button")).to_have_count(0)
+  expect(page.locator(f"{LATEST} [data-key]")).to_have_count(5, timeout=15_000)
+  assert len(told.asked) == 3
+
+
+def test_a_room_that_never_opens_ends_in_a_button(lists_page):
+  """#4832: after its 40 tries by itself the card says it as a failure, which a press asks again."""
+  def closed(page, stand, told):
+    told.not_ready = 1000
+    page.clock.install()
+  page, expect, _, told = opened_room(lists_page, setup=closed)
+  expect(page.locator(LATEST)).to_have_text("The room is not ready yet.")
+  for _ in range(45):
+    page.clock.run_for(3000)
+    page.wait_for_timeout(60)
+  again = page.locator(f"{LATEST} button", has_text="Try again")
+  expect(again).to_be_visible()
+  asked = len(told.asked)
+  assert 35 <= asked <= 42
+  told.not_ready = 0
+  again.click()
+  expect(page.locator(f"{LATEST} [data-key]")).to_have_count(5)
 
 
 def test_a_refusal_stays_until_a_read_succeeds(lists_page):
@@ -510,7 +546,8 @@ def test_a_click_outside_a_changed_protocol_does_nothing_and_one_with_no_change_
 
 def test_the_comparison_of_a_long_text_is_bounded(lists_page):
   page, expect, _, sheet = protocol_form(lists_page)
-  sheet.locator("textarea").fill("\n".join(f"line {at}" for at in range(3000)))
+  # Given at once: fill() types it through the browser's editor, about 27 s for this many lines.
+  sheet.locator("textarea").evaluate("(node, text) => { node.value = text; node.dispatchEvent(new Event('input', { bubbles: true })); }", "\n".join(f"line {at}" for at in range(3000)))
   expect(sheet.locator(f"{DIFF} > *")).to_have_count(501)
   expect(sheet.locator(DIFF)).to_contain_text("more lines.")
   expect(sheet.locator(DIFF)).to_have_css("max-height", "320px")
