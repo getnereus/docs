@@ -211,7 +211,7 @@ def test_a_table_that_loads_again_with_rows_ticked_has_the_strip_of_one_that_loa
     const { dataTable } = await import("/data-table.js");
     const table = dataTable(document, {
       kind: "room", lang: () => "en", idOf: (each) => each, columns: [{ id: "name", label: () => "Name", value: (each) => each }],
-      select: { things: (n) => `${n} rooms`, acts: () => ({}) },
+      things: (n) => `${n} rooms`, select: { acts: () => ({}) },
     });
     document.body.append(table.node);
     const what = { items: ["billing", "ops"], label: "Rooms", empty: "", noMatch: "" };

@@ -3,6 +3,7 @@ rooms Reef's lists on a desktop and a tablet, on the stand-in API of test_reef_r
 screen, whose name, way back, neighbours and buttons are the shell's; the list comes back as it was left (NDS NV7), a read moves nothing
 from under the person, and ticks, Delete and the strip are for who may delete. The scm Reef, still beside its item, is drawn right before
 and after it. Under 840 px nothing of it shows. NEREUS_SHOTS=<folder> keeps a picture of each step. Skips when there is no browser."""
+import copy
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -131,6 +132,19 @@ def test_new_is_over_the_table_and_the_room_it_makes_opens(lists_page):
   rooms.forms.save(sheet)
   expect(page).to_have_url(re.compile("#/rooms/rooms/coast$"))
   expect(page.locator("#app-title")).to_have_text("coast")
+
+
+def test_a_kind_that_is_made_and_never_deleted_says_its_count_and_asks_for_no_tick(lists_page, monkeypatch):
+  """No kind of today declares a create and no delete: the rooms' own declaration, without its delete."""
+  opened, expect = lists_page
+  screen = copy.deepcopy(rooms.ENTRY["screen"])
+  next(each for each in screen["kinds"] if each["kind"] == "rooms").pop("delete")
+  monkeypatch.setitem(rooms.ENTRY, "screen", screen)
+  page, _ = rooms.at_place(opened, DESKTOP, {rooms.SHOP["id"]: True}, rooms.SHOP)
+  names_are(page, expect, NAMES)
+  expect(page.locator(f"{AT} .nk-data-table input")).to_have_count(0)
+  expect(strip(page).locator('[data-role="new-create"]')).to_be_visible()
+  expect(strip(page).get_by_role("status")).to_have_text(f"{len(NAMES)} rooms")
 
 
 def test_an_empty_kind_says_so_and_still_offers_a_new_one(lists_page):

@@ -124,7 +124,7 @@
 
       let shown = opened;
       const table = dataTable(doc, {
-        kind: "registry", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
+        kind: "registry", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {}, things: (n) => `${n} ${n === 1 ? "registry" : "registries"}`,
         columns: [{ id: "name", label: () => "Name", value: (each) => each.name }, { id: "images", label: () => "Images", value: (each) => each.images }],
       });
       const show = (id) => {

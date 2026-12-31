@@ -8,7 +8,8 @@
 //
 // The commands share one place, the strip's right end (#4766): with nothing ticked those that make something, else those on the ticked rows, the
 // main one last. What does not fit goes into a More button, as an item's do (item-header.js, whose way and words these are); then the strip's sentence shortens.
-// With select (#4688) each row has a checkbox and the strip is always there: how many items there are, or what is ticked. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
+// The strip says how many items there are, in the screen's words (things, #4782).
+// With select (#4688) each row has a checkbox and the strip is always there, and says what is ticked. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
 // counted and is said as gone, and while rows are ticked a read moves none of them (NDS RL6, proposed).
 // At the right end of the foot, the sliders open Display options (#4754): how every table looks, kept per browser (prefs.js): Zebra rows
 // (#4692), off until chosen. A list of the opened item's with no foot has none, and follows the same choice.
@@ -157,8 +158,8 @@ export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, to
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
 // the name), lead(item) (#4695: what stands quiet before the name, in its link, as a Project's parents: it is cut before the name is), hint(item) (the link's
 // tooltip, when the name alone does not say where it leads, NDS NV3), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
-// lang(); act(id, button, items), what a command does, with the items that are ticked when it is one on them; button is More for one picked there. select, for a table whose rows
-// are ticked: { things(n) ("6 roles"), acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
+// lang(); things(n), the screen's words for n items ("6 roles"), which the strip says also where no row is ticked (#4782); act(id, button, items), what a command does, with the items that are ticked when it is one on them; button is More for one picked there. select, for a table whose rows
+// are ticked: { acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
 // Its offers(item) (#4694), for a kind whose rights are asked ahead: whether the row may be ticked, null while nobody answered, which keeps
 // the checkbox's room; asked of the rows of the page alone. A page with no row to tick, and nothing ticked, has no checkboxes, and a strip only for its commands.
 // Until the first answer (data-asked) their room is kept and nothing is drawn in it: who may tick sees no row move, who may not no checkbox.
@@ -169,7 +170,7 @@ export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, to
 // Answers its node, draw(what) and ids(), every row the filter leaves
 // in the order shown; and of the ticks: ended(id, end), after an action on one (ticksAfter), why(item), toTick(), the
 // checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again.
-export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, select = null, own = false, fit = false, onChange = () => {} }) {
+export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, things = null, select = null, own = false, fit = false, onChange = () => {} }) {
   const h = (tag, className = "", text = null) => {
     const node = doc.createElement(tag);
     if (className) {
@@ -472,7 +473,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const failed = found.live.filter((item) => state.ticked.get(idOf(item)).why);
     const reasons = failed.map((item) => state.ticked.get(idOf(item)).why);
     const { actions = [], note = "" } = found.live.length ? select.acts(found.live) : {};
-    say(stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons, hint: state.boxed.length > 0 }));
+    say(stripWords(lang(), { ...found, total: view.total, all: view.all, things, note, reasons, hint: state.boxed.length > 0 }));
     write(clear, words.clear);
     clear.hidden = !found.count;
     strip.toggleAttribute("data-ticks", found.count > 0);
@@ -682,6 +683,8 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
         acts.hidden = true;
         whole.box.disabled = true;
         whole.box.setAttribute("aria-label", words.tickPage(0));
+      } else {
+        say("");
       }
       drawTools(false);
       fitStrip();
@@ -704,7 +707,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       stripText.classList.remove("nk-skeleton");
       drawTicks();
     } else {
-      say("");
+      say(things ? stripWords(lang(), { count: 0, total: view.total, all: view.all, things, hint: false }) : "");
       drawTools(false);
       fitStrip();
     }

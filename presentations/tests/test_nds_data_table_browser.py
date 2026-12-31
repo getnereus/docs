@@ -48,7 +48,7 @@ def test_a_row_s_checkbox_is_named_by_its_first_column_not_by_its_id(opened):
     const { dataTable } = await import("/controllers/nereus-portal/static/data-table.js");
     const table = dataTable(document, {
       kind: "room", lang: () => "en", idOf: (each) => each.uid, hrefOf: () => "#", act: () => {},
-      columns: [{ id: "name", label: () => "Name", value: (each) => each.name }], select: { things: (n) => `${n} rooms`, acts: () => ({}) },
+      columns: [{ id: "name", label: () => "Name", value: (each) => each.name }], things: (n) => `${n} rooms`, select: { acts: () => ({}) },
     });
     document.querySelector(".nds-demo").replaceChildren(table.node);
     table.draw({ items: [{ uid: "0b1c-77", name: "payments" }], label: "Rooms", empty: "", noMatch: "" });

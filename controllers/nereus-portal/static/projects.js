@@ -1260,6 +1260,10 @@ export function projectsScreen(deps) {
     ],
   };
   const KINDS = { projects: "project", "sub-projects": "project", environments: "environment", teams: "team" };
+  // How many of a kind there are, in the strip's words; nothing of a list that was not read, whose zero would be a guess.
+  const countIn = {
+    project: (n) => t().projectCount(n), environment: (n) => (state.data.envs ? t().envCount(n) : ""), team: (n) => (state.data.refusals.teams ? "" : t().teamCount(n)),
+  };
   // Where a name leads: a Project's Overview, or the screen of the Environment or the team.
   const leadsTo = { project: (id) => hashOf({ item: id }), environment: (id) => envHash(id), team: (id) => teamHash({ team: id }) };
   function tableOf(project, tab) {
@@ -1275,7 +1279,8 @@ export function projectsScreen(deps) {
         kind, fit: true, lang: deps.lang, idOf: (each) => (kind === "environment" ? each.name : each.id), hrefOf: (each) => leadsTo[kind](kind === "environment" ? each.name : each.id),
         columns: kind === "project" ? columnsOf.projects(() => found.table, tab === "projects", served) : columnsOf[tab](),
         act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : view.act(id, from)),
-        ...(kind === "project" ? { select: { things: (n) => t().projectCount(n), acts: tickedActs, madeOf: (node) => uidOf(node.id), offers: (node) => deleter.offers(node.id) } } : {}),
+        things: countIn[kind],
+        ...(kind === "project" ? { select: { acts: tickedActs, madeOf: (node) => uidOf(node.id), offers: (node) => deleter.offers(node.id) } } : {}),
         // As it is, it stays in the browser's entry, for a reload (NDS NV7); within the page it is the table's own.
         onChange: () => {
           if (!section.hidden && state.loaded && deps.trail && routeOf(doc.defaultView.location.hash)) {

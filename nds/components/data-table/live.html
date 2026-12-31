@@ -37,7 +37,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.8.0 · proposed by ellie on 2026-12-30"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.9.0 · proposed by ellie on 2026-12-31"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -55,9 +55,9 @@
         const rows = h("div", "nk-pane-rows");
         const table = dataTable(doc, {
           kind: "role", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
+          things: (n) => `${n} ${n === 1 ? "role" : "roles"}`,
           // The roles made here are the ones that can be deleted.
           select: {
-            things: (n) => `${n} ${n === 1 ? "role" : "roles"}`,
             acts: (found) => {
               const able = found.filter((each) => each.from === "Created here").length;
               return {

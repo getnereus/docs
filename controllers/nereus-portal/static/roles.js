@@ -177,7 +177,7 @@ export function rolesScreen(deps) {
   const table = dataTable(doc, {
     kind: "role", lang: deps.lang, onChange: () => keepTable(), idOf: (role) => role.name, hrefOf: (role) => hashOf(role.name),
     act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : id === "role" ? newRole(from) : newBinding(null, from)),
-    select: { things: (n) => t().things(n), acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
+    things: (n) => t().things(n), select: { acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
       { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
       { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn) },
@@ -202,7 +202,7 @@ export function rolesScreen(deps) {
         holders: dataTable(doc, {
           kind: "binding", own: true, lang: deps.lang, idOf: (binding) => binding.name,
           act: (id, from, [binding]) => unbind(binding, from),
-          select: { things: (n) => t().bindingCount(n), acts: (ticked) => holderActs(ticked), madeOf: (binding) => binding.made },
+          things: (n) => t().bindingCount(n), select: { acts: (ticked) => holderActs(ticked), madeOf: (binding) => binding.made },
           columns: [
             { id: "who", label: () => t().colWho, value: (binding) => whoOf(binding, teamName, deps.lang()).said, marks: (binding) => chipsOf(binding, t()) },
             { id: "where", label: () => t().colWhere, value: (binding) => placed(binding.owner).line },

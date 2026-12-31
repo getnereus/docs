@@ -30,6 +30,7 @@ ORG, PAY, CHECKOUT, API, HOOKS, LEDGER = org.ORG, org.PAY, org.CHECKOUT, org.API
 TABLE = "#projects-rows .nk-data-table"
 STRIP = f"{TABLE} .nk-data-table-strip"
 TREE = [CHECKOUT, PAY, LEDGER, API, HOOKS]
+ENVIRONMENTS = org.ENVIRONMENTS_AT
 QUIET = "Not the active Project"
 
 
@@ -170,6 +171,75 @@ def test_a_project_s_own_lists_are_tables_with_what_goes_into_it_over_them(still
   projects.rows_are(expect, page, [LEDGER, API])
   expect(link(page, API)).to_have_text("payments-api")
   expect(tools).to_have_text(["New sub-project"])
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("many", [True, False])
+def test_the_environments_and_the_teams_of_a_project_say_their_count(still_page, lang, many):
+  opened, expect = still_page
+  stand = org.org_stand()
+  stand.can[("teams", PAY)] = (200, {"allowed": True})
+  if not many:
+    stand.reads[ENVIRONMENTS] = (200, {"items": [org.environment("pay-dev", "Project", PAY)]})
+    stand.teams = [each for each in stand.teams if each["metadata"]["name"] != org.ONCALL]
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}")
+  page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
+  said = page.locator(f"{STRIP} [role=status]")
+  expect(said).to_have_text("2 Environments" if many else "1 Environment")
+  expect(said).to_be_visible()
+  tab(page, "teams").click()
+  expect(said).to_have_text({"en": ["1 team", "2 teams"], "pt-BR": ["1 time", "2 times"]}[lang][many])
+
+
+def test_a_filter_on_a_project_s_environments_says_how_many_match(still_page):
+  opened, expect = still_page
+  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/open/{PAY}")
+  said = page.locator(f"{STRIP} [role=status]")
+  page.locator("#projects-filter").fill("shared")
+  projects.rows_are(expect, page, ["shared-qa"])
+  shot(page, "environments-filtered")
+  expect(said).to_have_text("1 of 2 Environments match the filter")
+  page.locator("#projects-filter").fill("nothing")
+  expect(said).to_have_text("0 of 2 Environments match the filter")
+  page.locator("#projects-filter").fill("")
+  expect(said).to_have_text("2 Environments")
+
+
+def test_the_count_is_of_the_chip_s_rows_live_or_expired(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  ended = [org.environment(name, "Project", PAY) for name in ("pay-old", "pay-late")]
+  for each in ended:
+    each["status"]["phase"] = "Expired"
+  stand.reads[ENVIRONMENTS] = (200, {"items": ended})
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  tab(page, "environments").click()
+  said = page.locator(f"{STRIP} [role=status]")
+  expect(page.locator("#projects-chips [data-status]")).to_have_text(["Live0", "Expired2"])
+  expect(said).to_have_text("0 Environments")
+  page.locator('#projects-chips [data-status="expired"]').click()
+  projects.rows_are(expect, page, ["pay-late", "pay-old"])
+  expect(said).to_have_text("2 Environments")
+
+
+def test_a_list_that_was_not_read_says_no_count(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  stand.reads[ENVIRONMENTS] = (403, {"error": {"code": "Forbidden", "message": "you may not list environments"}})
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  tab(page, "environments").click()
+  expect(page.locator(f"{STRIP} button:visible")).to_have_text(["New environment"])
+  expect(page.locator(f"{STRIP} [role=status]")).to_have_text("")
+
+
+def test_a_project_s_teams_with_no_command_have_no_strip(still_page):
+  """Nothing to tick and nothing to make: the strip is not there for its count alone."""
+  opened, expect = still_page
+  stand = org.org_stand()
+  stand.can[("teams", PAY)] = (200, {"allowed": False})
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  expect(page.locator(f"{TABLE} tbody tr")).to_have_count(2)
+  expect(page.locator(STRIP)).to_have_count(0)
 
 
 @pytest.mark.parametrize("way", ["arrow", "browser", "reload"])

@@ -1653,9 +1653,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     held.table = dataTable(this.ownerDocument, {
       kind: plural, fit: true, lang: () => this.lang, idOf: (object) => idOf(object, now()), hrefOf: (object) => hashFor(this.reef, plural, idOf(object, now())),
       act: (id, from, ticked) => (id === "delete" ? this.#deleteTicked(now(), ticked, from) : this.#create(from)),
+      things: (n) => this.#things(now(), n),
       // Nothing is ticked of a kind whose contract declares no delete.
       select: kind.deletes.length ? {
-        things: (n) => this.#things(now(), n), acts: (ticked) => this.#tickedActs(now(), ticked), madeOf: (object) => String(valueAt(object, ".metadata.uid") ?? ""),
+        acts: (ticked) => this.#tickedActs(now(), ticked), madeOf: (object) => String(valueAt(object, ".metadata.uid") ?? ""),
         offers: (object) => this.#mayTick(now(), object, held.open),
       } : null,
       columns: [

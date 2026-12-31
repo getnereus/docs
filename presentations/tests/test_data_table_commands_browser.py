@@ -217,7 +217,7 @@ ALONE = """async (width) => {
   const table = dataTable(document, {
     kind: "room", lang: () => "en", idOf: (each) => each, columns: [{ id: "name", label: () => "Name", value: (each) => each }],
     act: (id, from, items) => { window.__ran = [id, from.textContent.trim(), ...items]; },
-    select: { things: (n) => `${n} rooms`, acts: (found) => ({ note: `${found.length} of ${found.length} can be deleted`,
+    things: (n) => `${n} rooms`, select: { acts: (found) => ({ note: `${found.length} of ${found.length} can be deleted`,
       actions: [{ id: "delete", label: `Delete ${found.length} rooms`, icon: "delete", danger: true, main: true }, { id: "close", label: "Close them", icon: "close" }] }) },
   });
   box.append(table.node);

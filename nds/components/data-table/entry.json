@@ -5,10 +5,10 @@
  "line": "A kind's list on a desktop, sorted, paged, and acted on by ticking rows.",
  "drawing": "<span class=\"nds-box\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.8.0",
+ "version": "0.9.0",
  "proposed": {
   "by": "ellie",
-  "date": "2026-12-30"
+  "date": "2026-12-31"
  },
  "mockup": "docs/specs/portal-pattern/desktop-table.html",
  "modules": [
@@ -49,7 +49,8 @@
    "The rows that stay have tones of their own, told from the data in both themes (--nereus-table-edge, -head, -stripe and -rule): the strip and the foot one, the header row another, a zebra row a third, a line under the header and over the foot.",
    "The first column: the item's name, a link, with a chip after it only for a state that asks for something. In a tree (#4695) the names above the item come before its own, quiet, in the same link (payments / payments-api), and are cut before it; the sort by name follows the whole path.",
    "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters.",
-   "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened.",
+   "The strip: how many items there are when none is ticked (5 roles, or 2 of 5 roles match the filter), also in a list whose rows are never ticked, which is not told to tick them; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened.",
+   "The count is of the rows a chip over the table chose: with no live Environment and 2 expired, 0 Environments under Live and 2 Environments under Expired. A Project's Environments and Teams say no count when they could not be read.",
    "The strip's right end, the list's commands as small buttons (32 px): with nothing ticked those that make something, with rows ticked those on the selection, the main one last. What does not fit goes into More, the item header's way and word.",
    "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
   ],
