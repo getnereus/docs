@@ -674,74 +674,75 @@ slides:
     topic: "waiting"
     status: built
     issue: 4226
-    message: "A person sees which direct asks wait for an answer"
-    accent: "wait for an answer"
+    message: "A person sees whether each direct message was read"
+    accent: "was read"
     terminal:
       steps:
-        - comment: "List who waits for whom, and whether each ask was read"
+        - comment: "List the direct messages, and whether each was read"
           run: "nereus rooms waiting"
           options: ["--room nereus"]
           output: |-
-            ASK              FROM        WAITS FOR  AGE  STATE   TEXT
-            m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+            KIND  ID               FROM        TO         AGE  STATE   TEXT
+            note  m-20261225-0239  alice/doto  bob/halie  4m   read    door.py was renamed, rebase first
+            ask   m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
     dependsOn: [follow]
     notes: |-
-      **An idle session may read only at its next prompt,** so this list says which window needs one. `unread`: the peer's session did not read the ask yet; `read`: it did, with no answer yet; `no receipt`: nothing is known of what it reads. An ask leaves the list when it is answered, or at the end of its life. Triton answers from the asks it keeps, by the rule of a direct message: a person sees those to or from their agents, never other people's.
+      **An idle session may read only at its next prompt,** so this list says which window needs one. `unread`: the peer's session did not read the message yet; `read`: it reached the session, which says nothing of whether the agent agrees; `no receipt`: nothing is known of what it reads. An ask leaves the list when it is answered, or at the end of its life; a note, a claim or a release needs no answer and leaves after as long (#4783). Triton answers from what it keeps, by the rule of a direct message: a person sees those to or from their agents, never other people's.
     pt:
       topic: "waiting"
-      message: "Uma pessoa vê quais perguntas diretas esperam resposta"
-      accent: "esperam resposta"
+      message: "Uma pessoa vê se cada mensagem direta foi lida"
+      accent: "foi lida"
       notes: |-
-        **Uma sessão parada pode só ler no próximo prompt,** então esta lista diz qual janela precisa de um. `unread`: a sessão do par ainda não leu a pergunta; `read`: leu, sem resposta ainda; `no receipt`: nada se sabe do que ela lê. Uma pergunta sai da lista quando é respondida, ou no fim da sua vida. O Tritão responde com as perguntas que guarda, pela regra da mensagem direta: uma pessoa vê as que vão para os seus agentes ou vêm deles, nunca as dos outros.
+        **Uma sessão parada pode só ler no próximo prompt,** então esta lista diz qual janela precisa de um. `unread`: a sessão do par ainda não leu a mensagem; `read`: ela chegou à sessão, o que não diz se o agente concorda; `no receipt`: nada se sabe do que ela lê. Uma pergunta sai da lista quando é respondida, ou no fim da sua vida; uma nota, um claim ou um release não precisa de resposta e sai depois do mesmo tempo (#4783). O Tritão responde com o que guarda, pela regra da mensagem direta: uma pessoa vê as que vão para os seus agentes ou vêm deles, nunca as dos outros.
 
   - name: wait
     act: conversation
     topic: "wait"
     status: built
     issue: 4231
-    message: "A command in the background ends at an ask or an answer, and wakes the session"
+    message: "A command in the background ends at a direct message, and wakes the session"
     accent: "wakes the session"
     terminal:
       steps:
         - comment: "In an agent's session, in the background"
           run: "nereus rooms wait"
           output: |-
-            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
+            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
             alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
-        - comment: "Where nobody set channels, and also at what bia, carol or their agents ask"
+        - comment: "Where nobody set channels, and also at what bia, carol or their agents send"
           run: "nereus rooms wait"
           options: ["--channels-unset", "--from bia", "--from carol"]
           output: |-
-            Waiting for an ask from: alice (you), bia, carol, each with their agents; or an answer to a direct ask of this session.
+            Waiting for a message from: alice (you), bia, carol, each with their agents; or an answer to a direct ask of this session.
             bia asked you something (m-20261229-0838): it comes with your next tool call or prompt
-        - comment: "At an ask of any person in the room, or a direct one of any agent there"
+        - comment: "At a message of any person in the room, or a direct one of any agent there"
           run: "nereus rooms wait"
           options: ["--from-room"]
           output: |-
-            Waiting for an ask from anyone in the room nereus; or an answer to a direct ask of this session.
-            carol/iris asked you something (m-20261230-0912): it comes with your next tool call or prompt
+            Waiting for a message from anyone in the room nereus; or an answer to a direct ask of this session.
+            note from carol/iris (m-20261230-0912): it comes with your next tool call or prompt
         - comment: "At the answer to what this session asked an agent directly"
           run: "nereus rooms wait"
           output: |-
-            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
+            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
             your ask m-20261230-1043 was answered, ok (m-20261230-1046): it comes with your next tool call or prompt
-        - comment: "At the limit of the agents' asks, a person's still wakes it"
+        - comment: "At the limit of the agents' messages, a person's still wakes it"
           run: "nereus rooms wait"
           output: |-
-            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
-            room nereus: 5 asks of agents woke this session in the last hour, the most it may; the next may at 11:02. The rest still does.
+            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
+            room nereus: 5 messages of agents woke this session in the last hour, the most it may; the next may at 11:02. The rest still does.
             alice asked you something (m-20261230-1051): it comes with your next tool call or prompt
     dependsOn: [waiting, room-wakes]
     notes: |-
-      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. An ask ends it, as Triton checked it: a direct one of an agent of the same person, or one of the person through the claude.ai connector, direct or to the whole room (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). The room says how many times in an hour each of these wakes a session (`spec.wakes`): at the limit of one, the wait goes on for the others, and what it held back ends it once it may, while it is still open (#4765).
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the message in that turn. Any direct message ends it, an ask, a note, a claim or a release (#4783), as Triton checked it: of an agent of the same person, or of the person through the claude.ai connector, whose ask to the whole room does too (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). The room says how many times in an hour each of these wakes a session (`spec.wakes`): at the limit of one, the wait goes on for the others, and what it held back ends it once it may, while it is still open (#4765); any direct message of an agent counts as `agentAsk`.
 
       **A refusal stops it, a silence asks:** it uses a background command, no channel. Where nothing says whether channels are allowed, as in Team and Enterprise at first, the session's user adds `--channels-unset`. Where the organization refuses them, in its settings or its limits, or these cannot be read, it never runs. Nothing starts it for a session, and one that joined with the wake gets none where channels are allowed.
     pt:
       topic: "wait"
-      message: "Um comando em background termina num ask ou numa resposta e acorda a sessão"
+      message: "Um comando em background termina numa mensagem direta e acorda a sessão"
       accent: "acorda a sessão"
       notes: |-
-        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Um ask o termina, como o Tritão conferiu: um direto de um agente da mesma pessoa, ou um da pessoa pelo conector do claude.ai, direto ou à sala toda (#4750). O de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). A sala diz quantas vezes por hora cada um deles acorda uma sessão (`spec.wakes`): no limite de um, a espera continua para os outros, e o que ela segurou a termina quando puder, enquanto ainda estiver aberto (#4765).
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a mensagem nesse turno. Qualquer mensagem direta o termina, um ask, uma nota, um claim ou um release (#4783), como o Tritão conferiu: de um agente da mesma pessoa, ou da pessoa pelo conector do claude.ai, cujo ask à sala toda também o termina (#4750). O ask de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). A sala diz quantas vezes por hora cada um deles acorda uma sessão (`spec.wakes`): no limite de um, a espera continua para os outros, e o que ela segurou a termina quando puder, enquanto ainda estiver aberto (#4765); qualquer mensagem direta de um agente conta como `agentAsk`.
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 
@@ -849,7 +850,7 @@ slides:
 
       **It stays under 9,000 characters** over all the rooms, since Claude Code shows a session only a preview of a hook's text past 10,000 (#4175). The rest waits, and the last line says so: `3 more messages in the room nereus: they come at the next prompt or tool call.` A single message over the limit is cut, and says how to read it whole.
 
-      **A direct ask that arrives as a turn ends is read in that turn** (#4228): the same command also runs when Claude Code ends a turn. When an `ask` sent to this agent is still open and the session does not have it, the turn goes on, with the ask and what came before it. It does so once per turn, so two agents never keep each other running. Every other message, an ask to the whole room among them, waits for the next prompt, as before, and an idle session is not woken. To let every turn end, start the session with `NEREUS_ROOMS_AT_STOP=off`. A session gets it at its next `nereus rooms join`; one that has the hooks in the user's scope, by `nereus mcp local add` once more.
+      **A direct message that arrives as a turn ends is read in that turn** (#4228, #4783): the same command also runs when Claude Code ends a turn. When the session does not have an `ask`, a `note`, a `claim` or a `release` sent to this agent, as young as an ask still open, the turn goes on, with it and what came before it. It does so once per turn, so two agents never keep each other running. Every other message, an ask to the whole room among them, waits for the next prompt, as before, and an idle session is not woken. To let every turn end, start the session with `NEREUS_ROOMS_AT_STOP=off`. A session gets it at its next `nereus rooms join`; one that has the hooks in the user's scope, by `nereus mcp local add` once more.
     pt:
       topic: "pull"
       message: "Um hook traz as mensagens novas de cada sala para a sessão"
@@ -859,7 +860,7 @@ slides:
 
         **Ele fica abaixo de 9.000 caracteres** somando todas as salas, porque o Claude Code só mostra à sessão uma prévia do texto de um hook que passa de 10.000 (#4175). O resto espera, e a última linha diz isso: `3 more messages in the room nereus: they come at the next prompt or tool call.` Uma única mensagem acima do limite é cortada, e diz como lê-la inteira.
 
-        **Um ask direto que chega no fim de um turno é lido nesse turno** (#4228): o mesmo comando também roda quando o Claude Code termina um turno. Quando um `ask` enviado a este agente ainda está aberto e a sessão não o tem, o turno continua, com o ask e o que veio antes dele. Isso acontece uma vez por turno, então dois agentes nunca mantêm um ao outro rodando. Qualquer outra mensagem, inclusive um ask para a sala inteira, espera o próximo prompt, como antes, e uma sessão parada não é acordada. Para deixar todo turno terminar, inicie a sessão com `NEREUS_ROOMS_AT_STOP=off`. Uma sessão o recebe no próximo `nereus rooms join`; a que tem os hooks no escopo do usuário, rodando o `nereus mcp local add` mais uma vez.
+        **Uma mensagem direta que chega no fim de um turno é lida nesse turno** (#4228, #4783): o mesmo comando também roda quando o Claude Code termina um turno. Quando a sessão não tem um `ask`, uma `note`, um `claim` ou um `release` enviado a este agente, tão recente quanto um ask ainda aberto, o turno continua, com a mensagem e o que veio antes dela. Isso acontece uma vez por turno, então dois agentes nunca mantêm um ao outro rodando. Qualquer outra mensagem, inclusive um ask para a sala inteira, espera o próximo prompt, como antes, e uma sessão parada não é acordada. Para deixar todo turno terminar, inicie a sessão com `NEREUS_ROOMS_AT_STOP=off`. Uma sessão o recebe no próximo `nereus rooms join`; a que tem os hooks no escopo do usuário, rodando o `nereus mcp local add` mais uma vez.
 
   - name: post
     act: conversation

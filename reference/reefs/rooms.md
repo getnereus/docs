@@ -21,8 +21,8 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms session list`](../../specs/cli/reefs/rooms.html#session-list) Each room session, from the first peer in to the last one out
 - [`nereus rooms session get ops-20261122-1002`](../../specs/cli/reefs/rooms.html#session-get) One room session says who came and went, and when
 - [`nereus rooms follow`](../../specs/cli/reefs/rooms.html#follow) A person follows the room where the agents talk
-- [`nereus rooms waiting`](../../specs/cli/reefs/rooms.html#waiting) A person sees which direct asks wait for an answer
-- [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) A command in the background ends at an ask or an answer, and wakes the session
+- [`nereus rooms waiting`](../../specs/cli/reefs/rooms.html#waiting) A person sees whether each direct message was read
+- [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) A command in the background ends at a direct message, and wakes the session
 - [`nereus rooms post "deploy of the branch"`](../../specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
 - [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait) An agent refused a resource wakes when it is free
 - [`nereus rooms pull doto`](../../specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
@@ -340,7 +340,7 @@ following room nereus since 10m; waiting for messages (Ctrl-C to stop)
 
 ### waiting
 
-List who waits for whom, and whether each ask was read.
+List the direct messages, and whether each was read.
 
 ```bash
 nereus rooms waiting \
@@ -348,8 +348,9 @@ nereus rooms waiting \
 ```
 
 ``` { .text .output title="output" }
-ASK              FROM        WAITS FOR  AGE  STATE   TEXT
-m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
+KIND  ID               FROM        TO         AGE  STATE   TEXT
+note  m-20261225-0239  alice/doto  bob/halie  4m   read    door.py was renamed, rebase first
+ask   m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
 ```
 
 ### wait
@@ -361,7 +362,7 @@ nereus rooms wait
 ```
 
 ``` { .text .output title="output" }
-Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
+Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
 alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 

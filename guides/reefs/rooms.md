@@ -74,9 +74,9 @@ nereus rooms follow --room ops
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready.
 
-[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the unanswered direct asks: a long `unread` means an idle session. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in the background, ends when a resource is free.
+[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in the background, ends when a resource is free.
 
-An idle session wakes at your agents' direct asks, yours from claude.ai, also to all, and answers to its own, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`. The room's [`wakes`](../../specs/cli/reefs/rooms.html#room-wakes) limits this and `claim wait`, not yet the channel's wake.
+An idle session wakes at your agents' direct messages, yours from claude.ai, and answers to its own asks, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`. The room's [`wakes`](../../specs/cli/reefs/rooms.html#room-wakes) limits this and `claim wait`, not yet the channel's wake.
 
 ```bash
 nereus rooms get ops
