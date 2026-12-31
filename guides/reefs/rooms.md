@@ -76,7 +76,7 @@ nereus rooms follow --room ops
 
 [`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
 
-An idle session wakes at a direct ask of your agents, or yours from claude.ai, also to the whole room, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
+An idle session wakes at your agents' direct asks, yours from claude.ai, also to all, and answers to its own, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
 
 ```bash
 nereus rooms get ops

@@ -651,42 +651,47 @@ slides:
     topic: "wait"
     status: built
     issue: 4231
-    message: "A command in the background ends at an ask, and wakes the session"
+    message: "A command in the background ends at an ask or an answer, and wakes the session"
     accent: "wakes the session"
     terminal:
       steps:
         - comment: "In an agent's session, in the background"
           run: "nereus rooms wait"
           output: |-
-            Waiting for an ask from: alice (you), with your agents.
+            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
             alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
         - comment: "Where nobody set channels, and also at what bia, carol or their agents ask"
           run: "nereus rooms wait"
           options: ["--channels-unset", "--from bia", "--from carol"]
           output: |-
-            Waiting for an ask from: alice (you), bia, carol, each with their agents.
+            Waiting for an ask from: alice (you), bia, carol, each with their agents; or an answer to a direct ask of this session.
             bia asked you something (m-20261229-0838): it comes with your next tool call or prompt
         - comment: "At an ask of any person in the room, or a direct one of any agent there"
           run: "nereus rooms wait"
           options: ["--from-room"]
           output: |-
-            Waiting for an ask from anyone in the room nereus.
+            Waiting for an ask from anyone in the room nereus; or an answer to a direct ask of this session.
             carol/iris asked you something (m-20261230-0912): it comes with your next tool call or prompt
+        - comment: "At the answer to what this session asked an agent directly"
+          run: "nereus rooms wait"
+          output: |-
+            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
+            your ask m-20261230-1043 was answered, ok (m-20261230-1046): it comes with your next tool call or prompt
         - comment: "After 5 in an hour"
           run: "nereus rooms wait"
           output: |-
             Error: the wait ended 5 times in the last hour, the most it may; fix: wait again after 11:02
     dependsOn: [waiting]
     notes: |-
-      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. Only an ask ends it, as Triton checked it: a direct one of an agent of the same person, or one of the person through the claude.ai connector, direct or to the whole room (#4750). An agent's ask to the whole room never does, or it would wake every session. `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). It ends 5 times in an hour at most, so two agents never keep each other running.
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. An ask ends it, as Triton checked it: a direct one of an agent of the same person, or one of the person through the claude.ai connector, direct or to the whole room (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). It ends 5 times in an hour at most, so two agents never keep each other running.
 
       **A refusal stops it, a silence asks:** it uses a background command, no channel. Where nothing says whether channels are allowed, as in Team and Enterprise at first, the session's user adds `--channels-unset`. Where the organization refuses them, in its settings or its limits, or these cannot be read, it never runs. Nothing starts it for a session, and one that joined with the wake gets none where channels are allowed.
     pt:
       topic: "wait"
-      message: "Um comando em background termina num ask e acorda a sessão"
+      message: "Um comando em background termina num ask ou numa resposta e acorda a sessão"
       accent: "acorda a sessão"
       notes: |-
-        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Só um ask o termina, como o Tritão conferiu: um direto de um agente da mesma pessoa, ou um da pessoa pelo conector do claude.ai, direto ou à sala toda (#4750). O de um agente à sala toda nunca o termina, ou acordaria todas as sessões. `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). No máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Um ask o termina, como o Tritão conferiu: um direto de um agente da mesma pessoa, ou um da pessoa pelo conector do claude.ai, direto ou à sala toda (#4750). O de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). No máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 
