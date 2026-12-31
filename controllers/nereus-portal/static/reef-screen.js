@@ -464,7 +464,7 @@ export function factsOf(object, kind, context) {
 
 // The columns of a kind's table between the name and the state: its facts, as factsOf reads them, after its Nereid when the kind has
 // several. Each { id, label(context), text(object, context), value(object, context), wide }: value is what it sorts by, a time or a number
-// as one, null when there is none; wide, past what a tablet has room for.
+// as one, null when there is none; wide, past what a tablet has room for; choose and find(object, context), its filter's (data-table.js).
 export function columnsOf(kind, several = false) {
   const ids = [...(several && !kind.facts.includes("nereid") ? ["nereid"] : []), ...kind.facts];
   return ids.map((id, at) => {
@@ -477,6 +477,9 @@ export function columnsOf(kind, several = false) {
         const raw = field || time ? valueAt(object, time || field.path) : null;
         return time ? Date.parse(raw) || null : typeof raw === "number" ? raw : named(object, kind, id, context);
       },
+      ...(id === "nereid" ? { choose: (object, context) => named(object, kind, id, context) } : {}),
+      // Its owner's id too, as a YAML or the CLI gives it: the cell shows the path.
+      ...(id === "owner" ? { find: (object) => String(valueAt(object, ".spec.owner.id") ?? "") } : {}),
     };
   });
 }
@@ -1179,7 +1182,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const [held, kept] = other ? [this.#tables.get(place.tab), this.trail.view(this.#viewOf(place.tab))] : [];
     if (held && kept) {
       held.table.restore(kept);
-      this.#ui.query = held.table.state().filter;
     }
     if (isReefs(view.location.hash, this.reef) && this.#seen()) {
       view.history.replaceState(view.history.state, "", hashFor(this.reef, place.tab));
@@ -1369,7 +1371,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       } else if (held) {
         // On the name that was open, in sight; on the row in its place when it was deleted here, else on the filter.
         const row = this.#rowOf(was.id) || (left && this.#rowOf(nextRow(left.rows, left.name, this.#rowsNow())));
-        (row || find).focus({ preventScroll: true });
+        (row || this.#tables.get(now.tab)?.table.rest() || find).focus({ preventScroll: true });
         row?.scrollIntoView({ block: "nearest" });
       }
     };
@@ -1645,6 +1647,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const held = { key, table: null, context: this.#context(), open: false };
     const [now, view] = [() => this.#kinds().find((each) => each.plural === plural) || kind, this.#viewOf(plural)];
     const state = (object) => stateOf(object, now(), held.context);
+    const within = (reads) => reads && ((object) => reads(object, held.context));
     const missed = (why) => {
       const chip = stateChip(this.ownerDocument, "failed", wordsOf(this.lang).table.notDeleted);
       chip.title = why;
@@ -1661,8 +1664,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       } : null,
       columns: [
         { id: "name", label: () => wordsOf(this.lang).name, value: (object) => nameShown(object, now()), marks: (object) => (held.table.why(object) ? missed(held.table.why(object)) : []) },
-        ...columnsOf(kind, several).map((each) => ({ id: each.id, wide: each.wide, label: () => each.label(held.context), value: (object) => each.value(object, held.context), text: (object) => each.text(object, held.context) })),
-        ...(kind.stateless ? [] : [{ id: "state", label: () => wordsOf(this.lang).sortFields.state, value: (object) => state(object)?.word ?? null, chip: (object) => {
+        ...columnsOf(kind, several).map((each) => ({
+          id: each.id, wide: each.wide, label: () => each.label(held.context), value: within(each.value), text: within(each.text), choose: within(each.choose), find: within(each.find),
+        })),
+        ...(kind.stateless ? [] : [{ id: "state", label: () => wordsOf(this.lang).sortFields.state, value: (object) => state(object)?.word ?? null, choose: (object) => stateOf(object, now(), { ...held.context, lang: "en" })?.word, chip: (object) => {
           const { key: tone, word } = state(object);
           return stateChip(this.ownerDocument, tone, word);
         } }]),
@@ -1677,8 +1682,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const kept = had ? had.table.state() : this.trail?.view(view);
     if (kept) {
       held.table.restore(kept);
-      this.#ui.query = had ? this.#ui.query : held.table.state().filter;
-      this.#parts.find.value = this.#ui.query;
     }
     this.#tables.set(plural, held);
     return held;
@@ -1691,14 +1694,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #drawTable(held, kind, context) {
     const { rows, listHead } = this.#parts;
     const [words, { table }] = [wordsOf(this.lang), held];
-    const [many, one] = [said(kind.title, this.lang), said(kind.one, this.lang)];
+    const many = said(kind.title, this.lang);
     const open = this.#chosen();
-    const several = this.#nereids().length > 0;
     Object.assign(held, { context, open: Boolean(open) });
     table.draw({
-      items: this.#list().items || [], keep: (each) => this.#matches(each, nameShown(each, kind), stateOf(each, kind, context), metaOf(each, kind, context, several)),
-      filter: this.#ui.query.trim(), current: open && idOf(open, kind), loading: this.#reads(), label: many, actions: this.#makes().map((each) => ({ ...each, main: true })),
-      empty: `${words.none(many)}. ${said(kind.empty, this.lang)}`, noMatch: words.noMatch(many, one, ""),
+      items: this.#list().items || [], current: open && idOf(open, kind), loading: this.#reads(), label: many, actions: this.#makes().map((each) => ({ ...each, main: true })),
+      empty: `${words.none(many)}. ${said(kind.empty, this.lang)}`,
     });
     if (table.node.parentNode !== rows) {
       rows.replaceChildren(table.node);
@@ -2407,7 +2408,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return;
     }
     // On the first that stayed, else on the row in the place of the first that went.
-    const next = () => table.toTick() || this.#rowOf(nextRow(rows, idOf(objects[0], kind), this.#rowsNow())) || this.#parts.find;
+    const next = () => table.toTick() || this.#rowOf(nextRow(rows, idOf(objects[0], kind), this.#rowsNow())) || table.rest();
     if (this.#seen() && this.#ui.tab === kind.plural && !this.#chosen()) {
       next().focus({ preventScroll: true });
     }

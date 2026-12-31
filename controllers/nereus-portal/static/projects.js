@@ -367,9 +367,6 @@ export function leadOfPath(path) {
 // What the name's column sorts by: a tab comes before anything a NAME holds, so a Project is always followed by the ones under it.
 export const treeOrder = (path) => path.join("\t");
 
-// Whether the filter's text (lowercase) finds a Project of the table: in what its row says, its parents' names too.
-export const pathMatches = (path, typed) => path.join("/").toLowerCase().includes(typed.replace(/\s*\/\s*/g, "/"));
-
 // A Project's children, by name.
 export function childrenOf(tree, id) {
   return tree.filter((node) => node.parent === id).sort(byName);
@@ -1241,15 +1238,15 @@ export function projectsScreen(deps) {
     // The tree in one line, or, on a Project's Sub-projects tab, the ones right under it.
     projects: (table, whole, served) => [
       {
-        id: "name", label: () => t().fields.name, value: (node) => (whole ? treeOrder(paths.get(node.id)) : node.name), text: (node) => node.name, ...(whole ? { lead: (node) => leadOfPath(paths.get(node.id)) } : {}),
+        id: "name", label: () => t().fields.name, value: (node) => (whole ? treeOrder(paths.get(node.id)) : node.name), text: (node) => node.name, ...(whole ? { lead: (node) => leadOfPath(paths.get(node.id)), find: (node) => paths.get(node.id).join("/") } : {}),
         marks: (node) => [...(node.id === state.project ? [activeTag(t())] : []), ...(table().why(node) ? [missedChip(table().why(node))] : [])],
       },
       count("subs", "subs", "subs"), ...(served ? [count("envs", "envs", "envs")] : []), count("teams", "teams", "teams"),
     ],
     environments: () => [
       { id: "name", label: () => t().fields.name, value: (env) => env.name, hint: (env) => t().openEnvTitle(env.name) },
-      { id: "state", label: () => t().table.state, value: envState, chip: (env) => stateChip(doc, env.state, envState(env)) },
-      { id: "serves", wide: true, label: () => t().table.serves, value: (env) => servesLine(env, tree(), t(), subject() && subject().id) },
+      { id: "state", label: () => t().table.state, value: envState, choose: (env) => (t().states[env.state] ? env.state : env.phase), chip: (env) => stateChip(doc, env.state, envState(env)) },
+      { id: "serves", wide: true, label: () => t().table.serves, value: (env) => servesLine(env, tree(), t(), subject() && subject().id), find: (env) => env.serves.map((id) => pathOf(tree(), id).join("/")).join("\n") },
       // Sorted by when; one with no end comes last.
       { id: "expires", label: () => t().table.expires, value: (env) => Date.parse(env.expiresAt) || Infinity, text: (env) => expiryLine(env, t()) },
     ],
@@ -1292,9 +1289,6 @@ export function projectsScreen(deps) {
       const kept = other ? other.state() : deps.trail && deps.trail.view(name);
       if (kept) {
         found.table.restore(kept);
-        if (!state.ui.query.has(place)) {
-          state.ui.query.set(place, found.table.state().filter);
-        }
       }
       tables.set(key, found.table);
     }
@@ -1310,14 +1304,9 @@ export function projectsScreen(deps) {
     return offered.filter((each) => !(opened() && each.id === "project")).map((each) => ({ ...each, main: true }));
   };
 
-  // The words of the tree's filter, asked after its table, which brings back the ones it was left with: under others it starts at page 1.
-  const treeTyped = () => (state.ui.query.get("/projects") || "").trim().toLowerCase();
   function drawTree(words) {
-    const table = treeTable();
-    const typed = treeTyped();
-    table.draw({
-      items: scoped(), every: tree(), keep: (node) => pathMatches(paths.get(node.id), typed), filter: typed, current: subject() && subject().id, label: words.projects,
-      actions: opened() || overview() ? [] : makes(), empty: words.none.projects(), noMatch: words.noMatch(typed),
+    treeTable().draw({
+      items: scoped(), every: tree(), current: subject() && subject().id, label: words.projects, actions: opened() || overview() ? [] : makes(), empty: words.none.projects(),
     });
   }
 
@@ -1328,19 +1317,15 @@ export function projectsScreen(deps) {
     let table;
     if (!state.data.tree) {
       table = treeTable();
-      table.draw({ items: [], loading: true, filter: treeTyped(), label: words.projects });
+      table.draw({ items: [], loading: true, label: words.projects });
     } else {
       drawTree(words);
       table = tableNow();
     }
     if (state.data.tree && opened()) {
-      const typed = query().trim().toLowerCase();
       const of = { environments: () => statuses.rows(viewKey(), envsHere(), item, () => true).filter((each) => !each.hidden).map((each) => each.env), teams: teamsHere, "sub-projects": kidsHere }[tab];
-      const keep = {
-        environments: (env) => envMatches(env, typed, tree(), words), teams: (team) => matches(typed, team.name, leadOf(membersOfTeam(team))), "sub-projects": (node) => matches(typed, node.name),
-      }[tab];
       table.draw({
-        items: of(), ...(tab === "sub-projects" ? { every: tree() } : {}), keep, filter: typed, current: item, label: words.tabs[tab], actions: makes(), noMatch: words.noMatch(typed),
+        items: of(), ...(tab === "sub-projects" ? { every: tree() } : {}), current: item, label: words.tabs[tab], actions: makes(),
         empty: (tab === "environments" && statuses.none(viewKey(), envsHere(), item, words)) || words.none[tab](opened().name),
       });
     }
@@ -1483,7 +1468,7 @@ export function projectsScreen(deps) {
   const glanceOf = (id) => {
     if (!glances.has(id)) {
       const columns = columnsOf.environments();
-      glances.set(id, dataTable(doc, { kind: "environment", own: true, lang: deps.lang, idOf: (env) => env.name, hrefOf: (env) => envHash(env.name), columns: [columns[0], columns[1], columns[3]] }));
+      glances.set(id, dataTable(doc, { kind: "environment", own: true, lang: deps.lang, things: countIn.environment, idOf: (env) => env.name, hrefOf: (env) => envHash(env.name), columns: [columns[0], columns[1], columns[3]] }));
     }
     return glances.get(id);
   };
@@ -1556,7 +1541,7 @@ export function projectsScreen(deps) {
       state.focusItem = null;
       const name = (overview() ? main : rows).querySelector(`a[data-id="${CSS.escape(wanted)}"]`);
       if (name || !now) {
-        (name || filter).focus({ preventScroll: true });
+        (name || tableNow().rest()).focus({ preventScroll: true });
       }
       if (name) {
         name.scrollIntoView({ block: "nearest" });
@@ -1634,7 +1619,11 @@ export function projectsScreen(deps) {
   // ---- A Project's Edit (#3723) and Delete (#3722).
   const projectScreen = {
     send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active: () => state.project,
-    node: byId, tree: tree, orgName, rowsNode: rows, one, filter, anchor, draw, load,
+    node: byId, tree: tree, orgName, rowsNode: rows, one, anchor, draw, load,
+    // What takes the focus when a row that had it is gone.
+    get filter() {
+      return frame.table() ? tableShown().rest() : filter;
+    },
     path: (id) => {
       const path = [];
       for (let node = byId(id); node; node = byId(node.parent)) {
@@ -1871,6 +1860,7 @@ export function projectsScreen(deps) {
             state.ui.folded.delete(node.id);
           }
           state.ui.query.delete(`${to.project || ""}/${to.tab || "projects"}`);
+          tableOf(to.project || null, to.tab || "projects").clearFilters();
           go(hashOf(to));
         }
       }

@@ -14,6 +14,8 @@ import re
 import pytest
 import yaml
 
+import column_filter
+
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 
@@ -835,7 +837,10 @@ def test_an_owner_shows_by_its_path_and_one_outside_the_tree_by_its_id(lists_pag
   meta = screen.locator(".nk-pane-row-meta" if size != DESKTOP else ".nk-data-table tbody tr")
   start = "^" if size != DESKTOP else "^(far|near|whole)"
   expect(meta).to_have_text([re.compile(f"{start}organization/{GLOBEX['id']}"), re.compile(f"{start}project/acme/shop/web"), re.compile(f"{start}organization/acme")])
-  screen.locator(".nk-find input").fill("shop/web")
+  if size == DESKTOP:
+    column_filter.typed(screen.locator(".nk-data-table"), "Owner", "shop/web")
+  else:
+    screen.locator(".nk-find input").fill("shop/web")
   expect(deletes.rows(page)).to_have_text(["near"])
   deletes.shot(page, "owner-path", size)
   deletes.rows(page).first.click()
@@ -1001,7 +1006,7 @@ def test_the_sessions_are_listed_with_no_state_and_no_sort_by_it(lists_page, siz
     expect(sort).to_contain_text("Sort: State")
   else:
     expect(sort).to_have_count(0)
-    screen.locator(".nk-data-table th").get_by_role("button", name="State").click()
+    screen.locator(".nk-data-table th").get_by_role("button", name="State", exact=True).click()
     expect(heads.filter(has_text="State")).to_have_attribute("aria-sort", "ascending")
   page.evaluate("() => { location.hash = '#/rooms/roomsessions'; }")
   expect(deletes.rows(page)).to_have_text(SESSION_NAMES)
@@ -1015,9 +1020,15 @@ def test_the_sessions_are_listed_with_no_state_and_no_sort_by_it(lists_page, siz
   else:
     expect(heads.filter(has_text="Name")).to_have_attribute("aria-sort", "ascending")
     expect(screen.locator(".nk-data-table th", has_text="State")).to_have_count(0)
-  page.get_by_label("Filter sessions").fill("pending")
-  expect(deletes.rows(page)).to_have_count(0)
-  page.get_by_label("Filter sessions").fill("")
+  # Neither its rows nor its table's columns hold the word.
+  if size == DESKTOP:
+    column_filter.typed(screen.locator(".nk-data-table"), "Name", "pending")
+    expect(deletes.rows(page)).to_have_count(0)
+    column_filter.typed(screen.locator(".nk-data-table"), "Name", "")
+  else:
+    page.get_by_label("Filter sessions").fill("pending")
+    expect(deletes.rows(page)).to_have_count(0)
+    page.get_by_label("Filter sessions").fill("")
   deletes.shot(page, "sessions", size)
 
 

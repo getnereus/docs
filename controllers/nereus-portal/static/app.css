@@ -6578,16 +6578,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   margin: 0;
 }
 
-/* The Environments' Live and Expired, beside the filter of their table. */
-#projects-split[data-list="table"][data-tab="environments"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold {
-  flex-basis: 640px;
-}
-
-#projects-split[data-list="table"][data-tab="environments"] .nk-filter-body {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-
 .projects-rule {
   margin: 0;
 }

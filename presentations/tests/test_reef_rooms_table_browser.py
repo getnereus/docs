@@ -11,6 +11,8 @@ import re
 
 import pytest
 
+import column_filter
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -42,7 +44,7 @@ def strip(page):
 
 
 def heads(page):
-  return page.locator(f"{AT} .nk-data-table th button")
+  return page.locator(f"{AT} .nk-data-table th [data-act=sort]")
 
 
 def command(page, name):
@@ -75,7 +77,7 @@ def test_the_rooms_are_a_table_of_what_the_kind_declares(lists_page, size):
   said = ["Name", "Owner", "Keeps for", "Keeps up to", "State"]
   expect(heads(page)).to_have_text(said)
   # What a tablet has no room for goes, never the name or the state.
-  expect(page.locator(f"{AT} .nk-data-table th button:visible")).to_have_text(said if size == DESKTOP else [each for each in said if each != "Keeps up to"])
+  expect(page.locator(f"{AT} .nk-data-table th [data-act=sort]:visible")).to_have_text(said if size == DESKTOP else [each for each in said if each != "Keeps up to"])
   expect(page.locator(f"{AT} .nk-data-table .nk-state-chip")).to_have_text(rooms.STATES)
   expect(page.locator(f"{AT} .nk-data-table tbody tr").first.locator("td:visible").nth(2)).to_have_text("project/prj-3c8v5n0w6d")
   # Nothing is open beside it, and a row has no action of its own.
@@ -83,6 +85,63 @@ def test_the_rooms_are_a_table_of_what_the_kind_declares(lists_page, size):
   expect(page.locator(f"{AT} .nk-data-table tbody button")).to_have_count(0)
   expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Rooms5", "Peers4", "Sessions2"])
   deletes.shot(page, "table", size)
+
+
+@pytest.mark.parametrize("size", [DESKTOP, (1024, 768), TABLET])
+def test_the_state_is_filtered_by_its_words_and_the_owner_by_its_path_or_its_id(lists_page, size):
+  """#4767: a Reef's kind says no more than its columns; the last one's box stays in the window."""
+  opened, expect = lists_page
+  page, _ = rooms.opened_at(opened, size)
+  names_are(page, expect, NAMES)
+  at = page.locator(f"{AT} .nk-data-table")
+  expect(page.locator(f"{AT} .nk-pane-head")).to_be_hidden()
+  column_filter.icon(at, "State").click()
+  box_of = column_filter.box(at)
+  expect(box_of.locator("label")).to_have_text(["Failed", "Opening", "Pending", "Ready"])
+  expect(box_of).to_be_in_viewport(ratio=1)
+  box_of.get_by_role("checkbox", name="Ready").check()
+  ready = [name for name, state in zip(NAMES, rooms.STATES, strict=True) if state == "Ready"]
+  names_are(page, expect, ready)
+  deletes.shot(page, "table-state-box", size)
+  box_of.get_by_role("checkbox", name="Failed").press("Space")
+  names_are(page, expect, [name for name, state in zip(NAMES, rooms.STATES, strict=True) if state in ("Ready", "Failed")])
+  page.keyboard.press("Enter")
+  expect(column_filter.icon(at, "State")).to_be_focused()
+  column_filter.kept(at, expect, "State", "Failed, Ready")
+  column_filter.typed(at, "Owner", "prj-3c8v5n0w6d")
+  expect(strip(page)).to_contain_text(" of 5 rooms")
+  expect(at.locator("tbody tr").first.locator("td:visible").nth(2)).to_have_text("project/prj-3c8v5n0w6d")
+  strip(page).get_by_role("button", name="Clear filters").click()
+  names_are(page, expect, NAMES)
+
+
+def test_a_read_keeps_the_box_open_with_its_text_its_values_and_the_focus(lists_page):
+  """#4767: the Rooms are read again while the person types; what is new passes the filter too, and a new state is offered."""
+  opened, expect = lists_page
+  page, stand = rooms.opened_at(opened, DESKTOP)
+  at = page.locator(f"{AT} .nk-data-table")
+  column_filter.icon(at, "Name").click()
+  field = column_filter.box(at).get_by_role("textbox")
+  page.keyboard.type("op")
+  names_are(page, expect, [each for each in NAMES if "op" in each])
+  field.evaluate("(node) => node.setSelectionRange(1, 1)")
+  stand.items["rooms"] = [*stand.items["rooms"], rooms.opened_room("shop", rooms.WEB, "2026-11-20T09:30:00Z")]
+  rooms.read_again(page)
+  names_are(page, expect, sorted([*(each for each in NAMES if "op" in each), "shop"]))
+  expect(field).to_be_focused()
+  page.keyboard.type("x")
+  expect(field).to_have_value("oxp")
+  page.keyboard.press("Escape")
+  strip(page).get_by_role("button", name="Clear filters").click()
+  # One less state: the checkbox that has the focus keeps it, and what was ticked stays on offer.
+  column_filter.icon(at, "State").click()
+  ready = column_filter.box(at).get_by_role("checkbox", name="Ready")
+  ready.press("Space")
+  stand.items["rooms"] = [each for each, state in zip(rooms.ROOMS, rooms.STATES, strict=True) if state != "Failed"]
+  rooms.read_again(page)
+  expect(column_filter.box(at).locator("label")).to_have_text(["Opening", "Pending", "Ready"])
+  expect(ready).to_be_focused()
+  expect(ready).to_be_checked()
 
 
 def test_under_840_px_the_list_is_rows_with_no_tick_and_no_table(lists_page):
@@ -237,8 +296,8 @@ def test_the_table_comes_back_as_it_was_left(lists_page, way):
   many(stand)
   page.route("**/v1/rooms/rooms", stand.answer)
   rooms.read_again(page)
-  find = page.locator(f"{AT} .nk-find input")
-  find.fill("room-")
+  at = page.locator(f"{AT} .nk-data-table")
+  column_filter.typed(at, "Name", "room-")
   heads(page).nth(0).click()
   page.locator(f'{AT} [data-act="next"]').click()
   shown = page.locator(f"{AT} .nk-data-table-foot [role=status]")
@@ -251,7 +310,7 @@ def test_the_table_comes_back_as_it_was_left(lists_page, way):
     # The stand's own route is the page's, so the reload reads the same Rooms.
     page.reload()
   expect(shown).to_have_text("Showing 26 to 30 of 30")
-  expect(find).to_have_value("room-")
+  column_filter.kept(at, expect, "Name", "room-")
   expect(page.locator(f'{AT} .nk-data-table th[aria-sort="descending"]')).to_have_text("Name")
   expect(box(page, "room-2")).to_be_checked()
   expect(strip(page)).to_contain_text("1 selected")
@@ -445,7 +504,7 @@ def test_a_room_deleted_elsewhere_gives_its_place_to_the_table(lists_page):
   rooms.read_again(page)
   names_are(page, expect, [each for each in NAMES if each != "ops"])
   expect(page.locator(".nk-snack")).to_contain_text("There is no room ops")
-  expect(page.locator(f"{AT} .nk-find input")).to_be_focused()
+  expect(heads(page).first).to_be_focused()
 
 
 def test_watch_live_takes_the_room_s_screen_and_gives_it_back(lists_page):
@@ -494,8 +553,8 @@ def test_a_link_to_another_kind_and_back_finds_the_list_as_it_was_left(lists_pag
   ops = next(each for each in rooms.SESSION_NAMES if each.startswith("ops"))
   heads(page).first.click()
   names_are(page, expect, sorted(rooms.SESSION_NAMES, reverse=True))
-  find = page.locator(f"{AT} .nk-find input")
-  find.fill("ops")
+  at = page.locator(f"{AT} .nk-data-table")
+  column_filter.typed(at, "Name", "ops")
   names_are(page, expect, [ops])
   link(page, ops).click()
   page.locator(f"{AT} a.nk-row", has_text="room/ops").click()
@@ -506,12 +565,12 @@ def test_a_link_to_another_kind_and_back_finds_the_list_as_it_was_left(lists_pag
   expect(page.locator("#app-step")).to_contain_text("1 of 1")
   page.go_back()
   names_are(page, expect, [ops])
-  expect(find).to_have_value("ops")
+  column_filter.kept(at, expect, "Name", "ops")
   expect(page.locator(f"{AT} .nk-data-table th[aria-sort='descending']")).to_have_text("Name")
-  # A kind opened anew starts with no filter.
+  # Each kind has its own filters.
   page.locator("#reef-tabs [data-own]", has_text="Rooms").click()
   names_are(page, expect, NAMES)
-  expect(find).to_have_value("")
+  column_filter.kept(at, expect, "Name", None)
 
 
 def test_a_contract_that_changes_leaves_one_new_and_one_display_options(lists_page):

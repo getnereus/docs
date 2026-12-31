@@ -9,6 +9,7 @@ import pathlib
 import re
 import threading
 
+import column_filter
 import pytest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -114,9 +115,16 @@ def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_move
   expect(page.locator(f"#{screen}-rows [data-kind]")).to_have_count(shown)
   # A second press is the read in flight; the filter works meanwhile.
   control.click()
-  page.locator(f"#{screen}-filter").fill("zebra")
+  # On a desktop the Projects are a table, filtered in its header (#4767).
+  table = page.locator(f"#{screen}-rows .nk-data-table")
+  if screen == "projects" and size == DESK:
+    column_filter.icon(table, "Name").click()
+    field = column_filter.box(table).get_by_role("textbox")
+  else:
+    field = page.locator(f"#{screen}-filter")
+  field.fill("zebra")
   expect(page.locator(f"#{screen}-rows .nk-pane-none, #{screen}-rows .nk-data-table-none")).to_be_visible()
-  page.locator(f"#{screen}-filter").fill("")
+  field.fill("")
   asked = reads(stand, READ[screen])
   gate.set()
   expect(page.locator(f"#{screen}-rows [data-kind]")).to_have_count(shown + 1)

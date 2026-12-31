@@ -1331,7 +1331,7 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   still(page)
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "projects-filter", "menu-account")
+  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "button role=new-project", "menu-account")
   crumb.locator('[data-kind="org"]').focus()
   page.keyboard.press("Enter")
   expect(page.locator("#context-panel")).to_be_visible()

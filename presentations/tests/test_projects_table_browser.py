@@ -10,6 +10,8 @@ import re
 
 import pytest
 
+import column_filter
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -49,7 +51,11 @@ def box(page, project):
 
 
 def head(page, name):
-  return page.locator(f"{TABLE} thead button", has_text=re.compile(f"^{name}$"))
+  return page.locator(f"{TABLE} thead [data-act=sort]", has_text=re.compile(f"^{name}$"))
+
+
+def filtered(page, text):
+  column_filter.typed(page.locator(TABLE), "Name", text)
 
 
 def tab(page, name):
@@ -71,7 +77,7 @@ def test_the_tree_is_a_table_with_the_parents_quiet_before_a_name(still_page, si
   opened, expect = still_page
   page = projects.opened_on(opened, deletes.delete_stand(), size)
   projects.rows_are(expect, page, TREE)
-  expect(page.locator(f"{TABLE} thead button")).to_have_text(["Name", "Sub-projects", "Environments", "Teams"])
+  expect(page.locator(f"{TABLE} thead [data-act=sort]")).to_have_text(["Name", "Sub-projects", "Environments", "Teams"])
   expect(link(page, HOOKS)).to_have_text("payments / payments-api / webhooks")
   expect(link(page, HOOKS).locator(".nk-data-table-lead")).to_have_text("payments / payments-api /")
   expect(link(page, PAY).locator(".nk-data-table-lead")).to_have_count(0)
@@ -95,10 +101,10 @@ def test_the_sort_and_the_filter_are_over_the_whole_tree(still_page):
   # The same number keeps the tree's order.
   projects.rows_are(expect, page, [PAY, API, CHECKOUT, LEDGER, HOOKS])
   expect(page.locator(f"{TABLE} th[data-sorted]")).to_have_attribute("aria-sort", "descending")
-  page.locator("#projects-filter").fill("payments-api")
+  filtered(page, "payments-api")
   projects.rows_are(expect, page, [API, HOOKS])
-  page.locator("#projects-filter").fill("nothing")
-  expect(page.locator(f"{TABLE} .nk-data-table-none")).to_have_text("Nothing matches “nothing”")
+  filtered(page, "nothing")
+  expect(page.locator(f"{TABLE} .nk-data-table-none")).to_have_text("Nothing matches the filters.")
 
 
 def test_the_active_project_s_table_is_what_is_under_it_and_says_which_it_is(still_page):
@@ -155,7 +161,7 @@ def test_a_project_s_own_lists_are_tables_with_what_goes_into_it_over_them(still
   stand.can[("projects", PAY)] = (200, {"allowed": True})
   stand.can[("teams", PAY)] = (200, {"allowed": True})
   page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}")
-  heads, tools = page.locator(f"{TABLE} thead button"), page.locator("#projects-list .nk-data-table-tools [data-role]")
+  heads, tools = page.locator(f"{TABLE} thead [data-act=sort]"), page.locator("#projects-list .nk-data-table-tools [data-role]")
   expect(heads).to_have_text(["Name", "State", "Serves", "Expires"])
   projects.rows_are(expect, page, ["pay-dev", "shared-qa"])
   expect(page.locator(f"{TABLE} tbody tr").nth(1).locator("td")).to_have_text(["shared-qa", "Ready", "project/payments +1", "never expires"])
@@ -195,13 +201,13 @@ def test_a_filter_on_a_project_s_environments_says_how_many_match(still_page):
   opened, expect = still_page
   page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/open/{PAY}")
   said = page.locator(f"{STRIP} [role=status]")
-  page.locator("#projects-filter").fill("shared")
+  filtered(page, "shared")
   projects.rows_are(expect, page, ["shared-qa"])
   shot(page, "environments-filtered")
-  expect(said).to_have_text("1 of 2 Environments match the filter")
-  page.locator("#projects-filter").fill("nothing")
-  expect(said).to_have_text("0 of 2 Environments match the filter")
-  page.locator("#projects-filter").fill("")
+  expect(said).to_have_text("1 of 2 Environments")
+  filtered(page, "nothing")
+  expect(said).to_have_text("0 of 2 Environments")
+  filtered(page, "")
   expect(said).to_have_text("2 Environments")
 
 
@@ -247,7 +253,7 @@ def test_the_table_comes_back_as_it_was_left(still_page, way):
   opened, expect = still_page
   stand = many(deletes.delete_stand())
   page = projects.opened_on(opened, stand, DESK)
-  page.locator("#projects-filter").fill("p-")
+  filtered(page, "p-")
   head(page, "Name").click()
   page.locator(f'{TABLE} [data-act="next"]').click()
   first = page.locator(f"{TABLE} tbody a").first
@@ -273,7 +279,7 @@ def test_the_table_comes_back_as_it_was_left(still_page, way):
     page.locator("#app-back").click()
   at(page, expect, stand, "#/projects")
   expect(first).to_have_text("p-35")
-  expect(page.locator("#projects-filter")).to_have_value("p-")
+  column_filter.kept(page.locator(TABLE), expect, "Name", "p-")
   expect(box(page, "prj-many000034")).to_be_checked()
   expect(page.locator(STRIP)).to_contain_text("1 selected")
   expect(link(page, "prj-many000025")).to_be_focused()
@@ -285,13 +291,13 @@ def test_the_table_comes_back_as_it_was_left(still_page, way):
 def test_a_reload_of_the_list_keeps_its_filter_and_its_page(still_page):
   opened, expect = still_page
   page = projects.opened_on(opened, many(deletes.delete_stand()), DESK)
-  page.locator("#projects-filter").fill("p-")
+  filtered(page, "p-")
   page.locator(f'{TABLE} [data-act="next"]').click()
   first = page.locator(f"{TABLE} tbody a").first
   expect(first).to_have_text("p-26")
   page.reload()
   expect(first).to_have_text("p-26")
-  expect(page.locator("#projects-filter")).to_have_value("p-")
+  column_filter.kept(page.locator(TABLE), expect, "Name", "p-")
 
 
 def test_a_ticked_project_outside_the_active_one_is_not_said_gone(still_page):

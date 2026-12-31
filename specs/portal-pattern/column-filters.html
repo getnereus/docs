@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Column filters</title>
+<!-- The approved mockup of issue #4767 (each column of a table has its own filter in the header, and the filter's row over the table is gone).
+     The owner chose it on 2026-12-30. ?theme=dark opens it in dark.
+
+     Where the filter stands, the box it opens and what the strip says are what was approved; the portal's own tokens give the colours.
+     The page stands alone, so it stays as it was approved whatever the kit draws later. Invented data: nothing is read from a platform. -->
+<style>
+  :root { --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --high: #d4dede; --outline: #777; --primary: #006a6a; --on: #fff; --edge: #f0f4f4; --head: #e2eaea; --rule: #a9bcbb; }
+  [data-theme="dark"] { --page: #000; --card: #0c0c0c; --line: #2a2a2a; --text: #f5f5f5; --muted: #a8a8a8; --high: #3a4444; --outline: #919191; --primary: #4cdada; --on: #003737; --edge: #1a1f1f; --head: #262e2e; --rule: #45504f; }
+  body { margin: 0; padding: 32px; background: var(--page); color: var(--text); font: 14px/20px system-ui, sans-serif; }
+  main { max-width: 1140px; margin: 0 auto; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  h1 { font-size: 22px; line-height: 28px; }
+  h2 { margin: 32px 0 12px; font-size: 16px; line-height: 24px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .link { padding: 4px 8px; color: var(--primary); font-weight: 500; }
+  .table { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .strip { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; background: var(--edge); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--rule); background: var(--head); font-size: 12px; text-align: left; }
+  td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+  .head { display: flex; align-items: center; gap: 4px; }
+  .sort { padding: 0; font-weight: 700; }
+  .funnel { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 6px; color: var(--muted); }
+  .funnel svg { width: 15px; height: 15px; fill: currentColor; }
+  .funnel:hover, .funnel[aria-expanded="true"] { background: var(--high); }
+  .funnel.on { background: var(--primary); color: var(--on); }
+  .box { position: fixed; z-index: 1; box-sizing: border-box; width: 248px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 16px rgb(0 0 0 / 20%); }
+  .box input[type="text"] { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; background: none; }
+  .box label { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+  .box .link { display: block; margin: 8px 0 0 auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Column filters</h1>
+  <p>Each column has a small filter in its header, beside its sort. It opens a box: a text to type, or the column's values to tick where they are a few known words. The rows change while the person types; Enter and Escape close the box and give the focus back to the icon.</p>
+  <p>A column that filters shows its icon filled, and its name says the filter. Filters of several columns apply together, the strip says how many rows are left, and Clear filters takes them all away, also with no row left.</p>
+  <h2>Rooms: Name, Owner and Keeps for by a text, State by its values</h2>
+  <div class="table"></div>
+</main>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+  const COLUMNS = ["Name", "Owner", "Keeps for", "State"], CHOOSE = 3;
+  const ROOMS = [["billing", "project/acme/billing", "30d", "Ready"], ["design", "project/acme/shop", "7d", "Opening"], ["ops", "organization/acme", "7d", "Ready"], ["release", "project/acme/shop", "30d", "Failed"], ["support", "organization/acme", "14d", "Pending"]];
+  const FUNNEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z"/></svg>';
+  const filters = new Map(), host = document.querySelector(".table");
+  let [sort, turn, close] = [0, 1, () => {}];
+  host.innerHTML = `<div class="strip"><span role="status"></span><button class="link" hidden>Clear filters</button></div><table><thead><tr>${COLUMNS.map((name, at) => `<th aria-label="${name}"><div class="head"><button class="sort" data-at="${at}">${name}</button><button class="funnel" data-at="${at}" aria-haspopup="dialog" aria-expanded="false">${FUNNEL}</button></div></th>`).join("")}</tr></thead><tbody></tbody></table>`;
+  const [said, clear, body] = ["[role=status]", ".strip .link", "tbody"].map((each) => host.querySelector(each));
+  const says = (filter) => (filter.set ? [...filter.set].join(", ") : filter.text);
+  function draw() {
+    const left = ROOMS.filter((row) => [...filters].every(([at, filter]) => (filter.set ? filter.set.has(row[at]) : row[at].toLowerCase().includes(filter.text.trim().toLowerCase())))).sort((a, b) => turn * a[sort].localeCompare(b[sort], undefined, { numeric: true }));
+    body.replaceChildren(...left.map((row) => { const line = document.createElement("tr"); line.append(...row.map((each) => { const cell = document.createElement("td"); cell.textContent = each; return cell; })); return line; }));
+    if (!left.length) body.innerHTML = '<tr><td colspan="4">Nothing matches the filters.</td></tr>';
+    said.textContent = filters.size ? `${left.length} of ${ROOMS.length} rooms` : `${ROOMS.length} rooms`;
+    clear.hidden = !filters.size;
+    host.querySelectorAll(".funnel").forEach((icon) => { const at = Number(icon.dataset.at), now = filters.get(at); icon.classList.toggle("on", Boolean(now)); icon.setAttribute("aria-label", `Filter by ${COLUMNS[at]}${now ? `, now ${says(now)}` : ""}`); icon.title = now ? `${COLUMNS[at]}: ${says(now)}` : `Filter by ${COLUMNS[at]}`; });
+  }
+  function open(icon) {
+    const at = Number(icon.dataset.at), now = filters.get(at), box = document.createElement("div"), under = icon.getBoundingClientRect();
+    box.className = "box"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", `Filter by ${COLUMNS[at]}`);
+    box.innerHTML = `${at === CHOOSE ? [...new Set(ROOMS.map((row) => row[at]))].sort().map((each) => `<label><input type="checkbox" value="${each}"> ${each}</label>`).join("") : `<input type="text" placeholder="${COLUMNS[at]} has…" aria-label="${COLUMNS[at]} has…">`}<button class="link">Clear</button>`;
+    const fields = [...box.querySelectorAll("input")];
+    fields.forEach((each) => { if (at === CHOOSE) each.checked = Boolean(now?.set.has(each.value)); else each.value = now?.text || ""; });
+    box.style.top = `${under.bottom + 6}px`; box.style.left = `${Math.max(8, Math.min(under.left - 16, innerWidth - 256))}px`;
+    const outside = (event) => { if (!box.contains(event.target) && !icon.contains(event.target)) close(); };
+    close = () => { box.remove(); icon.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); close = () => {}; icon.focus(); };
+    box.addEventListener("input", () => { const set = new Set(fields.filter((each) => each.checked).map((each) => each.value)); filters.delete(at); if (at === CHOOSE ? set.size : fields[0].value.trim()) filters.set(at, at === CHOOSE ? { set } : { text: fields[0].value }); draw(); });
+    box.addEventListener("keydown", (event) => { if (event.key === "Escape" || (event.key === "Enter" && event.target.matches("input"))) { event.preventDefault(); close(); } });
+    box.querySelector(".link").addEventListener("click", () => { filters.delete(at); draw(); close(); });
+    document.addEventListener("click", outside, true); document.body.append(box); icon.setAttribute("aria-expanded", "true"); fields[0].focus();
+  }
+  host.addEventListener("click", (event) => {
+    const icon = event.target.closest(".funnel"), header = event.target.closest(".sort");
+    if (icon) { const shown = icon.getAttribute("aria-expanded") === "true"; close(); if (!shown) open(icon); }
+    if (header) { const at = Number(header.dataset.at); turn = sort === at ? -turn : 1; sort = at; draw(); }
+  });
+  clear.addEventListener("click", () => { filters.clear(); draw(); host.querySelector(".funnel").focus(); });
+  draw();
+</script>
+</body>
+</html>

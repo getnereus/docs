@@ -5049,8 +5049,8 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 /* The data table (#4687, the NDS's data-table, static/data-table.js): on a frame whose list is a table (split.js's data-list) the
-   head is one row, the filter that never folds, over a bordered card of one-line rows. The card
-   scrolls inside: its header and its foot stay in sight. */
+   head is the chips of the list, when it has any, over a bordered card of one-line rows: each column filters in its own header (#4767).
+   The card scrolls inside: its header and its foot stay in sight. */
 .nk-split[data-list="table"] > .nk-pane-list {
   background: var(--nk-mono-surface);
 }
@@ -5063,8 +5063,16 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   border-bottom: 0;
 }
 
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head .nk-find {
+  display: none;
+}
+
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head:not(:has(.nk-chips:not([hidden]) .nk-chip:not([hidden]), .nk-notice:not([hidden]))) {
+  display: none;
+}
+
 .nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold {
-  flex: 0 1 440px;
+  flex: 0 1 auto;
   grid-template-rows: 1fr;
   margin: 0;
   visibility: visible;
@@ -5073,6 +5081,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold .nk-filter-body {
   padding: 0;
+  border-bottom: 0;
 }
 
 .nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head > .nk-filter-fold ~ .nk-filter-fold,
@@ -5086,6 +5095,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   align-items: start;
   padding: 4px 24px 24px;
   overflow: hidden;
+}
+
+/* With no chips over it the table keeps the room the other lists have under the refresh line. */
+.nk-split[data-list="table"] > .nk-pane-list > .nk-pane-head:not(:has(.nk-chips:not([hidden]) .nk-chip:not([hidden]), .nk-notice:not([hidden]))) ~ .nk-pane-rows {
+  padding-top: 16px;
 }
 
 /* The rows that stay stand out from the data (#4754): the strip and the foot are one tone, the header another, a zebra row a third. */
@@ -5289,21 +5303,44 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   width: 26%;
 }
 
+/* The sort and, right beside it, the column's filter (#4767, static/column-filter.js). */
+.nk-data-table-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+
 .nk-data-table th button {
   display: flex;
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  width: 100%;
+  width: auto;
+  min-width: 0;
   height: 40px;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 4px 0 12px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.nk-data-table th button.nk-data-table-filter {
+  flex: none;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--nk-small);
+}
+
+.nk-data-table th button.nk-data-table-filter[data-on] {
+  background: var(--nk-primary);
+  color: var(--nk-on-primary);
 }
 
 .nk-data-table th button svg {
@@ -5442,7 +5479,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 /* Its text starts where the card's title does. */
-.nk-data-table[data-own] :is(td:first-child:not([data-tick]), th:first-child button) {
+.nk-data-table[data-own] :is(td:first-child:not([data-tick]), th:first-child [data-act="sort"]) {
   padding-left: var(--nk-card-pad, 16px);
 }
 
@@ -5474,8 +5511,8 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   font: 400 13px/20px var(--nk-mono-font);
 }
 
-/* The columns a narrow frame leaves out, never the one the table is sorted by. */
-.nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted]) {
+/* The columns a narrow frame leaves out, never one the table is sorted or filtered by. */
+.nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted], [data-filtered]) {
   display: none;
 }
 
@@ -5587,6 +5624,60 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-data-table :is(a, button, select):focus-visible {
   outline: 2px solid var(--nk-mono-text);
   outline-offset: -2px;
+}
+
+.nk-data-table th button.nk-data-table-filter:focus-visible {
+  outline-offset: 1px;
+}
+
+/* What a column's filter opens: a text to find or its values to tick, over the page, so the card cuts none of it. */
+.nk-data-table-box {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  box-sizing: border-box;
+  width: 248px;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 12px;
+  background: var(--nk-mono-low);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 12%);
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-data-table-values label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.nk-data-table-values input {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--nk-primary);
+}
+
+.nk-data-table-box > .nk-button {
+  justify-self: end;
+  width: auto;
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.nk-data-table-box :is(input[type="checkbox"], .nk-button):focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
 }
 
 .nk-data-table input:focus-visible {

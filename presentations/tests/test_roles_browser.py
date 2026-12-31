@@ -10,6 +10,8 @@ import pathlib
 
 import pytest
 
+import column_filter
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -255,6 +257,11 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
     baseline.matches(page, baseline.split_name("roles-item", size, scheme))
 
 
+def filtered(page, text):
+  """The table's own filter by name (#4767)."""
+  column_filter.typed(page.locator("#roles-rows .nk-data-table"), "Name", text)
+
+
 def many_stand(count=60):
   return roles_stand(own=[role(f"role-{at:02}", "build:builds:list") for at in range(1, count + 1)])
 
@@ -284,7 +291,7 @@ def test_a_role_opened_from_page_two_comes_back_to_page_two(still_page):
   page.go_back()
   expect(status).to_have_text("Showing 26 to 50 of 64")
   # A filter starts at its first page, and counts what it leaves out.
-  page.locator("#roles-filter").fill("role-3")
+  filtered(page, "role-3")
   expect(status).to_have_text("Showing 1 to 10 of 10 (64 in all)")
 
 
@@ -300,7 +307,7 @@ def test_previous_and_next_follow_the_table_s_order_and_add_no_step_to_back(stil
   """#4689 (NDS NV7): the shell says the place in what the filter leaves, by the table's own sort; one Back gives the table."""
   opened, expect = still_page
   page = opened_on(opened, many_stand(), DESK)
-  page.locator("#roles-filter").fill("role-")
+  filtered(page, "role-")
   page.get_by_role("button", name="Name", exact=True).click()
   expect(page.locator("#roles-rows [data-kind=role]").first).to_have_text("role-60")
   row(page, "role-37").click()
@@ -347,7 +354,7 @@ def test_a_reload_brings_the_table_back_as_it_was_left(still_page):
   stand = many_stand()
   page = opened_on(opened, stand, DESK)
   status = page.locator("#roles-rows .nk-data-table-foot [role=status]")
-  page.locator("#roles-filter").fill("role-")
+  filtered(page, "role-")
   page.get_by_role("button", name="Name", exact=True).click()
   page.get_by_role("button", name="Next page").click()
   tick(page, "role-30").check()
@@ -361,7 +368,7 @@ def test_a_reload_brings_the_table_back_as_it_was_left(still_page):
       page.evaluate('() => window.history.replaceState(null, "", window.location.href)')
     page.reload()
     expect(status).to_have_text("Showing 26 to 50 of 60 (64 in all)")
-    expect(page.locator("#roles-filter")).to_have_value("role-")
+    column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-")
     expect(page.locator("#roles-rows [data-kind=role]").first).to_have_text("role-35")
     expect(tick(page, "role-30")).to_be_checked()
     expect(tick(page, "role-31")).not_to_be_checked()
@@ -398,7 +405,7 @@ def test_a_table_kept_is_never_another_account_s(still_page, way):
   page = opened_on(opened, stand, DESK)
   signs_in(page, stand, "sub-ana")
   page.reload()
-  page.locator("#roles-filter").fill("role-3")
+  filtered(page, "role-3")
   for name in ("role-30", "role-31", "role-32"):
     tick(page, name).check()
   expect(strip(page).get_by_role("button", name="Delete 3 roles")).to_be_visible()
@@ -418,11 +425,11 @@ def test_a_table_kept_is_never_another_account_s(still_page, way):
     page.reload()
   page.locator("#roles-split:not([data-loading])").wait_for()
   if way == "the same account":
-    expect(page.locator("#roles-filter")).to_have_value("role-3")
+    column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-3")
     expect(strip(page).get_by_role("button", name="Delete 3 roles")).to_be_visible()
     return
   expect(said(page)).to_have_text("64 roles · Tick rows to act on them")
-  expect(page.locator("#roles-filter")).to_have_value("")
+  column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", None)
   expect(strip(page).get_by_role("button", name="Delete")).to_have_count(0)
   for word in ("role-3", "sub-ana"):
     page.wait_for_function(NOT_IN_THE_TAB, arg=word)
@@ -446,7 +453,7 @@ def test_an_opened_role_s_own_tables_keep_the_focus_and_the_sort_across_a_read(s
   opened, expect = still_page
   stand = roles_stand()
   page = opened_on(opened, stand, DESK, "#/roles/release-manager")
-  where = page.locator("#roles-holders").get_by_role("button", name="Where")
+  where = page.locator("#roles-holders").get_by_role("button", name="Where", exact=True)
   where.click()
   where.click()
   expect(page.locator("#roles-holders th[data-sorted]")).to_have_attribute("aria-sort", "descending")
@@ -488,7 +495,7 @@ def test_a_role_opened_with_the_keyboard_has_the_focus_on_its_way_back(still_pag
   expect(row(page, "developer")).to_be_focused()
 
 
-def test_an_open_role_deleted_elsewhere_leaves_the_focus_on_the_filter(still_page):
+def test_an_open_role_deleted_elsewhere_leaves_the_focus_on_the_header(still_page):
   opened, expect = still_page
   stand = roles_stand()
   page = opened_on(opened, stand, DESK)
@@ -499,7 +506,7 @@ def test_an_open_role_deleted_elsewhere_leaves_the_focus_on_the_filter(still_pag
   page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
   expect(page.locator("#roles-list")).to_be_visible()
   expect(row(page, "developer")).to_have_count(0)
-  expect(page.locator("#roles-filter")).to_be_focused()
+  expect(page.get_by_role("button", name="Name", exact=True)).to_be_focused()
 
 
 def test_a_long_name_leaves_its_chip_whole_in_the_table(still_page):
@@ -516,12 +523,12 @@ def test_the_column_the_table_is_sorted_by_stays_in_a_narrow_frame(still_page):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), DESK)
   place = page.locator("#roles-rows thead th[aria-sort]").nth(4)
-  place.locator("button").click()
+  place.locator("[data-act=sort]").click()
   page.set_viewport_size({"width": 900, "height": 800})
   expect(place).to_be_visible()
   expect(place).to_have_attribute("aria-sort", "ascending")
   expect(cell(page, "auditor", "Can be given")).to_be_visible()
-  page.locator("#roles-rows thead th[aria-sort]").nth(0).locator("button").click()
+  page.locator("#roles-rows thead [data-act=sort]").nth(0).click()
   expect(place).to_be_hidden()
   baseline.assert_no_overflow(page)
 
@@ -540,13 +547,13 @@ def test_a_header_sorts_the_table_and_says_so(still_page):
   page = opened_on(opened, roles_stand(), DESK)
   heads = page.locator("#roles-rows thead th[aria-sort]")
   expect(heads.nth(0)).to_have_attribute("aria-sort", "ascending")
-  heads.nth(0).locator("button").click()
+  heads.nth(0).locator("[data-act=sort]").click()
   expect(heads.nth(0)).to_have_attribute("aria-sort", "descending")
   names_are(page, expect, ["team-lead", "release-manager", "environment-deployer", "developer", "auditor", "administrator"])
-  heads.nth(2).locator("button").click()
+  heads.nth(2).locator("[data-act=sort]").click()
   expect(heads.nth(0)).to_have_attribute("aria-sort", "none")
   expect(heads.nth(2)).to_have_attribute("aria-sort", "ascending")
-  expect(heads.nth(2).locator("button")).to_be_focused()
+  expect(heads.nth(2).locator("[data-act=sort]")).to_be_focused()
   # By how much it gives: the one that gives everything is the last.
   names_are(page, expect, ["auditor", "environment-deployer", "team-lead", "developer", "release-manager", "administrator"])
 
@@ -720,13 +727,13 @@ def test_the_header_ticks_the_page_and_the_ticks_stay_across_a_page_a_sort_a_fil
   expect(page.locator("#roles-name")).to_have_text("role-31")
   page.locator("#app-back").click()
   expect(tick(page, "role-30")).to_be_checked()
-  page.locator("#roles-rows thead th[aria-sort]").nth(0).locator("button").click()
+  page.locator("#roles-rows thead [data-act=sort]").nth(0).click()
   expect(said(page)).to_contain_text("2 selected")
-  page.locator("#roles-filter").fill("role-0")
+  filtered(page, "role-0")
   expect(tick(page, "role-02")).to_be_checked()
   expect(said(page)).to_have_text("2 selected · 1 hidden by the filter · 2 of 2 can be deleted")
   # No row is left and the header's checkbox takes no focus: what the strip says does.
-  page.locator("#roles-filter").fill("no such role")
+  filtered(page, "no such role")
   expect(said(page)).to_have_text("2 selected · 2 hidden by the filter · 2 of 2 can be deleted")
   strip(page).get_by_role("button", name="Clear selection").click()
   expect(said(page)).to_be_focused()

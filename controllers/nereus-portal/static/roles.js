@@ -100,10 +100,13 @@ export async function mayList(fetcher, token, me) {
   return silent ? null : false;
 }
 
+// What a role gives, as a filter reads it: what each rule says and the rule itself.
+const ruleTexts = (role, lang) => role.rules.flatMap((rule) => [ruleWords(rule, lang), exact(rule)]);
+
 // Whether the filter leaves a role: by name, by what a rule says and by the rule itself.
 export function matches(role, query, lang) {
   const typed = query.trim().toLowerCase();
-  return !typed || [role.name, ...role.rules.flatMap((rule) => [ruleWords(rule, lang), exact(rule)])].some((each) => each.toLowerCase().includes(typed));
+  return !typed || [role.name, ...ruleTexts(role, lang)].some((each) => each.toLowerCase().includes(typed));
 }
 
 // The roles the filter leaves, those made here and the platform's.
@@ -180,8 +183,8 @@ export function rolesScreen(deps) {
     things: (n) => t().things(n), select: { acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
       { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
-      { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn) },
-      { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length) },
+      { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn), choose: (role) => (role.platform ? "platform" : "own") },
+      { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length), find: (role) => ruleTexts(role, deps.lang()).join("\n") },
       { id: "bindings", label: () => t().colBindings, value: (role) => (state.bindings ? givenBy(role) : null), text: (role) => holdersWords(role, t()) },
       { id: "place", wide: true, label: () => t().colPlace, value: (role) => (role.owner ? cap(placed(role.owner).below) : t().anywhere) },
     ],
@@ -193,7 +196,7 @@ export function rolesScreen(deps) {
       own = {
         role: role.name,
         rules: dataTable(doc, {
-          kind: "rule", own: true, lang: deps.lang, idOf: exact,
+          kind: "rule", own: true, lang: deps.lang, idOf: exact, things: (n) => t().ruleCount(n),
           columns: [
             { id: "allows", label: () => t().colAllows, value: (rule) => ruleWords(rule, deps.lang()), marks: (rule) => (everything(rule) ? [warned()] : []) },
             { id: "rule", code: true, label: () => t().colRule, value: exact },
@@ -224,6 +227,9 @@ export function rolesScreen(deps) {
     onLayout: () => draw(),
   });
 
+  // What takes the focus when the row that had it is gone.
+  const headOf = () => (frame.table() ? table.rest() : filter);
+
   // Beside the role's cards or over them, by the pane's own width: the Fields card is written where it is seen.
   split.measure(one, [ROOMY], () => pick && frame.table() && draw());
 
@@ -239,8 +245,6 @@ export function rolesScreen(deps) {
     brought = true;
     if (kept && frame.table()) {
       table.restore(kept);
-      filter.value = table.state().filter;
-      filter.dispatchEvent(new view.Event("input"));
     }
   };
 
@@ -324,7 +328,7 @@ export function rolesScreen(deps) {
     const now = doc.activeElement;
     if (!section.hidden && (!now || now === doc.body)) {
       const act = from && from.dataset.role;
-      const next = [from, act && one.querySelector(`[data-role="${CSS.escape(act)}"]`), pick && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(pick.name)}"]`), filter].find((each) => each && each.isConnected && each.getClientRects().length);
+      const next = [from, act && one.querySelector(`[data-role="${CSS.escape(act)}"]`), pick && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(pick.name)}"]`), headOf()].find((each) => each && each.isConnected && each.getClientRects().length);
       if (next) {
         next.focus({ preventScroll: true });
       }
@@ -434,7 +438,7 @@ export function rolesScreen(deps) {
     }
     if (!section.hidden) {
       const next = nextRow(names, roles[0].name, shownNames());
-      (table.toTick() || (next && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(next)}"]`)) || filter).focus({ preventScroll: true });
+      (table.toTick() || (next && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(next)}"]`)) || headOf()).focus({ preventScroll: true });
     }
     await load();
   });
@@ -470,7 +474,7 @@ export function rolesScreen(deps) {
     }
     if (!section.hidden && !answer.again) {
       const next = nextRow(before.names, role.name, shownNames());
-      ((next && rows.querySelector(`[data-kind="role"][data-id="${next}"]`)) || filter).focus({ preventScroll: true });
+      ((next && rows.querySelector(`[data-kind="role"][data-id="${next}"]`)) || headOf()).focus({ preventScroll: true });
     }
     // Gone before anything was pressed: no green said it.
     if (!answer.said) {
@@ -643,8 +647,8 @@ export function rolesScreen(deps) {
     const roles = state.roles || [];
     const lacks = [...(roles.some((each) => !each.platform) ? [] : [words.noOwn]), ...(roles.some((each) => each.platform) ? [] : [words.platformHidden])].join(" ");
     table.draw({
-      items: roles, keep: (role) => matches(role, state.query, deps.lang()), filter: state.query.trim(), current: pick && pick.name, loading: !state.loaded, label: words.roles,
-      actions: makes(), note: roles.length ? lacks : "", empty: lacks, noMatch: words.noMatch,
+      items: roles, current: pick && pick.name, loading: !state.loaded, label: words.roles,
+      actions: makes(), note: roles.length ? lacks : "", empty: lacks,
     });
     if (table.node.parentNode !== rows) {
       rows.replaceChildren(table.node);
@@ -897,7 +901,7 @@ export function rolesScreen(deps) {
       // role itself is gone.
       if (left && !pick && frame.table() && (held || shell || doc.activeElement === doc.body)) {
         const name = rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(left.name)}"]`);
-        (name || filter).focus({ preventScroll: true });
+        (name || table.rest()).focus({ preventScroll: true });
         if (name) {
           name.scrollIntoView({ block: "nearest" });
         }

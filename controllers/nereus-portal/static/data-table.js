@@ -4,7 +4,7 @@
 // says which of the two shows (split.js, data-list).
 //
 // The API answers every item, so the browser sorts and pages: tableView is that model, pure (test_data_table.mjs). The sort,
-// the page and its size are the table's own and stay while an item is open; the filter is the screen's.
+// the page, its size and the filters, one per column (column-filter.js, #4767), are the table's own and stay while an item is open.
 //
 // The commands share one place, the strip's right end (#4766): with nothing ticked those that make something, else those on the ticked rows, the
 // main one last. What does not fit goes into a More button, as an item's do (item-header.js, whose way and words these are); then the strip's sentence shortens.
@@ -15,6 +15,7 @@
 // (#4692), off until chosen. A list of the opened item's with no foot has none, and follows the same choice.
 // Every text through textContent.
 import { menu } from "./actions.js";
+import { columnFilter, filteredOf, filtersOf, matcher, savedOf, saysOf } from "./column-filter.js";
 import { icon } from "./icons.js";
 import { barWords, leaving } from "./item-header.js";
 
@@ -27,7 +28,7 @@ const WORDS = {
     first: "First", previous: "Previous", next: "Next", pageOf: { first: "First page", previous: "Previous page", next: "Next page" }, unknown: "Not known",
     tick: (name) => `Select ${name}`, tickPage: (n) => `Select the ${n} ${n === 1 ? "row" : "rows"} of this page`, clear: "Clear selection", acts: "Actions on the selection",
     display: "Display options", zebra: "Zebra rows",
-    hint: "Tick rows to act on them", match: (n, all) => `${n} of ${all} match the filter`, selected: (n) => `${n} selected`, away: (n) => `${n} not on this page`, hidden: (n) => `${n} hidden by the filter`,
+    hint: "Tick rows to act on them", match: (n, all) => `${n} of ${all}`, unfilter: "Clear filters", none: "Nothing matches the filters.", selected: (n) => `${n} selected`, away: (n) => `${n} not on this page`, hidden: (n) => `${n} hidden by the filter`,
     out: (n) => `${n} not in this list`, gone: (n) => (n === 1 ? "1 no longer exists" : `${n} no longer exist`), missed: (why) => `Not deleted: ${why}`, missedMany: (n) => `${n} were not deleted: see why`,
   },
   pt: {
@@ -35,7 +36,7 @@ const WORDS = {
     first: "Primeira", previous: "Anterior", next: "Próxima", pageOf: { first: "Primeira página", previous: "Página anterior", next: "Próxima página" }, unknown: "Não se sabe",
     tick: (name) => `Selecionar ${name}`, tickPage: (n) => (n === 1 ? "Selecionar a linha desta página" : `Selecionar as ${n} linhas desta página`), clear: "Limpar a seleção", acts: "Ações sobre a seleção",
     display: "Opções de exibição", zebra: "Linhas zebradas",
-    hint: "Marque linhas para agir sobre elas", match: (n, all) => `${n} de ${all} passam pelo filtro`, selected: (n) => `${n} ${n === 1 ? "selecionado" : "selecionados"}`, away: (n) => `${n} fora desta página`, hidden: (n) => `${n} ${n === 1 ? "escondido" : "escondidos"} pelo filtro`,
+    hint: "Marque linhas para agir sobre elas", match: (n, all) => `${n} de ${all}`, unfilter: "Limpar filtros", none: "Nada passa pelos filtros.", selected: (n) => `${n} ${n === 1 ? "selecionado" : "selecionados"}`, away: (n) => `${n} fora desta página`, hidden: (n) => `${n} ${n === 1 ? "escondido" : "escondidos"} pelo filtro`,
     out: (n) => `${n} fora desta lista`, gone: (n) => (n === 1 ? "1 não existe mais" : `${n} não existem mais`), missed: (why) => `Não foi apagado: ${why}`, missedMany: (n) => `${n} não foram apagados: veja por quê`,
   },
 };
@@ -79,17 +80,17 @@ export function sortedBy(sort, id) {
   return { id, dir: sort.id === id && sort.dir === "asc" ? "desc" : "asc" };
 }
 
-// A table left, as state() gave it and the browser's entry kept it (#4689), read again: { sort, page, per, filter, ticked }, what no longer
+// A table left, as state() gave it and the browser's entry kept it (#4689), read again: { sort, page, per, filters, ticked }, what no longer
 // means something at its start; null when nothing was kept. A tick keeps which object it was put on, so one made again is not ticked;
 // order: null, since the order a table holds under its ticks is not the one brought back.
 export function keptOf(saved, columns) {
   if (!saved || typeof saved !== "object") {
     return null;
   }
-  const { sort, page, per, filter, ticked } = saved;
+  const { sort, page, per, filters, ticked } = saved;
   const sorts = sort && columns.some((each) => each.id === sort.id) && ["asc", "desc"].includes(sort.dir);
   return {
-    sort: sorts ? { id: sort.id, dir: sort.dir } : { id: columns[0].id, dir: "asc" }, page: Number.isInteger(page) && page > 0 ? page : 1, per: PER.includes(per) ? per : PER[0], filter: typeof filter === "string" ? filter : "", order: null,
+    sort: sorts ? { id: sort.id, dir: sort.dir } : { id: columns[0].id, dir: "asc" }, page: Number.isInteger(page) && page > 0 ? page : 1, per: PER.includes(per) ? per : PER[0], filters: filtersOf(filters), order: null,
     ticked: new Map((Array.isArray(ticked) ? ticked : []).filter((each) => Array.isArray(each) && typeof each[0] === "string" && each[1] && typeof each[1].made === "string").map(([id, { made, why }]) => [id, { made, why: typeof why === "string" ? why : "" }])),
   };
 }
@@ -122,16 +123,17 @@ export function ticksAfter(ticked, id, end) {
 }
 
 // How the columns share a table's width, in percent: columns is [{ label, texts, chip }], the first the name. Each weighs its longest words, its
-// header's too, with the room of its padding and its mark; past CHARS_MOST a text gives way, so one long value takes no more than that from the
+// header's too with its filter, and the room of its padding and its mark; past CHARS_MOST a text gives way, so one long value takes no more than that from the
 // others, and a list of short names keeps NAME_LEAST for the ones to come.
 const CHARS_MOST = 32;
 const NAME_LEAST = 16;
 const CHARS_AROUND = 4;
+const CHARS_FILTER = 4;
 // A chip has a dot and a padding of its own.
 const CHARS_CHIP = 3;
 export function widthsOf(columns) {
   const weights = columns.map(({ label, texts, chip }, at) => {
-    const longest = texts.reduce((most, each) => Math.max(most, each.length), label.length);
+    const longest = texts.reduce((most, each) => Math.max(most, each.length), label.length + CHARS_FILTER);
     return Math.min(Math.max(longest, at === 0 ? NAME_LEAST : 0), CHARS_MOST) + CHARS_AROUND + (chip ? CHARS_CHIP : 0);
   });
   const all = weights.reduce((sum, each) => sum + each, 0);
@@ -140,14 +142,16 @@ export function widthsOf(columns) {
 
 // The gap between two pieces of the strip, as kit.css draws it.
 const STRIP_GAP = 12;
+// How long a strip that comes stands before its words.
+const COMES_MS = 100;
 
-// The strip's sentence, for ticksOf's answer: things(n), the screen's words for n items; total of all, what the filter leaves; note, what the
+// The strip's sentence, for ticksOf's answer: things(n), the screen's words for n items; total of all, what the filters leave; filtered, whether one is on; note, what the
 // screen says of what may be done; reasons, why those that failed did: one is said here, several in a list of their own; hint, whether
 // the page has a row to tick.
-export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, total, all, things, note = "", reasons = [], hint = true }) {
+export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, total, all, things, filtered = false, note = "", reasons = [], hint = true }) {
   const words = wordsOf(lang);
   if (!ticks) {
-    return total < all ? words.match(total, things(all)) : [things(all), ...(all && hint ? [words.hint] : [])].join(" · ");
+    return [filtered ? words.match(total, things(all)) : things(all), ...(all && hint ? [words.hint] : [])].join(" · ");
   }
   return [
     words.selected(ticks), ...(away ? [words.away(away)] : []), ...(hidden ? [words.hidden(hidden)] : []), ...(out ? [words.out(out)] : []), ...(gone ? [words.gone(gone)] : []), ...(note ? [note] : []),
@@ -157,7 +161,9 @@ export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, to
 
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
 // the name), lead(item) (#4695: what stands quiet before the name, in its link, as a Project's parents: it is cut before the name is), hint(item) (the link's
-// tooltip, when the name alone does not say where it leads, NDS NV3), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
+// tooltip, when the name alone does not say where it leads, NDS NV3), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted or filtered by it);
+// of its filter (#4767), find(item) (words it reads beside the cell's own) or choose(item) (for a column of a few known words, ticked instead of typed: the value's key, the same in every
+// language) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
 // lang(); things(n), the screen's words for n items ("6 roles"), which the strip says also where no row is ticked (#4782); act(id, button, items), what a command does, with the items that are ticked when it is one on them; button is More for one picked there. select, for a table whose rows
 // are ticked: { acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
 // Its offers(item) (#4694), for a kind whose rights are asked ahead: whether the row may be ticked, null while nobody answered, which keeps
@@ -167,9 +173,10 @@ export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, to
 // only past the smallest page. onChange() hears each change of what the table shows: state(), which restore(saved) brings back (keptOf).
 // fit (#4694): each column's width follows what it holds (widthsOf), for a table whose columns are declared elsewhere; without it the
 // first has 30%, a wide one 26% and the others share the rest.
-// Answers its node, draw(what) and ids(), every row the filter leaves
+// Answers its node, draw(what) and ids(), every row the filters leave
 // in the order shown; and of the ticks: ended(id, end), after an action on one (ticksAfter), why(item), toTick(), the
-// checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again.
+// checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again. clearFilters() shows every item, and rest() is what takes the
+// focus when what held it is gone, the name's header.
 export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, things = null, select = null, own = false, fit = false, onChange = () => {} }) {
   const h = (tag, className = "", text = null) => {
     const node = doc.createElement(tag);
@@ -191,7 +198,19 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const on = (item) => isTicked(state.ticked, item, idOf, madeOf);
   const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, every: state.what.every, rows: state.boxed, ids: state.view.ids, idOf, madeOf });
   // boxed, the rows of the page drawn with a checkbox; selects, whether the page has the checkboxes' column and the strip, null until known.
-  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null, boxed: [], reasoned: false, selects: select ? (select.offers ? null : true) : false };
+  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filters: new Map(), what: null, view: null, ticked: new Map(), order: null, boxed: [], reasoned: false, selects: select ? (select.offers ? null : true) : false };
+
+  const filtered = () => filteredOf(columns, state.filters);
+  // Another filter starts at the first page, in the sort's order; null takes a column's away.
+  const setFilter = (id, filter) => {
+    state.filters.delete(id);
+    if (filter) {
+      state.filters.set(id, filter);
+    }
+    state.page = 1;
+    state.order = null;
+    again();
+  };
 
   const node = h("div", "nk-data-table");
   node.toggleAttribute("data-own", own);
@@ -219,10 +238,24 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       state.page = 1;
       again();
     });
-    cell.append(button);
+    const filter = columnFilter(doc, {
+      column, lang, items: () => state.what.items, filter: () => (filtered().includes(column) ? state.filters.get(column.id) : null), set: (now) => setFilter(column.id, now), toggled: () => {
+        const held = filter.button.getRootNode().activeElement === filter.button;
+        drawStays();
+        // A narrow frame leaves the column out again once nothing filters it.
+        if (held && !filter.button.getClientRects().length) {
+          rest().focus({ preventScroll: true });
+        }
+      },
+    });
+    const both = h("div", "nk-data-table-head");
+    both.append(button, filter.button);
+    cell.append(both);
     headRow.append(cell);
-    return { column, cell, button, label, shown: "" };
+    return { column, cell, button, label, filter, shown: "" };
   });
+  // Where the focus goes when what held it is gone: the name's header.
+  const rest = () => heads[0].button;
   // A checkbox, in a label as large as its cell, so a press beside it counts.
   const tickBox = () => {
     const label = h("label", "nk-data-table-tick");
@@ -302,6 +335,16 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     again();
     // The button is gone with the ticks; with no row on the page the header's checkbox takes no focus.
     (whole.box.disabled ? stripText : whole.box).focus({ preventScroll: true });
+  });
+  const unfilter = h("button", "nk-button");
+  unfilter.type = "button";
+  unfilter.dataset.act = "unfilter";
+  unfilter.dataset.variant = "text";
+  unfilter.hidden = true;
+  unfilter.addEventListener("click", () => {
+    clearFilters();
+    // The button is gone with the filters.
+    heads[0].filter.button.focus({ preventScroll: true });
   });
   // A group of commands: entries are { id, label, icon, danger, main }, the main one last, at the edge, and never in More. roleOf(entry) marks its
   // button for the tests; press(entry, from) runs it. fit(room) puts what does not fit into More and answers the width the group then takes.
@@ -406,11 +449,30 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const end = h("div", "nk-data-table-end");
   end.append(pages, display);
   foot.append(note, perLabel, count, end);
-  strip.append(stripText, clear, tools, acts, missed);
+  strip.append(stripText, clear, unfilter, tools, acts, missed);
   node.append(...(select ? [strip] : []), scroll, foot);
 
-  // The strip's sentence, whose first part alone stays in sight when the strip is too tight (kit.css); the whole of it is still read aloud.
+  // The strip's words. In a strip that comes to a table on the screen they are written a moment after it: a reader says what changes
+  // in a status, not one that comes with its words.
+  let words = "";
+  let coming = null;
   function say(text) {
+    words = text;
+    if (text && node.isConnected && !strip.isConnected) {
+      stripText.replaceChildren();
+      stripText.hidden = false;
+      coming ??= doc.defaultView.setTimeout(() => {
+        coming = null;
+        put(words);
+        fitStrip();
+      }, COMES_MS);
+    } else if (coming === null) {
+      put(text);
+    }
+  }
+
+  // The strip's sentence, whose first part alone stays in sight when the strip is too tight (kit.css); the whole of it is still read aloud.
+  function put(text) {
     if (stripText.textContent !== text) {
       const [first, ...rest] = text.split(" · ");
       stripText.replaceChildren(h("span", "", first), ...(rest.length ? [h("span", "", ` · ${rest.join(" · ")}`)] : []));
@@ -427,7 +489,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
     strip.removeAttribute("data-short");
     stripText.removeAttribute("title");
-    const left = room - [stripText, clear].filter((each) => !each.hidden).reduce((sum, each) => sum + wide(each) + STRIP_GAP, 0);
+    const left = room - [stripText, clear, unfilter].filter((each) => !each.hidden).reduce((sum, each) => sum + wide(each) + STRIP_GAP, 0);
     const group = [makes, onTicked].find(({ box }) => !box.hidden);
     if ((group ? group.fit(left) : 0) > left && !state.reasoned) {
       strip.setAttribute("data-short", "");
@@ -436,24 +498,28 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   }
   // The table is as wide as the strip, and what fits in one never changes the other's size.
   if (doc.defaultView?.ResizeObserver) {
-    new doc.defaultView.ResizeObserver(fitStrip).observe(table);
+    new doc.defaultView.ResizeObserver(() => {
+      fitStrip();
+      heads.forEach(({ filter }) => filter.settle());
+    }).observe(table);
   }
 
-  // The commands that make something, in the strip unless rows are ticked; the strip is there for them and for the ticks, and without either there is none.
+  // The commands that make something, in the strip unless rows are ticked; the strip is there for them, for the ticks and while a filter is on, and else there is none.
   function drawTools(ticked) {
     const { actions = [], label } = state.what;
     makes.draw(actions);
     tools.setAttribute("aria-label", barWords(lang()).bar(label));
     tools.hidden = ticked || !actions.length;
-    if (state.selects === false && !actions.length) {
+    const on = filtered().length > 0;
+    write(unfilter, wordsOf(lang()).unfilter);
+    unfilter.hidden = !on;
+    if (state.selects === false && !actions.length && !on) {
       strip.remove();
     } else if (strip.parentNode !== node) {
       node.prepend(strip);
     }
   }
 
-  // What a cell says, where a column has words of its own for its value, with what stands before a name.
-  const saysOf = (column, item) => `${column.lead ? column.lead(item) : ""}${(column.text || column.value)(item) ?? ""}`;
   // The words of an item's first column: its name, whatever its id is.
   const nameOf = (item) => saysOf(columns[0], item);
 
@@ -473,7 +539,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const failed = found.live.filter((item) => state.ticked.get(idOf(item)).why);
     const reasons = failed.map((item) => state.ticked.get(idOf(item)).why);
     const { actions = [], note = "" } = found.live.length ? select.acts(found.live) : {};
-    say(stripWords(lang(), { ...found, total: view.total, all: view.all, things, note, reasons, hint: state.boxed.length > 0 }));
+    say(stripWords(lang(), { ...found, total: view.total, all: view.all, things, filtered: filtered().length > 0, note, reasons, hint: state.boxed.length > 0 }));
     write(clear, words.clear);
     clear.hidden = !found.count;
     strip.toggleAttribute("data-ticks", found.count > 0);
@@ -536,6 +602,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       const cell = h("td");
       cell.toggleAttribute("data-wide", Boolean(column.wide));
       cell.toggleAttribute("data-sorted", state.sort.id === column.id);
+      cell.toggleAttribute("data-filtered", stays(column));
       const value = column.value(item);
       const said = column.text ? column.text(item) : unread(value) ? "" : String(value);
       if (at === 0) {
@@ -594,13 +661,28 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const share = (name, shown) => widthsOf(shown.map(({ column }) => ({ label: column.label(), texts: items.map((item) => saysOf(column, item)), chip: Boolean(column.chip) })))
       .forEach((width, at) => shown[at].cell.style.setProperty(name, `${width}%`));
     share("--nk-column", heads);
-    share("--nk-column-narrow", heads.filter(({ column }) => !column.wide || state.sort.id === column.id));
+    share("--nk-column-narrow", heads.filter(({ column }) => !column.wide || state.sort.id === column.id || stays(column)));
+  }
+
+  // Whether a column's filter keeps it in a narrow frame: what filters the list is always in sight.
+  const stays = (column) => filtered().includes(column) || heads.find((each) => each.column === column).filter.open();
+
+  // The columns that stay, on the rows as they are.
+  function drawStays() {
+    const rows = [...body.rows].map((row) => [...row.cells].filter((cell) => !("tick" in cell.dataset)));
+    heads.forEach(({ column, cell }, at) => [cell, ...rows.map((cells) => cells[at])].forEach((each) => each.toggleAttribute("data-filtered", stays(column))));
+    if (fit) {
+      drawWidths(state.what.items);
+    }
   }
 
   function drawHeads() {
     for (const each of heads) {
       const on = state.sort.id === each.column.id;
       each.cell.toggleAttribute("data-sorted", on);
+      each.cell.toggleAttribute("data-filtered", stays(each.column));
+      // Its cells are read with this name, never with what its two buttons do.
+      each.cell.setAttribute("aria-label", each.column.label());
       each.cell.setAttribute("aria-sort", on ? (state.sort.dir === "asc" ? "ascending" : "descending") : "none");
       write(each.label, each.column.label());
       const glyph = on ? (state.sort.dir === "asc" ? "arrow-upward" : "arrow-downward") : "unfold-more";
@@ -608,6 +690,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
         each.shown = glyph;
         each.button.replaceChildren(each.label, icon(doc, glyph));
       }
+      each.filter.draw();
     }
   }
 
@@ -658,15 +741,18 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     display.title = words.display;
   }
 
-  // what: { items, every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), keep, filter (its words: another filter starts at the first page), current, actions, label, note, empty, noMatch,
-  // loading }. empty and noMatch are the sentences of a table with no item, and of a filter that leaves none.
+  function clearFilters() {
+    heads.forEach(({ filter }) => filter.close());
+    state.filters.clear();
+    state.page = 1;
+    state.order = null;
+    again();
+  }
+
+  // what: { items, every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), current, actions, label, note, empty,
+  // loading }. empty is the sentence of a table with no item.
   function draw(what) {
     const words = wordsOf(lang());
-    if ((what.filter || "") !== state.filter) {
-      state.filter = what.filter || "";
-      state.page = 1;
-      state.order = null;
-    }
     state.what = what;
     table.setAttribute("aria-label", what.label);
     drawHeads();
@@ -695,7 +781,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     if (fit) {
       drawWidths(what.items);
     }
-    const view = tableView({ items: what.items, columns, sort: state.sort, keep: what.keep, page: state.page, per: state.per, current: what.current ?? null, order: state.ticked.size ? state.order : null, idOf });
+    const view = tableView({ items: what.items, columns, sort: state.sort, keep: matcher(columns, state.filters), page: state.page, per: state.per, current: what.current ?? null, order: state.ticked.size ? state.order : null, idOf });
     state.view = view;
     state.order = state.ticked.size ? view.ids : null;
     state.page = view.page;
@@ -707,12 +793,12 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       stripText.classList.remove("nk-skeleton");
       drawTicks();
     } else {
-      say(things ? stripWords(lang(), { count: 0, total: view.total, all: view.all, things, hint: false }) : "");
+      say(things && things(view.all) ? stripWords(lang(), { count: 0, total: view.total, all: view.all, things, filtered: filtered().length > 0, hint: false }) : "");
       drawTools(false);
       fitStrip();
     }
     none.hidden = view.total > 0;
-    write(none, view.total > 0 ? "" : view.all ? what.noMatch : what.empty);
+    write(none, view.total > 0 ? "" : view.all ? words.none : what.empty);
     foot.hidden = own && view.all <= PER[0];
     drawFoot(view, what.note || "");
     onChange();
@@ -728,9 +814,11 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     sorted: () => {
       state.order = null;
     },
-    state: () => ({ sort: state.sort, page: state.page, per: state.per, filter: state.filter, ticked: [...state.ticked] }),
+    state: () => ({ sort: state.sort, page: state.page, per: state.per, filters: savedOf(state.filters), ticked: [...state.ticked] }),
+    clearFilters, rest,
     restore: (saved) => {
       Object.assign(state, keptOf(saved, columns));
+      heads.forEach(({ filter }) => filter.close());
     },
   };
 }

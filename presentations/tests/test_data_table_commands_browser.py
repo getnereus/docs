@@ -163,7 +163,7 @@ def test_more_is_used_by_the_keys_alone(still_page):
   from playwright.sync_api import expect
   page = many(still_page, 1024)
   more = strip(page, "projects").get_by_role("button", name="More", exact=True)
-  page.locator("#projects-list input[type=search], #projects-list input").first.focus()
+  page.locator('#projects-list > .nk-refresh [data-act="refresh"]').focus()
   page.keyboard.press("Tab")
   expect(more).to_be_focused()
   page.keyboard.press("Enter")

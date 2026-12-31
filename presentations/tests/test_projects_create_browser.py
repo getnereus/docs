@@ -12,6 +12,8 @@ import pathlib
 
 import pytest
 
+import column_filter
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -175,6 +177,22 @@ def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_
   expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
   expect(page.locator(f'#projects-rows [data-node="{MADE}"]')).to_have_attribute("data-depth", "2")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": API}}}]
+
+
+def test_a_new_sub_project_shows_in_a_table_that_was_filtered(still_page):
+  """The column's filter would hide it (#4767): the table shows every one again, and the strip says so."""
+  opened, expect = still_page
+  page = shown(opened, expect, stand_with(PAY), DESK, route=f"#/projects/open/{PAY}/sub-projects")
+  table = page.locator("#projects-rows .nk-data-table")
+  column_filter.typed(table, "Name", "ledger")
+  expect(rows_of(page)).to_have_count(1)
+  over(page).click()
+  sheet = page.locator(".nk-sheet")
+  sheet.locator('input[name="name"]').fill("refunds")
+  sheet.locator('[data-act="ok"]').click()
+  expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
+  expect(rows_of(page)).to_have_count(3)
+  column_filter.kept(table, expect, "Name", None)
 
 
 def test_new_project_with_an_active_project_leaves_the_list_and_says_where_it_is(still_page):

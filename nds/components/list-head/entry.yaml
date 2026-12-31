@@ -31,7 +31,7 @@ summary: >-
   it with the list, in one piece.
 usage:
   when:
-    - "Every list with a filter field, at every width: unfolded at first."
+    - "Every list of rows with a filter field, at every width: unfolded at first. Over a data table only the chips are left of it, and each column filters in its own header (#4767)."
   not-when:
     - "A list with no filter field: its head has nothing to fold."
     - "A sheet or a picker's search: it is what the person opened it for."

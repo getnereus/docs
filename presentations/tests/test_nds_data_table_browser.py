@@ -23,6 +23,8 @@ STATES = {
   "one-selected": ("1 selected", 1, ["Clear selection", "Delete"]),
   "many-selected": ("3 selected · 2 of 3 can be deleted", 3, ["Clear selection", "Delete 2 roles"]),
   "gone-selected": ("2 selected · 1 no longer exists", 1, ["Clear selection", "Delete"]),
+  "filtered": ("5 of 60 roles · Tick rows to act on them", 0, ["Clear filters", "New role"]),
+  "filter-open": ("20 of 60 roles · Tick rows to act on them", 0, ["Clear filters", "New role"]),
 }
 
 
@@ -39,6 +41,9 @@ def test_each_state_of_the_ticked_rows_is_on_the_entry_s_page(opened, width, the
     expect(part.locator(".nk-data-table-strip button:visible")).to_have_text(buttons)
   # The strip stays inside its card, whatever its width.
   page.wait_for_function("() => [...document.querySelectorAll('.nk-data-table-strip')].every((each) => each.clientWidth > 0 && each.scrollWidth <= each.clientWidth)")
+  box = page.get_by_role("dialog", name="Filter by From")
+  expect(box.locator("label")).to_have_text(["Created here", "The platform"])
+  expect(box.locator("input:checked")).to_have_count(1)
 
 
 def test_a_row_s_checkbox_is_named_by_its_first_column_not_by_its_id(opened):
@@ -51,7 +56,7 @@ def test_a_row_s_checkbox_is_named_by_its_first_column_not_by_its_id(opened):
       columns: [{ id: "name", label: () => "Name", value: (each) => each.name }], things: (n) => `${n} rooms`, select: { acts: () => ({}) },
     });
     document.querySelector(".nds-demo").replaceChildren(table.node);
-    table.draw({ items: [{ uid: "0b1c-77", name: "payments" }], label: "Rooms", empty: "", noMatch: "" });
+    table.draw({ items: [{ uid: "0b1c-77", name: "payments" }], label: "Rooms", empty: "" });
   }""")
   expect(page.get_by_role("checkbox", name="Select payments", exact=True)).to_be_visible()
 

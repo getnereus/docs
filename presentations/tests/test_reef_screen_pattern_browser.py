@@ -193,7 +193,7 @@ def test_a_kind_with_no_state_draws_no_chip_no_notice_and_no_sort_by_it(opened):
   # The rooms Reef's kinds are on the table (#4694); this page has no shell, so the item keeps its own head and its way back.
   names = sessions.locator(".nk-data-table a[data-kind]")
   expect(names).to_have_text(["billing-20261224-0912", "ops-20261223-0930"])
-  expect(sessions.locator(".nk-data-table th button")).to_have_text(["Name", "Messages", "Created"])
+  expect(sessions.locator(".nk-data-table th [data-act=sort]")).to_have_text(["Name", "Messages", "Created"])
   names.last.click()
   expect(sessions.locator(".nk-item-title")).to_be_visible()
   expect(sessions.locator(".nk-item-title")).to_contain_text("ops-20261223-0930")
