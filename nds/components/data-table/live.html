@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 3000px; }
+    .nds-gallery iframe { height: 3420px; }
     .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
     .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-demo .nk-split { height: 360px; border: 1px solid var(--md-sys-color-outline-variant, #3f4948); }
@@ -37,7 +37,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.7.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.8.0 · proposed by ellie on 2026-12-30"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -46,12 +46,12 @@
       // On the page before its states are drawn: a checkbox that is not says nothing when it is pressed.
       main.append(demo);
       // One frame of a list, as split.js leaves it on a desktop; here at any width, to be seen.
-      const stage = (state, title, { items = ITEMS, sort = null, first = false, ticks = [], gone = "" } = {}) => {
+      const stage = (state, title, { items = ITEMS, sort = null, first = false, ticks = [], gone = "", makes = [], width = "" } = {}) => {
         const section = h("section");
         const frame = h("div", "nk-split");
         Object.assign(frame.dataset, { list: "table", panes: "one", pane: "list" });
+        frame.style.maxWidth = width;
         const pane = h("div", "nk-pane-list");
-        const top = h("div", "nk-pane-head");
         const rows = h("div", "nk-pane-rows");
         const table = dataTable(doc, {
           kind: "role", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
@@ -72,14 +72,13 @@
             { id: "rules", label: () => "Rules", value: (each) => each.rules, text: (each) => `${each.rules} ${each.rules === 1 ? "rule" : "rules"}` },
           ],
         });
-        top.append(table.tools);
         rows.append(table.node);
-        pane.append(top, rows);
+        pane.append(rows);
         frame.append(pane);
         section.append(h("h2", "", title), frame);
         demo.append(section);
         measure(frame);
-        const draw = (left) => table.draw({ items: left, label: title, loading: first, empty: "No role of your own yet.", noMatch: "No role matches the filter.", actions: [{ id: "role", label: "New role", main: true }] });
+        const draw = (left) => table.draw({ items: left, label: title, loading: first, empty: "No role of your own yet.", noMatch: "No role matches the filter.", actions: [...makes, { id: "role", label: "New role", main: true }] });
         draw(items);
         for (const id of ticks) {
           table.node.querySelector(`[data-act="tick"][data-id="${id}"]`).click();
@@ -96,6 +95,8 @@
         return section;
       };
       stage("ready", "Ready").dataset.ndsState = "ready";
+      const MAKES = [{ id: "binding", label: "New binding", icon: "person-add" }, { id: "set", label: "New set of roles" }];
+      stage("more", "In a narrow frame, with More", { makes: MAKES, width: "520px" }).dataset.ndsState = "more";
       stage("sorted", "Sorted by Rules", { sort: "rules" }).dataset.ndsState = "sorted";
       stage("one-selected", "One selected", { ticks: ["role-1"] }).dataset.ndsState = "one-selected";
       stage("many-selected", "Several selected", { ticks: ["role-1", "role-2", "role-4"] }).dataset.ndsState = "many-selected";

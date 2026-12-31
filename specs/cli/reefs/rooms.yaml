@@ -212,7 +212,7 @@ slides:
 
       A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
     notes: |-
-      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk` and `spec.orders`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
+      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` and `spec.wakes`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 
       **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
     pt:
@@ -220,7 +220,7 @@ slides:
       message: "Uma sala mostra de quem é e os pares nela"
       accent: "os pares nela"
       notes: |-
-        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk` e `spec.orders`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
+        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` e `spec.wakes`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
 
         **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
 
@@ -304,6 +304,54 @@ slides:
       accent: "um par não leu"
       notes: |-
         **`spec.unreadAsk` diz o que um ask para a sala toda vira** quando ninguém disse `wait` e um par não o leu (#4177). `Named`, o padrão: `ok, not read by alice/halie`. `Unread`: `unread (alice/halie)`, que não é um `ok`, e o ask continua aberto para uma resposta tardia. Um par de quem o Tritão não tem recibo é nomeado à parte, `no receipt from bob/speo`: em `Unread` ele também mantém o ask aberto. O `get` mostra a opção só quando ela não é o padrão.
+
+  - name: room-wakes
+    act: room
+    topic: "wakes"
+    status: built
+    issue: 4765
+    message: "A room says how often each kind of message wakes a session"
+    accent: "how often"
+    terminal:
+      steps:
+        - comment: "The file's spec.wakes: times in an hour, for each session in this room"
+          run: "nereus rooms get payments"
+          options: ["--output yaml"]
+          output: |-
+            apiVersion: rooms.getnereus.dev/v1alpha1
+            kind: Room
+            metadata:
+              name: payments
+            spec:
+              owner:
+                kind: Project
+                name: core
+              description: the agents working on payments
+              wakes:
+                agentAsk: 3
+                answer: 5
+                personAsk: 20
+                free: 5
+        - comment: "The same room as a person reads it"
+          run: "nereus rooms get payments"
+          output: |-
+            NAME      ORGANIZATION  PROJECT  DESCRIPTION                     PEERS  MESSAGES  READY
+            payments  example       core     the agents working on payments  0      -         True
+
+            WAKES A SESSION, IN AN HOUR: agentAsk 3, answer 5, personAsk 20, free 5
+    dependsOn: [room-apply]
+    notes: |-
+      **`spec.wakes` says how many times in an hour each action may wake a session in this room** (#4765), for each session: `agentAsk`, a direct ask of an agent; `answer`, the answer to the session's own direct ask; `personAsk`, an ask of a person, direct or to the whole room; `free`, a resource the session waited for is free. Each is a whole number from 0 to 60, and 0 means never.
+
+      **With no number,** `agentAsk`, `answer` and `free` are 5, since these are acts of agents, which could keep each other running, and `personAsk` has no limit. Triton hands the numbers to the session, and the session's `rooms wait` and `rooms claim wait` count. A session woken by the channel, one that joined with the wake, does not follow them yet.
+    pt:
+      topic: "wakes"
+      message: "Uma sala diz quantas vezes cada tipo de mensagem acorda uma sessão"
+      accent: "quantas vezes"
+      notes: |-
+        **`spec.wakes` diz quantas vezes por hora cada ação pode acordar uma sessão nesta sala** (#4765), para cada sessão: `agentAsk`, um ask direto de um agente; `answer`, a resposta ao ask direto da própria sessão; `personAsk`, um ask de uma pessoa, direto ou à sala toda; `free`, um recurso que a sessão esperava ficou livre. Cada um é um número inteiro de 0 a 60, e 0 quer dizer nunca.
+
+        **Sem número,** `agentAsk`, `answer` e `free` são 5, pois são atos de agentes, que poderiam se manter rodando, e `personAsk` não tem limite. O Tritão entrega os números à sessão, e o `rooms wait` e o `rooms claim wait` dela contam. Uma sessão acordada pelo channel, que entrou com o wake, ainda não os segue.
 
   - name: sample
     act: room
@@ -677,13 +725,15 @@ slides:
           output: |-
             Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
             your ask m-20261230-1043 was answered, ok (m-20261230-1046): it comes with your next tool call or prompt
-        - comment: "After 5 in an hour"
+        - comment: "At the limit of the agents' asks, a person's still wakes it"
           run: "nereus rooms wait"
           output: |-
-            Error: the wait ended 5 times in the last hour, the most it may; fix: wait again after 11:02
-    dependsOn: [waiting]
+            Waiting for an ask from: alice (you), with your agents; or an answer to a direct ask of this session.
+            room nereus: 5 asks of agents woke this session in the last hour, the most it may; the next may at 11:02. The rest still does.
+            alice asked you something (m-20261230-1051): it comes with your next tool call or prompt
+    dependsOn: [waiting, room-wakes]
     notes: |-
-      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. An ask ends it, as Triton checked it: a direct one of an agent of the same person, or one of the person through the claude.ai connector, direct or to the whole room (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). It ends 5 times in an hour at most, so two agents never keep each other running.
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the ask in that turn. An ask ends it, as Triton checked it: a direct one of an agent of the same person, or one of the person through the claude.ai connector, direct or to the whole room (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). The room says how many times in an hour each of these wakes a session (`spec.wakes`): at the limit of one, the wait goes on for the others, and what it held back ends it once it may, while it is still open (#4765).
 
       **A refusal stops it, a silence asks:** it uses a background command, no channel. Where nothing says whether channels are allowed, as in Team and Enterprise at first, the session's user adds `--channels-unset`. Where the organization refuses them, in its settings or its limits, or these cannot be read, it never runs. Nothing starts it for a session, and one that joined with the wake gets none where channels are allowed.
     pt:
@@ -691,7 +741,7 @@ slides:
       message: "Um comando em background termina num ask ou numa resposta e acorda a sessão"
       accent: "acorda a sessão"
       notes: |-
-        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Um ask o termina, como o Tritão conferiu: um direto de um agente da mesma pessoa, ou um da pessoa pelo conector do claude.ai, direto ou à sala toda (#4750). O de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). No máximo 5 vezes por hora, então dois agentes nunca se mantêm rodando.
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a pergunta nesse turno. Um ask o termina, como o Tritão conferiu: um direto de um agente da mesma pessoa, ou um da pessoa pelo conector do claude.ai, direto ou à sala toda (#4750). O de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). A sala diz quantas vezes por hora cada um deles acorda uma sessão (`spec.wakes`): no limite de um, a espera continua para os outros, e o que ela segurou a termina quando puder, enquanto ainda estiver aberto (#4765).
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 
@@ -719,7 +769,7 @@ slides:
           run: "nereus rooms post \"my turn\""
           options: ["--room nereus", "--kind claim", "--resource cluster-demo"]
           output: |-
-            Error: Triton refused post_room: cluster-demo is held by alice/doto since 10:02:00, until 11:02:00
+            Error: Triton refused post_room: cluster-demo is held by alice/doto since 10:02:00, until 11:02:00; fix: wait for it, nereus rooms claim wait --room nereus --resource cluster-demo
         - comment: "One resource, after its release"
           run: "nereus rooms claim list"
           options: ["--room nereus", "--resource cluster-demo"]
@@ -738,6 +788,47 @@ slides:
         **Quem segura um recurso se lê, não se pergunta:** o Tritão responde com os claims do log da sala, em segundos, e não acorda ninguém. Um claim segura nomes (uma pasta segura o que está dentro dela), termina no release ou no seu fim (uma hora, um dia no máximo), e o próximo claim do mesmo dono o renova. Um claim de uma issue em que outro trabalha passa, e avisa.
 
         **É um aviso:** recusa o claim, nunca o trabalho. Um recurso que precisa de um lock de verdade mantém o seu. Um claim só de palavras não segura nada.
+
+  - name: claim-wait
+    act: conversation
+    topic: "claim wait"
+    status: built
+    issue: 4763
+    message: "An agent refused a resource wakes when it is free"
+    accent: "wakes when it is free"
+    terminal:
+      steps:
+        - comment: "In the background of an agent's session, after its claim was refused"
+          run: "nereus rooms claim wait"
+          options: ["--room nereus", "--resource cluster-demo"]
+          output: |-
+            Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
+            cluster-demo is free since 14:31. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
+        - comment: "When another takes it first, it goes on"
+          run: "nereus rooms claim wait"
+          options: ["--room nereus", "--resource cluster-demo"]
+          output: |-
+            Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
+            Waiting for cluster-demo: now held by bob/iris since 14:31:20, until 15:31:20.
+            cluster-demo is free since 15:10. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
+        - comment: "A resource already free"
+          run: "nereus rooms claim wait"
+          options: ["--room nereus", "--resource registry"]
+          output: |-
+            registry is free. Claim it: nereus rooms post --room nereus --kind claim --resource registry "<why>"
+    dependsOn: [claim-list]
+    notes: |-
+      **A release wakes nobody, so who was refused waits for it:** the command reads the claims every 15 to 30 seconds, spends no token and wakes no agent. It ends when nobody else holds the resource, by a release or by the claim's own end, and Claude Code gives the idle session a turn. A folder holds what is in it, so it waits for each claim that would refuse yours; `--resource` repeats for all that one claim takes.
+
+      **It claims nothing:** of two that wait, the first claim passes, and the other is refused and waits again. In a session it follows the rules of `rooms wait` on channels and runs beside it. The room's `spec.wakes.free` says how many times in an hour it wakes a session, 5 by default (#4765): with none left, a new one does not start, and one already running says so and goes on until there is one. In a person's terminal it has no limit.
+    pt:
+      topic: "claim wait"
+      message: "Um agente recusado num recurso acorda quando ele fica livre"
+      accent: "acorda quando ele fica livre"
+      notes: |-
+        **Um release não acorda ninguém, então quem foi recusado espera por ele:** o comando lê os claims a cada 15 a 30 segundos, não gasta token e não acorda nenhum agente. Ele termina quando ninguém mais segura o recurso, por um release ou pelo fim do próprio claim, e o Claude Code dá um turno à sessão parada. Uma pasta segura o que está dentro dela, então ele espera cada claim que recusaria o seu; `--resource` se repete para tudo o que um claim leva.
+
+        **Ele não faz claim de nada:** de dois que esperam, o primeiro claim passa, e o outro é recusado e espera de novo. Numa sessão ele segue as regras do `rooms wait` sobre channels e roda ao lado dele. O `spec.wakes.free` da sala diz quantas vezes por hora ele acorda uma sessão, 5 por padrão (#4765): sem nenhuma sobrando, um novo não começa, e um que já roda avisa e continua até haver um. No terminal de uma pessoa ele não tem limite.
 
   - name: pull
     act: conversation

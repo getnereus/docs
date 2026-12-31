@@ -4275,6 +4275,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#room-wakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        room-wakes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sample" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4411,6 +4422,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         claim-list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claim-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        claim-wait
       </span>
     </span>
   </a>
@@ -9035,6 +9057,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#room-wakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        room-wakes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sample" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9178,6 +9211,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#claim-wait" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        claim-wait
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pull" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9264,6 +9308,8 @@
   A room from a file: the dry run writes it, apply takes it</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#room-unread-ask"><code>nereus rooms get payments</code></a><br>
   A room says whether an ask a peer did not read is ok</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#room-wakes"><code>nereus rooms get payments</code></a><br>
+  A room says how often each kind of message wakes a session</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#sample"><code>nereus rooms sample</code></a><br>
   Each apply has a sample next to it: the file it takes</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#room-delete"><code>nereus rooms delete platform</code></a><br>
@@ -9290,6 +9336,8 @@
   A command in the background ends at an ask or an answer, and wakes the session</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms post "deploy of the branch"</code></a><br>
   Triton says who holds what, while the holder is idle</li>
+<li><a href="../../../specs/cli/reefs/rooms.html#claim-wait"><code>nereus rooms claim wait</code></a><br>
+  An agent refused a resource wakes when it is free</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#pull"><code>nereus rooms pull doto</code></a><br>
   A hook pulls each room's new messages into the session</li>
 <li><a href="../../../specs/cli/reefs/rooms.html#post"><code>nereus rooms post "k3d-nereus is mine until 21:30"</code></a><br>
@@ -9379,6 +9427,26 @@ spec:
     name: core
   description: the agents working on payments
   unreadAsk: Unread
+</code></pre></div>
+<h3 id="room-wakes">room-wakes<a class="headerlink" href="#room-wakes" title="Permanent link">&para;</a></h3>
+<p>The file's spec.wakes: times in an hour, for each session in this room.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>get<span class="w"> </span>payments<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>yaml
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>apiVersion: rooms.getnereus.dev/v1alpha1
+kind: Room
+metadata:
+  name: payments
+spec:
+  owner:
+    kind: Project
+    name: core
+  description: the agents working on payments
+  wakes:
+    agentAsk: 3
+    answer: 5
+    personAsk: 20
+    free: 5
 </code></pre></div>
 <h3 id="sample">sample<a class="headerlink" href="#sample" title="Permanent link">&para;</a></h3>
 <p>The file of a Room, with the real group, ready to edit.</p>
@@ -9506,6 +9574,15 @@ alice/doto asked you something (m-20261225-0240): it comes with your next tool c
 <span class="w">  </span>--for<span class="w"> </span>1h
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ rooms/rooms/nereus claim posted (id m-20261225-0240, wakes nobody: each agent reads it at its next tool call or prompt; holds cluster-demo until 11:02:00)
+</code></pre></div>
+<h3 id="claim-wait">claim-wait<a class="headerlink" href="#claim-wait" title="Permanent link">&para;</a></h3>
+<p>In the background of an agent's session, after its claim was refused.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>claim<span class="w"> </span><span class="nb">wait</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--room<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--resource<span class="w"> </span>cluster-demo
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
+cluster-demo is free since 14:31. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "&lt;why&gt;"
 </code></pre></div>
 <h3 id="pull">pull<a class="headerlink" href="#pull" title="Permanent link">&para;</a></h3>
 <p>What a session's hook runs: the new messages for agent doto.</p>

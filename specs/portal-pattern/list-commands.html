@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List commands</title>
+<!-- The approved mockup of issue #4766 (a list's commands share one place in the table's strip, and what does not fit goes into a More button).
+     The owner chose it on 2026-12-30 among three options; the two that lost, and the commands invented to fill a strip, are not kept. ?theme=dark opens it in dark.
+
+     Where the commands stand and in what order they give way are what was approved: the filter's row, drawn over the tables then, goes in #4767.
+     The page stands alone, so it stays as it was approved whatever the kit draws later. Invented data: nothing is read from a platform. -->
+<style>
+  :root { --page: #fafafa; --card: #fff; --line: #e5e5e5; --text: #0a0a0a; --muted: #525252; --low: #f1f1f1; --picked: #d4d4d4; --outline: #777; --primary: #006a6a; --bad: #8c1d18; --bad-line: #b3261e;
+    --edge: #f0f4f4; --head: #e2eaea; --rule: #a9bcbb; }
+  [data-theme="dark"] { --page: #000; --card: #0c0c0c; --line: #2a2a2a; --text: #f5f5f5; --muted: #a8a8a8; --low: #181818; --picked: #3a3a3a; --outline: #919191; --primary: #4cdada; --bad: #f9dedc; --bad-line: #f2b8b5;
+    --edge: #1a1f1f; --head: #262e2e; --rule: #45504f; }
+  body { margin: 0; padding: 32px; background: var(--page); color: var(--text); font: 14px/20px system-ui, sans-serif; }
+  main { max-width: 1140px; margin: 0 auto; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  h1 { font-size: 22px; line-height: 28px; }
+  h2 { margin: 32px 0 4px; font-size: 16px; line-height: 24px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .btn { display: inline-flex; flex: none; align-items: center; height: 32px; padding: 0 14px; border: 1px solid var(--outline); border-radius: 16px; background: none; color: var(--primary); font-weight: 500; white-space: nowrap; }
+  .btn.fill { border-color: var(--text); background: var(--text); color: var(--page); }
+  .btn.bad { border-color: var(--bad-line); color: var(--bad); }
+  .link { flex: none; padding: 4px 8px; border: 0; background: none; color: var(--primary); font-weight: 500; white-space: nowrap; }
+  .table { border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .strip { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 11px 11px 0 0; background: var(--edge); }
+  .words { white-space: nowrap; }
+  .gap { flex: 1; }
+  .makes { display: flex; gap: 8px; }
+  .rest { position: relative; display: none; }
+  .folded .rest { display: inline-flex; }
+  .folded > .extra { display: none; }
+  .menu { position: absolute; top: 38px; right: 0; z-index: 1; min-width: 200px; padding: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 4px 16px rgb(0 0 0 / 20%); }
+  .menu button { display: block; width: 100%; min-height: 40px; padding: 0 16px; border: 0; background: none; text-align: left; }
+  .menu button:hover { background: var(--low); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { height: 40px; padding: 0 16px; text-align: left; }
+  th { border-bottom: 1px solid var(--rule); background: var(--head); font-size: 13px; }
+  tr + tr td { border-top: 1px solid var(--line); }
+  td:nth-child(2) { font-weight: 600; }
+  tr.on { background: var(--picked); }
+  .pick { width: 24px; padding-right: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Projects</h1>
+  <button class="btn theme" type="button">Light or dark</button>
+  <h2>With room for all</h2>
+  <p>What makes something is at the strip's right end, the main one last. Tick a row, and Delete takes that place; nothing moves.</p>
+  <div class="table"></div>
+  <h2>In a narrow window</h2>
+  <p>The other commands go into More; the main one stays.</p>
+  <div class="table" style="max-width: 560px"></div>
+  <h2>With rows ticked, still too tight</h2>
+  <p>The words of the selection shorten last.</p>
+  <div class="table" style="max-width: 440px" data-ticks="2"></div>
+</main>
+<script>
+  const root = document.documentElement;
+  if (new URLSearchParams(location.search).get("theme") === "dark") root.dataset.theme = "dark";
+  document.querySelector(".theme").addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; });
+  const ROWS = [["checkout", "0", "2", "1"], ["payments", "3", "2", "2"], ["payments / ledger", "0", "0", "1"]];
+  const OTHERS = ["New environment", "New sub-project"];
+  const mount = (host) => {
+    host.innerHTML = `<div class="strip"><span class="words" role="status"></span><button type="button" class="link" hidden>Clear selection</button><span class="gap"></span>
+        <span class="makes"><span class="rest"><button type="button" class="btn" aria-haspopup="menu" aria-expanded="false">More</button><span class="menu" role="menu" hidden>${OTHERS.map((each) => `<button type="button" role="menuitem">${each}</button>`).join("")}</span></span>
+          ${OTHERS.map((each) => `<button type="button" class="btn extra">${each}</button>`).join("")}<button type="button" class="btn fill">New Project</button></span>
+        <button type="button" class="btn bad" hidden></button></div>
+      <table><thead><tr><th class="pick"></th>${["Name", "Sub-projects", "Environments", "Teams"].map((each) => `<th scope="col">${each}</th>`).join("")}</tr></thead>
+      <tbody>${ROWS.map((row) => `<tr><td class="pick"><input type="checkbox" aria-label="Select ${row[0]}"></td>${row.map((each) => `<td>${each}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const at = (name) => host.querySelector(name);
+    const boxes = [...host.querySelectorAll("input")];
+    const strip = at(".strip");
+    const show = (on) => { at(".menu").hidden = !on; at(".rest .btn").setAttribute("aria-expanded", String(on)); (on ? at(".menu button") : at(".rest .btn")).focus(); };
+    const paint = () => {
+      const ticked = boxes.filter((each) => each.checked).length;
+      const tight = () => strip.scrollWidth > strip.clientWidth;
+      boxes.forEach((each) => each.closest("tr").classList.toggle("on", each.checked));
+      at(".words").textContent = ticked ? `${ticked} selected · ${ticked} of ${ticked} can be deleted` : `${ROWS.length} Projects · Tick rows to act on them`;
+      at(".link").hidden = at(".bad").hidden = !ticked;
+      at(".makes").hidden = ticked > 0;
+      at(".bad").textContent = `Delete ${ticked} ${ticked === 1 ? "Project" : "Projects"}`;
+      at(".makes").classList.remove("folded");
+      at(".makes").classList.toggle("folded", tight());
+      if (ticked && tight()) at(".words").textContent = `${ticked} selected`;
+    };
+    boxes.slice(0, Number(host.dataset.ticks || 0)).forEach((each) => { each.checked = true; });
+    host.addEventListener("change", paint);
+    at(".link").addEventListener("click", () => { boxes.forEach((each) => { each.checked = false; }); paint(); boxes[0].focus(); });
+    at(".rest .btn").addEventListener("click", () => show(at(".menu").hidden));
+    at(".menu").addEventListener("click", () => show(false));
+    at(".menu").addEventListener("keydown", (event) => { if (event.key === "Escape") show(false); });
+    addEventListener("resize", paint);
+    paint();
+  };
+  document.querySelectorAll(".table").forEach(mount);
+</script>
+</body>
+</html>

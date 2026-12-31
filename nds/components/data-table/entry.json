@@ -5,14 +5,15 @@
  "line": "A kind's list on a desktop, sorted, paged, and acted on by ticking rows.",
  "drawing": "<span class=\"nds-box\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.7.0",
+ "version": "0.8.0",
  "proposed": {
   "by": "ellie",
-  "date": "2026-12-29"
+  "date": "2026-12-30"
  },
  "mockup": "docs/specs/portal-pattern/desktop-table.html",
  "modules": [
   "controllers/nereus-portal/static/data-table.js",
+  "controllers/nereus-portal/static/item-header.js",
   "controllers/nereus-portal/static/delete-several.js",
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/icons.js",
@@ -20,7 +21,7 @@
   "controllers/nereus-portal/static/prefs.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "A bordered card of one-line rows at the whole width of the frame. A header sorts by its column, the foot pages, what the screen creates stands over it beside the filter, and a name is the link to the item's own screen. A checkbox ticks a row, and a strip on top of the card, always there, says what is ticked and holds what acts on it. A frame asks for it with splitFrame's list \"table\"; in a window under 840 px the same list is rows.",
+ "summary": "A bordered card of one-line rows at the whole width of the frame. A header sorts by its column, the foot pages, and a name is the link to the item's own screen. A checkbox ticks a row, and a strip on top of the card says what is ticked. The strip's right end holds the list's commands: what makes something, or what acts on the ticked rows. A frame asks for it with splitFrame's list \"table\"; in a window under 840 px the same list is rows.",
  "usage": {
   "when": [
    "A screen that lists the items of a kind, in a window of 840 px or more.",
@@ -33,6 +34,7 @@
   ],
   "states": [
    "ready: the items by name, 25 a page, and the pages in the foot.",
+   "more: a narrow strip; the commands that do not fit are in the More button, and the main one stays at the edge.",
    "sorted: the header of the column that sorts in bold, with an arrow for its direction, said by aria-sort.",
    "one-selected: one row ticked, with a bar, a heavier name and its checkbox; the strip, on a ground of its own, has what acts on it.",
    "many-selected: several ticked; the strip says how many, how many are on another page or hidden by the filter, and how many the action is for.",
@@ -47,20 +49,22 @@
    "The rows that stay have tones of their own, told from the data in both themes (--nereus-table-edge, -head, -stripe and -rule): the strip and the foot one, the header row another, a zebra row a third, a line under the header and over the foot.",
    "The first column: the item's name, a link, with a chip after it only for a state that asks for something. In a tree (#4695) the names above the item come before its own, quiet, in the same link (payments / payments-api), and are cut before it; the sort by name follows the whole path.",
    "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters.",
-   "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them, and what acts on them at its end.",
+   "The strip: how many items there are when none is ticked; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened.",
+   "The strip's right end, the list's commands as small buttons (32 px): with nothing ticked those that make something, with rows ticked those on the selection, the main one last. What does not fit goes into More, the item header's way and word.",
    "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
   ],
   "do": [
    "Keep the page, the sort, the filter and the ticks while an item is open and across a reload (NDS NV7), for the same account alone, and come back to them with the focus on the name of the item last seen, brought into view (the scroll itself is not kept).",
    "Keep the ticks by id, across a read, a sort, a page and an opened item, and hold the order while rows are ticked.",
-   "Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted; or, where the rights are asked ahead, of the page's rows, and give a checkbox only to those it allows, with neither checkboxes nor strip when there is none; until the first answer keep their room, empty.",
+   "Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted; or, where the rights are asked ahead, of the page's rows, and give a checkbox only to those it allows, with no checkboxes when there is none; until the first answer keep their room, empty.",
    "List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.",
    "Mark the column a narrow frame can do without as wide.",
-   "Fill one button over the table, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows."
+   "Fill one button in the strip, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows."
   ],
   "dont": [
    "Give a row an action of its own; an item is changed in its own screen, and the strip acts on the ticked ones.",
-   "Hide the strip when nothing is ticked and something may be; the rows would move at the first tick.",
+   "Hide the strip when nothing is ticked and something may be; the rows would move at the first tick. Only a list with nothing to tick and no command has none.",
+   "Put a command of the list beside the filter; the strip is its one place.",
    "Show an unread value as zero or as nobody; its cell has a dash.",
    "Disable the page button that was just pressed; at an end it keeps the focus and does nothing."
   ]

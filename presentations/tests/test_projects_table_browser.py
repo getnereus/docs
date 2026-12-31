@@ -349,11 +349,12 @@ def test_a_project_is_ticked_only_by_who_may_delete_that_one(still_page):
   expect(page.locator('#shell-commands [data-act="delete"]')).to_have_count(0)
 
 
-def test_who_may_delete_none_gets_no_checkbox_and_no_strip(still_page):
+def test_who_may_delete_none_gets_no_checkbox_and_a_strip_of_commands_alone(still_page):
   opened, expect = still_page
   page = projects.opened_on(opened, deletes.delete_stand(may=()), DESK)
   deletes.known(page, expect)
-  expect(page.locator(f'{TABLE} [data-act="tick"], {TABLE} [data-act="tick-page"], {STRIP}')).to_have_count(0)
+  expect(page.locator(f'{TABLE} [data-act="tick"], {TABLE} [data-act="tick-page"]')).to_have_count(0)
+  expect(page.locator(f"{STRIP} button:visible")).to_have_text(["New Project"])
   projects.rows_are(expect, page, TREE)
 
 

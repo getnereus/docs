@@ -28,7 +28,7 @@ usage:
     - A screen or a tab creates something; creating starts from this FAB, but for a table on a desktop.
     - An item is chosen and something is created inside it; its action joins the dial, before the list's own.
   not-when:
-    - "A table on a desktop (data-table): the same actions are buttons over it, the kind's own New filled; the screen says list table in its heading and the shell leaves the FAB out."
+    - "A table on a desktop (data-table): the same actions are buttons in its strip, the kind's own New filled; the screen says list table in its heading and the shell leaves the FAB out."
     - Changing or deleting the chosen item; those live in its header and its rows' actions (list-row).
     - A tab that creates nothing; it has no FAB, never one that answers "not here".
   states:

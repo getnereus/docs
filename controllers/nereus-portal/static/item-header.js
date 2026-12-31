@@ -28,7 +28,9 @@ const WORDS = {
   en: { command: "Command", more: "More", bar: (name) => `Commands of ${name}` },
   pt: { command: "Comando", more: "Mais", bar: (name) => `Comandos de ${name}` },
 };
-const wordsOf = (doc) => WORDS[String((doc.documentElement && doc.documentElement.lang) || "").slice(0, 2)] || WORDS.en;
+// The words of a bar of commands, said by a list's too (#4766, data-table.js): more, its More button's, and bar(name), the bar's own name.
+export const barWords = (lang) => WORDS[String(lang || "").slice(0, 2)] || WORDS.en;
+const wordsOf = (doc) => barWords(doc.documentElement && doc.documentElement.lang);
 
 // The item's own actions in the bar's one order: the main one first (the first primary, else the first secondary), the
 // others, the destructive ones after them, Delete last. Each { id, danger, ... }; what every item has comes after them.
@@ -41,14 +43,15 @@ export function actionsInOrder({ primary = [], secondary = [], others = [] } = {
 // What leaves the bar for More, given the room: controls in the bar's order, each { id, kind, width, main }, kind
 // "action", "standard" (Show YAML, the command, a pane button) or "close". Nothing leaves while all fit. Else More takes its
 // width and they leave in one order until the rest fit: Delete, Show YAML, the command, the other standard ones, then the
-// item's actions from the left; the main action and Close never leave. gone, the ids that are under More already. Returns the ids that left.
-export function leaving(controls, room, more, gone = []) {
+// item's actions from the left; the main action and Close never leave. gone, the ids that are under More already; rules, whether a rule parts
+// the item's actions from the rest, as in this bar. Returns the ids that left.
+export function leaving(controls, room, more, gone = [], rules = true) {
   const left = new Set(gone);
   const total = () => {
     const kept = controls.filter((each) => !left.has(each.id));
     const count = kept.length + (left.size ? 1 : 0);
     const own = kept.some((each) => each.kind === "action");
-    const ruled = own && (left.size > 0 || kept.some((each) => each.kind !== "action"));
+    const ruled = rules && own && (left.size > 0 || kept.some((each) => each.kind !== "action"));
     return kept.reduce((sum, each) => sum + each.width, 0) + (left.size ? more : 0) + GAP * Math.max(0, count - 1) + (ruled ? RULE + GAP : 0);
   };
   const standard = controls.filter((each) => each.kind === "standard");

@@ -48,9 +48,9 @@
      in its nereus-heading event (tabs and tab, action, live; ADR 0038's amendment) and the shell draws them, calling
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
      data-list="table" (#4687) is a frame of one pane at every width whose list is a table on a desktop: .nk-data-table, the
-     bordered card data-table.js draws in .nk-pane-rows, with its buttons (.nk-data-table-tools) beside the filter and its Display
-     options, the sliders, at the end of its foot (.nk-data-table-display, #4754). With rows
-     that are ticked (#4688), .nk-data-table-strip on top says what is ticked and holds .nk-data-table-acts, what acts on them; a cell
+     bordered card data-table.js draws in .nk-pane-rows, with its Display
+     options, the sliders, at the end of its foot (.nk-data-table-display, #4754). .nk-data-table-strip on top says what is ticked (#4688)
+     and holds the list's commands (#4766), .nk-data-table-tools or, on the ticked rows, .nk-data-table-acts; [data-away] left for More; a cell
      with data-tick holds the checkbox (.nk-data-table-tick) and a row with data-ticked is ticked. .nk-several is the .nk-dialog that
      deletes several at once (delete-several.js).
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
@@ -4948,7 +4948,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 /* The data table (#4687, the NDS's data-table, static/data-table.js): on a frame whose list is a table (split.js's data-list) the
-   head is one row, the filter that never folds and what the screen creates, over a bordered card of one-line rows. The card
+   head is one row, the filter that never folds, over a bordered card of one-line rows. The card
    scrolls inside: its header and its foot stay in sight. */
 .nk-split[data-list="table"] > .nk-pane-list {
   background: var(--nk-mono-surface);
@@ -4987,19 +4987,6 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   overflow: hidden;
 }
 
-.nk-data-table-tools {
-  display: flex;
-  flex: 1 0 auto;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.nk-data-table-tools .nk-button > svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-}
-
 /* The rows that stay stand out from the data (#4754): the strip and the foot are one tone, the header another, a zebra row a third. */
 .nk-data-table {
   --nk-table-edge: var(--nereus-table-edge, var(--nk-mono-container));
@@ -5021,6 +5008,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-data-table-strip {
   display: flex;
   flex: none;
+  position: relative;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
@@ -5074,8 +5062,21 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
+/* The strip too tight for its sentence even with More (#4766): the first part alone is seen, and the whole is still read aloud. */
+.nk-data-table-strip[data-short] .nk-data-table-said > span + span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The list's commands, at the strip's right end: those that make something, or those on the ticked rows. */
+.nk-data-table-tools,
 .nk-data-table-acts {
   display: flex;
+  flex: none;
   gap: 8px;
   margin-left: auto;
 }
@@ -5085,8 +5086,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   visibility: hidden;
 }
 
-.nk-data-table[data-asked] .nk-data-table-strip {
+/* What is made waits for no answer about the ticks. */
+.nk-data-table[data-asked] .nk-data-table-tools {
   position: relative;
+  z-index: 1;
+  visibility: visible;
 }
 
 .nk-data-table[data-asked] .nk-data-table-strip::before {
@@ -5097,13 +5101,15 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   visibility: visible;
 }
 
-.nk-data-table-strip :is(.nk-button, .nk-data-table-acts)[hidden] {
+.nk-data-table-strip :is([hidden], [data-away]) {
   display: none;
 }
 
 .nk-data-table-strip .nk-button {
+  flex: none;
   min-height: 32px;
   padding: 0 12px;
+  white-space: nowrap;
 }
 
 .nk-data-table-strip .nk-button > svg {

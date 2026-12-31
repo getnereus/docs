@@ -1,19 +1,21 @@
 // The NDS's data table (#4687, nds/components/data-table): a kind's list at the whole width of a desktop, in a bordered card.
-// One line per item, a header that sorts, the pages in the card's foot, what the screen creates over it, and a name that is
+// One line per item, a header that sorts, the pages in the card's foot, the list's commands in a strip on top, and a name that is
 // the link to the item's own screen: a row has no action of its own. A phone keeps the list's rows (listrow.js): the frame
 // says which of the two shows (split.js, data-list).
 //
 // The API answers every item, so the browser sorts and pages: tableView is that model, pure (test_data_table.mjs). The sort,
 // the page and its size are the table's own and stay while an item is open; the filter is the screen's.
 //
-// With select (#4688) each row has a checkbox and the card a strip on top, always there: how many items there are, or what is ticked and
-// the buttons that act on it. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
+// The commands share one place, the strip's right end (#4766): with nothing ticked those that make something, else those on the ticked rows, the
+// main one last. What does not fit goes into a More button, as an item's do (item-header.js, whose way and words these are); then the strip's sentence shortens.
+// With select (#4688) each row has a checkbox and the strip is always there: how many items there are, or what is ticked. Ticks are kept by id, across a read, a sort, a page and an opened item; one whose item is gone stays
 // counted and is said as gone, and while rows are ticked a read moves none of them (NDS RL6, proposed).
 // At the right end of the foot, the sliders open Display options (#4754): how every table looks, kept per browser (prefs.js): Zebra rows
 // (#4692), off until chosen. A list of the opened item's with no foot has none, and follows the same choice.
 // Every text through textContent.
 import { menu } from "./actions.js";
 import { icon } from "./icons.js";
+import { barWords, leaving } from "./item-header.js";
 
 // How many rows a page takes.
 export const PER = [25, 50, 100];
@@ -135,6 +137,9 @@ export function widthsOf(columns) {
   return weights.map((each) => Math.round((each / all) * 1000) / 10);
 }
 
+// The gap between two pieces of the strip, as kit.css draws it.
+const STRIP_GAP = 12;
+
 // The strip's sentence, for ticksOf's answer: things(n), the screen's words for n items; total of all, what the filter leaves; note, what the
 // screen says of what may be done; reasons, why those that failed did: one is said here, several in a list of their own; hint, whether
 // the page has a row to tick.
@@ -152,16 +157,16 @@ export function stripWords(lang, { count: ticks, away, hidden, out = 0, gone, to
 // Draws a table. columns: { id, label(), value(item), text(item) (the cell's words, value's when left out), marks(item) (nodes after
 // the name), lead(item) (#4695: what stands quiet before the name, in its link, as a Project's parents: it is cut before the name is), hint(item) (the link's
 // tooltip, when the name alone does not say where it leads, NDS NV3), chip(item) (a node that shows text's words, a state's chip, or null), code (in the code's letters), wide (left out of a narrow frame, unless the table is sorted by it) }; idOf(item); hrefOf(item), the item's own screen, none for rows that have none; kind, its data-kind;
-// lang(); act(id, button, items), what a button does, over the table or, with the items ticked, in the strip. select, for a table whose rows
+// lang(); act(id, button, items), what a command does, with the items that are ticked when it is one on them; button is More for one picked there. select, for a table whose rows
 // are ticked: { things(n) ("6 roles"), acts(items), madeOf(item) (which object of its id it is, its uid) }, acts answering what may be done to those: { actions (id, label, icon, danger), note }.
 // Its offers(item) (#4694), for a kind whose rights are asked ahead: whether the row may be ticked, null while nobody answered, which keeps
-// the checkbox's room; asked of the rows of the page alone. A page with no row to tick, and nothing ticked, has neither checkboxes nor strip.
+// the checkbox's room; asked of the rows of the page alone. A page with no row to tick, and nothing ticked, has no checkboxes, and a strip only for its commands.
 // Until the first answer (data-asked) their room is kept and nothing is drawn in it: who may tick sees no row move, who may not no checkbox.
 // own (#4689): a list of the opened item's, inside its card: its texts are read whole, on as many lines as they take, and its foot shows
 // only past the smallest page. onChange() hears each change of what the table shows: state(), which restore(saved) brings back (keptOf).
 // fit (#4694): each column's width follows what it holds (widthsOf), for a table whose columns are declared elsewhere; without it the
 // first has 30%, a wide one 26% and the others share the rest.
-// Answers its node, its tools (the buttons, which go beside the screen's filter), draw(what) and ids(), every row the filter leaves
+// Answers its node, draw(what) and ids(), every row the filter leaves
 // in the order shown; and of the ticks: ended(id, end), after an action on one (ticksAfter), why(item), toTick(), the
 // checkbox of a row that is ticked, and sorted(), the person's own refresh: the sort's order again.
 export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, select = null, own = false, fit = false, onChange = () => {} }) {
@@ -185,7 +190,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const on = (item) => isTicked(state.ticked, item, idOf, madeOf);
   const ticks = () => ticksOf({ ticked: state.ticked, items: state.what.items, every: state.what.every, rows: state.boxed, ids: state.view.ids, idOf, madeOf });
   // boxed, the rows of the page drawn with a checkbox; selects, whether the page has the checkboxes' column and the strip, null until known.
-  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null, boxed: [], selects: select ? (select.offers ? null : true) : false };
+  const state = { sort: { id: columns[0].id, dir: "asc" }, page: 1, per: PER[0], filter: "", what: null, view: null, ticked: new Map(), order: null, boxed: [], reasoned: false, selects: select ? (select.offers ? null : true) : false };
 
   const node = h("div", "nk-data-table");
   node.toggleAttribute("data-own", own);
@@ -290,14 +295,91 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   clear.type = "button";
   clear.dataset.act = "untick";
   clear.dataset.variant = "text";
+  clear.hidden = true;
   clear.addEventListener("click", () => {
     state.ticked.clear();
     again();
     // The button is gone with the ticks; with no row on the page the header's checkbox takes no focus.
     (whole.box.disabled ? stripText : whole.box).focus({ preventScroll: true });
   });
-  const acts = h("div", "nk-data-table-acts");
-  acts.setAttribute("role", "group");
+  // A group of commands: entries are { id, label, icon, danger, main }, the main one last, at the edge, and never in More. roleOf(entry) marks its
+  // button for the tests; press(entry, from) runs it. fit(room) puts what does not fit into More and answers the width the group then takes.
+  const wide = (each) => each.getBoundingClientRect().width;
+  const commands = (className, roleOf, press) => {
+    const box = h("div", className);
+    box.setAttribute("role", "group");
+    const more = h("button", "nk-button");
+    more.type = "button";
+    more.dataset.act = "more";
+    more.setAttribute("aria-haspopup", "menu");
+    more.setAttribute("aria-expanded", "false");
+    const moreWord = h("span");
+    more.append(icon(doc, "more"), moreWord);
+    let drawn = [];
+    let key = "[]";
+    const away = (each) => each.button.hasAttribute("data-away");
+    // A redraw while the menu is open makes new buttons: the one picked is found again by its id, or is gone.
+    more.addEventListener("click", async () => {
+      const picked = await menu(more, [drawn.filter(away).map(({ entry }) => ({ id: entry.id, label: entry.label, icon: entry.icon || "add", danger: Boolean(entry.danger) }))]);
+      const found = drawn.find(({ entry }) => entry.id === picked);
+      fitStrip();
+      if (found) {
+        press(found.entry, away(found) ? more : found.button);
+      }
+    });
+    const buttonOf = (entry, main) => {
+      const button = h("button", "nk-button", entry.label);
+      button.type = "button";
+      Object.assign(button.dataset, roleOf(entry), main && entry.main ? { variant: "filled" } : {});
+      button.toggleAttribute("data-danger", Boolean(entry.danger));
+      button.prepend(icon(doc, entry.icon || "add"));
+      button.addEventListener("click", () => press(entry, button));
+      // One that left for More meanwhile gives it the focus a closed form hands back.
+      const { focus } = button;
+      button.focus = (options) => (button.hasAttribute("data-away") && more.isConnected ? more.focus(options) : focus.call(button, options));
+      return button;
+    };
+    return {
+      box,
+      draw(entries) {
+        const now = JSON.stringify(entries);
+        if (key === now) {
+          return;
+        }
+        key = now;
+        drawn.forEach(({ button }) => button.remove());
+        const ordered = [...entries].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main)));
+        drawn = ordered.map((entry, at) => ({ entry, button: buttonOf(entry, at === ordered.length - 1) }));
+        box.append(...drawn.map(({ button }) => button));
+      },
+      fit(room) {
+        const held = box.getRootNode().activeElement;
+        const main = drawn.at(-1);
+        write(moreWord, barWords(lang()).more);
+        drawn.forEach(({ button }) => button.removeAttribute("data-away"));
+        if (!more.isConnected) {
+          box.prepend(more);
+        }
+        const left = leaving(drawn.map((each) => ({ id: each.entry.id, kind: "action", width: wide(each.button), main: each === main })), room, wide(more), [], false);
+        drawn.forEach(({ entry, button }) => button.toggleAttribute("data-away", left.includes(entry.id)));
+        // While its menu is open More stays, to take the focus back when it closes.
+        if (!left.length && more.getAttribute("aria-expanded") !== "true") {
+          more.remove();
+          if (held === more && main) {
+            main.button.focus({ preventScroll: true });
+          }
+        } else if (drawn.some((each) => each.button === held && away(each))) {
+          more.focus({ preventScroll: true });
+        }
+        return wide(box);
+      },
+    };
+  };
+  const makes = commands("nk-data-table-tools", (entry) => ({ role: `new-${entry.id}` }), (entry, from) => act(entry.id, from));
+  const onTicked = commands("nk-data-table-acts", (entry) => ({ act: `ticked-${entry.id}` }), (entry, from) => act(entry.id, from, ticks().live));
+  const tools = makes.box;
+  const acts = onTicked.box;
+  acts.hidden = true;
   // Why each of several failed, behind words of its own: the chip's tooltip alone is out of reach of the keys, of touch and of a reader.
   const missed = h("details", "nk-data-table-missed");
   const missedTitle = h("summary");
@@ -323,30 +405,50 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const end = h("div", "nk-data-table-end");
   end.append(pages, display);
   foot.append(note, perLabel, count, end);
-  strip.append(stripText, clear, acts, missed);
+  strip.append(stripText, clear, tools, acts, missed);
   node.append(...(select ? [strip] : []), scroll, foot);
 
-  const tools = h("div", "nk-data-table-tools");
-  tools.hidden = true;
+  // The strip's sentence, whose first part alone stays in sight when the strip is too tight (kit.css); the whole of it is still read aloud.
+  function say(text) {
+    if (stripText.textContent !== text) {
+      const [first, ...rest] = text.split(" · ");
+      stripText.replaceChildren(h("span", "", first), ...(rest.length ? [h("span", "", ` · ${rest.join(" · ")}`)] : []));
+    }
+    stripText.hidden = !text;
+  }
 
-  function drawTools(actions) {
-    const key = JSON.stringify(actions);
-    if (tools.dataset.actions === key) {
+  // What the strip's line holds: first the other commands go into More, then its sentence shortens, unless it says why something was not deleted.
+  function fitStrip() {
+    const style = strip.isConnected && doc.defaultView.getComputedStyle(strip);
+    const room = style ? Math.floor(wide(strip) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) : 0;
+    if (room <= 0) {
       return;
     }
-    tools.dataset.actions = key;
-    // The screen's order, its main one last, at the edge.
-    tools.replaceChildren(...[...actions].sort((one, other) => Number(Boolean(one.main)) - Number(Boolean(other.main))).map((each) => {
-      const button = h("button", "nk-button", each.label);
-      button.type = "button";
-      button.dataset.role = `new-${each.id}`;
-      if (each.main) {
-        button.dataset.variant = "filled";
-      }
-      button.prepend(icon(doc, each.icon || "add"));
-      button.addEventListener("click", () => act(each.id, button));
-      return button;
-    }));
+    strip.removeAttribute("data-short");
+    stripText.removeAttribute("title");
+    const left = room - [stripText, clear].filter((each) => !each.hidden).reduce((sum, each) => sum + wide(each) + STRIP_GAP, 0);
+    const group = [makes, onTicked].find(({ box }) => !box.hidden);
+    if ((group ? group.fit(left) : 0) > left && !state.reasoned) {
+      strip.setAttribute("data-short", "");
+      stripText.title = stripText.textContent;
+    }
+  }
+  // The table is as wide as the strip, and what fits in one never changes the other's size.
+  if (doc.defaultView?.ResizeObserver) {
+    new doc.defaultView.ResizeObserver(fitStrip).observe(table);
+  }
+
+  // The commands that make something, in the strip unless rows are ticked; the strip is there for them and for the ticks, and without either there is none.
+  function drawTools(ticked) {
+    const { actions = [], label } = state.what;
+    makes.draw(actions);
+    tools.setAttribute("aria-label", barWords(lang()).bar(label));
+    tools.hidden = ticked || !actions.length;
+    if (state.selects === false && !actions.length) {
+      strip.remove();
+    } else if (strip.parentNode !== node) {
+      node.prepend(strip);
+    }
   }
 
   // What a cell says, where a column has words of its own for its value, with what stands before a name.
@@ -370,7 +472,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const failed = found.live.filter((item) => state.ticked.get(idOf(item)).why);
     const reasons = failed.map((item) => state.ticked.get(idOf(item)).why);
     const { actions = [], note = "" } = found.live.length ? select.acts(found.live) : {};
-    write(stripText, stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons, hint: state.boxed.length > 0 }));
+    say(stripWords(lang(), { ...found, total: view.total, all: view.all, things: select.things, note, reasons, hint: state.boxed.length > 0 }));
     write(clear, words.clear);
     clear.hidden = !found.count;
     strip.toggleAttribute("data-ticks", found.count > 0);
@@ -380,19 +482,9 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     missedList.replaceChildren(...failed.map((item, at) => h("li", "", `${nameOf(item)}: ${reasons[at]}`)));
     acts.setAttribute("aria-label", words.acts);
     acts.hidden = !actions.length;
-    const key = JSON.stringify(actions);
-    if (acts.dataset.actions !== key) {
-      acts.dataset.actions = key;
-      acts.replaceChildren(...actions.map((each) => {
-        const button = h("button", "nk-button", each.label);
-        button.type = "button";
-        button.dataset.act = `ticked-${each.id}`;
-        button.toggleAttribute("data-danger", Boolean(each.danger));
-        button.prepend(icon(doc, each.icon));
-        button.addEventListener("click", () => act(each.id, button, ticks().live));
-        return button;
-      }));
-    }
+    state.reasoned = failed.length === 1;
+    onTicked.draw(actions);
+    drawTools(found.count > 0);
     whole.box.checked = found.page === "all";
     whole.box.indeterminate = found.page === "some";
     whole.box.disabled = !state.boxed.length;
@@ -401,6 +493,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       box.checked = on(state.boxed[at]);
       box.closest("tr").toggleAttribute("data-ticked", box.checked);
     }
+    fitStrip();
   }
 
   function tickCell(item) {
@@ -517,7 +610,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     }
   }
 
-  // Whether the page has the checkboxes and the strip, which come and go together: any row that may be ticked says yes, all that may not say
+  // Whether the page has the checkboxes, and the strip for them: any row that may be ticked says yes, all that may not say
   // no; while some wait for an answer, or a filter leaves no row, it is as it was.
   function selectsNow(offered) {
     if (!select.offers || state.ticked.size > 0 || offered.includes(true)) {
@@ -533,10 +626,8 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     const selects = selectsNow(offered);
     if (state.selects === false && selects) {
       headRow.prepend(wholeCell);
-      node.prepend(strip);
     } else if (selects === false) {
       wholeCell.remove();
-      strip.remove();
     }
     state.selects = selects;
     node.toggleAttribute("data-asked", selects === null);
@@ -576,8 +667,6 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       state.order = null;
     }
     state.what = what;
-    drawTools(what.actions || []);
-    tools.hidden = false;
     table.setAttribute("aria-label", what.label);
     drawHeads();
     if (what.loading) {
@@ -588,12 +677,14 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       if (select) {
         stripText.classList.add("nk-skeleton");
         strip.removeAttribute("data-ticks");
-        write(stripText, words.hint);
+        say(words.hint);
         clear.hidden = true;
         acts.hidden = true;
         whole.box.disabled = true;
         whole.box.setAttribute("aria-label", words.tickPage(0));
       }
+      drawTools(false);
+      fitStrip();
       table.inert = true;
       return;
     }
@@ -612,6 +703,10 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     if (select) {
       stripText.classList.remove("nk-skeleton");
       drawTicks();
+    } else {
+      say("");
+      drawTools(false);
+      fitStrip();
     }
     none.hidden = view.total > 0;
     write(none, view.total > 0 ? "" : view.all ? what.noMatch : what.empty);
@@ -621,7 +716,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   }
 
   return {
-    node, tools, draw, ids: () => (state.view ? state.view.ids : []),
+    node, draw, ids: () => (state.view ? state.view.ids : []),
     ended: (id, end) => {
       state.ticked = ticksAfter(state.ticked, id, end);
     },

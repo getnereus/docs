@@ -127,7 +127,6 @@
         kind: "registry", lang: () => "en", idOf: (each) => each.name, hrefOf: () => `#state-${state}`, act: () => {},
         columns: [{ id: "name", label: () => "Name", value: (each) => each.name }, { id: "images", label: () => "Images", value: (each) => each.images }],
       });
-      tools.append(table.tools);
       const show = (id) => {
         shown = id;
         draw();

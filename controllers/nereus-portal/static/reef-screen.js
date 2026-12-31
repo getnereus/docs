@@ -1572,7 +1572,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const { find, sort, owners, listHead, rows, list, frame } = this.#parts;
     const { items, refused, failed } = this.#list();
     const tabled = frame.table() && this.#tableOf(kind);
-    this.#tables.forEach(({ table }) => table !== tabled?.table && table.tools.remove());
     const [many, one] = [said(kind.title, this.lang), said(kind.one, this.lang)];
     const { key, dir } = this.#sort();
     list.setAttribute("aria-label", words.list(many));
@@ -1643,8 +1642,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     if (had?.key === key) {
       return had;
     }
-    // The one it takes the place of leaves the head too.
-    had?.table.tools.remove();
     const held = { key, table: null, context: this.#context(), open: false };
     const [now, view] = [() => this.#kinds().find((each) => each.plural === plural) || kind, this.#viewOf(plural)];
     const state = (object) => stateOf(object, now(), held.context);
@@ -1697,9 +1694,6 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const open = this.#chosen();
     const several = this.#nereids().length > 0;
     Object.assign(held, { context, open: Boolean(open) });
-    if (table.tools.parentNode !== listHead) {
-      listHead.append(table.tools);
-    }
     table.draw({
       items: this.#list().items || [], keep: (each) => this.#matches(each, nameShown(each, kind), stateOf(each, kind, context), metaOf(each, kind, context, several)),
       filter: this.#ui.query.trim(), current: open && idOf(open, kind), loading: this.#reads(), label: many, actions: this.#makes().map((each) => ({ ...each, main: true })),

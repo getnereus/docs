@@ -18,7 +18,8 @@ def load(name, path):
 
 opened = load("nds_live_pieces", HERE / "test_nds_live_pieces_browser.py").opened
 STATES = {
-  "ready": ("60 roles · Tick rows to act on them", 0, []),
+  "ready": ("60 roles · Tick rows to act on them", 0, ["New role"]),
+  "more": ("60 roles · Tick rows to act on them", 0, ["More", "New role"]),
   "one-selected": ("1 selected", 1, ["Clear selection", "Delete"]),
   "many-selected": ("3 selected · 2 of 3 can be deleted", 3, ["Clear selection", "Delete 2 roles"]),
   "gone-selected": ("2 selected · 1 no longer exists", 1, ["Clear selection", "Delete"]),

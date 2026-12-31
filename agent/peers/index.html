@@ -8810,7 +8810,7 @@
 </code></pre></div>
 <p>Commands on the kept cluster always name <code>--context k3d-nereus</code> (<a href="../../guides/operate/kept-cluster/">Kept cluster</a>).</p>
 <h2 id="the-shared-resources">The shared resources<a class="headerlink" href="#the-shared-resources" title="Permanent link">&para;</a></h2>
-<p>Look first at who holds it, <code>nereus rooms claim list --room nereus --resource &lt;name&gt;</code>: Triton answers with the holder's session idle (#4227). One that is free still needs an <code>[ask]</code> while some sessions claim in words alone (wait up to 2 minutes; silence counts as <code>[ok]</code>):</p>
+<p>Look first at who holds it, <code>nereus rooms claim list --room nereus --resource &lt;name&gt;</code>: Triton answers with the holder's session idle (#4227). Held: <code>nereus rooms claim wait --room nereus --resource &lt;name&gt;</code> in the background ends when it is free, and claims nothing (#4763). One that is free still needs an <code>[ask]</code> while some sessions claim in words alone (wait up to 2 minutes; silence counts as <code>[ok]</code>):</p>
 <ul>
 <li><strong>A throwaway cluster beyond your own:</strong> one per agent, named after its worktree, three at most (<a href="../clusters/">Clusters</a>, #626, #628). An end-to-end test never switches the shared current-context.</li>
 <li><strong>A file many branches touch:</strong> <code>CLAUDE.md</code>, <code>docs/project/roadmap.md</code>, <code>docs/agent/index.md</code>, <code>README.md</code>.</li>

@@ -212,14 +212,14 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
   opened, expect = still_page
   page = opened_on(opened, roles_stand(), size, scheme=scheme)
   if size == DESK:
-    # A table at the whole width, by name (#4687); a row has no action of its own, and what is created is over it, not in the +.
+    # A table at the whole width, by name (#4687); a row has no action of its own, and what is created is in its strip, not in the +.
     names_are(page, expect, ["administrator", "auditor", "developer", "environment-deployer", "release-manager", "team-lead"])
     expect(page.locator("#roles-rows thead th[aria-sort]")).to_have_text(["Name", "From", "Gives", "Bindings", "Can be given"])
     expect(cell(page, "release-manager", "Bindings")).to_have_text("3 · 1 waits")
     expect(cell(page, "auditor", "Bindings")).to_have_text("Nobody has it")
     expect(cell(page, "auditor", "From")).to_have_text("Created here")
     expect(cell(page, "administrator", "Gives")).to_have_text("Everything")
-    expect(page.locator("#roles-rows button:not([data-act])")).to_have_count(0)
+    expect(page.locator("#roles-rows button:not([data-act], [data-role])")).to_have_count(0)
     expect(page.locator(".nk-data-table-tools button")).to_have_text(["New binding", "New role"])
     expect(page.locator("#shell-fab")).to_be_hidden()
     expect(page.locator("#roles-one")).to_be_hidden()
@@ -681,7 +681,7 @@ def test_the_strip_is_always_there_and_says_what_is_ticked(still_page, scheme):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
   expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
-  expect(strip(page).locator("button:visible")).to_have_count(0)
+  expect(strip(page).locator("button:visible")).to_have_text(["New binding", "New role"])
   top = page.locator("#roles-rows .nk-data-table-scroll").bounding_box()["y"]
   tick(page, "auditor").check()
   expect(said(page)).to_have_text("1 selected")

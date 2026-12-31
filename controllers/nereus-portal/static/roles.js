@@ -186,7 +186,6 @@ export function rolesScreen(deps) {
       { id: "place", wide: true, label: () => t().colPlace, value: (role) => (role.owner ? cap(placed(role.owner).below) : t().anywhere) },
     ],
   });
-  head.append(table.tools);
   // The opened role's own lists on a desktop (#4689), one pair per role: each starts at its own sort, with nothing ticked.
   let own = { role: null };
   const ownOf = (role) => {
@@ -660,7 +659,6 @@ export function rolesScreen(deps) {
       drawTable(words);
       return;
     }
-    table.tools.hidden = true;
     if (!state.loaded) {
       // The skeleton's rows: placeholder words, every box at its size.
       rows.replaceChildren(...["role-one", "role-two", "role-three"].map((name) => {

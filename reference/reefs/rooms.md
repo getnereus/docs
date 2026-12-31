@@ -10,6 +10,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms list`](../../specs/cli/reefs/rooms.html#room-list) One room shows whose it is and the peers in it
 - [`nereus rooms create platform`](../../specs/cli/reefs/rooms.html#room-apply) A room from a file: the dry run writes it, apply takes it
 - [`nereus rooms get payments`](../../specs/cli/reefs/rooms.html#room-unread-ask) A room says whether an ask a peer did not read is ok
+- [`nereus rooms get payments`](../../specs/cli/reefs/rooms.html#room-wakes) A room says how often each kind of message wakes a session
 - [`nereus rooms sample`](../../specs/cli/reefs/rooms.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus rooms delete platform`](../../specs/cli/reefs/rooms.html#room-delete) Deleting a room keeps its messages, unless it says otherwise
 - [`nereus rooms peer list`](../../specs/cli/reefs/rooms.html#peer-list) Every agent's session in the rooms is a Peer
@@ -23,6 +24,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms waiting`](../../specs/cli/reefs/rooms.html#waiting) A person sees which direct asks wait for an answer
 - [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) A command in the background ends at an ask or an answer, and wakes the session
 - [`nereus rooms post "deploy of the branch"`](../../specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
+- [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait) An agent refused a resource wakes when it is free
 - [`nereus rooms pull doto`](../../specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
 - [`nereus rooms post "k3d-nereus is mine until 21:30"`](../../specs/cli/reefs/rooms.html#post) A person posts to the room, as the agents do
 - [`nereus rooms order create "Pause the work on the invoices"`](../../specs/cli/reefs/rooms.html#order-create) An order waits until you approve it in the portal
@@ -147,6 +149,32 @@ spec:
     name: core
   description: the agents working on payments
   unreadAsk: Unread
+```
+
+### room-wakes
+
+The file's spec.wakes: times in an hour, for each session in this room.
+
+```bash
+nereus rooms get payments \
+  --output yaml
+```
+
+``` { .text .output title="output" }
+apiVersion: rooms.getnereus.dev/v1alpha1
+kind: Room
+metadata:
+  name: payments
+spec:
+  owner:
+    kind: Project
+    name: core
+  description: the agents working on payments
+  wakes:
+    agentAsk: 3
+    answer: 5
+    personAsk: 20
+    free: 5
 ```
 
 ### sample
@@ -352,6 +380,21 @@ nereus rooms post "deploy of the branch" \
 
 ``` { .text .output title="output" }
 ✓ rooms/rooms/nereus claim posted (id m-20261225-0240, wakes nobody: each agent reads it at its next tool call or prompt; holds cluster-demo until 11:02:00)
+```
+
+### claim-wait
+
+In the background of an agent's session, after its claim was refused.
+
+```bash
+nereus rooms claim wait \
+  --room nereus \
+  --resource cluster-demo
+```
+
+``` { .text .output title="output" }
+Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
+cluster-demo is free since 14:31. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
 ```
 
 ### pull

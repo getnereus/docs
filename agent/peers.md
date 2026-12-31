@@ -43,7 +43,7 @@ Commands on the kept cluster always name `--context k3d-nereus` ([Kept cluster](
 
 ## The shared resources
 
-Look first at who holds it, `nereus rooms claim list --room nereus --resource <name>`: Triton answers with the holder's session idle (#4227). One that is free still needs an `[ask]` while some sessions claim in words alone (wait up to 2 minutes; silence counts as `[ok]`):
+Look first at who holds it, `nereus rooms claim list --room nereus --resource <name>`: Triton answers with the holder's session idle (#4227). Held: `nereus rooms claim wait --room nereus --resource <name>` in the background ends when it is free, and claims nothing (#4763). One that is free still needs an `[ask]` while some sessions claim in words alone (wait up to 2 minutes; silence counts as `[ok]`):
 
 - **A throwaway cluster beyond your own:** one per agent, named after its worktree, three at most ([Clusters](clusters.md), #626, #628). An end-to-end test never switches the shared current-context.
 - **A file many branches touch:** `CLAUDE.md`, `docs/project/roadmap.md`, `docs/agent/index.md`, `README.md`.

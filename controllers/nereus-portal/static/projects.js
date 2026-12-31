@@ -1342,10 +1342,6 @@ export function projectsScreen(deps) {
     if (table.node.parentNode !== rows) {
       rows.replaceChildren(table.node);
     }
-    if (table.tools.parentNode !== head) {
-      head.querySelectorAll(":scope > .nk-data-table-tools").forEach((each) => each.remove());
-      head.append(table.tools);
-    }
   }
 
   function drawList(words) {
@@ -1373,7 +1369,6 @@ export function projectsScreen(deps) {
       drawTables(words);
       return;
     }
-    head.querySelectorAll(":scope > .nk-data-table-tools").forEach((each) => each.remove());
     if (!state.data.tree) {
       // The skeleton's rows: placeholder words, every box at its size.
       rows.replaceChildren(...["payments", "checkout", "platform"].map((name) => {

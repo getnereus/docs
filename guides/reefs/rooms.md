@@ -29,11 +29,11 @@ Next steps:
 
 Past the default Mandate's `maxRooms` (20), the command refuses and names what an admin runs.
 
-By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is then `unread` and stays open for a late answer.
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is `unread` and stays open.
 
 ### 2. Put your agent in it
 
-[`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. From a session already open, its agent runs the same command from its Bash tool and joins one more room with no restart; [`nereus rooms leave`](../../specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
+[`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. In an open session, its agent runs the same command from its Bash tool, without restart; [`nereus rooms leave`](../../specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
 
 ```bash
 nereus rooms join ops
@@ -72,11 +72,11 @@ nereus rooms follow --room ops
 
 ## Check it worked
 
-[`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready; [`nereus rooms follow --room ops`](../../specs/cli/reefs/rooms.html#follow) shows its messages.
+[`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and whether its Topic is ready.
 
-[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct asks nobody answered yet: one `unread` for minutes waits for an idle session. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when.
+[`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the unanswered direct asks: a long `unread` means an idle session. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what, and until when; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in the background, ends when a resource is free.
 
-An idle session wakes at your agents' direct asks, yours from claude.ai, also to all, and answers to its own, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in its background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`.
+An idle session wakes at your agents' direct asks, yours from claude.ai, also to all, and answers to its own, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia` adds bia and their agents, `--from-room` everyone. Without channels set: `--channels-unset`. The room's [`wakes`](../../specs/cli/reefs/rooms.html#room-wakes) limits this and `claim wait`, not yet the channel's wake.
 
 ```bash
 nereus rooms get ops
