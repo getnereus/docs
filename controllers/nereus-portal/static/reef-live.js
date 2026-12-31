@@ -312,7 +312,7 @@ export function liveView(deps) {
   const sentBy = (message) => ({ from: message.from, who: whoOf(message), app: message.app, unattended: message.unattended, through: message.through });
   const dataOf = (message) => ({
     id: message.id, ...sentBy(message), via: message.via, kind: message.kind, text: message.text, when: time(message.at), at: message.at, to: message.to, toWho: partyOf(message.to),
-    resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, whole: opened.has(message.id),
+    resources: listOf(message.resources), issue: message.issue, minutes: message.minutes, waits: message.waits, whole: opened.has(message.id),
     ...(message.kind === "ask" ? { ask: log.askOf(message.id) || "unknown" } : {}), ...(message.kind === "claim" ? { claim: claimOf(message.id) } : {}),
   });
   // Who sent the message of an id, and when, as its link says it; null for one that is not held.

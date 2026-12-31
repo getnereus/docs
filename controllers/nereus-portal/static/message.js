@@ -18,14 +18,14 @@ export const WORDS = {
   en: {
     open: "Open", details: (who) => `Details of ${who}`, nobody: "No name", fresh: "New", message: "message", here: "here", leads: (who, when) => (who ? `here, the message of ${[who, when].filter(Boolean).join(", ")}` : "here, another message"), more: "Show more", less: "Show less",
     automation: "Automation", to: "to", answers: "Answers", answersTo: "Answers", came: "came", left: "left",
-    holds: "Holds", gives: "Gives back", issue: "the issue", forIssue: "for", minutes: (count) => `${count} min`,
+    holds: "Holds", waits: "Waits for", gives: "Gives back", issue: "the issue", forIssue: "for", minutes: (count) => `${count} min`,
     held: "Holding", givenBack: (when) => `Given back ${when}`.trim(), ended: (when) => `Ended ${when}`.trim(),
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: "Decided", "decided-open": "Decided, still open" },
   },
   "pt-BR": {
     open: "Abrir", details: (who) => `Detalhes de ${who}`, nobody: "Sem nome", fresh: "Nova", message: "mensagem", here: "aqui", leads: (who, when) => (who ? `aqui, a mensagem de ${[who, when].filter(Boolean).join(", ")}` : "aqui, outra mensagem"), more: "Mostrar mais", less: "Mostrar menos",
     automation: "Automação", to: "para", answers: "Respostas", answersTo: "Responde a", came: "chegou", left: "saiu",
-    holds: "Segura", gives: "Devolve", issue: "a issue", forIssue: "para", minutes: (count) => `${count} min`,
+    holds: "Segura", waits: "Espera por", gives: "Devolve", issue: "a issue", forIssue: "para", minutes: (count) => `${count} min`,
     held: "Segurando", givenBack: (when) => `Devolvido ${when}`.trim(), ended: (when) => `Terminou ${when}`.trim(),
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: "Decidido", "decided-open": "Decidido, ainda aberto" },
   },
@@ -249,7 +249,7 @@ function holding(doc, data, words) {
   if (!names.length) {
     what.append(...number);
   }
-  line.append(piece(doc, "span", "nk-said", data.kind === "claim" ? words.holds : words.gives), " ", what, ...(names.length && issue ? [" ", ...number] : []));
+  line.append(piece(doc, "span", "nk-said", data.kind !== "claim" ? words.gives : data.waits ? words.waits : words.holds), " ", what, ...(names.length && issue ? [" ", ...number] : []));
   return line;
 }
 
@@ -282,7 +282,7 @@ function drawAsk(node, state, words) {
 function drawClaim(node, state, when, words) {
   const [chip, minutes] = node.querySelector(".nk-message-foot").children;
   drawChip(chip, `claim-${state}`, claimWord(words, state, when));
-  // How long it holds is a fact of one that holds.
+  // One that waits its turn (#4780) has no chip: its line says so. How long it holds is a fact of one that holds.
   minutes.hidden = state !== "held" || !minutes.textContent;
 }
 

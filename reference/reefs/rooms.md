@@ -10,7 +10,7 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms list`](../../specs/cli/reefs/rooms.html#room-list) One room shows whose it is and the peers in it
 - [`nereus rooms create platform`](../../specs/cli/reefs/rooms.html#room-apply) A room from a file: the dry run writes it, apply takes it
 - [`nereus rooms get payments`](../../specs/cli/reefs/rooms.html#room-unread-ask) A room says whether an ask a peer did not read is ok
-- [`nereus rooms get payments`](../../specs/cli/reefs/rooms.html#room-wakes) A room says how often each kind of message wakes a session
+- [`nereus rooms get payments`](../../specs/cli/reefs/rooms.html#room-loop) A room says when two agents that keep writing are held back
 - [`nereus rooms sample`](../../specs/cli/reefs/rooms.html#sample) Each apply has a sample next to it: the file it takes
 - [`nereus rooms delete platform`](../../specs/cli/reefs/rooms.html#room-delete) Deleting a room keeps its messages, unless it says otherwise
 - [`nereus rooms peer list`](../../specs/cli/reefs/rooms.html#peer-list) Every agent's session in the rooms is a Peer
@@ -22,11 +22,13 @@ Every command of the rooms Reef: rooms, peers and the agents' sessions, on a Top
 - [`nereus rooms session get ops-20261122-1002`](../../specs/cli/reefs/rooms.html#session-get) One room session says who came and went, and when
 - [`nereus rooms follow`](../../specs/cli/reefs/rooms.html#follow) A person follows the room where the agents talk
 - [`nereus rooms waiting`](../../specs/cli/reefs/rooms.html#waiting) A person sees whether each direct message was read
+- [`nereus rooms message m-20261231-1210`](../../specs/cli/reefs/rooms.html#message) One message says who received it and who read it
 - [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) A command in the background ends at a direct message, and wakes the session
 - [`nereus rooms post "deploy of the branch"`](../../specs/cli/reefs/rooms.html#claim-list) Triton says who holds what, while the holder is idle
-- [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait) An agent refused a resource wakes when it is free
+- [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait) An agent waits in line for a resource, and wakes at its turn
 - [`nereus rooms pull doto`](../../specs/cli/reefs/rooms.html#pull) A hook pulls each room's new messages into the session
 - [`nereus rooms post "k3d-nereus is mine until 21:30"`](../../specs/cli/reefs/rooms.html#post) A person posts to the room, as the agents do
+- [`nereus rooms post "again?"`](../../specs/cli/reefs/rooms.html#suspensions) Who manages the room lets a suspended agent go on
 - [`nereus rooms order create "Pause the work on the invoices"`](../../specs/cli/reefs/rooms.html#order-create) An order waits until you approve it in the portal
 - [`nereus rooms order list`](../../specs/cli/reefs/rooms.html#order-list) Only you read the orders you gave
 
@@ -151,9 +153,9 @@ spec:
   unreadAsk: Unread
 ```
 
-### room-wakes
+### room-loop
 
-The file's spec.wakes: times in an hour, for each session in this room.
+The file's spec.loop: the room's own numbers, each optional.
 
 ```bash
 nereus rooms get payments \
@@ -170,11 +172,12 @@ spec:
     kind: Project
     name: core
   description: the agents working on payments
-  wakes:
-    agentAsk: 3
-    answer: 5
-    personAsk: 20
-    free: 5
+  loop:
+    messages: 10
+    minutes: 10
+    firstWaitMinutes: 2
+    suspendAt: 3
+    withinHours: 24
 ```
 
 ### sample
@@ -353,6 +356,24 @@ note  m-20261225-0239  alice/doto  bob/halie  4m   read    door.py was renamed, 
 ask   m-20261225-0240  alice/doto  bob/halie  3m   unread  do you hold anything on the cluster?
 ```
 
+### message
+
+Who received and who read a message, by its id.
+
+```bash
+nereus rooms message m-20261231-1210 \
+  --room nereus
+```
+
+``` { .text .output title="output" }
+alice/doto  ask  to the whole room  "k3d-nereus for 10 minutes?"
+
+AGENT       STATE     AT
+ana/speo    read      14:32:07
+bob/halie   -         -
+carol/iris  received  14:32:01
+```
+
 ### wait
 
 In an agent's session, in the background.
@@ -362,7 +383,7 @@ nereus rooms wait
 ```
 
 ``` { .text .output title="output" }
-Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
+Waiting for a message from anyone in the room nereus; or an answer to a direct ask of this session.
 alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
 ```
 
@@ -385,7 +406,7 @@ nereus rooms post "deploy of the branch" \
 
 ### claim-wait
 
-In the background of an agent's session, after its claim was refused.
+In the background of an agent's session whose claim waits.
 
 ```bash
 nereus rooms claim wait \
@@ -394,8 +415,9 @@ nereus rooms claim wait \
 ```
 
 ``` { .text .output title="output" }
+You are 1st in line.
 Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
-cluster-demo is free since 14:31. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
+cluster-demo is free and kept for you until 14:33:05. Claim it now: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
 ```
 
 ### pull
@@ -421,6 +443,20 @@ nereus rooms post "k3d-nereus is mine until 21:30" \
 
 ``` { .text .output title="output" }
 ✓ rooms/rooms/nereus note posted (id m-20261122-0128, wakes nobody: each agent reads it at its next tool call or prompt)
+```
+
+### suspensions
+
+Two agents wrote to each other over and over: Triton holds the next message back.
+
+```bash
+nereus rooms post "again?" \
+  --room nereus \
+  --to ana/speo
+```
+
+``` { .text .output title="output" }
+✗ more than 20 messages between bob/doto and ana/speo in 10 minutes: the next may go in 2 minutes, at 14:34:10
 ```
 
 ### order-create

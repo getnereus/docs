@@ -517,12 +517,15 @@ export function roomLog() {
       if (!claim || (!claim.back && !claims.has(id) && !followed(message))) {
         return null;
       }
+      if (claim.message.waits && !claim.back) {
+        return { state: "waits", at: "" }; // its turn has not come (#4780): it holds nothing
+      }
       const end = endOf(claim.message);
       return claim.back ? { state: "given-back", at: claim.back } : end <= now ? { state: "ended", at: new Date(end).toISOString() } : { state: "held", at: "" };
     },
     // When the next claim ends by itself, null for none.
     nextEnd(now = Date.now()) {
-      const held = [...[...claims.values()].filter((each) => !each.back).map((each) => each.message), ...early().filter((each) => endOf(each) > now && followed(each) && !backOf(each))];
+      const held = [...[...claims.values()].filter((each) => !each.back && !each.message.waits).map((each) => each.message), ...early().filter((each) => !each.waits && endOf(each) > now && followed(each) && !backOf(each))];
       const ends = held.map(endOf).filter((end) => end > now);
       return ends.length ? Math.min(...ends) : null;
     },
@@ -550,7 +553,7 @@ export function roomLog() {
     releaseOf: (id) => claims.get(id)?.by || (known.get(id)?.kind === "claim" && !claims.has(id) ? backOf(known.get(id)) : null),
     claimBy: (id) => [...claims.values()].find((each) => each.by?.id === id)?.message || early().find((each) => backOf(each)?.id === id) || null,
     // The last claim of an agent on what it holds ({ resource, issue }), one of an issue alone with no resource.
-    claimFor: (ref, { resource, issue }) => [...claims.values()].findLast(({ message, back: given }) => !given && message.from === ref
+    claimFor: (ref, { resource, issue }) => [...claims.values()].findLast(({ message, back: given }) => !given && !message.waits && message.from === ref
       && (resource ? listOf(message.resources).includes(resource) : Boolean(issue) && message.issue === issue))?.message || null,
     // The last message sent at a moment, null for none held.
     sentAt: (at) => [...known.values()].filter((each) => Date.parse(each.at) === Date.parse(at)).reduce((last, each) => (last && last.sequence > each.sequence ? last : each), null),

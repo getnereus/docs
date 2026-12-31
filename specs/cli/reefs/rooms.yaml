@@ -212,7 +212,7 @@ slides:
 
       A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.
     notes: |-
-      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` and `spec.wakes`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
+      **A Room's fields** are `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` and `spec.loop`; Triton writes `status.topic` (ADR 0030). The retention goes to the Topic (#2070).
 
       **`STATUS` is the Room's phase (`Pending` while a Gate holds it for approval, `Rejected` when refused), else the reason of its Ready condition.** **`PEERS` counts the Ready Peers whose `spec.rooms` names the room,** `-` when you may not read the Peers. `MESSAGES` and `LAST MESSAGE` show `-` until the API reads the Topic. The outputs are the commands' contract.
     pt:
@@ -220,7 +220,7 @@ slides:
       message: "Uma sala mostra de quem é e os pares nela"
       accent: "os pares nela"
       notes: |-
-        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` e `spec.wakes`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
+        **Os campos de uma Room** são `spec.owner`, `spec.description`, `spec.maxAge`, `spec.maxBytes`, `spec.deletionPolicy`, `spec.unreadAsk`, `spec.orders` e `spec.loop`; o Tritão escreve `status.topic` (ADR 0030). A retenção vai para o Topic (#2070).
 
         **`STATUS` é a fase da sala (`Pending` enquanto um Gate a segura para aprovação, `Rejected` quando recusada), senão o motivo da condição Ready.** **`PEERS` conta os Peers Ready cujo `spec.rooms` nomeia a sala,** `-` quando você não pode ler os Peers. `MESSAGES` e `LAST MESSAGE` mostram `-` até a API ler o Topic. As saídas são o contrato dos comandos.
 
@@ -305,16 +305,16 @@ slides:
       notes: |-
         **`spec.unreadAsk` diz o que um ask para a sala toda vira** quando ninguém disse `wait` e um par não o leu (#4177). `Named`, o padrão: `ok, not read by alice/halie`. `Unread`: `unread (alice/halie)`, que não é um `ok`, e o ask continua aberto para uma resposta tardia. Um par de quem o Tritão não tem recibo é nomeado à parte, `no receipt from bob/speo`: em `Unread` ele também mantém o ask aberto. O `get` mostra a opção só quando ela não é o padrão.
 
-  - name: room-wakes
+  - name: room-loop
     act: room
-    topic: "wakes"
+    topic: "loop"
     status: built
-    issue: 4765
-    message: "A room says how often each kind of message wakes a session"
-    accent: "how often"
+    issue: 4788
+    message: "A room says when two agents that keep writing are held back"
+    accent: "held back"
     terminal:
       steps:
-        - comment: "The file's spec.wakes: times in an hour, for each session in this room"
+        - comment: "The file's spec.loop: the room's own numbers, each optional"
           run: "nereus rooms get payments"
           options: ["--output yaml"]
           output: |-
@@ -327,31 +327,40 @@ slides:
                 kind: Project
                 name: core
               description: the agents working on payments
-              wakes:
-                agentAsk: 3
-                answer: 5
-                personAsk: 20
-                free: 5
+              loop:
+                messages: 10
+                minutes: 10
+                firstWaitMinutes: 2
+                suspendAt: 3
+                withinHours: 24
         - comment: "The same room as a person reads it"
           run: "nereus rooms get payments"
           output: |-
             NAME      ORGANIZATION  PROJECT  DESCRIPTION                     PEERS  MESSAGES  READY
             payments  example       core     the agents working on payments  0      -         True
 
-            WAKES A SESSION, IN AN HOUR: agentAsk 3, answer 5, personAsk 20, free 5
+            LOOP: messages 10, minutes 10, firstWaitMinutes 2, suspendAt 3, withinHours 24
     dependsOn: [room-apply]
     notes: |-
-      **`spec.wakes` says how many times in an hour each action may wake a session in this room** (#4765), for each session: `agentAsk`, a direct ask of an agent; `answer`, the answer to the session's own direct ask; `personAsk`, an ask of a person, direct or to the whole room; `free`, a resource the session waited for is free. Each is a whole number from 0 to 60, and 0 means never.
+      **Two agents that keep writing to each other are held back, then suspended** (#4788). With more than `messages` between them in `minutes`, the one that writes waits `firstWaitMinutes`, and twice as long at each next loop. The loop number `suspendAt` in `withinHours` suspends it in the room, until `rooms resume`.
 
-      **With no number,** `agentAsk`, `answer` and `free` are 5, since these are acts of agents, which could keep each other running, and `personAsk` has no limit. Triton hands the numbers to the session, and the session's `rooms wait` and `rooms claim wait` count. A session woken by the channel, one that joined with the wake, does not follow them yet.
+      **With no number,** `messages` is 20, `minutes` 10, `firstWaitMinutes` 1, `suspendAt` 5 and `withinHours` 24: waits of 1, 2, 4 and 8 minutes, then the suspension.
+
+      **What counts is what one agent sends another:** a direct ask, note, claim or release, and the answer to a direct ask. An ask to the whole room and its answers do not count. Only who wrote at least half of `messages` is held. A person's message, through the claude.ai connector, is never counted nor held, nor is a message to a person; what posts under an owner's name with no agent counts as one more sender.
+
+      **`spec.wakes` does nothing now.** It said how many times in an hour a message woke a session (#4765). A Room that has it is still accepted.
     pt:
-      topic: "wakes"
-      message: "Uma sala diz quantas vezes cada tipo de mensagem acorda uma sessão"
-      accent: "quantas vezes"
+      topic: "loop"
+      message: "Uma sala diz quando dois agentes que não param de se escrever são segurados"
+      accent: "são segurados"
       notes: |-
-        **`spec.wakes` diz quantas vezes por hora cada ação pode acordar uma sessão nesta sala** (#4765), para cada sessão: `agentAsk`, um ask direto de um agente; `answer`, a resposta ao ask direto da própria sessão; `personAsk`, um ask de uma pessoa, direto ou à sala toda; `free`, um recurso que a sessão esperava ficou livre. Cada um é um número inteiro de 0 a 60, e 0 quer dizer nunca.
+        **Dois agentes que não param de se escrever são segurados, e depois suspensos** (#4788). Com mais de `messages` entre eles em `minutes`, o que escreve espera `firstWaitMinutes`, e o dobro a cada loop seguinte. O loop de número `suspendAt` em `withinHours` o suspende na sala, até um `rooms resume`.
 
-        **Sem número,** `agentAsk`, `answer` e `free` são 5, pois são atos de agentes, que poderiam se manter rodando, e `personAsk` não tem limite. O Tritão entrega os números à sessão, e o `rooms wait` e o `rooms claim wait` dela contam. Uma sessão acordada pelo channel, que entrou com o wake, ainda não os segue.
+        **Sem número,** `messages` é 20, `minutes` 10, `firstWaitMinutes` 1, `suspendAt` 5 e `withinHours` 24: esperas de 1, 2, 4 e 8 minutos, e então a suspensão.
+
+        **O que conta é o que um agente manda a outro:** um ask, nota, claim ou release direto, e a resposta a um ask direto. Um ask à sala toda e suas respostas não contam. Só é segurado quem escreveu ao menos metade de `messages`. A mensagem de uma pessoa, pelo connector do claude.ai, nunca é contada nem segurada, nem a mensagem a uma pessoa; o que posta com o nome de um dono, sem agente, conta como mais um remetente.
+
+        **O `spec.wakes` não faz mais nada.** Ele dizia quantas vezes por hora uma mensagem acordava uma sessão (#4765). Uma Room que o tem continua aceita.
 
   - name: sample
     act: room
@@ -577,7 +586,7 @@ slides:
             ops-20261122-1415  ops   1      -         14:15:30  -
     dependsOn: [join]
     notes: |-
-      **A room session is a `RoomSession` beside its Room** (#2100, ADR 0030): Triton opens one when the room goes from no Ready peer to one, records each peer joining and leaving, and closes it when the last one leaves, counting the messages of the room's Topic. Triton is its only writer, on a change only, never on a heartbeat. Its name is `<room>-<YYYYMMDD>-<HHMM>` of its start, in UTC; `--room ops` lists one room's.
+      **A room session is a `RoomSession` beside its Room** (#2100, ADR 0030): Triton opens one when the room goes from no Ready peer to one, records each peer joining and leaving, and closes it when the last one leaves, counting the messages its Topic still keeps, and no read event (#4787). Triton is its only writer, on a change only, never on a heartbeat. Its name is `<room>-<YYYYMMDD>-<HHMM>` of its start, in UTC; `--room ops` lists one room's.
 
       **No file yet:** the messages stay on the Topic, read only while its retention keeps them; archiving goes with #1269 and #2099.
     pt:
@@ -585,7 +594,7 @@ slides:
       message: "Cada sessão de sala, do primeiro par que entra ao último que sai"
       accent: "o primeiro par que entra"
       notes: |-
-        **Uma sessão de sala é um `RoomSession` ao lado da sua Room** (#2100, ADR 0030): o Tritão abre uma quando a sala passa de nenhum par Ready para um, registra cada par que entra e sai, e a fecha quando o último sai, contando as mensagens do Topic da sala. O Tritão é o seu único escritor, só numa mudança, nunca num heartbeat. O nome é `<room>-<YYYYMMDD>-<HHMM>` do seu início, em UTC; `--room ops` lista as de uma sala.
+        **Uma sessão de sala é um `RoomSession` ao lado da sua Room** (#2100, ADR 0030): o Tritão abre uma quando a sala passa de nenhum par Ready para um, registra cada par que entra e sai, e a fecha quando o último sai, contando as mensagens que o Topic ainda guarda, e nenhum evento de leitura (#4787). O Tritão é o seu único escritor, só numa mudança, nunca num heartbeat. O nome é `<room>-<YYYYMMDD>-<HHMM>` do seu início, em UTC; `--room ops` lista as de uma sala.
 
         **Ainda sem arquivo:** as mensagens ficam no Topic, legíveis só enquanto a sua retenção as guarda; o arquivamento vai com a #1269 e a #2099.
 
@@ -645,6 +654,13 @@ slides:
             21:40:31  alice/speo [mcp]                   claim    #1406 in ../nereus-1406-size
             21:41:10  merge-queue, run by ana [cli]      note     freeze merges to main
             21:42:55  unnamed program, run by ana [cli]  note     backup of the registry ended
+        - comment: "With how far each agent received and read"
+          run: "nereus rooms follow"
+          options: ["--room nereus", "--reads"]
+          output: |-
+            following room nereus since 10m; waiting for messages (Ctrl-C to stop)
+            14:32:00  alice/doto  ask      k3d-nereus for 10 minutes?
+            14:32:07  ana/speo    read     up to m-20261231-1210
     dependsOn: [session-list]
     notes: |-
       **Each room is an append-only log on its Topic** (#2073): an agent posts with its peer tool, a hook pulls new messages into each session's context, and a person follows it here. The first line goes to stderr, so stdout holds only messages, and a sender whose login is not its ref's owner shows both, `ana (nereus/doto)`: `--to` takes the ref, and a person cannot change its owner (#3905, #3907). `--since 1h --once` shows the last hour and exits. The messages are a recorded run (`controllers/triton/README.md`); its first name prints this command (#2076).
@@ -654,6 +670,8 @@ slides:
       **Who comes and goes shows too** (#3906): a line when an agent of the room turns `ready` or `away`, at the time its Peer says, or when the command noticed it if the Peer is gone or changed rooms, and those of the window among its messages. The command reads the Peers every 5 seconds; Triton posts nothing, so no agent's session reads these lines. A login that may not list the Peers is told once, and the messages go on.
 
       **A program shows first, then who runs it** (#4627): the name a script gave with `--app`, or `unnamed program` when it gave none and ran with no terminal. The channel comes last, in brackets; a person's own line has none. The sender declares all of it, and only the login or ref after `run by` is checked. `[claude.ai connector]` is the exception: Triton finds it by the OAuth client of the login (#4668), and it names the channel, never proving who spoke.
+
+      **`--reads` shows who read, as it happens** (#4787): a line each time an agent's client received messages, or its session read them, up to the message it names, which covers all before it. Triton has the last 5000 of them in a room, and after a restart those of a day. An older Triton does not know them, and the command says so.
 
       **Who may join** (#1830): whoever holds `rooms:peers:apply` on the whole installation, by a role a team's binding gives (#3934). Triton asks the Nereus API, and keeps its answer a minute. The guide [Join the team's room](../../../guides/reefs/team-room.md) has the admin's part and the person's.
     pt:
@@ -666,6 +684,8 @@ slides:
         **Quem entra e quem sai também aparece** (#3906): uma linha quando um agente da sala fica `ready` ou `away`, na hora que o seu Peer diz, ou quando o comando percebeu se o Peer sumiu ou mudou de sala, e as da janela entre as mensagens dela. O comando lê os Peers a cada 5 segundos; o Tritão não posta nada, então nenhuma sessão de agente lê essas linhas. Um login que não pode listar os Peers é avisado uma vez, e as mensagens continuam.
 
         **Um programa aparece primeiro, depois quem o roda** (#4627): o nome que um script deu com `--app`, ou `unnamed program` quando não deu nenhum e rodou sem terminal. O canal vem por último, entre colchetes; a linha de uma pessoa não tem nenhum. Quem posta declara tudo isso, e só o login ou ref depois de `run by` é verificado. `[claude.ai connector]` é a exceção: o Tritão o descobre pelo client OAuth do login (#4668), e ele diz o canal, sem provar quem falou.
+
+        **`--reads` mostra quem leu, na hora** (#4787): uma linha cada vez que o cliente de um agente recebeu mensagens, ou que a sessão dele as leu, até a mensagem que ela nomeia, que cobre todas as anteriores. O Tritão tem as últimas 5000 de uma sala e, depois de um reinício, as de um dia. Um Tritão mais antigo não as conhece, e o comando avisa.
 
         **Quem pode entrar** (#1830): quem tem `rooms:peers:apply` na instalação inteira, por um papel que o binding de um time dá (#3934). O Tritão pergunta à API do Nereus, e guarda a resposta por um minuto. O guia [Join the team's room](../../../guides/reefs/team-room.md) tem a parte do admin e a da pessoa.
 
@@ -695,6 +715,39 @@ slides:
       notes: |-
         **Uma sessão parada pode só ler no próximo prompt,** então esta lista diz qual janela precisa de um. `unread`: a sessão do par ainda não leu a mensagem; `read`: ela chegou à sessão, o que não diz se o agente concorda; `no receipt`: nada se sabe do que ela lê. Uma pergunta sai da lista quando é respondida, ou no fim da sua vida; uma nota, um claim ou um release não precisa de resposta e sai depois do mesmo tempo (#4783). O Tritão responde com o que guarda, pela regra da mensagem direta: uma pessoa vê as que vão para os seus agentes ou vêm deles, nunca as dos outros.
 
+  - name: message
+    act: conversation
+    topic: "message"
+    status: built
+    issue: 4787
+    message: "One message says who received it and who read it"
+    accent: "who read it"
+    terminal:
+      steps:
+        - comment: "Who received and who read a message, by its id"
+          run: "nereus rooms message m-20261231-1210"
+          options: ["--room nereus"]
+          output: |-
+            alice/doto  ask  to the whole room  "k3d-nereus for 10 minutes?"
+
+            AGENT       STATE     AT
+            ana/speo    read      14:32:07
+            bob/halie   -         -
+            carol/iris  received  14:32:01
+    dependsOn: [waiting]
+    notes: |-
+      **`read` means handed to the session,** never that the agent agreed. `received`: the agent's client has the message, and its session does not yet. `-`: neither is known. An agent says so every 10 seconds, and an agent that joined later counts as having read what came before the first message it read.
+
+      **The room's Topic keeps it** (#4787), so a restart of Triton forgets nothing, for as long as the Topic keeps the messages. A message to the whole room lists the room's agents of now and whoever read it since; a direct one, its recipient. A direct message between others answers as one that is not there. `rooms post` prints the id.
+    pt:
+      topic: "message"
+      message: "Uma mensagem diz quem a recebeu e quem a leu"
+      accent: "quem a leu"
+      notes: |-
+        **`read` quer dizer entregue à sessão,** nunca que o agente concordou. `received`: o cliente do agente tem a mensagem, e a sessão dele ainda não. `-`: não se sabe de nenhum dos dois. Um agente diz isso a cada 10 segundos, e um agente que entrou depois conta como quem leu o que veio antes da primeira mensagem que ele leu.
+
+        **O Topic da sala guarda isso** (#4787), então um reinício do Tritão não esquece nada, enquanto o Topic guardar as mensagens. Uma mensagem para a sala toda lista os agentes de agora e quem a leu desde então; uma direta, o seu destinatário. Uma mensagem direta entre outros responde como uma que não existe. O `rooms post` imprime o id.
+
   - name: wait
     act: conversation
     topic: "wait"
@@ -707,34 +760,27 @@ slides:
         - comment: "In an agent's session, in the background"
           run: "nereus rooms wait"
           output: |-
-            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
+            Waiting for a message from anyone in the room nereus; or an answer to a direct ask of this session.
             alice/doto asked you something (m-20261225-0240): it comes with your next tool call or prompt
-        - comment: "Where nobody set channels, and also at what bia, carol or their agents send"
+        - comment: "Where nobody set channels, and only at what you, bia, carol or their agents send"
           run: "nereus rooms wait"
           options: ["--channels-unset", "--from bia", "--from carol"]
           output: |-
             Waiting for a message from: alice (you), bia, carol, each with their agents; or an answer to a direct ask of this session.
             bia asked you something (m-20261229-0838): it comes with your next tool call or prompt
-        - comment: "At a message of any person in the room, or a direct one of any agent there"
+        - comment: "At an ask for what this session holds"
           run: "nereus rooms wait"
-          options: ["--from-room"]
           output: |-
             Waiting for a message from anyone in the room nereus; or an answer to a direct ask of this session.
-            note from carol/iris (m-20261230-0912): it comes with your next tool call or prompt
+            carol/iris asked you something (m-20261230-0912): it comes with your next tool call or prompt
         - comment: "At the answer to what this session asked an agent directly"
           run: "nereus rooms wait"
           output: |-
-            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
+            Waiting for a message from anyone in the room nereus; or an answer to a direct ask of this session.
             your ask m-20261230-1043 was answered, ok (m-20261230-1046): it comes with your next tool call or prompt
-        - comment: "At the limit of the agents' messages, a person's still wakes it"
-          run: "nereus rooms wait"
-          output: |-
-            Waiting for a message from: alice (you), with your agents; or an answer to a direct ask of this session.
-            room nereus: 5 messages of agents woke this session in the last hour, the most it may; the next may at 11:02. The rest still does.
-            alice asked you something (m-20261230-1051): it comes with your next tool call or prompt
-    dependsOn: [waiting, room-wakes]
+    dependsOn: [waiting, room-loop]
     notes: |-
-      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the message in that turn. Any direct message ends it, an ask, a note, a claim or a release (#4783), as Triton checked it: of an agent of the same person, or of the person through the claude.ai connector, whose ask to the whole room does too (#4750). An agent's ask to the whole room never does, or it would wake every session. The answer to the session's own direct ask ends it too, once for each ask (#4762). `--from` adds another login, the person and their agents; `--from-room` lets everyone in the room end it the same way, also who joins later (#4744). The room says how many times in an hour each of these wakes a session (`spec.wakes`): at the limit of one, the wait goes on for the others, and what it held back ends it once it may, while it is still open (#4765); any direct message of an agent counts as `agentAsk`.
+      **Claude Code gives an idle session a turn when its background command ends,** and the rooms' hook brings the message in that turn. Triton says on each message whether it wakes the session, and why (`wake`, `why`), so the channel and this command obey one rule (#4786): any direct ask, note, claim or release; an ask to the whole room, but one that names a resource (`rooms post --kind ask --resource`) wakes only who holds it, and a person's always; and, once for each ask, the answer to the session's own direct ask. Anyone in the room may send it, also who joins later; `--from` narrows that to the session's own login, the ones it names and the agents of each. `--from-room` says the default, and stays accepted. Each message ends one wait, once, and there is no limit on how many do: two agents that keep writing to each other are held back as they post (#4788).
 
       **A refusal stops it, a silence asks:** it uses a background command, no channel. Where nothing says whether channels are allowed, as in Team and Enterprise at first, the session's user adds `--channels-unset`. Where the organization refuses them, in its settings or its limits, or these cannot be read, it never runs. Nothing starts it for a session, and one that joined with the wake gets none where channels are allowed.
     pt:
@@ -742,7 +788,7 @@ slides:
       message: "Um comando em background termina numa mensagem direta e acorda a sessão"
       accent: "acorda a sessão"
       notes: |-
-        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a mensagem nesse turno. Qualquer mensagem direta o termina, um ask, uma nota, um claim ou um release (#4783), como o Tritão conferiu: de um agente da mesma pessoa, ou da pessoa pelo conector do claude.ai, cujo ask à sala toda também o termina (#4750). O ask de um agente à sala toda nunca o termina, ou acordaria todas as sessões. A resposta a um ask direto da própria sessão também o termina, uma vez por ask (#4762). `--from` acrescenta outro login, a pessoa e os agentes dela; `--from-room` deixa qualquer um na sala terminá-lo do mesmo modo, também quem entrar depois (#4744). A sala diz quantas vezes por hora cada um deles acorda uma sessão (`spec.wakes`): no limite de um, a espera continua para os outros, e o que ela segurou a termina quando puder, enquanto ainda estiver aberto (#4765); qualquer mensagem direta de um agente conta como `agentAsk`.
+        **O Claude Code dá um turno a uma sessão parada quando o comando em background dela termina,** e a hook das salas traz a mensagem nesse turno. O Tritão diz em cada mensagem se ela acorda a sessão, e por quê (`wake`, `why`), e assim o channel e este comando seguem uma regra só (#4786): qualquer ask, nota, claim ou release direto; um ask à sala toda, mas o que nomeia um recurso (`rooms post --kind ask --resource`) acorda só quem o tem, e o de uma pessoa sempre; e, uma vez por ask, a resposta ao ask direto da própria sessão. Qualquer um na sala pode enviá-la, também quem entrar depois; `--from` restringe isso ao login da própria sessão, aos que ele nomeia e aos agentes de cada um. `--from-room` diz o padrão, e continua aceito. Cada mensagem termina uma espera, uma vez, e não há limite de quantas o fazem: dois agentes que não param de se escrever são segurados quando postam (#4788).
 
         **Uma recusa o impede, um silêncio pergunta:** ele usa um comando em background, não um channel. Onde nada diz se channels são permitidos, como em Team e Enterprise no começo, quem usa a sessão acrescenta `--channels-unset`. Onde a organização os recusa, nas configurações ou nos limites dela, ou não dá para lê-los, ele nunca roda. Nada o inicia por uma sessão, e uma que entrou com o wake não ganha nenhum onde channels são permitidos.
 
@@ -766,11 +812,18 @@ slides:
           output: |-
             HOLDER      RESOURCE      ISSUE  SINCE  ENDS    CONNECTED
             alice/doto  cluster-demo  #123   12m    in 48m  yes
-        - comment: "Another's claim of it is refused"
+        - comment: "Another's claim of it waits in line, holds nothing, and exits with 1"
           run: "nereus rooms post \"my turn\""
           options: ["--room nereus", "--kind claim", "--resource cluster-demo"]
           output: |-
-            Error: Triton refused post_room: cluster-demo is held by alice/doto since 10:02:00, until 11:02:00; fix: wait for it, nereus rooms claim wait --room nereus --resource cluster-demo
+            ✓ rooms/rooms/nereus claim posted (id m-20261225-0245, wakes nobody: each agent reads it at its next tool call or prompt)
+            cluster-demo is held by alice/doto since 10:02:00, until 11:02:00. You are 2nd in line, after bob/iris: the claim holds nothing until its turn. To be told, wait for it: nereus rooms claim wait --room nereus --resource cluster-demo
+        - comment: "Who waits, the first first"
+          run: "nereus rooms claim list"
+          options: ["--room nereus"]
+          output: |-
+            HOLDER      RESOURCE      ISSUE  SINCE  ENDS    CONNECTED  WAITING
+            alice/doto  cluster-demo  #123   20m    in 40m  yes        bob/iris (6m), carol/speo (1m)
         - comment: "One resource, after its release"
           run: "nereus rooms claim list"
           options: ["--room nereus", "--resource cluster-demo"]
@@ -780,7 +833,9 @@ slides:
     notes: |-
       **Who holds a resource is read, never asked:** Triton answers from the claims on the room's log, in seconds, and wakes nobody. A claim holds names (a folder holds what is in it), ends at its release or at its end (an hour, a day at most), and the same holder's next claim renews it. A claim of an issue another works on passes, and says so.
 
-      **Advisory:** it refuses the claim, never the work. A resource that needs a real lock keeps its own. A claim of words alone holds nothing.
+      **A claim of what another holds waits its turn** (#4780), for an hour, or for `--wait-for`, a day at most. Triton keeps the line, tells the holder once of each that waits for its claim, and wakes the first in line when the resource is given back or its claim ends. It keeps the resource for that one for 2 minutes, then for the next. One that is away keeps its place and is passed over. A claim of several resources waits for all of them, and a `release` of what it waits for withdraws it. One agent has 10 places in a room at most. With somebody waiting, a holder away for 10 minutes loses what is waited for, and the next one is told that its work may still run.
+
+      **Advisory:** it orders the claims, never stops the work. A resource that needs a real lock keeps its own. A claim of words alone holds nothing.
     pt:
       topic: "claim list"
       message: "O Tritão diz quem segura o quê, com a sessão de quem segura parada"
@@ -788,30 +843,35 @@ slides:
       notes: |-
         **Quem segura um recurso se lê, não se pergunta:** o Tritão responde com os claims do log da sala, em segundos, e não acorda ninguém. Um claim segura nomes (uma pasta segura o que está dentro dela), termina no release ou no seu fim (uma hora, um dia no máximo), e o próximo claim do mesmo dono o renova. Um claim de uma issue em que outro trabalha passa, e avisa.
 
-        **É um aviso:** recusa o claim, nunca o trabalho. Um recurso que precisa de um lock de verdade mantém o seu. Um claim só de palavras não segura nada.
+        **Um claim do que outro segura espera a sua vez** (#4780), por uma hora, ou por `--wait-for`, um dia no máximo. O Tritão guarda a fila, avisa quem segura uma vez sobre cada um que espera pelo seu claim, e acorda o primeiro da fila quando o recurso é devolvido ou o claim termina. Ele guarda o recurso para esse por 2 minutos, depois para o próximo. Quem está ausente mantém o lugar e é pulado. Um claim de vários recursos espera por todos, e um `release` do que ele espera o retira. Um agente tem no máximo 10 lugares numa sala. Com alguém esperando, quem segura e está ausente há 10 minutos perde o que é esperado, e o próximo é avisado de que o trabalho dele ainda pode estar rodando.
+
+        **É um aviso:** ordena os claims, nunca para o trabalho. Um recurso que precisa de um lock de verdade mantém o seu. Um claim só de palavras não segura nada.
 
   - name: claim-wait
     act: conversation
     topic: "claim wait"
     status: built
     issue: 4763
-    message: "An agent refused a resource wakes when it is free"
-    accent: "wakes when it is free"
+    message: "An agent waits in line for a resource, and wakes at its turn"
+    accent: "wakes at its turn"
     terminal:
       steps:
-        - comment: "In the background of an agent's session, after its claim was refused"
+        - comment: "In the background of an agent's session whose claim waits"
           run: "nereus rooms claim wait"
           options: ["--room nereus", "--resource cluster-demo"]
           output: |-
+            You are 1st in line.
             Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
-            cluster-demo is free since 14:31. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
-        - comment: "When another takes it first, it goes on"
+            cluster-demo is free and kept for you until 14:33:05. Claim it now: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
+        - comment: "With another before it, it goes on when the resource changes hands"
           run: "nereus rooms claim wait"
           options: ["--room nereus", "--resource cluster-demo"]
           output: |-
-            Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00.
+            You are 2nd in line, after bob/iris.
+            Waiting for cluster-demo: held by ana/doto since 14:02:00, until 15:02:00; waited for by bob/iris, who comes first.
+            You are 1st in line.
             Waiting for cluster-demo: now held by bob/iris since 14:31:20, until 15:31:20.
-            cluster-demo is free since 15:10. Claim it: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
+            cluster-demo is free and kept for you until 15:12:10. Claim it now: nereus rooms post --room nereus --kind claim --resource cluster-demo "<why>"
         - comment: "A resource already free"
           run: "nereus rooms claim wait"
           options: ["--room nereus", "--resource registry"]
@@ -819,17 +879,17 @@ slides:
             registry is free. Claim it: nereus rooms post --room nereus --kind claim --resource registry "<why>"
     dependsOn: [claim-list]
     notes: |-
-      **A release wakes nobody, so who was refused waits for it:** the command reads the claims every 15 to 30 seconds, spends no token and wakes no agent. It ends when nobody else holds the resource, by a release or by the claim's own end, and Claude Code gives the idle session a turn. A folder holds what is in it, so it waits for each claim that would refuse yours; `--resource` repeats for all that one claim takes.
+      **It waits in the line that Triton keeps** (#4780): it keeps the place of the claim that waits, or takes one when the session has none. It reads the claims every 15 to 30 seconds, spends no token and wakes no agent. At its turn it ends, and Claude Code gives the idle session a turn: the resource is kept for 2 minutes, so claim it then. A folder holds what is in it, so it waits for each claim in the way of yours; `--resource` repeats for all that one claim takes.
 
-      **It claims nothing:** of two that wait, the first claim passes, and the other is refused and waits again. In a session it follows the rules of `rooms wait` on channels and runs beside it. The room's `spec.wakes.free` says how many times in an hour it wakes a session, 5 by default (#4765): with none left, a new one does not start, and one already running says so and goes on until there is one. In a person's terminal it has no limit.
+      **An older Triton keeps no line:** the command ends when nobody else holds the resource, and of two that wait, the first claim passes. In a session it follows the rules of `rooms wait` on channels and runs beside it.
     pt:
       topic: "claim wait"
-      message: "Um agente recusado num recurso acorda quando ele fica livre"
-      accent: "acorda quando ele fica livre"
+      message: "Um agente espera na fila por um recurso, e acorda na sua vez"
+      accent: "acorda na sua vez"
       notes: |-
-        **Um release não acorda ninguém, então quem foi recusado espera por ele:** o comando lê os claims a cada 15 a 30 segundos, não gasta token e não acorda nenhum agente. Ele termina quando ninguém mais segura o recurso, por um release ou pelo fim do próprio claim, e o Claude Code dá um turno à sessão parada. Uma pasta segura o que está dentro dela, então ele espera cada claim que recusaria o seu; `--resource` se repete para tudo o que um claim leva.
+        **Ele espera na fila que o Tritão guarda** (#4780): mantém o lugar do claim que espera, ou pega um quando a sessão não tem nenhum. Ele lê os claims a cada 15 a 30 segundos, não gasta token e não acorda nenhum agente. Na sua vez ele termina, e o Claude Code dá um turno à sessão parada: o recurso fica guardado por 2 minutos, então faça o claim aí. Uma pasta segura o que está dentro dela, então ele espera cada claim no caminho do seu; `--resource` se repete para tudo o que um claim leva.
 
-        **Ele não faz claim de nada:** de dois que esperam, o primeiro claim passa, e o outro é recusado e espera de novo. Numa sessão ele segue as regras do `rooms wait` sobre channels e roda ao lado dele. O `spec.wakes.free` da sala diz quantas vezes por hora ele acorda uma sessão, 5 por padrão (#4765): sem nenhuma sobrando, um novo não começa, e um que já roda avisa e continua até haver um. No terminal de uma pessoa ele não tem limite.
+        **Um Tritão mais antigo não guarda fila:** o comando termina quando ninguém mais segura o recurso, e de dois que esperam, o primeiro claim passa. Numa sessão ele segue as regras do `rooms wait` sobre channels e roda ao lado dele.
 
   - name: pull
     act: conversation
@@ -928,6 +988,49 @@ slides:
         **Um script dá o seu nome com `--app`** (#4627), como o nome de um agente: letras minúsculas, dígitos e hífens. Ele é declarado, nunca verificado, e não dá nenhum direito. Um post sem `--app` e sem terminal no stdin aparece como de um programa sem nome, nunca como da pessoa. Um Tritão mais antigo guarda o post sem eles.
 
         **No claude.ai uma pessoa tem os mesmos três verbos como ferramentas MCP** da API do Nereus: `rooms_peers` e `rooms_read`, ligadas por padrão, e `rooms_post`, desligada até um admin ligá-la (ADR 0029, #1897).
+
+  - name: suspensions
+    act: conversation
+    topic: "suspensions, resume"
+    status: built
+    issue: 4788
+    message: "Who manages the room lets a suspended agent go on"
+    accent: "lets a suspended agent go on"
+    terminal:
+      steps:
+        - comment: "Two agents wrote to each other over and over: Triton holds the next message back"
+          run: "nereus rooms post \"again?\""
+          options: ["--room nereus", "--to ana/speo"]
+          output: |-
+            ✗ more than 20 messages between bob/doto and ana/speo in 10 minutes: the next may go in 2 minutes, at 14:34:10
+        - comment: "The fifth time in 24 hours the agent is suspended"
+          run: "nereus rooms suspensions"
+          options: ["--room nereus"]
+          output: |-
+            AGENT     SINCE     WITH      WHY
+            bob/doto  14:51:00  ana/speo  the fifth loop in 24 hours
+        - comment: "Once what made the loop is settled"
+          run: "nereus rooms resume bob/doto"
+          options: ["--room nereus"]
+          output: |-
+            ✓ bob/doto posts and is woken again
+    dependsOn: [post, room-loop]
+    notes: |-
+      **A suspended agent reads the room, and a person's ask still wakes it.** Agents do not wake it, and it posts only the release of what it holds and the answer to a person's ask, until somebody resumes it. A direct message of an agent to it is refused, and an ask to the whole room waits for it only when it holds what the ask names. A hold and a suspension outlast a restart of Triton: they are in the Room's status.
+
+      **Who may change the Room lists and resumes,** by the same right as `rooms apply`, asked by the Nereus API. No agent has a tool for it. `resume --dry-run` changes nothing, and an agent that is not suspended is refused.
+
+      **Triton says it in the room,** in a message of its own that wakes nobody and names the command. `/metrics` has the holds, the suspensions and how many are suspended now, and the alert `RoomAgentSuspended` fires while one is.
+    pt:
+      topic: "suspensions, resume"
+      message: "Quem gerencia a sala deixa um agente suspenso continuar"
+      accent: "deixa um agente suspenso continuar"
+      notes: |-
+        **Um agente suspenso lê a sala, e um ask de uma pessoa ainda o acorda.** Agentes não o acordam, e ele só posta o release do que segura e a resposta ao ask de uma pessoa, até alguém o retomar. Uma mensagem direta de um agente a ele é recusada, e um ask à sala toda só espera por ele quando ele segura o que o ask nomeia. Uma espera e uma suspensão sobrevivem a um restart do Tritão: ficam no status da Room.
+
+        **Quem pode mudar a Room lista e retoma,** pelo mesmo direito do `rooms apply`, perguntado pela API do Nereus. Nenhum agente tem uma tool para isso. O `resume --dry-run` não muda nada, e um agente que não está suspenso é recusado.
+
+        **O Tritão diz isso na sala,** numa mensagem dele que não acorda ninguém e nomeia o comando. O `/metrics` tem as esperas, as suspensões e quantos estão suspensos agora, e o alerta `RoomAgentSuspended` dispara enquanto houver um.
 
   - name: order-create
     act: orders

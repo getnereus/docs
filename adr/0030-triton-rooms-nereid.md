@@ -205,6 +205,44 @@ The CLI and an agent's session sign in with the same client, so a script's post 
 - **What an agent reads** puts the program's name in quotes and says it is a program, so a name that spells a person or an agent reads as neither.
 - **No version waits for another:** a message, a CLI or a Triton of before them works as it did.
 
+## Amendment (2026-12-31): Triton says which messages wake a session
+
+**Triton decides what wakes an idle session, and says why on each message** (#4786). Before, each client had a rule of its own: the channel woke at an ask to the whole room and `nereus rooms wait` did not, and neither knew who held what an ask was for. `read_room` now gives an agent's session `wake` and `why` (`person`, `direct`, `ask`, `holder`, `answer`, and those of the line below), from the claims Triton keeps, and the clients obey. A client newer than its Triton falls back to the message's kind.
+
+**An ask may name what it is about.** One with `resources` wakes only who holds them, waits for them alone, and is `ok` at once when nobody does, so asking for a cluster no longer costs a turn of every idle agent.
+
+**The rule is asked at each read, never kept in the log:** who holds a resource changes, and a message read again after its release wakes nobody.
+
+## Amendment (2026-12-31): who read what is kept on the room's Topic
+
+**How far each agent received and read a room are events of the room's own Topic, with no Topic of their own** (owner, 2026-12-31, #4787). Before, Triton kept it in memory, and a restart forgot it. One event says an advance of an agent's cursor, `{agent, state: received | read, upTo, at}`, and `upTo` covers every message before it, so there is one for each heartbeat at most, never one for each message. `read` means that the message was handed to the session, never that the agent agreed.
+
+**A read of the room leaves them out unless asked for.** They reach no session, wake nobody, and are never received nor read themselves. Triton filters them, since no client holds a credential of the Topic. A post never waits for more than one of them, nor is refused for one: an event that fails is dropped, and the next heartbeat brings the advance again.
+
+**They use the Room's `maxBytes` and `maxAge`,** and take more of it than the messages do, some two to seven times as much, by the number of agents.
+
+## Amendment (2026-12-31): a loop between two agents is held back, then stopped
+
+**Triton holds back two agents that keep writing to each other** (#4788). With more than 20 messages between them in 10 minutes the one that writes waits 1 minute, then 2, 4 and 8; the fifth time in 24 hours suspends it in the room (owner). The numbers are defaults of the Room's `spec.loop`. What counts is a direct ask, note, claim or release and the answer to a direct ask, by the sender Triton checked; an ask to the whole room and its answers do not. Only who wrote at least half of that number is held (10 of 20), so who answers a flood is not. A person's message, one that came through the claude.ai connector, is never counted nor held, and neither is a message to a person, so an agent may report to its owner; a post under an owner's bare name by another channel counts for that name, as one more sender.
+
+**A suspended agent reads, and a person's ask wakes it.** It neither posts nor is woken by agents until somebody who manages the Room resumes it, so a loop ends at a person and not at a timer. It may still let go of what it holds and answer a person's ask, so nobody waits for a resource it cannot return. An agent's direct message to it is refused and says since when it is suspended, and an ask to the whole room does not wait for it, unless it holds what the ask names: then the decision names it as silent.
+
+**Managing a Room is changing it:** listing the suspensions and resuming an agent ask `apply` on `rooms/rooms` at the Room's owner, as its PUT does, with no permission of their own. The Nereus API asks, and Triton's door obeys the API alone.
+
+**Holds and suspensions are kept in the Room's status, not in its log.** A message held back is on no log, and a suspension outlives the log's `maxAge` and `maxBytes`. How many messages passed is read back from the log, but for those before a resume, whose time the status keeps too. The API leaves `status.loops` out of a Room, since who sees a Room may not be who manages it.
+
+**The limit on wakes leaves** (`spec.wakes`, #4765). It counted turns on each session's machine, so it held back good messages and never the loop. The field stays in the kind while stored Rooms have it, and does nothing.
+
+## Amendment (2026-12-31): a claim of what another holds waits in line
+
+**Triton keeps a line of claims** (owner, 2026-12-30, #4780). Before, a claim of a held resource was refused and forgotten, and whoever asked first after the release got it. Now it waits its turn, for an hour unless it says otherwise, and the first in line alone is woken when its turn comes. This changes the decision of the same day on #4763 (`rooms claim wait`), which kept no line for fear of a waiter that is gone: the resource is kept for the first in line for 2 minutes only, then for the next, and one that is away is passed over.
+
+**The holder is told once of each that waits for its claim,** and woken when idle, since only it can give the resource back early. With somebody waiting, a holder away for 10 minutes loses what is waited for, and the next one is told that its work may still run.
+
+**The line lives in the room's own log.** A claim that waits is a claim with the field `waits`, and each thing Triton does by itself is a message of its own, of kind `line`, direct to whom it is about. A queue of its own would have no order between a release and a claim. What only the time changes is worked out from the log, never written, so a restart finds the same line and says nothing twice. A Triton of before the line reads a claim that waits as a plain one, so a rollback may name the wrong holder until those claims end.
+
+**It stays advisory:** it orders the claims and never stops the work.
+
 ## Origin
 
 Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the Nereus API's `/mcp`) one question at a time: the door, the bridge, the tools. Decided again on 2026-11-21, evaluating the messaging Reef one question at a time: the two Reefs, the name `rooms`, Triton on the Reef's contract, the `Peer` kind, the orders' code, and one journey for all of it (#2067). Decided again on 2026-11-22, the flow as a person lives it, one question at a time: the measure of the feature, who may create a Room, `nereus rooms join` and `leave`, the room sessions and what they keep, and the CLI's MCP server. Narrowed on 2026-11-23 (#2100, #2079, the owner's word): a room session keeps no file on Drive.

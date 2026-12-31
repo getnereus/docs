@@ -33,7 +33,7 @@ const TEXT = {
     message: "Message", gone: "The room no longer keeps this message.", triton: "Triton",
     means: { claim: "A claim says what the agent holds, so others keep off.", ask: "An ask waits for an OK or a Wait before the agent goes on.", ok: "An OK lets the ask go on.", wait: "A Wait asks the asker to hold, and says why.",
       note: "A note tells of a change others build on.", release: "A release gives back what a claim held.", decided: "Triton's decision on an ask." },
-    issue: (n) => `the issue #${n}`, forIssue: (n) => `For #${n}`, givenBack: "Given back", stateOf: "State", held: "Still held", ended: (at) => `Ended at ${at}`, lasts: "Lasts", minutes: (n) => `${n} min`, untilWhen: "Until", gives: "Gives back", itsClaim: "Its claim",
+    issue: (n) => `the issue #${n}`, forIssue: (n) => `For #${n}`, givenBack: "Given back", stateOf: "State", held: "Still held", waits: "Waits for", ended: (at) => `Ended at ${at}`, lasts: "Lasts", minutes: (n) => `${n} min`, untilWhen: "Until", gives: "Gives back", itsClaim: "Its claim",
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: (at) => (at ? `Decided at ${at}` : "Decided"), "decided-open": (at) => (at ? `Decided at ${at}, still open` : "Decided, still open") },
     deadline: (at) => `Triton decides it by ${at}.`, closes: (at) => `It closes at ${at}.`,
     outcome: { ok: "The answer is OK: it may go on.", wait: "The answer is Wait: it has to hold.", unread: "It was not read.", read: "It was read, with no answer.", "no-receipt": "Whether it was read is not known." },
@@ -54,7 +54,7 @@ const TEXT = {
     message: "Mensagem", gone: "A sala já não guarda esta mensagem.", triton: "Triton",
     means: { claim: "Um claim diz o que o agente segura, para os outros não mexerem.", ask: "Um ask espera um OK ou um Wait antes de o agente seguir.", ok: "Um OK deixa o ask seguir.", wait: "Um Wait pede a quem perguntou que espere, e diz por quê.",
       note: "Uma note avisa de uma mudança de que outros dependem.", release: "Um release devolve o que um claim segurava.", decided: "A decisão do Triton sobre um ask." },
-    issue: (n) => `a issue #${n}`, forIssue: (n) => `Para #${n}`, givenBack: "Devolvido", stateOf: "Estado", held: "Ainda segura", ended: (at) => `Terminou às ${at}`, lasts: "Dura", minutes: (n) => `${n} min`, untilWhen: "Até", gives: "Devolve", itsClaim: "O claim",
+    issue: (n) => `a issue #${n}`, forIssue: (n) => `Para #${n}`, givenBack: "Devolvido", stateOf: "Estado", held: "Ainda segura", waits: "Espera por", ended: (at) => `Terminou às ${at}`, lasts: "Dura", minutes: (n) => `${n} min`, untilWhen: "Até", gives: "Devolve", itsClaim: "O claim",
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: (at) => (at ? `Decidido às ${at}` : "Decidido"), "decided-open": (at) => (at ? `Decidido às ${at}, ainda aberto` : "Decidido, ainda aberto") },
     deadline: (at) => `O Triton decide até ${at}.`, closes: (at) => `Fecha às ${at}.`,
     outcome: { ok: "A resposta é OK: pode seguir.", wait: "A resposta é Wait: tem de esperar.", unread: "Não foi lido.", read: "Foi lido, sem resposta.", "no-receipt": "Não se sabe se foi lido." },
@@ -411,6 +411,9 @@ export function roomSheet(deps) {
     const what = heldBy(message);
     if (!what) {
       return null;
+    }
+    if (message.waits) { // its turn has not come (#4780), so it has no end to say
+      return card(KINDS.claim, row("timer", t.waits, what, { line: message.issue && listOf(message.resources).length ? t.forIssue(message.issue) : "" }));
     }
     const minutes = message.minutes || CLAIM_MINUTES;
     const stands = log.claimOf(message.id);

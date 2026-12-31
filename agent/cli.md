@@ -200,7 +200,7 @@ nereus config set check_interval 24h
 | `-P` | `--ingress-port`, `--path`, `--prefix`, `--publish` |
 | `-q` | `--questions`, `--queue` |
 | `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--resume`, `--role`, `--role-admin`, `--room`, `--rule`, `--runs` |
-| `-R` | `--re`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
+| `-R` | `--re`, `--reads`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
 | `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
 | `-S` | `--secret`, `--set`, `--since`, `--staff` |
 | `-t` | `--start`, `--table`, `--team`, `--timeout`, `--title`, `--tolerance`, `--topic`, `--trigger` |
@@ -210,7 +210,7 @@ nereus config set check_interval 24h
 | `-v` | `--show-requests`, `--value`, `--values-file`, `--variable`, `--vault`, `--venue`, `--verbs`, `--version` |
 | `-V` | `--values`, `--versioning`, `--with-version` |
 | `-w` | `--owner`, `--wait`, `--waiting`, `--watch` |
-| `-W` | `--workload` |
+| `-W` | `--wait-for`, `--workload` |
 | `-x` | `--max-bytes`, `--text` |
 | `-y` | `--yellow`, `--yes` |
 
