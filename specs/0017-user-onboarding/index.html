@@ -8950,7 +8950,7 @@
 <p><strong>Status:</strong> Proposed (2026-12-07)</p>
 <p>From the owner's session of 2026-12-07 (the journey of user onboarding). It amends spec 0007 (invitation): the invitation now names where the person lands (an Organization, a Project, a team), its link carries no e-mail, and it grants a lasting access by default. Amended on 2026-12-11 (owner, #3122): an invitation may name one e-mail, kept in its spec alone, so sign-up can follow the instance's setting ("Sign-up follows the instance's setting" below).</p>
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
-<p>A person goes from "I have a link" or "I just signed in and have nothing" to "I am in a team of a Project, with the access my team gives", without an administrator running three unrelated commands by hand. Today that takes an e-mail in the Keycloak Mandate's <code>googleUsers</code>, a <code>nereus user create --email</code>, a <code>nereus teams member create</code> and a <code>nereus authorization binding create</code>, all as <code>nereus-admins</code>, and nothing on the portal.</p>
+<p>A person goes from "I have a link" or "I just signed in and have nothing" to "I am in a team of a Project, with the access my team gives", without an administrator running three unrelated commands by hand. Before this spec that took an e-mail in a list of the Keycloak Mandate, a <code>nereus user create --email</code>, a <code>nereus teams member create</code> and a <code>nereus authorization binding create</code>, all as <code>nereus-admins</code>, and nothing on the portal.</p>
 <p>The same journey runs on three surfaces with one API: the CLI, the portal installed as a PWA on a phone, and the same PWA installed on a desktop in its wide layout (<code>.nk-desk</code>, spec 0013). A native desktop app is out (ADR 0016 postpones an <code>App</code> kind).</p>
 <h2 id="goals">Goals<a class="headerlink" href="#goals" title="Permanent link">&para;</a></h2>
 <ul>
@@ -8995,7 +8995,7 @@
 <td>Yes (owner, 2026-12-07)</td>
 </tr>
 <tr>
-<td>B. Keycloak's own invite (the controller adds the e-mail to <code>googleUsers</code>, Keycloak mails it)</td>
+<td>B. Keycloak's own invite (the controller adds the e-mail to a list of its Mandate, Keycloak mails it)</td>
 <td>Tied to one Nereid, needs SMTP, keeps e-mails in a Mandate's params (#1686), knows nothing of Organizations, teams or roles</td>
 <td>No</td>
 </tr>
@@ -9314,7 +9314,7 @@
 <li>The CLI decks of the six cases (<code>authentication</code>, <code>tenancy</code>, <code>teams</code>), <code>make deck-test</code>.</li>
 <li>Teams get an id, their NAME unique per owner (ADR 0039, with #2555).</li>
 <li><code>Invitation</code> with a team, no e-mail, its API and CLI, and a bare accept page; spec 0007 rewritten; #1679 closes here.</li>
-<li>Keycloak brokers any Google account, no <code>googleUsers</code> needed (🔴: a change to <code>k3d-nereus</code>).</li>
+<li>Keycloak brokers any Google account, no list of e-mails needed (🔴: a change to <code>k3d-nereus</code>).</li>
 <li><code>GET /v1/me</code> with Organizations; the no-Organization state in <code>whoami</code> and <code>status</code>.</li>
 <li><code>org create --project</code> and <code>proj create</code> with their teams and bindings.</li>
 <li>The invitation's life: list, get, apply (a new link), delete (revoke), expired; an existing User accepting.</li>

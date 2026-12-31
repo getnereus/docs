@@ -24,7 +24,7 @@ export const PER = [25, 50, 100];
 
 const WORDS = {
   en: {
-    rows: "Rows per page", showing: (from, to, total) => `Showing ${from} to ${to} of ${total}`, inAll: (all) => ` (${all} in all)`, page: (page, pages) => `Page ${page} of ${pages}`,
+    rows: "Rows per page", showing: (range) => `Showing ${range}`, range: (from, to, total) => `${from} to ${to} of ${total}`, inAll: (all) => ` (${all} in all)`, page: (page, pages) => `Page ${page} of ${pages}`,
     first: "First", previous: "Previous", next: "Next", pageOf: { first: "First page", previous: "Previous page", next: "Next page" }, unknown: "Not known",
     tick: (name) => `Select ${name}`, tickPage: (n) => `Select the ${n} ${n === 1 ? "row" : "rows"} of this page`, clear: "Clear selection", acts: "Actions on the selection",
     display: "Display options", zebra: "Zebra rows",
@@ -32,7 +32,7 @@ const WORDS = {
     out: (n) => `${n} not in this list`, gone: (n) => (n === 1 ? "1 no longer exists" : `${n} no longer exist`), missed: (why) => `Not deleted: ${why}`, missedMany: (n) => `${n} were not deleted: see why`,
   },
   pt: {
-    rows: "Linhas por página", showing: (from, to, total) => `Mostrando ${from} a ${to} de ${total}`, inAll: (all) => ` (${all} no total)`, page: (page, pages) => `Página ${page} de ${pages}`,
+    rows: "Linhas por página", showing: (range) => `Mostrando ${range}`, range: (from, to, total) => `${from} a ${to} de ${total}`, inAll: (all) => ` (${all} no total)`, page: (page, pages) => `Página ${page} de ${pages}`,
     first: "Primeira", previous: "Anterior", next: "Próxima", pageOf: { first: "Primeira página", previous: "Página anterior", next: "Próxima página" }, unknown: "Não se sabe",
     tick: (name) => `Selecionar ${name}`, tickPage: (n) => (n === 1 ? "Selecionar a linha desta página" : `Selecionar as ${n} linhas desta página`), clear: "Limpar a seleção", acts: "Ações sobre a seleção",
     display: "Opções de exibição", zebra: "Linhas zebradas",
@@ -210,6 +210,8 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     state.page = 1;
     state.order = null;
     again();
+    // The first one found is in sight, never under the header.
+    scroll.scrollTop = 0;
   };
 
   const node = h("div", "nk-data-table");
@@ -222,6 +224,21 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   const headRow = h("tr");
   const body = h("tbody");
   const none = h("p", "nk-data-table-none");
+  // The header's room for a text filter's box (kit.css); none where the list is too short to hold it and a row, which would leave no row in sight.
+  // Decided as the box opens and when the window changes size, never by a scroll or by what is typed: the rows stay where they are.
+  let roomed = "";
+  const roomFor = (height) => {
+    const { innerWidth, innerHeight } = doc.defaultView;
+    const asked = height ? [height, innerWidth, innerHeight].join(" ") : "";
+    if (asked === roomed) {
+      return;
+    }
+    roomed = asked;
+    node.style.setProperty("--nk-filter-room", `${height}px`);
+    if (!height || scroll.clientHeight < head.offsetHeight + (body.rows[0] || none).offsetHeight) {
+      node.style.removeProperty("--nk-filter-room");
+    }
+  };
   const heads = columns.map((column) => {
     const cell = h("th");
     cell.scope = "col";
@@ -239,7 +256,13 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
       again();
     });
     const filter = columnFilter(doc, {
-      column, lang, items: () => state.what.items, filter: () => (filtered().includes(column) ? state.filters.get(column.id) : null), set: (now) => setFilter(column.id, now), toggled: () => {
+      column, lang, items: () => state.what.items, filter: () => (filtered().includes(column) ? state.filters.get(column.id) : null), set: (now) => setFilter(column.id, now), room: roomFor, first: () => {
+        const name = body.rows[0]?.querySelector(".nk-data-table-name > a");
+        if (name) {
+          scroll.scrollTop = 0;
+        }
+        return name;
+      }, toggled: () => {
         const held = filter.button.getRootNode().activeElement === filter.button;
         drawStays();
         // A narrow frame leaves the column out again once nothing filters it.
@@ -301,6 +324,9 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   perLabel.append(perWords, per);
   const count = h("span");
   count.setAttribute("role", "status");
+  // What a narrow frame shows in its place (kit.css): the numbers alone. The strip says how many there are in all while a filter is on.
+  const brief = h("span", "nk-data-table-brief");
+  brief.setAttribute("aria-hidden", "true");
   const where = h("span");
   // Never disabled at an end, so the button keeps the focus it was pressed with.
   const pager = (id, to) => {
@@ -448,7 +474,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
   // One piece: in a narrow foot the pager and the sliders go to the second line whole.
   const end = h("div", "nk-data-table-end");
   end.append(pages, display);
-  foot.append(note, perLabel, count, end);
+  foot.append(note, perLabel, count, brief, end);
   strip.append(stripText, clear, unfilter, tools, acts, missed);
   node.append(...(select ? [strip] : []), scroll, foot);
 
@@ -730,7 +756,9 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     write(note, noted);
     write(perWords, words.rows);
     per.value = String(state.per);
-    write(count, words.showing(view.start, view.end, view.total) + (view.total < view.all ? words.inAll(view.all) : ""));
+    const range = words.range(view.start, view.end, view.total);
+    write(count, words.showing(range) + (view.total < view.all ? words.inAll(view.all) : ""));
+    write(brief, range);
     write(where, words.page(view.page, view.pages));
     for (const [button, id, on] of [[first, "first", view.page > 1], [previous, "previous", view.page > 1], [next, "next", view.page < view.pages]]) {
       write(button, words[id]);

@@ -1558,6 +1558,18 @@ export function projectsScreen(deps) {
 
   // A phone's item that held the focus is not drawn on the table: its row's name takes it, or the way back.
   let asTable = frame.table();
+  // The item a phone's draw had on the screen, { id, place }: back on its list, the focus is on its name (#4808), unless the person moved
+  // it to a control that is still there.
+  let shown = null;
+  function returned(held) {
+    const was = shown;
+    shown = pick ? { id: pick.id, place: viewKey() } : null;
+    const name = was && !pick && was.place === viewKey() && held() && rows.querySelector(`[data-kind][data-id="${CSS.escape(was.id)}"]`);
+    if (name) {
+      name.focus({ preventScroll: true });
+      name.scrollIntoView({ block: "nearest" });
+    }
+  }
   function grown(inside) {
     if (inside && (doc.activeElement === doc.body || !seen(doc.activeElement))) {
       const name = state.route.item && rows.querySelector(`a[data-id="${CSS.escape(state.route.item)}"]`);
@@ -1596,6 +1608,7 @@ export function projectsScreen(deps) {
         follow({ listed, held });
         grown(inside);
       }
+      shown = null;
       state.focusOpen = null;
       deleter.refocus();
       return;
@@ -1615,6 +1628,7 @@ export function projectsScreen(deps) {
         target.focus({ preventScroll: true });
       }
     }
+    returned(held);
     deleter.refocus();
   }
 

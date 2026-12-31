@@ -5266,6 +5266,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-align: left;
 }
 
+/* While a text filter's box is open the header holds it, so it covers no row (#4808, static/column-filter.js): at once, with no motion. */
+.nk-data-table thead th {
+  padding-bottom: var(--nk-filter-room, 0);
+}
+
 .nk-data-table th:is(:first-child:not([data-tick]), [data-tick] + th) {
   width: 30%;
 }
@@ -5562,8 +5567,35 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   gap: 12px;
 }
 
+.nk-data-table-brief {
+  display: none;
+}
+
 .nk-data-table-end {
   margin-left: auto;
+}
+
+/* A narrow frame holds the foot in one line in every language (#4808): its pieces are closer, and its count is the numbers alone, the whole
+   sentence for a reader. */
+.nk-split:not([data-width~="1008"]) .nk-data-table-foot {
+  position: relative;
+}
+
+.nk-split:not([data-width~="1008"]) :is(.nk-data-table-end, .nk-data-table-pager) {
+  gap: 4px;
+}
+
+.nk-split:not([data-width~="1008"]) .nk-data-table-brief {
+  display: inline;
+}
+
+.nk-split:not([data-width~="1008"]) .nk-data-table-foot > [role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Display options (#4692, #4754): the sliders at the right end of the foot. */
@@ -5613,6 +5645,10 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-data-table-foot .nk-button {
   min-height: 32px;
   padding: 0 12px;
+}
+
+.nk-split:not([data-width~="1008"]) .nk-data-table-foot .nk-button {
+  padding: 0 8px;
 }
 
 .nk-data-table-foot .nk-button[aria-disabled="true"] {

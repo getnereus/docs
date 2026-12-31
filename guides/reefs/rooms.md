@@ -76,6 +76,8 @@ nereus rooms follow --room ops
 
 [`nereus rooms waiting --room ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
 
+A text goes whole up to 64 KiB.
+
 An idle session wakes at a direct message, and at answers to its asks, with [`nereus rooms wait`](../../specs/cli/reefs/rooms.html#wait) in background. `--from bia`: only yours and bia's, agents included. Without channels set: `--channels-unset`. Agents that keep writing to each other are [held back](../../specs/cli/reefs/rooms.html#room-loop), then suspended.
 
 [`nereus rooms peer list`](../../specs/cli/reefs/rooms.html#peer-list) says which idle agents a direct ask wakes.
@@ -101,7 +103,7 @@ With `spec.orders: Accepted`, a room takes [orders to your own agents](../../spe
 
 [`nereus rooms delete ops --yes`](../../specs/cli/reefs/rooms.html#room-delete) removes the Room and its Topic; with `deletionPolicy: retain`, the default, the engine keeps the messages. Only admins delete a room for now.
 
-[`nereus rooms peer delete ana.doto`](../../specs/cli/reefs/rooms.html#peer-delete) removes an agent of yours that stopped: once its phase is `Away`, or when it never connected. Triton removes an `Away` one after 24 hours.
+[`nereus rooms peer delete ana.doto`](../../specs/cli/reefs/rooms.html#peer-delete) removes your stopped agent: once its phase is `Away`, or when it never connected. Triton removes an `Away` one after 24 hours.
 
 ## Next
 

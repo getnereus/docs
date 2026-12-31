@@ -3,7 +3,8 @@
 # (#4692): zebra rows, a choice in Display options. 0.5.0 (#4694): a chip as a cell, and checkboxes only where can-i allows. 0.6.0 (#4695): what is above an item in a tree,
 # quiet before its name. 0.7.0 (#4754): the rows that stay stand out from the data, and Display options is the sliders in the foot. Its mockup: docs/specs/portal-pattern/table-fixed-rows.html. 0.8.0 (#4766): the list's
 # commands share one place, the strip's right end, and what does not fit is in More. Its mockup: docs/specs/portal-pattern/list-commands.html. 0.9.0 (#4782): the strip says the count also in a
-# list whose rows are not ticked. 0.10.0 (#4767): each column has its own filter in the header, and no filter stands over the table. Its mockup: docs/specs/portal-pattern/column-filters.html. Proposed: the owner approves it with the pattern after the pilots.
+# list whose rows are not ticked. 0.10.0 (#4767): each column has its own filter in the header, and no filter stands over the table. Its mockup: docs/specs/portal-pattern/column-filters.html. 0.11.0 (#4808): the header holds the box of a text
+# filter, so it covers no row, and ArrowDown goes from it to the first name found. Proposed: the owner approves it with the pattern after the pilots.
 name: data-table
 title: Data table
 kind: component
@@ -15,7 +16,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.10.0
+version: 0.11.0
 proposed:
   by: ellie
   date: 2026-12-31
@@ -52,7 +53,7 @@ usage:
     - "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows."
     - "zebra: every second row on a ground of its own, chosen in Display options and off until then; a row under the pointer has lines above and below, a ticked one its bar."
     - "filtered: the icons of the columns that filter are filled, the strip says how many are left of how many (4 of 5 roles) and offers Clear filters, also with no row left; a list whose strip is not there gets it while a filter is on."
-    - "filter-open: the box under a column's icon, a text to type or, for a column of a few known words, its values to tick; the rows change while the person types."
+    - "filter-open: the box under a column's icon, a text to type or, for a column of a few known words, its values to tick; the rows change while the person types. The header grows to hold a text's box, so the row it finds is whole and one press opens it: the rows move once as it opens and once as it closes, never by a letter typed. A box of values is over the rows, as is any box in a window too short for it and a row."
     - "empty: no item at all, said in one sentence where the rows would be."
     - "loading: the first read, three rows of the kit's skeleton between the strip, the headers and the foot, which have their tones from the first moment; the foot's words come with the rows."
   content:
@@ -64,7 +65,7 @@ usage:
     - "The strip: how many items there are when none is ticked (5 roles, or 2 of 5 roles with Clear filters beside it), also in a list whose rows are never ticked, which is not told to tick them; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened."
     - "The count is of the rows a chip over the table chose: with no live Environment and 2 expired, 0 Environments under Live and 2 Environments under Expired. A Project's Environments and Teams say no count when they could not be read."
     - "The strip's right end, the list's commands as small buttons (32 px): with nothing ticked those that make something, with rows ticked those on the selection, the main one last. What does not fit goes into More, the item header's way and word."
-    - "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks."
+    - "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks. In a frame under 1008 px it is one line in every language: which rows show is the numbers alone (1 to 25 of 60), the whole sentence for a screen reader."
   do:
     - Keep the page, the sort, the filter and the ticks while an item is open and across a reload (NDS NV7), for the same account alone, and come back to them with the focus on the name of the item last seen, brought into view (the scroll itself is not kept).
     - Keep the ticks by id, across a read, a sort, a page and an opened item, and hold the order while rows are ticked.
@@ -72,6 +73,7 @@ usage:
     - List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.
     - Mark the column a narrow frame can do without as wide; one that sorts or filters the table stays.
     - Close a column's box on Enter, Escape and a press outside, with the focus back on its icon, and keep it, its text and the focus across a read.
+    - Go from the text of a filter to the first name found on ArrowDown, which closes the box; with no row found the focus stays in the text.
     - Say on the column what its filter does (choose, for values to tick; find, for words the cell has no room for); a screen has no filter code of its own.
     - Fill one button in the strip, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows.
   dont:

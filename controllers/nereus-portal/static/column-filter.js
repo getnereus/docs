@@ -66,9 +66,11 @@ const BEFORE = 16;
 const EDGE = 8;
 
 // The icon of a column's header and the box it opens. lang(); items(), the items read; filter(), this column's now, or null; set(filter), null for
-// none, which draws the table again; toggled(), once the box opened or closed: it draws no row again, since the press that closed the box is still on its way to one. Answers { button, draw(), settle(), close(), open() }: draw after
+// none, which draws the table again; toggled(), once the box opened or closed: it draws no row again, since the press that closed the box is still on its way to one;
+// room(height), what the header must grow by for a text's box to cover no row (#4808), 0 for none; first(), the link of the first row found, or none, which
+// ArrowDown alone in the field goes to. Answers { button, draw(), settle(), close(), open() }: draw after
 // each drawing of the table, settle when its place on the screen may have changed, open whether the box is.
-export function columnFilter(doc, { column, lang, items, filter, set, toggled }) {
+export function columnFilter(doc, { column, lang, items, filter, set, toggled, room, first }) {
   const h = (tag, className = "") => {
     const node = doc.createElement(tag);
     if (className) {
@@ -93,6 +95,7 @@ export function columnFilter(doc, { column, lang, items, filter, set, toggled })
     shown = null;
     ends.forEach((end) => end());
     box.remove();
+    room(0);
     button.setAttribute("aria-expanded", "false");
     if (focus) {
       button.focus({ preventScroll: true });
@@ -100,12 +103,13 @@ export function columnFilter(doc, { column, lang, items, filter, set, toggled })
     toggled();
   }
 
-  // Under its icon, or over it where there is more room; never off the window. Gone with a table that left the screen.
+  // Under its icon, or over it where there is more room; never off the window. Gone with a table that left the screen. The header grows to hold a
+  // text's box under it, by the same height whatever is typed; one of values is taller, its height varies, and it stays over the rows.
   function settle() {
     if (!shown) {
       return;
     }
-    const at = button.getBoundingClientRect();
+    let at = button.getBoundingClientRect();
     if (!at.width) {
       close();
       return;
@@ -115,6 +119,9 @@ export function columnFilter(doc, { column, lang, items, filter, set, toggled })
     const whole = box.scrollHeight + box.offsetHeight - box.clientHeight;
     const above = whole > under && over > under;
     const height = Math.min(whole, Math.max(0, above ? over : under));
+    room(above || column.choose ? 0 : height + GAP);
+    // A taller header can bring a scrollbar, which moves the icon.
+    at = button.getBoundingClientRect();
     box.style.maxHeight = `${height}px`;
     box.style.top = `${above ? at.top - GAP - height : at.bottom + GAP}px`;
     box.style.left = `${Math.max(EDGE, Math.min(at.left - BEFORE, view.innerWidth - box.offsetWidth - EDGE))}px`;
@@ -200,6 +207,17 @@ export function columnFilter(doc, { column, lang, items, filter, set, toggled })
     });
     box.append(part.node, clear);
     box.addEventListener("keydown", (event) => {
+      // With another key it is the field's: Shift selects to the end of the text.
+      const alone = !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing);
+      if (event.key === "ArrowDown" && alone && !column.choose && event.target === part.first()) {
+        event.preventDefault();
+        const name = first();
+        if (name) {
+          close();
+          name.focus();
+        }
+        return;
+      }
       const leaves = event.key === "Tab" && (event.shiftKey ? [part.first(), box] : [clear]).includes(event.target);
       if (!event.isComposing && (leaves || event.key === "Escape" || (event.key === "Enter" && event.target !== clear))) {
         // The box's own keys: whatever is behind it stays as it is.

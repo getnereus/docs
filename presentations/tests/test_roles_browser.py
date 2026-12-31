@@ -495,6 +495,34 @@ def test_a_role_opened_with_the_keyboard_has_the_focus_on_its_way_back(still_pag
   expect(row(page, "developer")).to_be_focused()
 
 
+@pytest.mark.parametrize("way", ["arrow", "browser"])
+def test_back_from_a_role_on_a_phone_gives_the_focus_to_its_name(still_page, way):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), PHONE)
+  row(page, "developer").focus()
+  page.keyboard.press("Enter")
+  expect(page.locator("#roles-split")).to_have_attribute("data-pane", "item")
+  if way == "arrow":
+    page.locator("#app-back").focus()
+    page.keyboard.press("Enter")
+  else:
+    page.go_back()
+  expect(row(page, "developer")).to_be_focused()
+  expect(row(page, "developer")).to_be_in_viewport(ratio=1)
+
+
+def test_back_on_a_phone_leaves_the_focus_on_a_control_the_person_moved_to(still_page):
+  opened, expect = still_page
+  page = opened_on(opened, roles_stand(), PHONE)
+  row(page, "developer").click()
+  expect(page.locator("#roles-split")).to_have_attribute("data-pane", "item")
+  moved = page.locator("#jump-open:visible, #avatar:visible").first
+  moved.focus()
+  page.go_back()
+  expect(row(page, "developer")).to_be_visible()
+  expect(moved).to_be_focused()
+
+
 def test_an_open_role_deleted_elsewhere_leaves_the_focus_on_the_header(still_page):
   opened, expect = still_page
   stand = roles_stand()

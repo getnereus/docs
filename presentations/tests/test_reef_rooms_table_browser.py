@@ -125,9 +125,14 @@ def test_a_read_keeps_the_box_open_with_its_text_its_values_and_the_focus(lists_
   page.keyboard.type("op")
   names_are(page, expect, [each for each in NAMES if "op" in each])
   field.evaluate("(node) => node.setSelectionRange(1, 1)")
+  # The header's room for the box (#4808): the rows are where they were after the read.
+  head, held = at.locator("thead th").first, column_filter.box(at).bounding_box()["height"]
+  page.wait_for_function("([head, held]) => head.offsetHeight > held", arg=[head.element_handle(), held])
+  tall = head.evaluate("(node) => node.offsetHeight")
   stand.items["rooms"] = [*stand.items["rooms"], rooms.opened_room("shop", rooms.WEB, "2026-11-20T09:30:00Z")]
   rooms.read_again(page)
   names_are(page, expect, sorted([*(each for each in NAMES if "op" in each), "shop"]))
+  expect(head).to_have_js_property("offsetHeight", tall)
   expect(field).to_be_focused()
   page.keyboard.type("x")
   expect(field).to_have_value("oxp")
@@ -177,6 +182,20 @@ def test_each_kind_has_its_own_table_and_one_nobody_deletes_has_no_tick(lists_pa
   page.locator('#reef-tabs [data-own="rooms"]').click()
   expect(page.locator(f'{AT} .nk-data-table th[aria-sort="ascending"]')).to_have_text("Owner")
   expect(box(page, "ops")).to_be_checked()
+
+
+def test_a_kind_s_tab_pressed_keeps_the_focus_and_tab_goes_on_from_it(lists_page):
+  opened, expect = lists_page
+  page, _ = rooms.opened_at(opened, DESKTOP)
+  for kind, names in (("peers", rooms.PEER_NAMES), ("roomsessions", rooms.SESSION_NAMES)):
+    tab = page.locator(f'#reef-tabs [data-own="{kind}"]')
+    tab.click()
+    names_are(page, expect, names)
+    expect(tab).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#reef-tabs :focus")).to_have_count(0)
+    page.keyboard.press("Shift+Tab")
+    expect(tab).to_be_focused()
 
 
 def test_new_is_over_the_table_and_the_room_it_makes_opens(lists_page):

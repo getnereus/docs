@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import os
 import pathlib
+import re
 
 import pytest
 
@@ -140,6 +141,26 @@ def test_the_strip_of_ticked_rows_is_on_a_ground_of_its_own(shown, scheme):
   shot(page, f"roles-two-ticked-{scheme}")
   strip.get_by_role("button", name="Clear selection").click()
   expect(strip).to_have_css("background-color", TONES[scheme]["edge"])
+
+
+@pytest.mark.parametrize("lang", ["en", "pt-BR"])
+@pytest.mark.parametrize("screen", SCREENS)
+def test_the_foot_takes_one_line_at_1024_px_in_both_languages(shown, screen, lang):
+  from playwright.sync_api import expect
+  page = shown(screen, (1024, 768))
+  page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
+  foot = table(page, screen).locator(".nk-data-table-foot")
+  expect(foot).to_contain_text({"en": "Rows per page", "pt-BR": "Linhas por página"}[lang])
+  status = foot.get_by_role("status")
+  # The numbers are in sight; the whole sentence is read aloud.
+  expect(status).to_have_text(re.compile({"en": r"^Showing 1 to \d+ of \d+$", "pt-BR": r"^Mostrando 1 a \d+ de \d+$"}[lang]))
+  expect(foot.locator(".nk-data-table-brief")).to_be_visible()
+  expect(foot.locator(".nk-data-table-brief")).to_have_text(re.compile({"en": r"^1 to \d+ of \d+$", "pt-BR": r"^1 a \d+ de \d+$"}[lang]))
+  shot(page, f"{screen}-foot-{lang}")
+  expect(foot).to_have_js_property("offsetHeight", 45)
+  # Every word is whole and inside the card.
+  page.wait_for_function("""(node) => { const edge = node.getBoundingClientRect(); return ![...node.querySelectorAll("span:not([role=status]), button, select")]
+    .some((each) => { const at = each.getBoundingClientRect(); return at.width && (at.right > edge.right || at.left < edge.left || each.scrollWidth > Math.ceil(at.width)); }); }""", arg=foot.element_handle())
 
 
 @pytest.mark.parametrize("width", [840, 1024, 1440])

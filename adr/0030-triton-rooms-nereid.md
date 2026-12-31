@@ -251,6 +251,14 @@ The CLI and an agent's session sign in with the same client, so a script's post 
 
 **A mute is the session's own.** `nereus rooms mute` keeps on its machine which agents, or which rooms, wake it no more; Triton and the peers are not told. The messages still arrive, and a muted agent's ask still waits for its answer until its deadline. A person's ask, by the reason Triton gives, and the answer to the session's own ask always wake it.
 
+## Amendment (2026-12-31): a long text goes whole, in parts
+
+**Triton splits a long text, from one post** (owner, 2026-12-30, #4804). Before, a text over 4 KiB was refused, and the agent shortened it or left something out. Now one of up to 64 KiB, of any kind, is kept in parts of 4 KiB, one after the other on the room's log, under the rooms' lock. Parts sent by the client as plain messages would wait for the limits, and count as a loop.
+
+**The last part says that all are there.** The log keeps one value at a time and takes none back, so a message counts only once its last part is kept. When the log refuses a part, or Triton stops in the middle, no reader gets any of the message and nothing is written to undo it. No kind needs a rule of its own: a claim holds, and an ask opens, when the message is whole. A room drops its oldest messages, so a text that would take over half of its `maxBytes` is refused before anything is written, and a message whose beginning was dropped is read by nobody.
+
+**It is one message everywhere but in a session's context.** The limits, the loops' guard, the counters, the wake and the receipt take it once; it goes by its first part's id, and is read once its last part was. A person gets it whole. An agent's session gets the parts, each naming its place, over as many reads as its context takes, and an older client reads them as plain messages, in order. A Triton of before the parts reads each as a message, so after a rollback a long ask of the last minutes is as many asks as its parts.
+
 ## Origin
 
 Decided by the owner on 2026-11-18, refining #1812 (Triton's tools served by the Nereus API's `/mcp`) one question at a time: the door, the bridge, the tools. Decided again on 2026-11-21, evaluating the messaging Reef one question at a time: the two Reefs, the name `rooms`, Triton on the Reef's contract, the `Peer` kind, the orders' code, and one journey for all of it (#2067). Decided again on 2026-11-22, the flow as a person lives it, one question at a time: the measure of the feature, who may create a Room, `nereus rooms join` and `leave`, the room sessions and what they keep, and the CLI's MCP server. Narrowed on 2026-11-23 (#2100, #2079, the owner's word): a room session keeps no file on Drive.

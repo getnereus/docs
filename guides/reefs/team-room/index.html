@@ -8905,21 +8905,17 @@
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-the-admin-lets-you-in">1. The admin lets you in<a class="headerlink" href="#1-the-admin-lets-you-in" title="Permanent link">&para;</a></h3>
-<p>The admin adds your e-mail to the keycloak Mandate's <code>googleUsers</code>: the list is the invitation. The keycloak Nereid makes your user, and on your first Google login you choose a username.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--reef<span class="w"> </span>authentication<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--nereid<span class="w"> </span>keycloak<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--param<span class="w"> </span><span class="nv">googleUsers</span><span class="o">=</span>alice@example.com,bob@example.com
+<p>The admin invites you into your team, here <code>payments</code>, and sends you the link. You open it, sign in with Google and choose your username.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--team<span class="w"> </span>payments<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--email<span class="w"> </span>alice@example.com
 </code></pre></div>
-<p>The admin then puts you in your team, whose role lets its people join and see every room's agents and sessions. The role and its binding are made once:</p>
+<p>The team's role lets its people join and see every room's agents and sessions. The role and its binding are made once:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--rule<span class="w"> </span>rooms:peers:apply
 
 nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>payments-rooms<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--role<span class="w"> </span>room-member<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--team<span class="w"> </span>payments
-
-nereus<span class="w"> </span>teams<span class="w"> </span>member<span class="w"> </span>create<span class="w"> </span>alice<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--team<span class="w"> </span>payments
 </code></pre></div>
 <p>A person who leaves the team is refused about a minute later.</p>

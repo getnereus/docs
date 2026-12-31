@@ -465,6 +465,24 @@ def test_a_failed_environment_marks_the_overview_tab_on_every_tab_until_it_recov
   assert tabs_at(page) == plain
 
 
+@pytest.mark.parametrize("by", ["mouse", "Enter"])
+def test_a_tab_pressed_keeps_the_focus_and_tab_goes_on_from_it(still_page, by):
+  opened, expect = still_page
+  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/projects/{PAY}")
+  for name in ("teams", "sub-projects", "environments", "overview"):
+    if by == "mouse":
+      tab(page, name).click()
+    else:
+      tab(page, name).focus()
+      page.keyboard.press(by)
+    expect(tab(page, name)).to_have_attribute("aria-selected", "true")
+    expect(tab(page, name)).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#reef-tabs :focus")).to_have_count(0)
+    page.keyboard.press("Shift+Tab")
+    expect(tab(page, name)).to_be_focused()
+
+
 def test_the_mark_says_how_many_failed_in_the_person_s_language_and_the_overview_says_the_same(still_page):
   opened, expect = still_page
   stand = org.org_stand()
@@ -550,6 +568,37 @@ def test_a_phone_s_project_has_no_overview_tab_and_no_mark(still_page):
   expect(tab(page, "teams")).to_be_visible()
   expect(tab(page, "overview")).to_have_count(0)
   expect(page.locator(MARK)).to_have_count(0)
+
+
+@pytest.mark.parametrize("way", ["arrow", "browser"])
+@pytest.mark.parametrize("route, name", [("#/projects", PAY), (f"#/projects/open/{PAY}/sub-projects", API)])
+def test_back_from_an_item_on_a_phone_gives_the_focus_to_its_name(still_page, route, name, way):
+  opened, expect = still_page
+  page = projects.opened_on(opened, org.org_stand(), PHONE, route=route)
+  row = page.locator(f'#projects-rows [data-id="{name}"]')
+  row.focus()
+  page.keyboard.press("Enter")
+  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
+  if way == "arrow":
+    page.locator("#app-back").focus()
+    page.keyboard.press("Enter")
+  else:
+    page.go_back()
+  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+  expect(row).to_be_focused()
+  expect(row).to_be_in_viewport(ratio=1)
+
+
+def test_back_on_a_phone_leaves_the_focus_on_a_control_the_person_moved_to(still_page):
+  opened, expect = still_page
+  page = projects.opened_on(opened, org.org_stand(), PHONE)
+  page.locator(f'#projects-rows [data-id="{PAY}"]').click()
+  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
+  moved = page.locator("#jump-open:visible, #avatar:visible").first
+  moved.focus()
+  page.go_back()
+  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+  expect(moved).to_be_focused()
 
 
 def test_a_project_is_ticked_only_by_who_may_delete_that_one(still_page):

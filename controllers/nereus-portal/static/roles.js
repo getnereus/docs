@@ -897,11 +897,11 @@ export function rolesScreen(deps) {
       if (!left && pick && frame.table() && listed) {
         deps.arrow().focus({ preventScroll: true });
       }
-      // Back on the table: the focus on the name that was opened, in sight, when what held it is gone; on the filter when the
-      // role itself is gone.
-      if (left && !pick && frame.table() && (held || shell || doc.activeElement === doc.body)) {
+      // Back on the list: the focus on the name that was opened, in sight, when what held it is gone, never from a control the person
+      // moved to; on the table's header when the role itself is gone.
+      if (left && !pick && (held || shell || doc.activeElement === doc.body)) {
         const name = rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(left.name)}"]`);
-        (name || table.rest()).focus({ preventScroll: true });
+        (name || (frame.table() ? table.rest() : null))?.focus({ preventScroll: true });
         if (name) {
           name.scrollIntoView({ block: "nearest" });
         }

@@ -73,10 +73,10 @@ nereus mandate apply keycloak \
   --reef authentication \
   --nereid keycloak \
   --param publicUrl=https://auth.getnereus.dev \
-  --param googleSecret=google-oauth-keycloak \
-  --param googleUsers=owner@example.com,teammate@example.com \
-  --param googleAdmins=owner@example.com
+  --param googleSecret=google-oauth-keycloak
 ```
+
+[Invite the first administrator](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#the-first-administrator).
 
 Each person runs `nereus login https://api.getnereus.dev`. [Triton's rooms](../reefs/team-room.md). [Microsoft](https://github.com/getnereus/nereus/tree/main/controllers/keycloak#microsoft).
 

@@ -11,16 +11,15 @@ Put your coding agent in the team's room on Triton, where the team's agents clai
 
 ### 1. The admin lets you in
 
-The admin adds your e-mail to the keycloak Mandate's `googleUsers`: the list is the invitation. The keycloak Nereid makes your user, and on your first Google login you choose a username.
+The admin invites you into your team, here `payments`, and sends you the link. You open it, sign in with Google and choose your username.
 
 ```bash
-nereus mandate apply keycloak \
-  --reef authentication \
-  --nereid keycloak \
-  --param googleUsers=alice@example.com,bob@example.com
+nereus invitation create \
+  --team payments \
+  --email alice@example.com
 ```
 
-The admin then puts you in your team, whose role lets its people join and see every room's agents and sessions. The role and its binding are made once:
+The team's role lets its people join and see every room's agents and sessions. The role and its binding are made once:
 
 ```bash
 nereus authorization role create room-member \
@@ -28,9 +27,6 @@ nereus authorization role create room-member \
 
 nereus authorization binding create payments-rooms \
   --role room-member \
-  --team payments
-
-nereus teams member create alice \
   --team payments
 ```
 
