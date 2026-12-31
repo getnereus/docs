@@ -2093,6 +2093,36 @@ body:has(#organizations:not([hidden]), #screen:not([hidden]) > [data-panel]:not(
   text-align: center;
 }
 
+/* A tab's mark (#4757), after its name in the space between two tabs: it takes no room, so no tab moves as it comes or goes. */
+.reef-tabs .tab-mark {
+  position: absolute;
+  top: calc(50% - 7px);
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  color: var(--nereus-error);
+}
+
+/* The ring goes round the mark too, whole, never through it. */
+.reef-tabs button:has(> .tab-mark):focus-visible {
+  outline: 0;
+}
+
+.reef-tabs button:has(> .tab-mark):focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 0 -8px 0 0;
+  border: 2px solid var(--nereus-primary);
+  pointer-events: none;
+}
+
+.reef-tabs .tab-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
 /* The same tabs as the kit's .nk-tabs (#2709): the selected one in the primary colour, underlined. */
 .reef-tabs button[aria-selected="true"] {
   color: var(--md-sys-color-primary, var(--nereus-primary));

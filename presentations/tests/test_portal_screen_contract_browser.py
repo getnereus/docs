@@ -46,6 +46,7 @@ FIXTURE = """customElements.define("%s", class extends HTMLElement {
       declare: () => say(all),
       beside: () => say({ title: "trial-env-1702", back: false }),
       one: () => say({ title: "trial-env-1702", back: "Back to the requests" }),
+      marked: () => say({ tabs: tabs.map((each) => (each.id === "mine" ? { ...each, mark: { tone: "failed", label: "<b>1</b> failed" } } : each)) }),
       paused: () => say({ live: { on: false } }),
       two: () => say({ actions: [{ id: "create", label: "New environment", icon: "cloud" }, { id: "apply", label: "Apply a file" }] }),
       clear: () => say({ title: null, back: null, tabs: null, tab: null, actions: null, live: null }),
@@ -150,6 +151,27 @@ def test_a_screen_s_tabs_action_and_live_state_reach_the_shell_and_a_pick_reache
   page.locator("nereus-fixture .clear").click()
   for hidden in ("#reef-tabs", "#shell-fab", "#shell-live", "#shell-updated"):
     expect(page.locator(hidden)).to_be_hidden()
+
+
+def test_a_tab_s_mark_is_an_icon_with_the_screen_s_words_never_markup(portal_page):
+  """#4757: any screen may declare it; the words are its title and part of the tab's name, and the tab keeps the focus."""
+  opened, expect = portal_page
+  page = on_fixture(opened)
+  page.locator("nereus-fixture .declare").click()
+  mine = page.locator('#reef-tabs [data-own="mine"]')
+  before = rect(page, '#reef-tabs [data-own="history"]')
+  mine.focus()
+  page.locator("nereus-fixture .marked").dispatch_event("click")
+  mark = mine.locator(".tab-mark")
+  expect(mark).to_have_attribute("title", "<b>1</b> failed")
+  expect(mark.locator("svg")).to_be_visible()
+  expect(mark.locator("b")).to_have_count(0)
+  expect(mine).to_have_accessible_name("My requests <b>1</b> failed")
+  expect(mine).to_have_text("My requests")
+  expect(mine).to_be_focused()
+  assert rect(page, '#reef-tabs [data-own="history"]') == before
+  page.locator("nereus-fixture .declare").click()
+  expect(page.locator("#reef-tabs .tab-mark")).to_have_count(0)
 
 
 def test_what_a_screen_declared_shows_only_while_it_is_the_screen_shown(portal_page):

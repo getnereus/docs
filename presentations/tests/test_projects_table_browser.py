@@ -33,6 +33,7 @@ TABLE = "#projects-rows .nk-data-table"
 STRIP = f"{TABLE} .nk-data-table-strip"
 TREE = [CHECKOUT, PAY, LEDGER, API, HOOKS]
 ENVIRONMENTS = org.ENVIRONMENTS_AT
+MARK = "#reef-tabs .tab-mark"
 QUIET = "Not the active Project"
 
 
@@ -406,9 +407,149 @@ def test_a_failing_environment_is_said_on_the_overview_and_in_its_tab_s_table(st
   expect(page.locator('#projects-fields .nk-state-chip[data-state="failed"]')).to_have_text("1 Environment failed")
   tab(page, "environments").click()
   expect(page.locator(f'{TABLE} .nk-state-chip[data-state="failed"]')).to_have_text("Failed")
-  # What the other tabs say of it today: nothing.
+  # The other tabs' own content says nothing of it: the Overview tab's mark does (#4757).
   tab(page, "teams").click()
   expect(page.locator('#projects .nk-state-chip[data-state="failed"]:visible')).to_have_count(0)
+  expect(page.locator(MARK)).to_be_visible()
+
+
+def failing(stand, *names, **status):
+  """The Environments named are Failed, or what status says."""
+  for item in stand.reads[ENVIRONMENTS][1]["items"]:
+    if item["metadata"]["name"] in names:
+      item["status"].update(status or {"phase": "Failed"})
+  return stand
+
+
+def tabs_at(page):
+  return page.locator("#reef-tabs [data-own]").evaluate_all("(all) => all.map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height]; })")
+
+
+@pytest.mark.parametrize("size", [DESK, TABLET])
+def test_a_failed_environment_marks_the_overview_tab_on_every_tab_until_it_recovers(still_page, size):
+  opened, expect = still_page
+  stand = org.org_stand()
+  before = [dict(item["status"]) for item in stand.reads[ENVIRONMENTS][1]["items"]]
+  page = projects.opened_on(opened, stand, size, route=f"#/projects/projects/{PAY}")
+  expect(tab(page, "overview")).to_be_visible()
+  expect(page.locator(MARK)).to_have_count(0)
+  tab(page, "teams").click()
+  expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
+  plain = tabs_at(page)
+  failing(stand, "shared-qa")
+  deletes.refresh(page, stand)
+  expect(page.locator(MARK)).to_have_count(1)
+  # The mark takes no room of the row: no tab moves as it comes.
+  assert tabs_at(page) == plain
+  for name in ("teams", "sub-projects", "environments", "overview"):
+    tab(page, name).click()
+    expect(tab(page, name)).to_have_attribute("aria-selected", "true")
+    expect(page.locator(MARK)).to_have_count(1)
+    mark = tab(page, "overview").locator(".tab-mark")
+    expect(mark).to_be_in_viewport(ratio=1)
+    expect(mark).to_have_attribute("title", "1 Environment failed")
+    expect(mark.locator("svg")).to_be_visible()
+    expect(tab(page, "overview")).to_have_accessible_name("Overview 1 Environment failed")
+  # In the kit's failed colour, as the Overview's chip.
+  color = page.locator('#projects-fields .nk-state-chip[data-state="failed"]').evaluate("(node) => getComputedStyle(node).color")
+  expect(page.locator(MARK)).to_have_css("color", color)
+  tab(page, "teams").click()
+  expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
+  tab(page, "teams").focus()
+  for item, status in zip(stand.reads[ENVIRONMENTS][1]["items"], before):
+    item["status"] = status
+  page.evaluate("""() => document.querySelectorAll('[data-act="refresh"]').forEach((each) => each.click())""")
+  expect(page.locator(MARK)).to_have_count(0)
+  expect(tab(page, "teams")).to_be_focused()
+  expect(tab(page, "overview")).to_have_accessible_name("Overview")
+  assert tabs_at(page) == plain
+
+
+def test_the_mark_says_how_many_failed_in_the_person_s_language_and_the_overview_says_the_same(still_page):
+  opened, expect = still_page
+  stand = org.org_stand()
+  names = [item["metadata"]["name"] for item in stand.reads[ENVIRONMENTS][1]["items"]]
+  failing(stand, *names)
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}")
+  said = page.locator('#projects-fields .nk-state-chip[data-state="failed"]')
+  expect(said).to_have_text(re.compile(r"^[2-9] Environments failed$"))
+  expect(page.locator(MARK)).to_have_attribute("title", said.text_content())
+  page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
+  expect(said).to_have_text(re.compile(r"^[2-9] Environments falharam$"))
+  expect(page.locator(MARK)).to_have_attribute("title", said.text_content())
+  failing(stand, *names, phase="Ready")
+  failing(stand, "shared-qa")
+  deletes.refresh(page, stand)
+  expect(page.locator(MARK)).to_have_attribute("title", "1 Environment falhou")
+
+
+@pytest.mark.parametrize("case", ["expired", "refused"])
+def test_an_expired_environment_or_a_refused_read_is_no_mark(still_page, case):
+  opened, expect = still_page
+  stand = failing(org.org_stand(), "shared-qa")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  expect(page.locator(MARK)).to_have_count(1)
+  if case == "expired":
+    failing(stand, "shared-qa", expiresAt="2020-01-01T00:00:00Z")
+  else:
+    stand.reads[ENVIRONMENTS] = (403, {"error": {"code": "Forbidden", "message": "no", "details": {}}})
+  deletes.refresh(page, stand)
+  expect(page.locator(MARK)).to_have_count(0)
+  expect(tab(page, "overview")).to_have_accessible_name("Overview")
+
+
+def test_a_read_that_fails_after_a_good_one_keeps_the_mark_as_the_overview_does(still_page):
+  opened, expect = still_page
+  stand = failing(org.org_stand(), "shared-qa")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  expect(page.locator(MARK)).to_have_count(1)
+  stand.reads[ENVIRONMENTS] = (503, {"error": {"code": "Unavailable", "message": "no", "details": {}}})
+  deletes.refresh(page, stand)
+  expect(page.locator("#projects .nk-refresh:visible .nk-refresh-text")).to_contain_text("Could not update")
+  expect(page.locator(MARK)).to_have_attribute("title", "1 Environment failed")
+  tab(page, "overview").click()
+  expect(page.locator('#projects-fields .nk-state-chip[data-state="failed"]')).to_have_text("1 Environment failed")
+
+
+def test_the_mark_is_the_opened_project_s_alone(still_page):
+  opened, expect = still_page
+  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), DESK, route=f"#/projects/open/{PAY}/teams")
+  for project, name, marks in ((PAY, "payments", 1), (API, "payments-api", 0), (PAY, "payments", 1)):
+    page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/open/{project}/teams")
+    expect(page.locator("#app-title")).to_have_text(name)
+    expect(page.locator(MARK)).to_have_count(marks)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_focus_ring_is_whole_round_a_marked_tab(still_page, scheme):
+  """Read from the pixels: each side of the ring is one unbroken line, and the mark is inside it."""
+  import io
+  from PIL import Image
+  opened, expect = still_page
+  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), DESK, route=f"#/projects/open/{PAY}/teams", scheme=scheme)
+  expect(page.locator(MARK)).to_have_count(1)
+  projects.still(page)
+  tab(page, "overview").focus()
+  page.keyboard.press("End")
+  page.keyboard.press("Home")
+  expect(tab(page, "overview")).to_be_focused()
+  box, mark = tab(page, "overview").bounding_box(), page.locator(MARK).bounding_box()
+  left, top, right, bottom = round(box["x"]), round(box["y"]), round(box["x"] + box["width"]) + 8, round(box["y"] + box["height"])
+  assert left + 2 <= mark["x"] and mark["x"] + mark["width"] <= right - 2
+  shown = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+  ring = shown.getpixel((left + 1, (top + bottom) // 2))
+  assert ring != shown.getpixel((left + 5, top + 5))
+  broken = [(x, y) for y in range(top + 1, bottom - 1) for x in (left + 1, right - 2) if shown.getpixel((x, y)) != ring]
+  broken += [(x, y) for x in range(left + 1, right - 2) for y in (top + 1, bottom - 2) if shown.getpixel((x, y)) != ring]
+  assert broken == []
+
+
+def test_a_phone_s_project_has_no_overview_tab_and_no_mark(still_page):
+  opened, expect = still_page
+  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), PHONE, route=f"#/projects/open/{PAY}/teams")
+  expect(tab(page, "teams")).to_be_visible()
+  expect(tab(page, "overview")).to_have_count(0)
+  expect(page.locator(MARK)).to_have_count(0)
 
 
 def test_a_project_is_ticked_only_by_who_may_delete_that_one(still_page):

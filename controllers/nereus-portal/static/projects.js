@@ -1472,9 +1472,11 @@ export function projectsScreen(deps) {
     }
     return glances.get(id);
   };
+  // How many Environments of the opened Project failed: the Overview's State and its tab's mark (#4757) say this one count.
+  const failedHere = () => envsHere().filter((env) => isLive(env.state) && env.state === "failed").length;
   function drawOverview(project, words) {
     const live = envsHere().filter((env) => isLive(env.state));
-    const failing = live.filter((env) => env.state === "failed").length;
+    const failing = failedHere();
     const below = (counts().get(project.id) || { subs: 0 }).subs;
     const kids = kidsHere().length;
     const at = doc.activeElement;
@@ -2017,8 +2019,10 @@ export function projectsScreen(deps) {
       const words = t();
       const project = subject();
       const own = frame.table();
+      const failed = own && project ? failedHere() : 0;
+      const mark = failed ? { mark: { tone: "failed", label: words.failing(failed) } } : {};
       const tabs = project
-        ? [...(own ? [{ id: "overview", label: words.overview }] : []), ...openTabs({ environments: state.data.envsServed ? envsHere().filter((env) => isLive(env.state)).length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)]
+        ? [...(own ? [{ id: "overview", label: words.overview, ...mark }] : []), ...openTabs({ environments: state.data.envsServed ? envsHere().filter((env) => isLive(env.state)).length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)]
         : [{ id: "projects", label: words.tabProjects }];
       const name = pick ? (pick.env ? pick.env.name : pick.team ? pick.team.name : pick.project.name) : "";
       if (own) {

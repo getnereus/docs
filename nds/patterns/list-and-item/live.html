@@ -55,7 +55,7 @@
     head.append(h("h1", "", "List and item"), h("p", "", "Pattern · Alpha · 0.1.0 · proposed by ellie on 2026-12-29"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // The shell's rows over one frame. path: the Organization and the Projects; tabs: an item's own.
-    const stage = (state, title, { path = ["example", "payments"], opened = null, tabs = [] } = {}) => {
+    const stage = (state, title, { path = ["example", "payments"], opened = null, tabs = [], mark = "" } = {}) => {
       const section = h("section", "", h("h2", "nds-title", title));
       const bar = h("header", "app-bar");
       const crumb = h("nav", "context-crumb");
@@ -100,6 +100,13 @@
         const tab = h("button", "", label);
         tab.setAttribute("role", "tab");
         tab.setAttribute("aria-selected", String(at === 0));
+        if (mark && at === 0) {
+          const marked = h("span", "tab-mark", icon(doc, "attention"));
+          marked.title = mark;
+          marked.setAttribute("role", "img");
+          marked.setAttribute("aria-label", mark);
+          tab.append(marked);
+        }
         return tab;
       }));
       const buttons = h("div", "shell-commands");
@@ -189,7 +196,7 @@
       const stages = [
         stage("list", "The list: the bar names the screen, the row has its tabs", { tabs: ["Registries", "Repositories"] }),
         stage("item", "An item: its name in the bar, its buttons in the row under it", { opened: "images" }),
-        stage("item-with-tabs", "An item with tabs: the buttons after them and a line", { opened: "charts", tabs: ["Overview", "Repositories"] }),
+        stage("item-with-tabs", "An item with tabs: the buttons after them and a line, and a mark on the tab where something failed", { opened: "charts", tabs: ["Overview", "Repositories"], mark: "1 Repository failed" }),
         stage("short", "No room: the parents behind …, the path cut, the name last", { opened: LONG, path: DEEP }),
       ];
       stages[0].box.dataset.ndsState = "list";

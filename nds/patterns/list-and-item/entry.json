@@ -32,19 +32,21 @@
   "states": [
    "list: the top bar names the screen, the row under it has its tabs, and the table is under both.",
    "item: the name, the page's one h1, with the way back before it and its place in the table after it; the item's buttons start the row under it.",
-   "item-with-tabs: the buttons come after the item's tabs and a line, on every tab.",
+   "item-with-tabs: the buttons come after the item's tabs and a line, on every tab. A tab may carry a mark (#4757): the failed icon at the end of its name, seen from the other tabs too.",
    "short: in a bar with no room the word Nereus goes first, then the parents behind \u2026, the search to one word, the names of the context to 22 characters, the path, the search to its icon, and the item's name last."
   ],
   "content": [
    "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, one tag for what is no state of the item's (Not the active Project, #4695), its stepper, the search.",
    "The row: the tabs, a line, the item's own buttons with Delete last, a line, Show YAML and Command, and More for what does not fit.",
+   "A tab's mark, {tone: failed, label}: what failed behind that tab, in words (1 Environment failed) that are the icon's title and part of the tab's name. It takes no room, so no tab moves as it comes or goes.",
    "The item: what it holds, and a Fields card with its state and its facts, at the right where there is room and first where there is not."
   ],
   "do": [
    "Declare the name, the way back, the stepper and the buttons (commands) in the heading, and let the shell place them.",
    "Show the item's own header on a phone alone.",
    "Say the item's state in its Fields card.",
-   "Keep the buttons of ticked rows in the table's strip."
+   "Keep the buttons of ticked rows in the table's strip.",
+   "Count what a tab's mark says once, for the mark and for the card behind it."
   ],
   "dont": [
    "Read where the shell says the place or the item's name; it is the shell's.",

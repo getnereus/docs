@@ -420,6 +420,13 @@ const NOTHING_DECLARED = { title: "", back: "", arrow: true, tabs: [], tab: "", 
 
 const text = (value, most) => (typeof value === "string" ? value.trim().slice(0, most) : "");
 
+// A tab's mark (#4757): a tone the shell knows how to draw, with its words; any other shape is none.
+const MARK_TONES = ["failed"];
+function markOf(value) {
+  const label = text(value && value.label, LABEL_MOST);
+  return label && MARK_TONES.includes(value.tone) ? { mark: { tone: value.tone, label } } : {};
+}
+
 function tabsOf(value) {
   const tabs = [];
   for (const each of Array.isArray(value) ? value : []) {
@@ -428,7 +435,7 @@ function tabsOf(value) {
     if (!id || !label || tabs.some((tab) => tab.id === id) || tabs.length === TABS_MOST) {
       continue;
     }
-    tabs.push({ id, label, count: Number.isInteger(each.count) && each.count >= 0 ? each.count : null });
+    tabs.push({ id, label, count: Number.isInteger(each.count) && each.count >= 0 ? each.count : null, ...markOf(each.mark) });
   }
   return tabs;
 }

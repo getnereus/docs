@@ -9053,7 +9053,7 @@
 <tbody>
 <tr>
 <td>Tabs</td>
-<td><code>.nk-tabs</code> with <code>.nk-tab</code> buttons (<code>role="tab"</code>, <code>aria-selected</code>), and an optional <code>.nk-badge</code> for a count; the portal walks the row by the arrow keys, Home and End (<code>static/tabs.js</code>, #4495)</td>
+<td><code>.nk-tabs</code> with <code>.nk-tab</code> buttons (<code>role="tab"</code>, <code>aria-selected</code>), and an optional <code>.nk-badge</code> for a count; a tab the shell draws may also have a mark (<a href="#what-a-screen-declares-to-the-shell">What a screen declares</a>); the portal walks the row by the arrow keys, Home and End (<code>static/tabs.js</code>, #4495)</td>
 </tr>
 <tr>
 <td>Section</td>
@@ -9686,8 +9686,8 @@
 </tr>
 <tr>
 <td><code>tabs</code>, <code>tab</code></td>
-<td>up to six <code>{id, label, count}</code> and the selected id</td>
-<td>the tabs row, a count as a badge; with no tabs (an item over its table, #4694), <code>tab</code> still marks the row of the menu</td>
+<td>up to six <code>{id, label, count, mark}</code> and the selected id</td>
+<td>the tabs row, a count as a badge and a mark as an icon (below); with no tabs (an item over its table, #4694), <code>tab</code> still marks the row of the menu</td>
 <td><code>element.tab(id)</code></td>
 </tr>
 <tr>
@@ -9752,6 +9752,13 @@
 </tr>
 </tbody>
 </table>
+<p>A tab's <code>mark</code> (#4757) says that something behind it failed, seen from the other tabs too:</p>
+<div class="language-js highlight"><pre><span></span><code><span class="nx">tabs</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"overview"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Overview"</span><span class="p">,</span><span class="w"> </span><span class="nx">mark</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">tone</span><span class="o">:</span><span class="w"> </span><span class="s2">"failed"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"1 Environment failed"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}]</span>
+</code></pre></div>
+<p><code>failed</code> is the only tone, and <code>label</code>, up to 40 characters of plain text, is the icon's title and part of the tab's accessible name.</p>
+<p>A mark of any other shape, or with no words, is not drawn. It takes no room of the row, so no tab moves as it comes or goes.</p>
+<p>An opened Project's Overview has one while a live Environment of it is failed. A phone has no Overview tab, so no mark there.</p>
+<p>After a read that failed, the mark stays with the list of the read before, as the Overview does, and the refresh line says the read failed; a list never read, or refused, has none.</p>
 <p>From a window of 840 px the shell is two rows (#4691, <code>nds/patterns/list-and-item</code>): the top bar, and the row of the tabs and the item's buttons.</p>
 <p>Where it says the place and the item's name is the shell's: a screen never reads it.</p>
 <p>In a short bar <code>static/bar-fit.js</code> says what gives way first, the item's name last.</p>

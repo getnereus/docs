@@ -13512,7 +13512,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 
 | Piece | Markup |
 | --- | --- |
-| Tabs | `.nk-tabs` with `.nk-tab` buttons (`role="tab"`, `aria-selected`), and an optional `.nk-badge` for a count; the portal walks the row by the arrow keys, Home and End (`static/tabs.js`, #4495) |
+| Tabs | `.nk-tabs` with `.nk-tab` buttons (`role="tab"`, `aria-selected`), and an optional `.nk-badge` for a count; a tab the shell draws may also have a mark ([What a screen declares](https://docs.getnereus.dev/reference/portal-kit/#what-a-screen-declares-to-the-shell)); the portal walks the row by the arrow keys, Home and End (`static/tabs.js`, #4495) |
 | Section | `.nk-section`: a title over its rows |
 | List and row | `.nk-list > li > .nk-row`: `.nk-row-icon` (40 px), `.nk-row-text` with `.nk-row-title` and `.nk-row-line`, `.nk-row-end` with `.nk-row-time` and `.nk-state[data-tone]` (`ok`, `warn`, `error`, `neutral`). A row that opens something is a `button` |
 | Filter chips | `.nk-chips > .nk-chip` (`aria-pressed`) |
@@ -13967,7 +13967,7 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | --- | --- | --- | --- |
 | `title` | the item's name, or nothing for the screen's own name | the page's one `h1`, after the screen's name, in the top bar | |
 | `back` | the word for where the arrow returns; `false` for a title with no arrow (the item beside its list) | the back arrow | `element.back()` |
-| `tabs`, `tab` | up to six `{id, label, count}` and the selected id | the tabs row, a count as a badge; with no tabs (an item over its table, #4694), `tab` still marks the row of the menu | `element.tab(id)` |
+| `tabs`, `tab` | up to six `{id, label, count, mark}` and the selected id | the tabs row, a count as a badge and a mark as an icon (below); with no tabs (an item over its table, #4694), `tab` still marks the row of the menu | `element.tab(id)` |
 | `actions` | up to six `{id, label, icon}`, what the screen creates (#3153); `icon` a name of `icons.js` | the FAB at the bottom right, the round plus (#3509): one action acts at once, its name the plus's `aria-label` and tooltip; two to six the speed dial "Create" | `element.act(id)` |
 | `list` | `"table"` while the screen's list is a table (#4690): what its frame's `table()` answers, sent again from `onLayout`; anything else is rows. A heading that leaves it out keeps the last one, so a screen that stops drawing a table sends `"rows"` | no FAB: the screen gives the same `actions` to its data table, which draws them as buttons in its strip. As rows, in a window under 840 px or a frame under 748 px, the FAB is back | nothing |
 | `arrange` | for a screen whose cards reorder (#3631, the NDS card): `"off"`, or `"on"` while they do | Arrange at the end of the tabs' line; in the mode Reset layout and Done in the tabs' place, and no FAB | `element.arrange("start")`, `("reset")` and `("done")` |
@@ -13978,6 +13978,20 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `tag` | one short thing to say of the opened item that is no state of its own (#4695, "Not the active Project"): `{text, title, quiet}`, or nothing | a tag beside the name from a window of 840 px, given up before the name is cut | nothing |
 | `find` | the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing | the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own | `element.find()` |
 | `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
+
+A tab's `mark` (#4757) says that something behind it failed, seen from the other tabs too:
+
+```js
+tabs: [{ id: "overview", label: "Overview", mark: { tone: "failed", label: "1 Environment failed" } }]
+```
+
+`failed` is the only tone, and `label`, up to 40 characters of plain text, is the icon's title and part of the tab's accessible name.
+
+A mark of any other shape, or with no words, is not drawn. It takes no room of the row, so no tab moves as it comes or goes.
+
+An opened Project's Overview has one while a live Environment of it is failed. A phone has no Overview tab, so no mark there.
+
+After a read that failed, the mark stays with the list of the read before, as the Overview does, and the refresh line says the read failed; a list never read, or refused, has none.
 
 From a window of 840 px the shell is two rows (#4691, `nds/patterns/list-and-item`): the top bar, and the row of the tabs and the item's buttons.
 
