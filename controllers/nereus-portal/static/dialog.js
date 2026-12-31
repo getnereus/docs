@@ -1,4 +1,4 @@
-// The NDS dialog (#4753, nds/components/dialog; the mockup docs/specs/portal-pattern/message-window.html): a window centred over the screen, for reading one
+// The NDS dialog (#4753, nds/components/dialog; the mockup docs/specs/portal-pattern/message-cards.html): a window centred over the screen, for reading one
 // thing whole and going back to where one was. It fills the <dialog> of actions.js's modal, which keeps the focus inside, closes on Escape and
 // gives the focus back. Two sizes, one form: normal, and large by its button or F. On a phone it is the whole screen, and has no size to choose.
 import { icon } from "./icons.js";
@@ -62,6 +62,10 @@ export function windowIn(box, { lang, close, large = false, keys = {} }) {
     nameAction(sized, on ? words.smaller : words.larger, "F");
   };
   found.hold = () => {
+    // One drawn in its place on a page (the NDS's) takes the focus from nobody.
+    if (!box.matches(":modal")) {
+      return;
+    }
     const at = box.getRootNode().activeElement;
     if (!at || !box.contains(at) || at.disabled) {
       found.rest.focus({ preventScroll: true });

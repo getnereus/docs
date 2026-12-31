@@ -171,7 +171,7 @@ class Choosing:
   def __init__(self, search):
     self.screen, self.page, self.expect, self.room = search.screen, search.page, search.expect, search.room
     self.box = search.page.locator("dialog.nk-room-sheet")
-    self.body = self.box.locator(".nk-sheet-body, .nk-paper-text")
+    self.body = self.box.locator(".nk-sheet-body, .nk-window-body")
 
   open, read, key, closed = sheets.Sheet.open, sheets.Sheet.read, sheets.Sheet.key, sheets.Sheet.closed
 
@@ -757,6 +757,7 @@ def test_an_older_message_opened_from_an_answer_shows_in_its_place(lists_page):
   search.facts.kept = [old, answer]
   box = Choosing(search)
   box.open("m-3010")
+  box.box.locator('[data-key="fold kind"]').click()
   box.box.locator('[data-key$="message:m-0020"]').click()
   box.read()
   box.key("show").click()

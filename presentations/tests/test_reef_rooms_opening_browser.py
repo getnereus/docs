@@ -326,5 +326,5 @@ def test_the_row_of_what_a_message_answers_says_the_owner_as_to_does(lists_page,
   ask = m(61, "14:30", older, "ask", "May I take the registry?")
   opening = Opening(lists_page, [ask, m(62, "14:31", "ana/doto", "ok", "Yes.", re="m-0061", to=older)]).watch([ask, m(62, "14:31", "ana/doto", "ok", "Yes.", re="m-0061", to=older)], last=62)
   opening.stream.locator('[data-id="m-0062"] .nk-message-head').click()
-  value = opening.page.locator('dialog.nk-room-sheet .nk-fact:has(.nk-fact-label:text-is("Answers")) .nk-fact-value')
+  value = opening.page.locator('dialog.nk-room-sheet .nk-field:has(dt:text-is("Answers")) .nk-field-link')
   opening.expect(value).to_have_text("thoe, bruno's agent" if "/" in older else "bruno")

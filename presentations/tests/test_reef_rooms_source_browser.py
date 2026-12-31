@@ -99,7 +99,7 @@ def test_a_person_who_wrote_in_claude_ai_says_so_and_its_details_too(lists_page,
   assert said(room, "m-0206") == ["person", False, "ana", "ana", "claude.ai"]
   assert said(room, "m-0207") == ["person", False, "ana", None, "MCP"]
   head(room, "m-0206").click()
-  room.expect(room.page.locator("dialog.nk-room-sheet .nk-window-facts")).to_contain_text({"en": "Sent through claude.ai", "pt-BR": "Enviada por claude.ai"}[lang])
+  room.expect(room.page.locator("dialog.nk-room-sheet [data-card='delivery'] dl")).to_contain_text({"en": "Sent throughclaude.ai", "pt-BR": "Enviada porclaude.ai"}[lang])
 
 
 def test_no_name_of_a_program_passes_for_an_agent_a_person_or_triton(lists_page):
@@ -158,7 +158,7 @@ def test_the_details_say_the_same_as_the_conversation(lists_page, lang, size):
     room.expect(sender.locator(".nk-party-name")).to_have_text(name)
     room.expect(sender.locator(".nk-party-line")).to_have_text(line)
     # What the sender did not declare is no fact.
-    room.expect(box.locator(".nk-window-fact").filter(has_text=through)).to_have_text([f"{through} {channel}"] if channel else [])
+    room.expect(box.locator(".nk-field").filter(has_text=through)).to_have_text([f"{through}{channel}"] if channel else [])
     room.expect(sender.locator(f'.nk-agent-mark[data-who="{kind}"]' if kind else ".nk-agent-mark[data-hue]")).to_have_count(1)
     live.whole(room.page, f"the details of {id}")
     room.page.keyboard.press("Escape")
@@ -173,7 +173,7 @@ def test_an_answer_to_a_program_says_it_is_one(lists_page, lang):
   room = opened(lists_page, [PROGRAM, *many], lang=lang)
   room.expect(room.stream.locator('.nk-message[data-id="m-0300"] .nk-message-ref')).to_have_text(re.compile(rf"^{words['answers']} merge-queue, ana \({words['what']}\): freeze"))
   head(room, "m-0300").click()
-  room.expect(room.page.locator("dialog.nk-room-sheet .nk-fact", has_text=words["answers"]).first).to_contain_text(f"merge-queue, ana, {words['what']}")
+  room.expect(room.page.locator("dialog.nk-room-sheet .nk-field", has_text=words["answers"]).first).to_contain_text(f"merge-queue, ana, {words['what']}")
 
 
 def test_an_answer_to_a_program_with_somebody_s_name_says_who_ran_it(lists_page):
@@ -181,7 +181,7 @@ def test_an_answer_to_a_program_with_somebody_s_name_says_who_ran_it(lists_page)
   room = opened(lists_page, [m(310, "14:10", "bruno", "note", "Hello.", via="cli", app="ana"), *many])
   room.expect(room.stream.locator('.nk-message[data-id="m-0351"] .nk-message-ref')).to_have_text("Answers ana, bruno (Automation): Hello.")
   head(room, "m-0351").click()
-  room.expect(room.page.locator("dialog.nk-room-sheet .nk-fact", has_text="Answers").first).to_contain_text("ana, bruno, Automation")
+  room.expect(room.page.locator("dialog.nk-room-sheet .nk-field", has_text="Answers").first).to_contain_text("ana, bruno, Automation")
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])

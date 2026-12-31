@@ -251,7 +251,7 @@ def test_in_the_sheet_of_a_message_the_link_opens_the_other_and_back_comes_to_it
   link = box.locator(".nk-room-whole a")
   linked.expect(box.locator(".nk-room-whole")).to_have_text("I read message here, too.")
   link.click()
-  linked.expect(box.locator(".nk-paper-text")).to_have_text(GONE["en"])
+  linked.expect(box.locator(".nk-window-body .nk-window-said")).to_have_text(GONE["en"])
   box.locator('[data-key="back"]').click()
   linked.expect(link).to_be_focused()
   linked.page.keyboard.press("Escape")

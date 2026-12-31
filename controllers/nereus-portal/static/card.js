@@ -41,6 +41,65 @@ export function layoutOf(kept, own, folded = []) {
   return { order: [...new Set([...known(kept && kept.order), ...own])], collapsed: known(kept && Array.isArray(kept.collapsed) ? kept.collapsed : folded) };
 }
 
+// The header of a card that folds, for a board and for a card outside one (foldingCard): the button that folds it, over the body `controls` names,
+// with what it says (`parts`) before its chevron.
+export function foldToggle(doc, { open, controls, parts }) {
+  const node = doc.createElement("button");
+  node.type = "button";
+  node.className = "nk-card-toggle";
+  node.dataset.cardControl = "toggle";
+  node.setAttribute("aria-expanded", String(open));
+  node.setAttribute("aria-controls", controls);
+  node.append(...parts, kitIcon(doc, "expand-more"));
+  return node;
+}
+
+// The name with its one-line summary under it.
+export function foldWords(doc, name, summary) {
+  const words = doc.createElement("span");
+  words.className = "nk-card-words";
+  words.append(name, summary);
+  return words;
+}
+
+// A card that folds with no board, as a window's (kit.css's .nk-window-card). Its name is there twice, one of them seen: on the button that folds it, and alone
+// where the window is wide and nothing folds. Answers { node, head, body, says(name, { summary, tone, wait }) }: the node, its header, for a control at its end,
+// its body, to fill, and what writes its words; wait keeps the summary's place and hides it. onFold(folded) is told what the person did.
+export function foldingCard(doc, { id, folded = false, onFold = () => {} }) {
+  const piece = (tag, className, ...inside) => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    node.append(...inside);
+    return node;
+  };
+  const [name, alone, summary, body] = [piece("span", "nk-card-name"), piece("span", "nk-window-card-name"), piece("span", "nk-card-summary"), piece("div", "nk-card-body")];
+  body.id = `window-card-${id}`;
+  const toggle = foldToggle(doc, { open: !folded, controls: body.id, parts: [foldWords(doc, name, summary)] });
+  toggle.dataset.key = `fold ${id}`;
+  const head = piece("div", "nk-card-head", piece("h3", "nk-card-title", toggle, alone));
+  const node = piece("section", "nk-card nk-window-card", head, body);
+  node.dataset.card = id;
+  const fold = () => {
+    node.toggleAttribute("data-collapsed", folded);
+    toggle.setAttribute("aria-expanded", String(!folded));
+    summary.hidden = !folded;
+  };
+  toggle.addEventListener("click", () => {
+    folded = !folded;
+    fold();
+    onFold(folded);
+  });
+  fold();
+  return { node, head, body, says(words, { summary: under = "", tone = "", wait = false } = {}) {
+    [name.textContent, alone.textContent, summary.textContent] = [words, words, under];
+    summary.toggleAttribute("data-tone", Boolean(tone));
+    if (tone) {
+      summary.dataset.tone = tone;
+    }
+    summary.toggleAttribute("data-wait", wait);
+  } };
+}
+
 // Read through a function: the localStorage of a browser that blocks it throws when it is only named.
 const browserStorage = () => globalThis.localStorage;
 
@@ -283,10 +342,9 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
         }
         summary.before(shown);
       }
-      words = doc.createElement("span");
-      words.className = "nk-card-words";
-      shown.before(words);
-      words.append(shown, summary);
+      const [around, before] = [shown.parentNode, shown.previousSibling];
+      words = foldWords(doc, shown, summary);
+      around.insertBefore(words, before ? before.nextSibling : around.firstChild);
     }
     const head = doc.createElement("div");
     head.className = "nk-card-head";
@@ -343,10 +401,7 @@ export function cardBoard(box, { storage = browserStorage, onRelease = () => {} 
     // The arrange mode shows the name alone.
     card.words?.prepend(card.shown);
     if (card.body) {
-      const toggle = button("toggle", "nk-card-toggle", "expand-more");
-      toggle.setAttribute("aria-expanded", String(!closed));
-      toggle.setAttribute("aria-controls", card.body.id);
-      toggle.prepend(...card.parts);
+      const toggle = foldToggle(doc, { open: !closed, controls: card.body.id, parts: card.parts });
       card.title.replaceChildren(toggle);
       if (closed && fresh.get(item)?.has(id)) {
         const dot = doc.createElement("i");

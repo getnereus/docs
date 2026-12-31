@@ -29,16 +29,16 @@ const TEXT = {
     line: { ready: (at) => `here since ${at}`, arriving: (at) => `arriving since ${at}`, away: (at) => (at ? `left at ${at}` : "not here") },
     agent: "Agent", agentOf: (owner) => `${owner}'s agent`, state: { ready: "Here now", arriving: "Arriving", away: "Away" }, only: "Only this one",
     presence: "Presence", since: { ready: "Here since", arriving: "Arriving since", away: "Left at" }, heard: "Last heard", readings: "Reading", read: "Read up to", looked: "Looked at the room",
-    work: "Work", holds: "Holds", nothing: "Nothing", until: (at) => `Until ${at}`, sent: "Messages sent", sentSince: (n, at) => (at ? `${n} since ${at}` : String(n)), origin: "Origin", started: "Started by", tool: "Runs on",
+    work: "Work", holds: "Holds", holdsMany: (n) => `Holds ${n}`, holdsIssue: (n) => `Holds the issue #${n}`, nothing: "Nothing", until: (at) => `Until ${at}`, sent: "Messages sent", sentSince: (n, at) => (at ? `${n} since ${at}` : String(n)), origin: "Origin", started: "Started by", tool: "Runs on",
     message: "Message", gone: "The room no longer keeps this message.", triton: "Triton",
     means: { claim: "A claim says what the agent holds, so others keep off.", ask: "An ask waits for an OK or a Wait before the agent goes on.", ok: "An OK lets the ask go on.", wait: "A Wait asks the asker to hold, and says why.",
       note: "A note tells of a change others build on.", release: "A release gives back what a claim held.", decided: "Triton's decision on an ask." },
-    issue: (n) => `the issue #${n}`, forIssue: (n) => `For #${n}`, givenBack: "Given back", stateOf: "State", held: "Still held", waits: "Waits for", ended: (at) => `Ended at ${at}`, lasts: "Lasts", minutes: (n) => `${n} min`, untilWhen: "Until", gives: "Gives back", itsClaim: "Its claim",
+    issue: (n) => `the issue #${n}`, issueName: "Issue", givenBack: "Given back", givenBackAt: (at) => `Given back at ${at}`, stateOf: "State", held: "Still held", waits: "Waits for", waitsMany: (n) => `Waits for ${n}`, ended: (at) => `Ended at ${at}`, lasts: "Lasts", minutes: (n) => `${n} min`, untilWhen: "Until", untilThen: (at) => `until ${at}`, gives: "Gives back", givesMany: (n) => `Gives back ${n}`, itsClaim: "Its claim",
     ask: { open: "Waits for an answer", answered: "Answered, not decided", decided: (at) => (at ? `Decided at ${at}` : "Decided"), "decided-open": (at) => (at ? `Decided at ${at}, still open` : "Decided, still open") },
     deadline: (at) => `Triton decides it by ${at}.`, closes: (at) => `It closes at ${at}.`,
     outcome: { ok: "The answer is OK: it may go on.", wait: "The answer is Wait: it has to hold.", unread: "It was not read.", read: "It was read, with no answer.", "no-receipt": "Whether it was read is not known." },
     answersTo: "Answers", everyone: "Everyone", inRoom: (name) => `in the room ${name}`, person: "Person", label: (kind, from, to) => `${kind} from ${from} to ${to || "everyone"}`, today: "Today at",
-    seen: { both: "Only both sides see it", everyone: "Everyone sees it" }, through: (channel) => `Sent through ${channel}`,
+    seen: { both: "only both sides see it", everyone: "everyone sees it" }, seesIt: "Who sees it", sees: { both: "Only both sides", everyone: "Everyone in the room" }, readBy: "Read by", through: "Sent through",
     answers: (n) => `Answers · ${n}`, noAnswers: "No message answers it yet.", more: "There may be later answers that are not shown here.", unread: "Its answers were not all read.",
   },
   "pt-BR": {
@@ -50,16 +50,16 @@ const TEXT = {
     line: { ready: (at) => `aqui desde ${at}`, arriving: (at) => `chegando desde ${at}`, away: (at) => (at ? `saiu às ${at}` : "não está aqui") },
     agent: "Agente", agentOf: (owner) => `agente de ${owner}`, state: { ready: "Aqui agora", arriving: "Chegando", away: "Ausente" }, only: "Só este",
     presence: "Presença", since: { ready: "Aqui desde", arriving: "Chegando desde", away: "Saiu às" }, heard: "Último sinal", readings: "Leitura", read: "Leu até", looked: "Olhou a sala",
-    work: "Trabalho", holds: "Segura", nothing: "Nada", until: (at) => `Até ${at}`, sent: "Mensagens enviadas", sentSince: (n, at) => (at ? `${n} desde ${at}` : String(n)), origin: "Origem", started: "Iniciado por", tool: "Roda em",
+    work: "Trabalho", holds: "Segura", holdsMany: (n) => `Segura ${n}`, holdsIssue: (n) => `Segura a issue #${n}`, nothing: "Nada", until: (at) => `Até ${at}`, sent: "Mensagens enviadas", sentSince: (n, at) => (at ? `${n} desde ${at}` : String(n)), origin: "Origem", started: "Iniciado por", tool: "Roda em",
     message: "Mensagem", gone: "A sala já não guarda esta mensagem.", triton: "Triton",
     means: { claim: "Um claim diz o que o agente segura, para os outros não mexerem.", ask: "Um ask espera um OK ou um Wait antes de o agente seguir.", ok: "Um OK deixa o ask seguir.", wait: "Um Wait pede a quem perguntou que espere, e diz por quê.",
       note: "Uma note avisa de uma mudança de que outros dependem.", release: "Um release devolve o que um claim segurava.", decided: "A decisão do Triton sobre um ask." },
-    issue: (n) => `a issue #${n}`, forIssue: (n) => `Para #${n}`, givenBack: "Devolvido", stateOf: "Estado", held: "Ainda segura", waits: "Espera por", ended: (at) => `Terminou às ${at}`, lasts: "Dura", minutes: (n) => `${n} min`, untilWhen: "Até", gives: "Devolve", itsClaim: "O claim",
+    issue: (n) => `a issue #${n}`, issueName: "Issue", givenBack: "Devolvido", givenBackAt: (at) => `Devolvido às ${at}`, stateOf: "Estado", held: "Ainda segura", waits: "Espera por", waitsMany: (n) => `Espera por ${n}`, ended: (at) => `Terminou às ${at}`, lasts: "Dura", minutes: (n) => `${n} min`, untilWhen: "Até", untilThen: (at) => `até ${at}`, gives: "Devolve", givesMany: (n) => `Devolve ${n}`, itsClaim: "O claim",
     ask: { open: "Espera resposta", answered: "Respondido, falta decidir", decided: (at) => (at ? `Decidido às ${at}` : "Decidido"), "decided-open": (at) => (at ? `Decidido às ${at}, ainda aberto` : "Decidido, ainda aberto") },
     deadline: (at) => `O Triton decide até ${at}.`, closes: (at) => `Fecha às ${at}.`,
     outcome: { ok: "A resposta é OK: pode seguir.", wait: "A resposta é Wait: tem de esperar.", unread: "Não foi lido.", read: "Foi lido, sem resposta.", "no-receipt": "Não se sabe se foi lido." },
     answersTo: "Responde a", everyone: "Todos", inRoom: (name) => `na sala ${name}`, person: "Pessoa", label: (kind, from, to) => `${kind} de ${from} para ${to || "todos"}`, today: "Hoje às",
-    seen: { both: "Só os dois lados veem", everyone: "Todos veem" }, through: (channel) => `Enviada por ${channel}`,
+    seen: { both: "só os dois lados veem", everyone: "todos veem" }, seesIt: "Quem vê", sees: { both: "Só os dois lados", everyone: "Todos na sala" }, readBy: "Lida por", through: "Enviada por",
     answers: (n) => `Respostas · ${n}`, noAnswers: "Nenhuma mensagem responde a ela ainda.", more: "Pode haver respostas mais novas que não aparecem aqui.", unread: "As respostas não foram todas lidas.",
   },
 };
@@ -76,6 +76,8 @@ const SEEN_MS = 1500;
 // How often the agents are read again while a message is open: a session that reads it says so in its heartbeat, and no event of the room does.
 const READ_MS = 15_000;
 const SHORT = 60;
+// Of a message's text, what the one line of its folded card may show.
+const SUMMARY = 200;
 
 const text = (value) => (typeof value === "string" ? value : "");
 const isAgent = (value) => isObject(value) && Boolean(text(value.agent)) && PHASES.includes(value.phase);
@@ -88,7 +90,7 @@ const cut = (words) => (words.length > SHORT ? `${words.slice(0, SHORT - 2)}…`
 export function roomSheet(deps) {
   const { h, doc, api, path } = deps;
   const view = doc.defaultView;
-  // The open sheet: { box, stack, end }, a step of the stack { at, top, from }: where it was scrolled, and what was touched in it.
+  // The open sheet: { box, stack, end }, a step of the stack { at, top, whole, from }: where it was scrolled, whether a cut text was shown whole, and what was touched in it.
   let sheet = null;
   // What the API said: the agents, null before the first answer, and each message asked for by its id: { message, answers, answered, more } or { gone: true }.
   let [agents, failed, asking, stale] = [null, new Map(), new Set(), new Set()];
@@ -205,7 +207,7 @@ export function roomSheet(deps) {
     keys.map((key) => all.find((each) => each.dataset.key === key && !each.disabled)).find(Boolean)?.focus();
   };
   function go(at, from) {
-    Object.assign(here(), { top: bodyOf().scrollTop, from });
+    Object.assign(here(), { top: bodyOf().scrollTop, whole: Boolean(win?.isWhole()), from });
     sheet.stack.push({ at });
     askFor(at);
     paint();
@@ -225,7 +227,7 @@ export function roomSheet(deps) {
     focus(from, "close");
   }
   function step(id) {
-    here().at = `message:${id}`;
+    Object.assign(here(), { at: `message:${id}`, whole: false });
     askFor(here().at);
     paint();
   }
@@ -236,10 +238,10 @@ export function roomSheet(deps) {
   // ---- The pieces of a view.
   const opens = (at, key = at) => () => go(at, `open ${key}`);
   const row = (glyph, label, value, more = {}) => {
-    const { to = "", ...rest } = more;
-    const made = factRow(doc, { glyph, label, value, ...rest, ...(to ? { open: opens(to, `${label} ${to}`) } : {}) });
+    const { to = "", key = label, ...rest } = more;
+    const made = factRow(doc, { glyph, label, value, ...rest, ...(to ? { open: opens(to, `${key} ${to}`) } : {}) });
     if (to) {
-      made.dataset.key = `open ${label} ${to}`;
+      made.dataset.key = `open ${key} ${to}`;
     }
     return made;
   };
@@ -365,11 +367,19 @@ export function roomSheet(deps) {
   }
 
   // ---- One agent.
+  // What it holds, once for each time its claims end: the count, one line for each, and the way to the claim. Two claims that end together go one under the other.
   function heldRows(each) {
     const t = words();
-    return listOf(each.holds).filter(isObject).map((held) => {
-      const claim = deps.log().claimFor(each.agent, { resource: text(held.resource), issue: text(held.issue) });
-      return row("lock", t.holds, text(held.resource) || t.issue(text(held.issue)), { line: t.until(known(held.until)), to: claim ? `message:${claim.id}` : "" });
+    const group = (all, by) => all.reduce((into, one) => into.set(by(one), [...(into.get(by(one)) || []), one]), new Map());
+    return [...group(listOf(each.holds).filter(isObject), (held) => known(held.until))].map(([until, all]) => {
+      const claims = group(all, (held) => deps.log().claimFor(each.agent, { resource: text(held.resource), issue: text(held.issue) })?.id || "");
+      const rows = [...claims].map(([id, held], which) => {
+        const names = held.map((one) => text(one.resource) || t.issue(text(one.issue)));
+        // On the screen the count and the time are said once for all of them; to a screen reader each row says its own.
+        const name = claims.size === 1 ? "" : id ? `${t.holds} ${names.join(", ")}. ${t.until(until)}` : `${t.holds}. ${t.until(until)}`;
+        return row(which ? "" : "lock", which ? "" : t.holdsMany(all.length), names, { line: which === claims.size - 1 ? t.until(until) : "", to: id ? `message:${id}` : "", key: t.holds, name });
+      });
+      return rows.length > 1 ? h("div", "nk-fact-group", ...rows) : rows[0];
     });
   }
   function agentView(ref) {
@@ -403,34 +413,51 @@ export function roomSheet(deps) {
     return { name: nameOf(ref) || t.agent, title: [t.agent], back: sheet.stack.length > 1 ? t.back : t.allAgents, body, foot: only };
   }
 
-  // ---- One message: who sent it and its text, its facts in groups, each said once, then what answers it.
-  const heldBy = (message) => listOf(message.resources).filter((each) => typeof each === "string" && each).join(", ") || (text(message.issue) ? words().issue(message.issue) : "");
-  function claimCard(message) {
+  // ---- One message: who sent it and its text, then what its kind says and how it went, each a card of fields (message-window.js).
+  const field = (label, value, more = {}) => {
+    const { to = "", ...rest } = more;
+    return { label, value, ...rest, ...(to ? { open: opens(to, `${label} ${to}`), key: `open ${label} ${to}` } : {}) };
+  };
+  const resourcesOf = (message) => listOf(message.resources).filter((each) => typeof each === "string" && each);
+  // The issue has a field of its own, `beside` stands next to it, and what else it holds is said once for all, with the count.
+  const heldFields = (message, label, beside) => {
+    const all = resourcesOf(message);
+    return [text(message.issue) ? field(words().issueName, `#${message.issue}`) : null, beside, all.length ? field(label(all.length), all, { whole: true }) : null];
+  };
+  const holdsAny = (message) => resourcesOf(message).length > 0 || Boolean(text(message.issue));
+  function claimFacts(message) {
     const t = words();
     const log = deps.log();
-    const what = heldBy(message);
-    if (!what) {
+    if (!holdsAny(message)) {
       return null;
     }
-    if (message.waits) { // its turn has not come (#4780), so it has no end to say
-      return card(KINDS.claim, row("timer", t.waits, what, { line: message.issue && listOf(message.resources).length ? t.forIssue(message.issue) : "" }));
+    const count = resourcesOf(message).length;
+    if (message.waits) { // its turn has not come (#4780): it holds nothing and has no end to say, only that it was withdrawn
+      const back = log.releaseOf(message.id);
+      return { summary: back ? t.givenBackAt(known(back.at)) : count ? t.waitsMany(count) : `${t.waits} ${t.issue(message.issue)}`,
+        fields: heldFields(message, t.waitsMany, back ? field(t.givenBack, known(back.at), { to: `message:${back.id}` }) : null) };
     }
     const minutes = message.minutes || CLAIM_MINUTES;
+    const until = known(Date.parse(message.at) + minutes * 60_000);
     const stands = log.claimOf(message.id);
     const back = log.releaseOf(message.id);
-    const state = back ? row("check", t.givenBack, known(back.at), { to: `message:${back.id}` })
-      : stands ? row("status", t.stateOf, stands.state === "held" ? t.held : t.ended(moment(stands.at))) : null;
-    return card(KINDS.claim, pair(row("lock", t.holds, what, { line: message.issue && listOf(message.resources).length ? t.forIssue(message.issue) : "" }), state),
-      pair(row("timer", t.lasts, t.minutes(minutes)), row("timer", t.untilWhen, known(Date.parse(message.at) + minutes * 60_000))));
+    const ended = stands && stands.state !== "held" ? t.ended(moment(stands.at)) : "";
+    const state = back ? field(t.givenBack, known(back.at), { to: `message:${back.id}` }) : stands ? field(t.stateOf, ended || t.held) : null;
+    return { summary: back ? t.givenBackAt(known(back.at)) : ended || `${count ? t.holdsMany(count) : t.holdsIssue(message.issue)} ${t.untilThen(until)}`,
+      fields: [...heldFields(message, t.holdsMany, field(t.untilWhen, until)), state, field(t.lasts, t.minutes(minutes))] };
   }
-  function releaseCard(message) {
+  function releaseFacts(message) {
     const t = words();
-    const what = heldBy(message);
+    if (!holdsAny(message)) {
+      return null;
+    }
+    const count = resourcesOf(message).length;
     const claim = deps.log().claimBy(message.id);
-    return what ? card(KINDS.release, pair(row("check", t.gives, what), claim ? row("lock", t.itsClaim, known(claim.at), { to: `message:${claim.id}` }) : null)) : null;
+    return { summary: count ? t.givesMany(count) : `${t.gives} ${t.issue(message.issue)}`,
+      fields: heldFields(message, t.givesMany, claim ? field(t.itsClaim, known(claim.at), { to: `message:${claim.id}` }) : null) };
   }
-  // An ask is one row: it waits (the one place for the warning mark), it was answered, or Triton decided it, and when.
-  function askCard(message, answers) {
+  // An ask is one field: it waits (the one place for the warning's colour), it was answered, or Triton decided it, and when.
+  function askFacts(message, answers) {
     const t = words();
     const fact = deps.log().askFact(message.id);
     if (!fact) {
@@ -443,10 +470,11 @@ export function roomSheet(deps) {
     const deadline = moment(fact.deadline || message.deadline);
     const closes = moment(fact.closes);
     const line = over ? [own(t.outcome, fact.outcome || decided?.outcome || "") || "", state === "decided-open" && closes ? t.closes(closes) : ""].filter(Boolean).join(" ") : deadline ? t.deadline(deadline) : "";
-    return card(KINDS.ask, row(over ? "check" : state === "open" ? "attention" : "forum", t.stateOf, value, { line, tone: state === "open" ? "warn" : "" }));
+    const tone = state === "open" ? "warn" : "";
+    return { summary: value, tone, fields: [field(t.stateOf, value, { line, tone, whole: true })] };
   }
   // What it answers, a way to that one.
-  function answeredCard(answered) {
+  function answeredFacts(answered) {
     const t = words();
     if (!answered) {
       return null;
@@ -454,7 +482,26 @@ export function roomSheet(deps) {
     const named = (ref, who) => [nameOf(ref, who), who === "agent" && ownerOf(ref) ? t.agentOf(ownerOf(ref)) : ""].filter(Boolean).join(", ");
     // A program's name reads as an agent's or a person's: whom it ran as and what it is follow it.
     const writer = writerOf({ ...answered, who: deps.whoOf(answered) }, deps.lang());
-    return card("", row("forum", t.answersTo, writer.what ? [writer.name, writer.login, writer.what].filter(Boolean).join(", ") : named(answered.from, writer.kind), { line: cut(saidOf(answered.text, deps.lang())), to: `message:${answered.id}` }));
+    const line = cut(saidOf(answered.text, deps.lang()));
+    const value = writer.what ? [writer.name, writer.login, writer.what].filter(Boolean).join(", ") : named(answered.from, writer.kind);
+    return { summary: `${t.answersTo} ${writer.name}: ${line}`, fields: [field(t.answersTo, value, { line, to: `message:${answered.id}`, whole: true })] };
+  }
+  // The card of a message's kind: what it says, what it answers and what answers it; null when there is none of the three.
+  function kindCard(message, name, { answers, answered, list, count }) {
+    const facts = { claim: claimFacts, release: releaseFacts, ask: (one) => askFacts(one, answers) };
+    const all = [own(facts, message.kind)?.(message), answeredFacts(answered)].filter(Boolean);
+    if (!all.length && !list) {
+      return null;
+    }
+    // Folded, it still says that its answers were not read: Try again is inside.
+    if (failed.has(`message:${message.id}`)) {
+      return { name, summary: words().unread, tone: "warn", fields: all.flatMap((each) => each.fields), more: list };
+    }
+    // An ask's state says whether it was answered. The words of what a message answers may be long, so the count goes before them.
+    const [says, many] = [all[0]?.summary, answers.length && message.kind !== "ask" ? words().answers(count) : ""];
+    const summary = (own(facts, message.kind) && all.length ? [says, many] : [many, says]).filter(Boolean).join(", ") || words().answers(count);
+    const tone = all[0]?.tone;
+    return { name, summary, tone, fields: all.flatMap((each) => each.fields), more: list };
   }
   // A side of a message: its mark, its name and whose it is. An agent's opens its details.
   function sideOf({ ref, who, key, mark, name, line }) {
@@ -482,24 +529,26 @@ export function roomSheet(deps) {
     return { nodes: [from, h("span", "nk-party-to", icon(doc, "chevron-right")), to], from: writer.name, to: message.to ? nameOf(message.to, party) : "" };
   }
   // Who read it: until the agents are read the fact keeps its place, and when they were not it is not known.
-  const READ_TONES = { read: "ok" };
   function readBy(message) {
     const receipt = message.to && message.kind === "ask" ? deps.log().askFact(message.id)?.receipt : "";
-    const { state, text: said, more } = readingOf(message, { agents: agents || [], stale: !sure, receipt, nameOf: message.to ? nameOf : deps.written, lang: deps.lang() });
-    return { glyph: state === "unread" || state === "unknown" ? "waiting" : "done-all", text: said, more, tone: READ_TONES[state] || "", wait: !agents && !failed.has("agents") && state === "unknown" };
+    const reading = readingOf(message, { agents: agents || [], stale: !sure, receipt, nameOf: message.to ? nameOf : deps.written, lang: deps.lang() });
+    return { ...reading, wait: !agents && !failed.has("agents") && reading.state === "unknown" };
   }
-  // What is known of a message, three facts: who read it, who sees it and how it came, which is what its sender declared and may be nothing.
-  function factsOf(message) {
+  // How it went: the way it came, which is what its sender declared and may be nothing, who read it and who sees it.
+  function deliveryOf(message) {
     const t = words();
     const who = deps.whoOf(message);
     const { channel } = writerOf({ ...message, who }, deps.lang());
-    return [readBy(message), message.to ? { glyph: "lock", text: t.seen.both, more: seenBy({ ...message, who }, deps.lang()) } : { glyph: "groups", text: t.seen.everyone },
-      channel ? { glyph: "send", text: t.through(channel) } : null];
+    const read = readBy(message);
+    const seen = message.to ? "both" : "everyone";
+    return { summary: `${read.text}, ${t.seen[seen]}`, wait: read.wait, fields: [channel ? field(t.through, channel) : null, field(t.readBy, read.value, { title: read.more, wait: read.wait }),
+      field(t.seesIt, t.sees[seen], { title: message.to ? seenBy({ ...message, who }, deps.lang()) : "", whole: true })] };
   }
-  function answersCard(message, answers, found) {
+  const countOf = (answers, found) => `${answers.length}${found?.more ? "+" : ""}`;
+  function answersList(message, answers, found) {
     const t = words();
-    const title = h("h3", "nk-card-title", t.answers(`${answers.length}${found?.more ? "+" : ""}`));
-    const node = h("section", "nk-card nk-fact-card nk-room-answers", title);
+    const title = h("h4", "nk-room-answers-title", t.answers(countOf(answers, found)));
+    const node = h("div", "nk-room-answers", title);
     if (answers.length) {
       // The kit draws answers on the surface of what they answer; here that one is over them already.
       const surface = surfaceOf(doc, deps.dataOf(message), { lang: deps.lang(), hue: deps.hue, replies: answers.map(deps.dataOf), ...links, open: (id) => go(`message:${id}`, `answer ${id}`), details: (ref) => go(`agent:${ref}`, "") });
@@ -540,7 +589,7 @@ export function roomSheet(deps) {
     const got = read.get(id);
     const message = messageOf(id);
     const back = sheet.stack.length > 1 ? t.back : "";
-    const none = { id, back, name: t.message, label: t.message, route: [], facts: [], others: [], at: 0, of: 0 };
+    const none = { id, back, name: t.message, label: t.message, route: [], copy: "", summary: "", card: null, delivery: null, at: 0, of: 0 };
     if (!message) {
       return { ...none, body: [got?.gone ? h("p", "nk-room-means", t.gone) : waiting(`message:${id}`)] };
     }
@@ -550,7 +599,6 @@ export function roomSheet(deps) {
     const said = h("p", "nk-room-whole");
     writeText(said, message.text, { lang: deps.lang(), ...links });
     said.dir = "auto";
-    const facts = { claim: claimCard, release: releaseCard, ask: (one) => askCard(one, answers) };
     const { nodes, from, to } = routeOf(message);
     const kind = own(KINDS, message.kind) || message.kind;
     const time = clock(message.at);
@@ -560,15 +608,15 @@ export function roomSheet(deps) {
     // One from before the page is reached too, by its place in the room.
     const shows = log.holds(id) || (Number.isSafeInteger(message.sequence) && !got?.gone);
     return {
-      ...none, ...log.placeOf(id), route: nodes, label: t.label(kind, from, to), kind, means: own(t.means, message.kind),
+      ...none, ...log.placeOf(id), whole: Boolean(here().whole), route: nodes, label: t.label(kind, from, to), kind, means: own(t.means, message.kind),
       today, day: today ? t.today : time ? `${day(message.at)},` : "", time: time || t.unknown,
       exact: [time && day(message.at, { year: "numeric" }), clock(message.at, true), message.id].filter(Boolean).join(", "),
       show: shows ? () => {
         close();
         deps.land(message);
       } : null,
-      copy: message.text, before: Boolean(log.beside(id, -1)), after: Boolean(log.beside(id, 1)), facts: factsOf(message), others: log.held().map(factsOf),
-      body: [said, own(facts, message.kind)?.(message), answeredCard(answered), answering ? answersCard(message, answers, found) : null],
+      copy: text(message.text), summary: saidOf(message.text, deps.lang()).slice(0, SUMMARY), before: Boolean(log.beside(id, -1)), after: Boolean(log.beside(id, 1)),
+      body: [said], card: kindCard(message, kind, { answers, answered, count: countOf(answers, found), list: answering ? answersList(message, answers, found) : null }), delivery: deliveryOf(message),
     };
   }
 
@@ -631,10 +679,10 @@ export function roomSheet(deps) {
     if (!win) {
       sheet.box.className = "nk-window nk-room-sheet";
       const size = sizeControl(doc, { target: sheet.box, lang: deps.lang() });
-      win = messageWindow(sheet.box, { h, tools: [size.node], keys: size.keys, lang: deps.lang(), close: dismiss, large: Boolean(large), goBack, step: (by) => step(deps.log().beside(here().at.slice(8), by).id) });
+      win = messageWindow(sheet.box, { h, tools: [size.node], textKeys: size.keys, lang: deps.lang(), close: dismiss, large: Boolean(large), goBack, step: (by) => step(deps.log().beside(here().at.slice(8), by).id) });
       drawn = [];
     }
-    made.body.filter(Boolean).flatMap((each) => [...each.querySelectorAll(".nk-message-here")]).forEach((link, which) => {
+    [...made.body, made.card?.more].filter(Boolean).flatMap((each) => [...each.querySelectorAll(".nk-message-here")]).forEach((link, which) => {
       link.dataset.key = `lead ${which}`;
     });
     if (!win.draw(made)) {
@@ -642,7 +690,6 @@ export function roomSheet(deps) {
       return;
     }
     before.forEach((stop) => stop());
-    stops.push(watchFacts(win.panel));
     later.forEach((run) => run());
   }
 

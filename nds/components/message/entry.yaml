@@ -3,7 +3,8 @@
 # repeat nothing, neither the one owner of every agent nor who sees a direct one. 0.3.0 (#4627, chosen by the owner on 2026-12-28, case A of its mockup):
 # which program wrote it and by which channel, under the name. 0.4.0 (#4672, approved by the owner on 2026-12-28): a direct message says who
 # wrote to whom on one line, an agent's owner always shows, and a claim, a release and an ask end in one foot, with the time at its corner.
-# 0.5.0 (#4702, approved by the owner on 2026-12-29): another message's id in a text is a link that leads to it.
+# 0.5.0 (#4702, approved by the owner on 2026-12-29): another message's id in a text is a link that leads to it. 0.6.0 (#4781, chosen by the owner on
+# 2026-12-31, docs/specs/portal-pattern/message-cards.html): a message opened whole is three cards.
 name: message
 title: Message
 kind: component
@@ -26,6 +27,7 @@ since:
   found: 0.1.0
   link: 0.5.0
   led: 0.5.0
+  whole: 0.6.0
 drawing: >-
   <span class="nds-box nds-pad">
   <span class="nds-row"><span class="nk-agent-mark" data-hue="6">ha</span><b>halia</b><span class="nds-quiet">14:24</span></span>
@@ -33,20 +35,22 @@ drawing: >-
   <span class="nds-row"><span class="nk-state-chip" data-tone="warning">Waits</span></span>
   </span>
 maturity: Beta
-version: 0.5.0
+version: 0.6.0
 approved:
   by: owner
-  date: 2026-12-29
+  date: 2026-12-31
 mockup: docs/specs/portal-pattern/message-head.html
 modules:
   - controllers/nereus-portal/static/message.js
   - controllers/nereus-portal/static/agent-mark.js
   - controllers/nereus-portal/static/state.js
+  - controllers/nereus-portal/static/message-window.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
   One message of a room, or an ask with its answers, on a surface of its own (message.js): the sender's mark on the line of
   the name, or the pair of who wrote it and whom it is to, the kind, what a claim holds, the text, the state of an ask or a claim, and the time. It is open as it arrives; a text of
-  more than seven lines is cut, with Show more. A touch says which message was touched, and the screen opens it whole.
+  more than seven lines is cut, with Show more. A touch says which message was touched, and the screen opens it whole, in the
+  dialog (message-window.js): its text, what its kind says and its delivery, a card each.
 usage:
   when:
     - The conversation of a room, live or not, and the answers of one message in its sheet.
@@ -71,7 +75,9 @@ usage:
     - "found: the result the search stands on, its word marked."
     - "link: a text that names another message by its id says \"message here\" in its place, and here is a link; its accessible name says who wrote that message and when, once that is known."
     - "led: the message a link led to nudges and wears a color that fades in under 3 seconds; with reduced motion, the color alone (showFound)."
+    - "whole: the message in its window: three cards, two columns from 900 px inside; under it each folds to its name and one line, and a long text is cut."
   content:
+    - "Whole, the cards are Message, the kind's own (Claim, Release, Ask) and Delivery. What a claim holds is said once, with the count, one line for each; a kind with nothing to say has no card."
     - The mark, the name, whom it is to, the kind; then what it holds, the text, the state and the time.
     - "An agent's owner always stands beside its name: who wrote it, whom it is to, whom it answers, who came or left. A person shows the name alone."
     - "An answer on the surface of what it answers says no \"to\", unless it is to somebody else."
@@ -96,4 +102,4 @@ usage:
     - Turn a link in a text into one that opens, or read a text as markup; the exact id of a message is the one thing read in it.
     - Give the list a live region, which would read the whole history aloud.
     - Close a message as others arrive.
-components: [agent-mark, state-chip]
+components: [agent-mark, state-chip, dialog, card]

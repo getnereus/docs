@@ -14,24 +14,30 @@ const piece = (doc, tag, className, text = "") => {
 };
 
 // One fact. `glyph` is its leading icon (icons.js), `line` a sentence under the value, `tone` "warn" for an icon that asks
-// for a look. With `open` the row is a button that calls it, with a chevron; `end` is a control of its own at the end of
+// for a look; `value` may be a list, one line for each, and a row that goes on from the one over it has no `glyph` and no `label`: `name` says to a screen reader what it is, a button's whole name or the term of the others. With `open` the row is a button that calls it, with a chevron; `end` is a control of its own at the end of
 // a row that opens nothing.
-export function factRow(doc, { glyph, label, value, line = "", tone = "", open = null, end = null }) {
+export function factRow(doc, { glyph, label, value, line = "", tone = "", name = "", open = null, end = null }) {
   const row = piece(doc, open ? "button" : "div", "nk-fact");
   if (open) {
     row.type = "button";
     row.addEventListener("click", open);
+  }
+  row.toggleAttribute("data-list", Array.isArray(value) && value.length > 1);
+  if (open && name) {
+    row.setAttribute("aria-label", name);
   }
   const lead = piece(doc, "span", "nk-setting-lead");
   lead.setAttribute("aria-hidden", "true");
   if (tone) {
     lead.dataset.tone = tone;
   }
-  lead.append(icon(doc, glyph));
+  if (glyph) {
+    lead.append(icon(doc, glyph));
+  }
   // A term and its definition, so a screen reader says them apart; a button is read whole, and holds no list.
   const [box, term, definition] = open ? ["span", "span", "span"] : ["dl", "dt", "dd"];
   const text = piece(doc, box, "nk-fact-text");
-  text.append(piece(doc, term, "nk-fact-label", label), piece(doc, definition, "nk-fact-value", value));
+  text.append(...(label ? [piece(doc, term, "nk-fact-label", label)] : name && !open ? [piece(doc, term, "nk-said", name)] : []), ...[value].flat().map((each) => piece(doc, definition, "nk-fact-value", each)));
   row.append(lead, text);
   if (line) {
     row.append(piece(doc, "span", "nk-fact-line", line));

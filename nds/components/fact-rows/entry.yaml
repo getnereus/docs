@@ -1,5 +1,6 @@
 # The NDS's rows of facts (#4480): what is known of one thing, in groups; approved by the owner (2026-12-26) as the fifth
-# version of the Live mockup draws the agent's and the message's sheets.
+# version of the Live mockup draws the agent's and the message's sheets. 0.2.0 (#4781, decided by the owner on 2026-12-31): one fact with a value on each line; a
+# message's facts are its window's cards now (nds/components/message, whole).
 name: fact-rows
 title: Rows of facts
 kind: component
@@ -13,6 +14,7 @@ since:
   pair: 0.1.0
   stacked: 0.1.0
   identity: 0.1.0
+  list: 0.2.0
 drawing: >-
   <span class="nds-box nds-pad">
   <span>
@@ -21,10 +23,10 @@ drawing: >-
   </span>
   </span>
 maturity: Beta
-version: 0.1.0
+version: 0.2.0
 approved:
   by: owner
-  date: 2026-12-26
+  date: 2026-12-31
 mockup: docs/specs/portal-pattern/rooms-live.html
 modules:
   - controllers/nereus-portal/static/fact-rows.js
@@ -37,7 +39,7 @@ summary: >-
   the state) says over the cards who they are about.
 usage:
   when:
-    - Saying what is known of one agent or one message, in a sheet or an item's pane.
+    - Saying what is known of one agent, in a sheet or an item's pane.
   not-when:
     - "A setting the person changes: the settings row (.nk-setting)."
     - "Items to choose from: the list row."
@@ -51,10 +53,12 @@ usage:
     - "pair: two short facts on one row, in two equal columns."
     - "stacked: a pair that does not fit side by side, a row each."
     - "identity: who the facts are about, over the cards."
+    - "list: one label with the count over one line for each value, as what an agent holds until the same time."
   content:
     - A label of one to three words, then the value; what is not known says so.
     - Groups with a heading of one or two words, each fact said once.
   do:
+    - Say a label once for all its values, with their count, never once for each.
     - Pair only facts that are short in both languages, and call watchFacts once they are drawn.
     - Put a chevron only where the row goes somewhere (factRow's open).
   dont:

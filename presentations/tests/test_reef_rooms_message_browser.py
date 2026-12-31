@@ -1,4 +1,4 @@
-"""A message of a live room in its window (#4753; the mockup docs/specs/portal-pattern/message-window.html), on the scripted room of
+"""A message of a live room in its window (#4753; the mockup docs/specs/portal-pattern/message-cards.html), on the scripted room of
 test_reef_rooms_sheet_browser.py: its two sizes and the size of its text, by the mouse at the control's own place and by the keys; the steps from one message to
 the next, in which nothing but the words changes; a side's details and the way back; copy; what is known of who read it; and that nothing leaves it, is cut or
 is over another at any width, in both themes. NEREUS_SHOTS=<folder> keeps a picture of each. Skips when there is no browser."""
@@ -46,7 +46,7 @@ class Window(sheets.Sheet):
   def __init__(self, lists_page, opens, size=WIDE, scheme="light", lang="en", agents=AGENTS, kept=KEPT, asks=()):
     super().__init__(lists_page, kept, asks, size, scheme, lang, agents)
     self.open(opens)
-    self.text, self.steps, self.known = self.box.locator(".nk-room-whole"), self.box.locator(".nk-steps-place"), self.box.locator(".nk-window-fact > span:not(.nk-said)")
+    self.text, self.steps = self.box.locator(".nk-room-whole"), self.box.locator(".nk-steps-place")
     self.rests()
 
   def rests(self):
@@ -58,6 +58,7 @@ class Window(sheets.Sheet):
     self.press(self.key(key))
 
   def press(self, control):
+    control.scroll_into_view_if_needed()
     box = control.bounding_box()
     self.page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     self.room.still()
@@ -82,14 +83,17 @@ class Window(sheets.Sheet):
     self.comes("() => Math.round(parseFloat(getComputedStyle(document.querySelector('.nk-room-whole')).fontSize) * 10) / 10", tall)
 
   def scrolled(self, top):
-    self.comes("() => document.querySelector('.nk-paper-text').scrollTop", top)
+    self.comes("() => document.querySelector('.nk-window-body').scrollTop", top)
 
   def shows(self, id):
     self.expect(self.text).to_have_text(next(each["message"]["text"] for each in KEPT if each["message"]["id"] == id))
     self.expect(self.steps).to_have_text(f"Message {IDS.index(id) + 1} of {len(IDS)}")
 
+  def delivers(self, *values):
+    self.expect(self.box.locator('[data-card="delivery"] dd:not(.nk-said)')).to_have_text(list(values))
+
   def where(self):
-    return self.page.evaluate("""() => Object.fromEntries(['dialog.nk-window', '.nk-paper', '.nk-steps', '.nk-paper-copy', '[data-key="size"]', '[data-key="close"]', '[data-key="move -1"]', '[data-key="move 1"]']
+    return self.page.evaluate("""() => Object.fromEntries(['dialog.nk-window', '.nk-window-body', '.nk-steps', '[data-key="copy"]', '[data-key="size"]', '[data-key="close"]', '[data-key="move -1"]', '[data-key="move 1"]']
       .map((at) => { const box = document.querySelector('dialog.nk-window').parentNode.querySelector(at).getBoundingClientRect(); return [at, [box.x, box.y, box.width, box.height].map(Math.round)]; }))""")
 
 
@@ -97,11 +101,11 @@ def test_the_mouse_reaches_each_control_of_the_window(lists_page):
   window = Window(lists_page, "m-0102")
   expect = window.expect
   window.shows("m-0102")
-  window.is_wide(720)
+  window.is_wide(1120)
   window.click("size")
   window.is_wide(1200)
   window.click("size")
-  window.is_wide(720)
+  window.is_wide(1120)
   window.click("move 1")
   window.shows("m-0103")
   window.click("move -1")
@@ -110,7 +114,7 @@ def test_the_mouse_reaches_each_control_of_the_window(lists_page):
   for side, name in (("from", "carla/ione"), ("to", "ana/doto")):
     window.click(f"{side} agent:{name}")
     expect(window.box.locator(".nk-identity")).to_contain_text(name.split("/")[1])
-    window.is_wide(720)
+    window.is_wide(1120)
     window.click("back")
     window.shows("m-0102")
     assert window.focused() == f"{side} agent:{name}"
@@ -144,16 +148,16 @@ def test_the_keys_do_the_same_and_leave_the_browser_its_own(lists_page):
   window.keys("f")
   window.is_wide(1200)
   window.keys("Shift+F")
-  window.is_wide(720)
+  window.is_wide(1120)
   window.keys("Control+f", "Alt+ArrowRight")
-  window.is_wide(720)
+  window.is_wide(1120)
   window.shows("m-0101")
   # A field in the window, as another screen may have, keeps what is typed.
   window.page.evaluate("() => { const field = document.createElement('input'); field.id = 'typed'; document.querySelector('.nk-window-tools').append(field); field.focus(); }")
   window.keys("f", "ArrowRight", "+")
   window.expect(window.page.locator("#typed")).to_have_value("f+")
   window.shows("m-0101")
-  window.is_wide(720)
+  window.is_wide(1120)
   window.keys("Escape")
   window.closed()
   window.page.wait_for_function("() => document.activeElement.closest('[data-id]')?.dataset.id === 'm-0102'")
@@ -184,7 +188,7 @@ def test_a_long_message_opens_large_and_the_size_is_the_person_s_while_stepping(
   window.is_wide(1200)
   window.keys("f", "ArrowLeft")
   window.shows("m-0104")
-  window.is_wide(720)
+  window.is_wide(1120)
 
 
 @pytest.mark.parametrize("large", [False, True])
@@ -194,7 +198,7 @@ def test_from_one_message_to_the_next_only_the_words_change(lists_page, large):
     window.click("size")
   window.page.mouse.move(2, 2)
   window.page.evaluate("""() => { const root = document.querySelector('dialog.nk-window');
-    window.__same = [root, ...['.nk-paper', '.nk-paper-text', '.nk-steps', '.nk-window-foot'].map((at) => root.querySelector(at))]; window.__moved = [];
+    window.__same = [root, ...['.nk-window-body', '.nk-window-card', '.nk-window-said', '.nk-window-side', '.nk-steps', '.nk-window-foot'].map((at) => root.querySelector(at))]; window.__moved = [];
     const look = () => { root.getAnimations({ subtree: true }).forEach((each) => window.__moved.push(each.animationName || each.transitionProperty)); requestAnimationFrame(look); }; look(); }""")
   was = window.where()
   for id in (*IDS[1:], *reversed(IDS[:-1])):
@@ -217,7 +221,7 @@ def test_a_message_that_comes_leaves_the_one_being_read_in_place_and_the_count_g
   window.click("move 1")
   window.expect(window.text).to_have_text("Here I am.")
   window.keys("ArrowLeft", "ArrowLeft", "ArrowLeft")
-  window.box.locator(".nk-paper-text").evaluate("(node) => { node.scrollTop = 60; }")
+  window.box.locator(".nk-window-body").evaluate("(node) => { node.scrollTop = 60; }")
   window.scrolled(60)
   window.say(m(108, "14:35", "carla/ione", "note", "Again."))
   window.expect(window.steps).to_have_text("Message 4 of 8")
@@ -227,7 +231,7 @@ def test_a_message_that_comes_leaves_the_one_being_read_in_place_and_the_count_g
 OLD = m(20, "13:20", "edu/cymo", "ask", REPORT, to="ana/doto")
 
 
-@pytest.mark.parametrize("turns, wide", [(0, 1200), (1, 1200), (2, 720)], ids=["left", "larger", "larger-and-back"])
+@pytest.mark.parametrize("turns, wide", [(0, 1200), (1, 1200), (2, 1120)], ids=["left", "larger", "larger-and-back"])
 def test_a_long_ask_whose_text_comes_after_its_window_opens_large_unless_the_person_set_the_size(lists_page, turns, wide):
   sheet = sheets.Sheet(lists_page, KEPT, [fact(OLD, "open", receipt="unread")], WIDE, agents=AGENTS)
   sheet.facts.kept.append(OLD)
@@ -279,42 +283,42 @@ def test_the_size_of_the_text_is_changed_by_the_mouse_and_the_keys_and_kept_in_t
   window.comes("() => localStorage.getItem('nereus.text-size')", "150")
 
 
-FACTS = {"en": {"read": "Read by doto", "unread": "Not read yet", "unknown": "Not known if read", "both": "Only both sides see it"},
-  "pt-BR": {"read": "Lida por doto", "unread": "Ainda não lida", "unknown": "Não se sabe se foi lida", "both": "Só os dois lados veem"}}
+FACTS = {"en": {"by": "Read by", "read": "doto", "unread": "Nobody yet", "unknown": "Not known", "sees": "Who sees it", "both": "Only both sides"},
+  "pt-BR": {"by": "Lida por", "read": "doto", "unread": "Ninguém ainda", "unknown": "Não se sabe", "sees": "Quem vê", "both": "Só os dois lados"}}
 
 
 @pytest.mark.parametrize("lang", ["en", "pt-BR"])
 @pytest.mark.parametrize("state, read", [("read", "14:20"), ("unread", "14:19"), ("unknown", None)])
 def test_a_direct_message_says_whether_it_was_read_and_that_both_sides_see_it(lists_page, state, read, lang):
   window = Window(lists_page, "m-0102", lang=lang, agents=doto(read))
-  window.expect(window.known.first).to_have_text(FACTS[lang][state])
-  window.expect(window.known.first).to_be_visible()
-  window.expect(window.known.nth(1)).to_have_text(FACTS[lang]["both"])
+  window.expect(window.value(FACTS[lang]["by"])).to_have_text(FACTS[lang][state])
+  window.expect(window.value(FACTS[lang]["by"])).to_be_visible()
+  window.expect(window.value(FACTS[lang]["sees"])).to_have_text(FACTS[lang]["both"])
   if lang == "en":
     # Whole on hover, and to a screen reader.
-    window.expect(window.box.locator(".nk-window-fact").nth(1)).to_have_attribute("title", "Only the two agents and their owners see it.")
-    window.expect(window.known.nth(2)).to_have_text("Sent through MCP")
+    window.expect(window.box.locator('.nk-field:has(dt:text-is("Who sees it"))')).to_have_attribute("title", "Only the two agents and their owners see it.")
+    window.expect(window.value("Sent through")).to_have_text("MCP")
 
 
 def test_a_message_to_the_room_says_how_many_read_it_and_who(lists_page):
   window = Window(lists_page, "m-0101")
   # Those here now without its sender: galene left.
-  window.expect(window.known).to_have_text(["Read by all agents", "Everyone sees it", "Sent through MCP"])
+  window.delivers("MCP", "All agents", "Everyone in the room")
   window.keys("ArrowRight", "ArrowRight", "ArrowRight")
-  window.expect(window.known).to_have_text(["Read by 1 of 2", "Everyone sees it", "Sent through MCP"])
-  window.expect(window.box.locator(".nk-window-fact").first).to_have_attribute("title", "Read: doto (ana). Not yet: ione (carla).")
+  window.delivers("MCP", "1 of 2", "Everyone in the room")
+  window.expect(window.box.locator('.nk-field:has(dt:text-is("Read by"))')).to_have_attribute("title", "Read: doto (ana). Not yet: ione (carla).")
   # Its sender declared nothing.
   window.keys("ArrowRight")
-  window.expect(window.known).to_have_text(["Read by 1 of 2", "Everyone sees it"])
+  window.delivers("1 of 2", "Everyone in the room")
 
 
 def test_after_a_restart_nobody_knows_who_read_it_and_a_reading_shows_once_it_is_told(lists_page):
   forgot = [{**each, "read": None} for each in AGENTS]
   window = Window(lists_page, "m-0104", agents=forgot)
-  window.expect(window.known.first).to_have_text("Not known who read it")
+  window.expect(window.value("Read by")).to_have_text("Not known")
   window.facts.agents = AGENTS
   window.say(sheets.p("ana/halia", "arriving"))
-  window.expect(window.known.first).to_have_text("Read by 1 of 2")
+  window.expect(window.value("Read by")).to_have_text("1 of 2")
 
 
 def test_who_read_it_is_not_known_when_the_agents_are_not_read(lists_page):
@@ -323,8 +327,8 @@ def test_who_read_it_is_not_known_when_the_agents_are_not_read(lists_page):
   window.closed()
   window.facts.fails = {"agents": 503}
   window.open("m-0104")
-  window.expect(window.known.first).to_have_text("Not known who read it")
-  window.expect(window.known.first).to_be_visible()
+  window.expect(window.value("Read by")).to_have_text("Not known")
+  window.expect(window.value("Read by")).to_be_visible()
 
 
 AGENTS_READ = re.compile(r"/ops/agents$")
@@ -354,8 +358,8 @@ def doto(read):
 @pytest.mark.parametrize("receipt, read, said", [("unread", "14:20", "read"), ("unread", "14:19", "unread"), ("unread", None, "unknown"), ("read", None, "read"), ("no-receipt", None, "unknown")])
 def test_a_direct_ask_says_whether_it_was_read_and_its_receipt_never_that_it_was_not(lists_page, receipt, read, said):
   window = Window(lists_page, "m-0102", agents=doto(read), asks=[fact(KEPT[1], "open", receipt=receipt)])
-  window.expect(window.known.first).to_have_text(FACTS["en"][said])
-  window.expect(window.known.first).to_be_visible()
+  window.expect(window.value("Read by")).to_have_text(FACTS["en"][said])
+  window.expect(window.value("Read by")).to_be_visible()
 
 
 def test_nothing_says_not_read_before_the_agents_are_read(lists_page):
@@ -364,19 +368,19 @@ def test_nothing_says_not_read_before_the_agents_are_read(lists_page):
   window.closed()
   window.facts.hold("agents")
   window.open("m-0102")
-  window.expect(window.known.first).to_have_text("Not known if read")
-  window.expect(window.known.first).to_be_hidden()
+  window.expect(window.value("Read by")).to_have_text("Not known")
+  window.expect(window.value("Read by")).to_be_hidden()
   window.facts.let("agents")
-  window.expect(window.known.first).to_have_text("Not read yet")
-  window.expect(window.known.first).to_be_visible()
+  window.expect(window.value("Read by")).to_have_text("Nobody yet")
+  window.expect(window.value("Read by")).to_be_visible()
 
 
 def test_the_agents_are_read_again_while_a_message_is_open_and_no_more_once_it_closes(lists_page):
   window = Window(lists_page, "m-0102", agents=doto("14:19"))
-  window.expect(window.known.first).to_have_text("Not read yet")
+  window.expect(window.value("Read by")).to_have_text("Nobody yet")
   window.facts.agents = doto("14:20")
   beats(window)
-  window.expect(window.known.first).to_have_text("Read by doto")
+  window.expect(window.value("Read by")).to_have_text("doto")
   beats(window)
   window.click("close")
   window.closed()
@@ -393,29 +397,29 @@ def test_the_agents_are_read_no_more_once_the_screen_is_left(lists_page):
 
 def test_a_read_that_fails_with_the_window_open_takes_back_not_read_yet_and_keeps_what_was_read(lists_page):
   window = Window(lists_page, "m-0102", agents=doto("14:19"))
-  window.expect(window.known.first).to_have_text("Not read yet")
+  window.expect(window.value("Read by")).to_have_text("Nobody yet")
   window.facts.fails = {"agents": 503}
   beats(window)
-  window.expect(window.known.first).to_have_text("Not known if read")
+  window.expect(window.value("Read by")).to_have_text("Not known")
   # It is asked again, and what is read then stays read when the next fails.
   window.facts.fails, window.facts.agents = {}, doto("14:20")
   beats(window)
-  window.expect(window.known.first).to_have_text("Read by doto")
+  window.expect(window.value("Read by")).to_have_text("doto")
   window.facts.fails = {"agents": 503}
   beats(window)
-  window.expect(window.known.first).to_have_text("Read by doto")
+  window.expect(window.value("Read by")).to_have_text("doto")
 
 
 @pytest.mark.parametrize("told", ["the agents", "the stream"])
 def test_a_session_that_ended_reads_the_agents_no_more_and_takes_back_not_read_yet(lists_page, told):
   window = Window(lists_page, "m-0102", agents=doto("14:19"))
-  window.expect(window.known.first).to_have_text("Not read yet")
+  window.expect(window.value("Read by")).to_have_text("Nobody yet")
   if told == "the agents":
     window.facts.fails = {"agents": 401}
     beats(window)
   else:
     window.room.lose({"status": 401, "code": "Unauthorized", "message": "invalid token"})
-  window.expect(window.known.first).to_have_text("Not known if read")
+  window.expect(window.value("Read by")).to_have_text("Not known")
   window.expect(window.text).to_have_text("Do you still hold k3d-ops?")
   is_quiet(window)
 
@@ -424,17 +428,19 @@ WHOLE = """() => {
   const faults = [], root = document.querySelector('dialog.nk-window'), said = (node) => `${node.className} "${node.textContent.trim().slice(0, 30)}"`;
   const at = (node) => node.getBoundingClientRect(), pane = at(root);
   if (pane.left < 0 || pane.top < 0 || pane.right > innerWidth + 0.5 || pane.bottom > innerHeight + 0.5) faults.push('the window leaves the screen');
-  const text = root.querySelector('.nk-paper-text');
+  const text = root.querySelector('.nk-window-body');
   for (const node of root.querySelectorAll('*')) {
     const box = at(node);
     if (!box.width || node.closest('svg, .nk-said, .nk-message-face')) continue;
     if (box.right > pane.right + 1 || box.left < pane.left - 1 || (!text.contains(node) && (box.bottom > pane.bottom + 1 || box.top < pane.top - 1))) faults.push(`leaves: ${said(node)}`);
-    if (node.matches('button, span') && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline') faults.push(`cut: ${said(node)}`);
+    if (node.matches('button, span:not(.nk-card-summary)') && node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline') faults.push(`cut: ${said(node)}`);
   }
   if (text.scrollWidth > text.clientWidth + 1) faults.push('the text scrolls sideways');
   if (text.clientHeight < 120) faults.push(`the text has ${text.clientHeight} px`);
-  const pieces = [...root.querySelectorAll('.nk-party, .nk-party-to, .nk-text-size, .nk-window-head > .nk-icon-action, .nk-window-line > *, .nk-paper, .nk-steps, .nk-window-fact')].filter((each) => at(each).width);
+  const pieces = [...root.querySelectorAll('.nk-party, .nk-party-to, .nk-window-text-tools, .nk-window-head > .nk-icon-action, .nk-window-line > *, .nk-window-said, .nk-window-more, .nk-field, .nk-steps, .nk-room-answers')].filter((each) => at(each).width);
   pieces.forEach((one, which) => pieces.slice(which + 1).forEach((other) => {
+    // What scrolls goes under the foot, never over it.
+    if (text.contains(one) !== text.contains(other)) return;
     const [a, b] = [at(one), at(other)];
     if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) faults.push(`over: ${said(one)} and ${said(other)}`);
   }));

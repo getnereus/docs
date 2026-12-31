@@ -54,11 +54,11 @@ def lists_page():
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
-    def opened(size, scheme, status=None, detail=None, api=None, start="", person=None):
+    def opened(size, scheme, status=None, detail=None, api=None, start="", person=None, touch=False):
       stand = navigation.Stand([], status, person, detail, (), api)
       stands.append(stand)
       context = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1, color_scheme=scheme,
-                                    locale="en-US", timezone_id="UTC", reduced_motion="reduce")
+                                    locale="en-US", timezone_id="UTC", reduced_motion="reduce", has_touch=touch)
       outside = []
 
       def route(request_route):

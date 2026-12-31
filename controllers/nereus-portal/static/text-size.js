@@ -43,7 +43,7 @@ export function textSize(win) {
   };
 }
 
-// Smaller and larger with the percentage between them, which write the size on `target` as --nk-text-size, a number that kit.css multiplies by.
+// Smaller and larger, and the percentage for a screen reader alone, said when it changes; they write the size on `target` as --nk-text-size, a number that kit.css multiplies by.
 // Answers { node, step(by), keys }: keys, what + and - do, for windowIn.
 export function sizeControl(doc, { target, lang }) {
   const words = Object.hasOwn(WORDS, lang) ? WORDS[lang] : WORDS.en;
@@ -53,6 +53,7 @@ export function sizeControl(doc, { target, lang }) {
   node.setAttribute("role", "group");
   node.setAttribute("aria-label", words.size);
   const said = doc.createElement("output");
+  said.className = "nk-said";
   const show = () => {
     said.textContent = `${setting.value()}%`;
     target.style.setProperty("--nk-text-size", String(setting.value() / 100));
@@ -66,7 +67,7 @@ export function sizeControl(doc, { target, lang }) {
     return button;
   };
   const [smaller, larger] = [press(-1, words.smaller, "-"), press(1, words.larger, "+")];
-  node.append(smaller, said, larger);
+  node.append(smaller, larger, said);
   show();
   return { node, step, keys: { "-": () => step(-1), "+": () => step(1), "=": () => step(1) } };
 }

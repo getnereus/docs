@@ -34,7 +34,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Rows of facts"), h("p", "", "Component · Beta · 0.1.0 · approved by the owner on 2026-12-26"));
+    head.append(h("h1", "", "Rows of facts"), h("p", "", "Component · Beta · 0.2.0 · approved by the owner on 2026-12-31"));
 
     const said = h("p", "nds-said");
     said.setAttribute("role", "status");
@@ -59,6 +59,8 @@
       pair.dataset.ndsState = "pair";
       const target = factRow(doc, { glyph: "lock", label: "Holds", value: "registry, docs/reference/billing.md", line: "until 15:10", open: opens("the claim") });
       target.dataset.ndsState = "target";
+      const list = factRow(doc, { glyph: "lock", label: "Holds 3", value: ["src/billing/retry.py", "crds/invoice.yaml", "docs/guides/invoices.md"], line: "until 15:40", open: opens("the claim") });
+      list.dataset.ndsState = "list";
       const fact = factRow(doc, { glyph: "forum", label: "Messages sent", value: "6 since 13:02" });
       fact.dataset.ndsState = "fact";
       const stacked = factPair(doc,
@@ -77,7 +79,7 @@
         factCard(doc, "Reading", factPair(doc,
           factRow(doc, { glyph: "history", label: "Read up to", value: "14:16", open: opens("the last message read") }),
           factRow(doc, { glyph: "history", label: "Last looked", value: "14:20" }))),
-        factCard(doc, "Work", target, fact),
+        factCard(doc, "Work", target, list, fact),
         factCard(doc, "Origin", stacked));
       message.append(h("h2", "", "A message"),
         factCard(doc, "Claim", line, warn),

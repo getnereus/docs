@@ -77,7 +77,7 @@ FAULTS = """() => {
   const lines = () => { const tops = []; for (const each of range.getClientRects()) { if (each.width < 0.5) continue; if (!tops.some((top) => Math.abs(top - each.top) < each.height / 2)) tops.push(each.top); } return tops.length; };
   const wraps = (node) => { range.selectNodeContents(node); return lines() > 1; };
   const box = (node) => node.getBoundingClientRect();
-  for (const node of root.querySelectorAll('.nk-agent-mark, .nk-agent-name, .nk-item-state, .nk-fact-label, .nk-card-title, .nk-button, .nk-state-chip, .nk-message-kind, .nk-message-time, .nk-message-more, .nk-stream-pill span, .nk-stream-count, .nk-stream-act, .nk-stream-divider, .nk-message-event b')) if (node.textContent.length < 40 && wraps(node)) faults.push(`wraps: ${said(node)}`);
+  for (const node of root.querySelectorAll('.nk-agent-mark, .nk-agent-name, .nk-item-state, .nk-fact-label, .nk-card-title:not(.nk-window-card *), .nk-window-card .nk-card-name, .nk-button, .nk-state-chip, .nk-message-kind, .nk-message-time, .nk-message-more, .nk-stream-pill span, .nk-stream-count, .nk-stream-act, .nk-stream-divider, .nk-message-event b')) if (node.textContent.length < 40 && wraps(node)) faults.push(`wraps: ${said(node)}`);
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     // A line kept to one (an ellipsis) breaks no word, and one longer than its line has to break.
@@ -117,7 +117,7 @@ FAULTS = """() => {
   }
   for (const node of root.querySelectorAll('button, .nk-agent-mark')) {
     if (!node.getClientRects().length) continue;
-    const own = box(node), card = box(node.closest('.nk-card, li, .nk-identity, .nds-stage'));
+    const own = box(node), card = box(node.closest('.nk-card, li, .nk-identity, .nk-window, .nds-stage'));
     if (own.left < card.left - 1 || own.right > card.right + 1 || own.top < card.top - 1 || own.bottom > card.bottom + 1 || own.right > innerWidth) faults.push(`cut by an edge: ${said(node)}`);
   }
   // The sender's mark stands on the name's first line, at any text size.
@@ -174,8 +174,8 @@ def test_a_fact_is_40_px_or_more_and_a_row_that_opens_something_is_a_button_of_4
   page = opened("fact-rows")
   # The mockup's rhythm: 36 px of words, 4 px over and under them, and the line of 1 px between two rows.
   page.wait_for_function("""() => { const { height } = document.querySelector('[data-nds-state="fact"]').getBoundingClientRect(); return height >= 44 && height <= 45; }""")
-  expect(page.locator('button.nk-fact[type="button"]:has(> svg.nk-fact-end)')).to_have_count(3)
-  expect(page.locator("button.nk-fact")).to_have_count(3)
+  expect(page.locator('button.nk-fact[type="button"]:has(> svg.nk-fact-end)')).to_have_count(4)
+  expect(page.locator("button.nk-fact")).to_have_count(4)
   page.wait_for_function("() => [...document.querySelectorAll('button.nk-fact')].every((row) => row.getBoundingClientRect().height >= 48)")
   expect(page.locator("div.nk-fact > svg.nk-fact-end")).to_have_count(0)
   # The heights are the row's own, whatever its padding and its words give.

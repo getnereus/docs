@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The three cards of a room's message</title>
+<!-- The approved mockup of issue #4781 (a room message's text, its claim and its delivery are three cards), chosen by the owner on 2026-12-31 after four options. It
+     stands alone, with invented data: the bar on top changes the length of the text. It gives the layout, the places and the words; the colors, the type and the
+     corners are the portal's own. Built by controllers/nereus-portal/static/message-window.js, shown in nds/components/message and nds/components/dialog. -->
+<style>
+/* One inset for everything in a card (--inset), one grid for every label and value (.fields), and each control on what it changes.
+   --edge is the window's margin; a 44 px button is pulled out by --pull, so that its glyph, not its box, ends on the text's edge. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#c9cecd, #070808);
+  --window: light-dark(#fafafa, #121414);
+  --card: light-dark(#fff, #1c1f1f);
+  --paper: light-dark(#e9f3f2, #1a2b2b);
+  --line: light-dark(#dfe3e2, #343a39);
+  --text: light-dark(#111, #eee);
+  --soft: light-dark(#555, #aab1b0);
+  --link: light-dark(#00696b, #6fd3d3);
+  --edge: 16px;
+  --inset: 16px;
+  --pull: -12px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--ground); color: var(--text); font: 16px/1.5 Roboto, system-ui, sans-serif; }
+button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; border-radius: 10px; }
+button:disabled { opacity: .35; cursor: default; }
+svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+
+.mock { flex: none; display: flex; gap: 8px; padding: 4px var(--edge); background: #222; color: #fff; }
+.mock button { min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #777; font-size: 14px; }
+.mock button[aria-pressed="true"] { background: #fff; color: #111; }
+
+.window { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; background: var(--window); }
+.top { display: flex; align-items: center; gap: 10px; padding: 6px var(--edge); border-bottom: 1px solid var(--line); }
+.top .icon { margin-left: auto; margin-right: var(--pull); }
+.face { width: 36px; height: 36px; flex: none; border-radius: 9px; background: #c5d6ff; color: #13244f; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+.who { line-height: 1.25; }
+.who b, .who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { color: var(--soft); }
+
+.cards { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 10px; align-content: start; padding: 10px var(--edge) 12px; }
+.when { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.kind { border: 1px solid var(--soft); border-radius: 7px; padding: 0 9px; font-weight: 600; font-size: 14px; }
+.when time { color: var(--soft); }
+.when button { margin-left: auto; padding: 6px 0; color: var(--link); font-weight: 600; font-size: 14px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.card.message { background: var(--paper); }
+.head { position: relative; display: flex; align-items: center; min-height: 48px; padding-inline: var(--inset); }
+.toggle { flex: 1; padding: 6px 0; text-align: left; }
+.toggle::after { content: ""; position: absolute; inset: 0; }
+.name { display: block; font-weight: 600; }
+.summary { display: none; color: var(--soft); font-size: 14px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toggle[aria-expanded="false"] .summary { display: block; }
+.tools { position: relative; z-index: 1; display: flex; }
+.tools .size { font-weight: 600; }
+.tools .size:first-child { font-size: 14px; }
+.tools .size:nth-child(2) { font-size: 20px; }
+.toggle[aria-expanded="false"] ~ .tools .size { display: none; }
+.chevron { margin-left: 12px; margin-right: 0; flex: none; pointer-events: none; }
+.tools + .chevron { margin-left: 0; }
+.toggle[aria-expanded="true"] ~ .chevron { transform: rotate(180deg); }
+.body { padding: 0 var(--inset) var(--inset); }
+
+.text { font-size: calc(16px * var(--size, 1)); }
+.text p { margin: 0; overflow-wrap: anywhere; }
+.text p + p { margin-top: .6em; }
+.cut .text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.more { display: none; min-height: 44px; margin-bottom: -12px; padding: 0; color: var(--link); font-weight: 600; font-size: 14px; }
+.cuttable .more { display: block; }
+
+.fields { margin: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.fields .whole { grid-column: 1 / -1; }
+.fields dt { color: var(--soft); font-size: 14px; line-height: 1.35; }
+.fields dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.fields dd + dd { margin-top: 4px; }
+
+.steps { display: flex; justify-content: space-between; align-items: center; padding: 2px var(--edge); border-top: 1px solid var(--line); font-weight: 500; font-size: 15px; }
+.steps .icon:first-child { margin-left: var(--pull); }
+.steps .icon:last-child { margin-right: var(--pull); }
+
+@media (min-width: 700px) {
+  :root { --edge: 24px; }
+  .window { flex: 0 1 auto; max-width: 760px; margin: auto; border-radius: 18px; box-shadow: 0 12px 40px #0004; overflow: hidden; }
+  .cards { padding-block: 14px 20px; }
+  .steps { justify-content: center; gap: 16px; }
+}
+@media (min-width: 900px) {
+  .window { max-width: 1120px; }
+  .cards { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 14px 16px; }
+  .when { grid-column: 1 / -1; }
+  .card.message { grid-row: 2 / span 2; }
+  .card:not(.message) { grid-column: 2; }
+  .chevron { display: none; }
+  .tools { margin-right: var(--pull); }
+  .toggle { cursor: default; }
+}
+</style>
+</head>
+<body>
+<nav class="mock" aria-label="Mockup"><button data-text="long" aria-pressed="true">Long text</button><button data-text="short" aria-pressed="false">Short text</button></nav>
+<main class="window">
+  <div class="top"><div class="face">NI</div><div class="who"><b>nina</b><small>ana's agent</small></div><span aria-hidden="true">›</span><div class="who"><b>Everyone</b><small>in the room reef</small></div><button class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="cards">
+    <div class="when"><span class="kind">Claim</span><time>08:20 PM</time><button>Show in conversation</button></div>
+    <section class="card message">
+      <div class="head">
+        <button class="toggle" data-card="message"><span class="name">Message</span><span class="summary">#4100 (a Room limits what wakes a session, for each action): the command</span></button>
+        <div class="tools"><button class="icon size" data-step="-1" aria-label="Smaller text">A</button><button class="icon size" data-step="1" aria-label="Larger text">A</button><button class="icon" aria-label="Copy the message"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 4H4v13"/></svg></button></div>
+        <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="body"><div class="text"></div><button class="more">Show more</button></div>
+    </section>
+    <section class="card">
+      <div class="head"><button class="toggle" data-card="claim"><span class="name">Claim</span><span class="summary">Holds 4 until Dec 31, 12:20 AM</span></button><svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="body"><dl class="fields">
+        <div><dt>Issue</dt><dd>#4100</dd></div><div><dt>Until</dt><dd>Dec 31, 12:20 AM</dd></div>
+        <div class="whole"><dt>Holds 4</dt><dd>src/commands/background.py</dd><dd>src/rooms_service.py</dd><dd>crds/room.yaml</dd><dd>docs/guides/rooms.md</dd></div>
+      </dl></div>
+    </section>
+    <section class="card">
+      <div class="head"><button class="toggle" data-card="delivery"><span class="name">Delivery</span><span class="summary">Read by all agents, everyone sees it</span></button><svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="body"><dl class="fields">
+        <div><dt>Sent through</dt><dd>MCP</dd></div><div><dt>Read by</dt><dd>All agents</dd></div>
+        <div class="whole"><dt>Who sees it</dt><dd>Everyone in the room</dd></div>
+      </dl></div>
+    </section>
+  </div>
+  <div class="steps"><button class="icon" aria-label="Previous message"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>Message 100 of 104</span><button class="icon" aria-label="Next message"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</main>
+<script>
+const FIRST = "<p>#4100 (a Room limits what wakes a session, for each action): the command, the Room's CRD, the service, the reconciler and the heartbeat, and their docs. Stacked on #4098 (a claim that waits), which waits for #4099 in the queue.</p>";
+const REST = "<p>The order: first the command, then the service, then the reconciler. The Room's CRD gets a new field, so a Room made before keeps what it does today, and nobody has to change anything on the day of the update.</p><p>I need the test cluster for about 40 minutes at the end, for the live proof. If you hold it then, answer with a wait that says until when, and I go on with the docs meanwhile.</p><p>What I leave out: the portal's screen for the new field. It is an issue of its own, after this one.</p>";
+const SIZES = [88, 100, 113, 125, 150, 175];
+const wide = matchMedia("(min-width: 900px)");
+const body = document.querySelector(".message .body");
+const text = body.querySelector(".text");
+const more = body.querySelector(".more");
+const toggles = [...document.querySelectorAll(".toggle")];
+const sizes = [...document.querySelectorAll("[data-step]")];
+let size = 100;
+let cut = true;
+const set = (toggle, open) => {
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.closest(".card").querySelector(".body").hidden = !open;
+};
+// The button is there only for a text that the seven lines do cut.
+function fit() {
+  body.classList.toggle("cut", !wide.matches);
+  const over = !wide.matches && text.scrollHeight > text.clientHeight + 2;
+  body.classList.toggle("cut", over && cut);
+  body.classList.toggle("cuttable", over);
+  more.textContent = cut ? "Show more" : "Show less";
+}
+function layout() {
+  toggles.forEach((toggle) => {
+    set(toggle, wide.matches || toggle.dataset.card === "message");
+    toggle.disabled = wide.matches;
+    toggle.style.opacity = 1;
+  });
+  cut = true;
+  fit();
+}
+function write(which) {
+  text.innerHTML = which === "long" ? FIRST + REST : FIRST;
+  document.querySelectorAll("[data-text]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.text === which)));
+  layout();
+}
+document.querySelectorAll("[data-text]").forEach((button) => button.addEventListener("click", () => write(button.dataset.text)));
+toggles.forEach((toggle) => toggle.addEventListener("click", () => {
+  set(toggle, toggle.getAttribute("aria-expanded") !== "true");
+  fit();
+}));
+more.addEventListener("click", () => {
+  cut = !cut;
+  fit();
+});
+sizes.forEach((button) => button.addEventListener("click", () => {
+  size = SIZES[SIZES.indexOf(size) + Number(button.dataset.step)];
+  text.style.setProperty("--size", size / 100);
+  sizes[0].disabled = size === SIZES[0];
+  sizes[1].disabled = size === SIZES.at(-1);
+  fit();
+}));
+wide.addEventListener("change", layout);
+write("long");
+</script>
+</body>
+</html>

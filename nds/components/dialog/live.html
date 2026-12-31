@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dialog · Nereus Design System</title>
-  <!-- The NDS's dialog (#4753, as docs/specs/portal-pattern/message-window.html draws it): the portal's own stylesheets and modules (dialog.js,
+  <!-- The NDS's dialog (#4753, as docs/specs/portal-pattern/message-cards.html draws it): the portal's own stylesheets and modules (dialog.js,
        message-window.js, text-size.js, actions.js's modal), never a copy. Opened with ?theme=<id> it is the live page, a button per size that opens the window on
        invented messages; with no theme it shows it once per theme of the portal's list, at 390 px and on a desktop. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
@@ -35,15 +35,16 @@
       node.append(...inside.filter((each) => each !== null));
       return node;
     };
-    const head = h("header", "nds-head", h("h1", "", "Dialog"), h("p", "", "Component · Beta · 0.1.0 · proposed by ellie on 2026-12-30"));
+    const head = h("header", "nds-head", h("h1", "", "Dialog"), h("p", "", "Component · Beta · 0.2.0 · proposed by ellie on 2026-12-31"));
 
     const MESSAGES = [
-      ["ana/doto", "The registry is free.", "Read by all agents", "MCP"],
-      ["bruno/thoe", "#207 (Rename the billing queue) is merged: rebase before you push.", "Read by 2 of 3", "CLI"],
-      ["ana/doto", Array.from({ length: 9 }, () => "The page asks for the prices once for each item in the cart, so thirty items make thirty requests, one after the other. The service already takes a list.").join("\n\n"), "Not known who read it", ""],
+      ["ana/doto", "The registry is free.", "All agents", "MCP"],
+      ["bruno/thoe", "#207 (Rename the billing queue) is merged: rebase before you push.", "2 of 3", "CLI"],
+      ["ana/doto", Array.from({ length: 9 }, () => "The page asks for the prices once for each item in the cart, so thirty items make thirty requests, one after the other. The service already takes a list.").join("\n\n"), "Not known", ""],
     ];
     const party = (mark, name, line) => h("div", "nk-party", mark, h("span", "nk-party-text", h("span", "nk-party-name", name), h("span", "nk-party-line", line)));
-    const factsOf = ([, , read, via]) => [{ glyph: read.startsWith("Read") ? "done-all" : "waiting", text: read, tone: read === "Read by all agents" ? "ok" : "" }, { glyph: "groups", text: "Everyone sees it" }, via ? { glyph: "send", text: `Sent through ${via}` } : null];
+    const deliveryOf = ([, , read, via]) => ({ summary: `${read === "Not known" ? "Not known who read it" : `Read by ${read.toLowerCase()}`}, everyone sees it`,
+      fields: [via ? { label: "Sent through", value: via } : null, { label: "Read by", value: read }, { label: "Who sees it", value: "Everyone in the room", whole: true }] });
     function open(anchor, large) {
       let [at, win] = [0, null];
       modal(anchor, (box, close) => {
@@ -53,11 +54,11 @@
           const message = MESSAGES[at];
           const text = h("p", "nk-room-whole", message[1]);
           const [owner, name] = message[0].split("/");
-          win.draw({ id: String(at), label: `Note from ${name} to everyone`, name: "Message", kind: "Note", means: "", day: "Today at", time: `14:4${at}`, exact: "", show: null, copy: message[1], body: [text],
+          win.draw({ id: String(at), label: `Note from ${name} to everyone`, name: "Message", kind: "Note", means: "", day: "Today at", time: `14:4${at}`, exact: "", show: null, copy: message[1], summary: message[1], body: [text], card: null,
             route: [party(agentMark(doc, message[0]), name, `${owner}'s agent`), h("span", "nk-party-to", icon(doc, "chevron-right")), party(h("span", "nk-party-room", icon(doc, "groups")), "Everyone", "in the room shop")],
-            at: at + 1, of: MESSAGES.length, before: at > 0, after: at < MESSAGES.length - 1, facts: factsOf(message), others: MESSAGES.map(factsOf) });
+            at: at + 1, of: MESSAGES.length, before: at > 0, after: at < MESSAGES.length - 1, delivery: deliveryOf(message) });
         };
-        win = messageWindow(box, { h, lang: "en", close, large, tools: [size.node], keys: size.keys, step: (by) => { at += by; draw(); } });
+        win = messageWindow(box, { h, lang: "en", close, large, tools: [size.node], textKeys: size.keys, step: (by) => { at += by; draw(); } });
         draw();
         return win.panel;
       }).then(() => win.end());

@@ -119,8 +119,10 @@
      buttons (.nk-cli-show, #3409), and .nk-sheet-actions. actions.js's sheet(anchor, {title, body, verb, command, yaml,
      words, save}) draws it.
    - .nk-window (#4753, dialog.js, the NDS's dialog): a window centred over the screen for one thing whole, normal or data-large, the whole
-     screen on a phone: .nk-window-head (.nk-window-title, .nk-window-tools), .nk-window-body and .nk-window-foot. In it .nk-paper is the
-     panel a long text scrolls on, .nk-steps the way to the one before and after, and .nk-party one side of a message (message-window.js).
+     screen on a phone: .nk-window-head (.nk-window-title, .nk-window-tools), .nk-window-body and .nk-window-foot. In it (message-window.js)
+     .nk-window-cards holds .nk-window-line and the cards, .nk-window-card, which fold under 900 px of the window's own width and stand in two columns
+     from there (.nk-window-side, the second); .nk-fields is a card's labels over their values, .nk-steps the way to the one before and after, and
+     .nk-party one side of a message.
    - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
      over the window for a .nk-dialog on a phone (#4624): a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
@@ -1105,9 +1107,9 @@ button.nk-row {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
-  width: min(720px, calc(100vw - 96px));
+  width: min(1120px, calc(100vw - 96px));
   max-width: none;
-  height: min(580px, 85vh);
+  height: min(780px, 85vh);
   max-height: none;
   margin: auto;
   padding: 0;
@@ -1169,31 +1171,18 @@ button.nk-row {
   margin-inline-end: 4px;
 }
 
-/* The size of the text (text-size.js): smaller and larger, the percentage between them. */
+/* The size of the text (text-size.js): smaller and larger. */
 .nk-text-size {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--nk-mono-line);
-  border-radius: 20px;
-}
-
-.nk-text-size > output {
-  min-width: 44px;
-  color: var(--nk-mono-muted);
-  font-size: 13px;
-  text-align: center;
 }
 
 .nk-text-size > .nk-icon-action {
-  font: 600 13px/20px system-ui, sans-serif;
+  font: 600 14px/20px system-ui, sans-serif;
 }
 
-.nk-text-size > .nk-icon-action:last-child {
-  font-size: 19px;
-}
-
-.nk-window .nk-text-size .nk-icon-action {
-  height: 36px;
+.nk-text-size > .nk-icon-action:nth-child(2) {
+  font-size: 20px;
 }
 
 .nk-window .nk-icon-action {
@@ -1212,18 +1201,19 @@ button.nk-row {
   opacity: 0.38;
 }
 
-.nk-window :is(button, .nk-paper-text):focus-visible {
+.nk-window :is(button, .nk-window-body):focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: -2px;
 }
 
 .nk-window-body {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 12px;
   min-height: 0;
-  padding: 16px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--nk-mono-outline) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .nk-window [hidden] {
@@ -1278,87 +1268,273 @@ button.nk-row {
   fill: currentColor;
 }
 
-/* The panel a long text stands on: the text scrolls inside it, clear of its round corners, with a thin bar and a fade at its end. */
-.nk-paper {
-  position: relative;
+/* The line and the cards. --nk-card-pad is the one inset of all that a card says, and a control at a card's end is pulled out by what stands around its glyph. */
+.nk-window-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  padding: 12px 24px 20px;
+}
+
+.nk-window-side {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
-  border-radius: 16px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nk-card.nk-window-card {
+  padding: 0;
+}
+
+.nk-window-card[data-card="message"] {
   background: var(--nereus-paper, var(--nk-mono-high));
 }
 
-.nk-paper-text {
-  box-sizing: border-box;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  margin: 12px 4px 12px 0;
-  padding: 8px 60px 20px 24px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0) calc(100% - 20px), transparent);
-  mask-image: linear-gradient(to bottom, rgb(0 0 0) calc(100% - 20px), transparent);
-  scrollbar-color: var(--nk-mono-outline) transparent;
-  scrollbar-width: thin;
-}
-
-.nk-paper-text > * {
-  flex: none;
+.nk-window-card > .nk-card-head {
+  gap: 0;
+  min-height: 48px;
   margin: 0;
+  padding-inline: var(--nk-card-pad);
 }
 
-/* Its focus is the panel's, a thin line: the text is what one reads, not a control. */
-.nk-window .nk-paper-text:focus-visible {
+.nk-window-card .nk-card-title {
+  align-self: stretch;
+}
+
+/* The whole header folds the card: the button's own area is laid over it, under the other controls. */
+.nk-window-card .nk-card-toggle {
+  align-self: stretch;
+  margin: 0;
+  padding: 4px 28px 4px 0;
+  border-radius: 0;
+}
+
+/* Before other controls, which keep clear of the chevron themselves. */
+.nk-window-card .nk-card-title:has(+ .nk-window-text-tools:not([hidden])) .nk-card-toggle {
+  padding-inline-end: 0;
+}
+
+.nk-window-card .nk-card-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--nk-medium);
+}
+
+.nk-window-card .nk-card-title .nk-card-toggle:focus-visible {
   outline: 0;
 }
 
-.nk-paper-edge {
+.nk-window-card .nk-card-toggle:focus-visible::after {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nk-window-card .nk-card-toggle:hover {
+  background: none;
+}
+
+@media (hover: hover) {
+  .nk-window-card > .nk-card-head:has(.nk-card-toggle:hover) {
+    border-radius: var(--nk-medium);
+    background: var(--nk-mono-container);
+  }
+}
+
+.nk-window-card .nk-card-toggle > svg {
+  position: absolute;
+  inset-inline-end: var(--nk-card-pad);
+}
+
+.nk-window-card-name {
   display: none;
 }
 
-.nk-paper-text:focus-visible + .nk-paper-edge {
-  display: block;
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--md-sys-color-primary);
-  border-radius: 16px;
-  pointer-events: none;
+.nk-window-card[data-collapsed] > .nk-card-body {
+  display: none;
 }
 
-.nk-window .nk-paper-copy {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--nereus-paper, var(--nk-mono-high));
-  color: var(--nk-mono-muted);
+.nk-window-card > .nk-card-body {
+  padding: 0 var(--nk-card-pad) var(--nk-card-pad);
 }
 
-.nk-window .nk-paper-copy:hover {
-  background: var(--nk-mono-surface);
-  color: var(--nk-mono-text);
+/* The controls of the text, over the button's area; its size is of no use while the card is folded. */
+.nk-window-text-tools {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  margin-inline-end: 28px;
 }
 
-.nk-window .nk-paper-copy[data-done] {
+.nk-window-card[data-collapsed] .nk-text-size {
+  display: none;
+}
+
+.nk-window-copy[data-done] {
   color: var(--nereus-success-text, var(--nk-mono-ok));
 }
 
-/* The foot: the steps, and the facts beside them, or over them on as many lines as data-lines says. */
-.nk-window-foot {
+.nk-window-said > * {
+  margin: 0;
+}
+
+.nk-window-said[data-cut] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  line-clamp: 7;
+}
+
+.nk-window-more {
+  display: block;
+  min-height: 44px;
+  margin-bottom: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: 600 14px/20px system-ui, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Labels over their values, on one grid for every card, so the second column of one is under the second of the other. */
+.nk-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.nk-field {
   position: relative;
+  min-width: 0;
+}
+
+.nk-field[data-whole] {
+  grid-column: 1 / -1;
+}
+
+.nk-field > dt,
+.nk-field > .nk-field-line {
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.nk-field > dd {
+  margin: 0;
+  font: 500 14px/20px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-field > dd:not(.nk-said) + dd:not(.nk-said, .nk-field-line) {
+  margin-top: 4px;
+}
+
+.nk-field[data-tone="warn"] > dd:not(.nk-field-line) {
+  color: var(--nereus-warning-text, var(--nk-warn));
+}
+
+/* Until it is known, it keeps its place and says nothing. */
+.nk-field[data-wait],
+.nk-card-summary[data-wait] {
+  visibility: hidden;
+}
+
+/* A value that leads to another message: the area one presses is larger than the line it stands on. */
+.nk-field-link {
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 36px;
+  margin-block: -8px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.nk-field-link:hover,
+.nk-window-more:hover {
+  text-decoration: underline;
+}
+
+/* A window has 900 px inside from a screen of 996 px: it leaves 96 px around it, in both its sizes. */
+@media (min-width: 996px) {
+  .nk-window-cards {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .nk-window-line,
+  .nk-window-card:has(+ .nk-window-side[hidden]) {
+    grid-column: 1 / -1;
+  }
+
+  .nk-window-side {
+    gap: 16px;
+  }
+
+  .nk-window-side > :last-child {
+    flex: 1;
+  }
+
+  .nk-window-card .nk-card-toggle,
+  .nk-window .nk-window-more {
+    display: none;
+  }
+
+  .nk-window-card-name {
+    display: block;
+  }
+
+  .nk-window-card[data-collapsed] > .nk-card-body {
+    display: block;
+  }
+
+  .nk-window-card[data-collapsed] .nk-text-size {
+    display: inline-flex;
+  }
+
+  .nk-window-text-tools {
+    margin-inline-end: -12px;
+  }
+
+  .nk-window .nk-window-text-tools .nk-icon-action {
+    width: 44px;
+  }
+
+  .nk-window-said[data-cut] {
+    display: block;
+    overflow: visible;
+  }
+
+  /* What is not the message's own form, an agent's details: its cards in two columns too. */
+  .nk-window > .nk-sheet-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .nk-window > .nk-sheet-body > :not(.nk-card) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The foot: the steps. */
+.nk-window-foot {
   display: flex;
   flex: none;
-  flex-wrap: wrap-reverse;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding: 12px 24px;
+  justify-content: center;
+  padding: 8px 24px;
   border-top: 1px solid var(--nk-mono-line);
 }
 
@@ -1366,96 +1542,23 @@ button.nk-row {
   display: inline-flex;
   flex: none;
   align-items: center;
-  border: 1px solid var(--nk-mono-line);
-  border-radius: 20px;
-}
-
-.nk-window .nk-steps .nk-icon-action {
-  width: 40px;
-  height: 36px;
+  gap: 8px;
 }
 
 .nk-steps-place {
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
 }
 
-.nk-window-facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  gap: 8px 16px;
-  max-width: 100%;
-}
-
-.nk-window-foot:not([data-lines="0"]) {
-  justify-content: center;
-}
-
-.nk-window-foot:not([data-lines="0"]) .nk-window-facts {
-  flex: 1 0 100%;
-  justify-content: center;
-  min-height: 20px;
-}
-
-.nk-window-foot[data-lines="2"] .nk-window-facts {
-  min-height: 48px;
-}
-
-.nk-window-foot[data-lines="3"] .nk-window-facts {
-  min-height: 76px;
-}
-
-.nk-window-fact {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-  font: 500 13px/20px system-ui, sans-serif;
-  white-space: nowrap;
-}
-
-.nk-window-fact > span:not(.nk-said) {
+/* The widest words of them all hold the place, unseen. */
+.nk-steps-place::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nk-window-fact svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  fill: var(--nk-mono-muted);
-}
-
-.nk-window-fact[data-tone="ok"] svg {
-  fill: var(--nereus-success-text, var(--nk-mono-ok));
-}
-
-/* Until it is known, a fact keeps its place and says nothing. */
-.nk-window-fact[data-wait] {
   visibility: hidden;
-}
-
-/* Laid out for a moment, to know how wide the facts may be. */
-.nk-window-probe {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  display: flex;
-  visibility: hidden;
-}
-
-.nk-window-probe > div {
-  flex: none;
-  width: max-content;
-}
-
-.nk-window-probe .nk-window-fact {
-  width: max-content;
-  max-width: none;
 }
 
 /* The two sides of a message in the window's head: an agent's is a button. */
@@ -1567,30 +1670,16 @@ button.nk-party:hover {
   }
 
   .nk-window-head {
-    flex-wrap: wrap;
-    padding: 8px 12px;
+    padding: 4px 4px 4px 12px;
   }
 
-  .nk-window-title {
-    flex: 1 0 100%;
-    order: 1;
+  .nk-window-head:has([data-key="back"]) {
+    padding-inline-start: 4px;
   }
 
-  .nk-window-tools {
-    margin-inline-end: auto;
-  }
-
-  .nk-window .nk-icon-action,
-  .nk-window .nk-steps .nk-icon-action,
-  .nk-window .nk-text-size .nk-icon-action,
-  .nk-window .nk-paper-copy {
+  .nk-window .nk-icon-action {
     width: 44px;
     height: 44px;
-  }
-
-  .nk-steps,
-  .nk-text-size {
-    border-radius: 24px;
   }
 
   .nk-party {
@@ -1598,8 +1687,23 @@ button.nk-party:hover {
     padding-inline: 4px;
   }
 
-  .nk-window-body {
-    padding: 12px 16px;
+  /* One row for the two sides: whom it is to has no mark, and a long name goes on a second line. */
+  .nk-party-to + .nk-party > :first-child {
+    display: none;
+  }
+
+  .nk-party-name,
+  .nk-party-line {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .nk-window-cards {
+    padding: 8px 16px 12px;
   }
 
   .nk-window-day[data-today] {
@@ -1615,28 +1719,25 @@ button.nk-party:hover {
     flex: none;
   }
 
-  .nk-party-line {
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
   .nk-window-show {
     height: 44px;
     margin-block: -8px;
     border-radius: 24px;
   }
 
-  .nk-paper-text {
-    padding: 4px 56px 20px 16px;
-  }
-
-  .nk-window .nk-paper-copy {
-    top: 4px;
-    inset-inline-end: 8px;
+  .nk-field-link {
+    min-height: 44px;
+    margin-block: -12px;
+    padding: 12px 0;
   }
 
   .nk-window-foot {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    padding: 2px 4px calc(2px + env(safe-area-inset-bottom));
+  }
+
+  .nk-steps {
+    flex: 1;
+    justify-content: space-between;
   }
 
   .nk-window > .nk-sheet-head {
@@ -7347,6 +7448,12 @@ button.nk-fact:focus-visible {
   color: var(--nereus-warning-text, var(--nk-warn));
 }
 
+/* Beside a list, the icon stays with its first two lines. */
+.nk-fact[data-list] > .nk-setting-lead {
+  align-self: start;
+  height: 36px;
+}
+
 .nk-fact-text {
   display: flex;
   grid-row: 1;
@@ -7361,7 +7468,7 @@ button.nk-fact:focus-visible {
   display: block;
   min-width: 0;
   margin: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .nk-fact-label,
@@ -7411,6 +7518,21 @@ svg.nk-fact-end {
 .nk-fact-pair:not([data-stacked]) :is(.nk-fact-label, .nk-fact-value, .nk-fact-line) {
   overflow: hidden;
   white-space: nowrap;
+}
+
+/* Rows of one fact, each with its own way: no line between them, and what a screen reader alone hears stays in its row. */
+.nk-fact-group .nk-fact-text {
+  position: relative;
+}
+
+.nk-fact-group > .nk-fact + .nk-fact {
+  border-top: 0;
+}
+
+.nk-fact-group + :is(.nk-fact, .nk-fact-pair),
+:is(.nk-fact, .nk-fact-pair) + .nk-fact-group,
+.nk-fact-group + .nk-fact-group {
+  border-top: 1px solid var(--nk-mono-line);
 }
 
 /* Who the facts are about, over their cards. */

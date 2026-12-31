@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 3900px; }
+    .nds-gallery iframe { height: 4160px; }
+    .nds-windowed { border-radius: 24px; background: var(--nk-mono-surface); }
     .nds-demo { display: grid; gap: 28px; max-width: 760px; padding: 16px; }
     .nds-demo-forms { display: grid; gap: 28px; min-width: 0; }
     .nds-demo h2 { margin: 0 0 4px; font: 600 14px/20px system-ui, sans-serif; }
@@ -29,7 +30,7 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
-    import { cardBoard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
+    import { cardBoard, foldingCard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
     import { measure } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
@@ -44,8 +45,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.3.0 · approved by the owner on 2026-12-26"),
-      h("p", "", "New in 0.3.0: the cards of an opened item may fold and reorder (summary, news, reset, per-form)."));
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.4.0 · approved by the owner on 2026-12-31"),
+      h("p", "", "New in 0.4.0: a card folds in a window too, with no board (windowed)."));
 
     const CARDS = [
       { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
@@ -162,6 +163,18 @@
       ]) {
         forms.append(stage(title, words, kept, false, { folded }).parentElement);
       }
+      // The cards of a window (#4781), with no board.
+      const windowed = h("figure"), inside = h("div", "nds-windowed"), all = h("div", "nk-window-cards");
+      windowed.dataset.ndsState = "windowed";
+      for (const [id, name, summary, folded, words] of [["text", "Message", "The registry is free.", false, "The registry is free."], ["known", "Delivery", "Read by all agents, everyone sees it", true, "Read by all agents."]]) {
+        const one = foldingCard(doc, { id, folded });
+        one.says(name, { summary });
+        one.body.append(h("p", "", words));
+        all.append(one.node);
+      }
+      inside.append(all);
+      windowed.append(h("h2", "", "In a window"), h("figcaption", "", "The same header, with no board and nothing to arrange. From 900 px inside, the window's cards are whole."), inside);
+      demo.append(windowed);
       // An opened item's plain cards (#4012), two of them in a pair.
       const plain = (name, ...lines) => {
         const section = h("section", "nk-card");

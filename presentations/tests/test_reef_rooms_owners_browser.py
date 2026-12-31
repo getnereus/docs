@@ -201,7 +201,7 @@ def test_a_direct_message_says_whom_it_is_to_on_its_line_and_its_details_say_onc
   box = room.page.locator("dialog.nk-room-sheet")
   # Said once, whole on hover and to a screen reader.
   room.expect(box.get_by_text(only, exact=True)).to_have_count(1)
-  room.expect(box.locator(f'.nk-window-fact[title="{only}"]')).to_have_count(1)
+  room.expect(box.locator(f'.nk-field[title="{only}"]')).to_have_count(1)
   # The recipient's owner is said there always, as the sender's is.
   room.expect(box.locator(".nk-party").nth(1)).to_contain_text(f"halia{words['of']}")
   live.whole(room.page, "a direct message")

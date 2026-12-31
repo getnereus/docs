@@ -128,7 +128,7 @@ class Sheet:
     self.facts = Facts(self.page)
     self.facts.agents, self.facts.asks, self.facts.kept = agents, list(asks), [each for each in kept]
     self.box = self.page.locator("dialog.nk-room-sheet")
-    self.head, self.body = self.box.locator(".nk-sheet-title, .nk-message-kind").first, self.box.locator(".nk-sheet-body, .nk-paper-text")
+    self.head, self.body = self.box.locator(".nk-sheet-title, .nk-message-kind").first, self.box.locator(".nk-sheet-body, .nk-window-body")
     self.filter = self.screen.locator(".nk-stream-filter")
     with self.page.expect_response(re.compile(r"/ops/asks$")):
       self.room.watch([each for each in kept], [each["agent"] for each in agents if each["phase"] != "away"] if len(agents) > 4 else live.FEW)
@@ -157,10 +157,14 @@ class Sheet:
     return self.box.locator(f'[data-key="{key}"]')
 
   def value(self, label):
-    return self.body.locator(f'.nk-fact:has(.nk-fact-label:text-is("{label}")) .nk-fact-value')
+    """What stands under a label: a row of an agent's card, or a field of a message's."""
+    return self.body.locator(f'.nk-fact:has(.nk-fact-label:text-is("{label}")) .nk-fact-value, .nk-field:has(dt:text-is("{label}")) > dd:not(.nk-said, .nk-field-line)')
 
   def line(self, label):
-    return self.body.locator(f'.nk-fact:has(.nk-fact-label:text-is("{label}")) .nk-fact-line')
+    return self.body.locator(f'.nk-fact:has(.nk-fact-label:text-is("{label}")) .nk-fact-line, .nk-field:has(dt:text-is("{label}")) > .nk-field-line')
+
+  def link(self, label):
+    return self.body.locator(f'.nk-field:has(dt:text-is("{label}")) .nk-field-link')
 
   def focused(self):
     return self.page.evaluate("() => document.activeElement.dataset.key || document.activeElement.className")
@@ -219,7 +223,7 @@ FAULTS = """() => {
       const box = node.getBoundingClientRect();
       if (!box.width || node.closest('svg')) continue;
       if (box.right > pane.right + 1 || box.left < pane.left - 1) faults.push(`passes: ${said(node)}`);
-      if (node.matches('button:not(.nk-message-agent, .nk-side), .nk-window-when, .nk-window-fact, .nk-party-line, .nk-party-name, .nk-steps-place, .nk-sheet-title > span, .nk-sheet-title, .nk-fact-label, .nk-fact-value, .nk-fact-line, .nk-agent-name, .nk-room-open-line,'
+      if (node.matches('button:not(.nk-message-agent, .nk-side), .nk-window-when, .nk-field dt, .nk-field dd:not(.nk-said), .nk-window-card-name, .nk-party-line, .nk-party-name, .nk-steps-place, .nk-sheet-title > span, .nk-sheet-title, .nk-fact-label, .nk-fact-value, .nk-fact-line, .nk-agent-name, .nk-room-open-line,'
         + '.nk-stream-words, .nk-identity-name')
         && getComputedStyle(node).display !== 'inline' && node.scrollWidth > node.clientWidth + 1) faults.push(`cut: ${said(node)}`);
       const least = innerWidth < 700 || !node.closest('.nk-window') ? 43.5 : 31.5;
@@ -398,7 +402,7 @@ def test_an_agent_s_details_are_the_api_s_fields(lists_page):
   sheet.expect(sheet.body.locator(".nk-identity")).to_have_text(re.compile("dotoana's agentHere now"))
   sheet.expect(sheet.value("Started by")).to_have_text("ana")
   sheet.expect(sheet.value("Runs on")).to_have_text("claude")
-  sheet.expect(sheet.value("Holds")).to_have_text(["k3d-ops", "the issue #221"])
+  sheet.expect(sheet.value("Holds 1")).to_have_text(["k3d-ops", "the issue #221"])
   sheet.expect(sheet.value("Messages sent")).to_have_text(re.compile("^2 since "))
   # What it holds leads to its claim, and what it read to the message; back returns to the agent, on what was touched.
   sheet.body.locator('button.nk-fact:has(.nk-fact-value:text-is("k3d-ops"))').click()
@@ -492,7 +496,7 @@ def test_an_ask_is_told_by_its_fields_and_changes_while_it_is_read(lists_page):
   expect(sheet.body.locator(".nk-room-answers")).to_have_text("Answers · 0No message answers it yet.")
   sheet.facts.asks = [OLD, fact(ASK, "answered")]
   sheet.say(ANSWER)
-  expect(sheet.body.locator(".nk-room-answers .nk-card-title")).to_have_text("Answers · 1")
+  expect(sheet.body.locator(".nk-room-answers-title")).to_have_text("Answers · 1")
   expect(sheet.value("State")).to_have_text("Answered, not decided")
   sheet.facts.asks = [OLD, fact(ASK, "decided-open", outcome="no-receipt", closes=at("14:50"))]
   sheet.say(m(112, "14:26", "triton", "decided", "ask from ana/halia: no receipt", re="m-0110", open=True, outcome="no-receipt"))
@@ -509,7 +513,7 @@ def test_an_ask_older_than_the_page_waits_too_and_opens_whole(lists_page):
   waits.click()
   sheet.expect(sheet.body.locator(".nk-room-whole")).to_have_text("May I take the staging database?")
   # Its session read on since it was asked, whatever the ask's own receipt said then.
-  sheet.expect(sheet.box.locator(".nk-window-fact > span:not(.nk-said)").first).to_have_text("Read by doto")
+  sheet.expect(sheet.value("Read by")).to_have_text("doto")
   # Its place in the conversation is asked for with a touch, however old (#4485).
   sheet.expect(sheet.key("show")).to_have_text("Show in the conversation")
 
@@ -517,10 +521,11 @@ def test_an_ask_older_than_the_page_waits_too_and_opens_whole(lists_page):
 def test_a_claim_leads_to_what_gave_it_back_and_the_release_to_its_claim(lists_page):
   sheet = in_state(lists_page, "msg-claim", PHONE)
   sheet.expect(sheet.value("Lasts")).to_have_text("60 min")
-  sheet.expect(sheet.line("Holds")).to_have_text("For #214")
-  sheet.body.locator('button.nk-fact:has(.nk-fact-label:text-is("Given back"))').click()
+  sheet.expect(sheet.value("Issue")).to_have_text("#214")
+  sheet.key("fold kind").click()
+  sheet.link("Given back").click()
   sheet.expect(sheet.head).to_have_text(re.compile("^Release"))
-  sheet.body.locator('button.nk-fact:has(.nk-fact-label:text-is("Its claim"))').click()
+  sheet.link("Its claim").click()
   sheet.expect(sheet.head).to_have_text(re.compile("^Claim"))
   for title in ("Release", "Claim"):
     sheet.key("back").click()
@@ -594,6 +599,9 @@ def test_a_message_is_drawn_from_the_page_while_its_answers_are_not_read_and_try
   sheet.expect(sheet.body).not_to_contain_text("No message answers it yet.")
   sheet.facts.fails = {}
   sheet.facts.kept.append(ANSWER)
+  # The folded card says why it has none, and its way to read them is inside.
+  sheet.expect(sheet.box.locator('[data-card="kind"] .nk-card-summary')).to_have_text("Its answers were not all read.")
+  sheet.key("fold kind").click()
   sheet.key("again").click()
   sheet.expect(sheet.body.locator(".nk-room-answers .nk-message")).to_have_count(1)
   sheet.key("close").click()
@@ -628,7 +636,7 @@ def test_who_leaves_while_the_agents_are_read_has_them_read_once_more(lists_page
   sheet.say(p("bruno/clio", "away"), p("carla/ione", "away"))
   assert sheet.facts.asked.count("agents") == reads + 1
   sheet.facts.let("agents")
-  sheet.expect(sheet.value("Holds")).to_have_text("k3d-ops")
+  sheet.expect(sheet.value("Holds 1")).to_have_text("k3d-ops")
   sheet.room.still()
   assert sheet.facts.asked.count("agents") == reads + 2
 
@@ -638,7 +646,7 @@ def test_what_an_open_agent_holds_follows_its_claims_and_releases(lists_page):
   sheet.expect(sheet.value("Holds")).to_have_text("Nothing")
   sheet.facts.agents = holding(CLUSTER)
   sheet.say(m(300, "14:35", "ana/doto", "claim", "I take the cluster.", resources=["k3d-ops"]))
-  sheet.expect(sheet.value("Holds")).to_have_text("k3d-ops")
+  sheet.expect(sheet.value("Holds 1")).to_have_text("k3d-ops")
   sheet.facts.agents = holding()
   sheet.say(m(301, "14:36", "ana/doto", "release", "It is free.", resources=["k3d-ops"]))
   sheet.expect(sheet.value("Holds")).to_have_text("Nothing")
@@ -655,6 +663,7 @@ def test_a_message_that_was_not_read_says_so_though_another_is_read_after_it(lis
   sheet.expect(sheet.body).to_contain_text("Reading.")
   sheet.facts.fails = {"messages": 503}
   sheet.key("move 1").click()
+  sheet.key("fold kind").click()
   sheet.expect(sheet.key("again")).to_be_visible()
   with sheet.page.expect_response(re.compile("/messages/m-0110$")):
     sheet.facts.let("messages/m-0110")
@@ -696,12 +705,13 @@ def test_answers_past_what_was_read_are_said(lists_page):
   sheet = Sheet(lists_page, [*HISTORY, ASK, ANSWER], [OLD, fact(ASK, "answered")])
   sheet.facts.more = True
   sheet.open("m-0110")
-  sheet.expect(sheet.body.locator(".nk-room-answers .nk-card-title")).to_have_text("Answers · 1+")
+  sheet.expect(sheet.body.locator(".nk-room-answers-title")).to_have_text("Answers · 1+")
   sheet.expect(sheet.body).to_contain_text("There may be later answers that are not shown here.")
 
 
 def test_an_answer_opens_too_and_leads_to_what_it_answers(lists_page):
   sheet = in_state(lists_page, "msg-ask", PHONE)
+  sheet.key("fold kind").click()
   sheet.key("answer m-0111").click()
   sheet.expect(sheet.value("Answers")).to_have_text("halia, ana's agent")
   sheet.key("back").click()

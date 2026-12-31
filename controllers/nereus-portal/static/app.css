@@ -7848,6 +7848,17 @@ div.nk-room-open:active {
   line-height: 16px;
 }
 
+/* What answers a message, in the card of its kind (message-window.js). */
+.nk-fields + .nk-room-answers {
+  margin-top: 12px;
+}
+
+.nk-room-answers-title {
+  margin: 0;
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
 .nk-room-answers .nk-message-answer {
   margin-left: 0;
 }

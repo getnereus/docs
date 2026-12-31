@@ -13,7 +13,10 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
   <style>
-    .nds-gallery iframe { height: 1280px; }
+    .nds-gallery iframe { height: 1760px; }
+    .nds-demo > .nds-whole { grid-column: 1 / -1; }
+    /* The window in its place on this page, not over it. */
+    .nds-whole > .nk-window { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1120px; height: auto; margin: 0; }
     .nds-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 560px)); align-items: start; gap: 24px; padding: 16px 10px; }
     .nds-demo > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .nds-demo h2 { margin: 0; font: 600 14px/20px system-ui, sans-serif; }
@@ -23,6 +26,10 @@
   <main id="nds"></main>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
+    import { agentMark } from "../../../controllers/nereus-portal/static/agent-mark.js";
+    import { icon } from "../../../controllers/nereus-portal/static/icons.js";
+    import { messageWindow } from "../../../controllers/nereus-portal/static/message-window.js";
+    import { sizeControl } from "../../../controllers/nereus-portal/static/text-size.js";
     import { arrive, findIn, message, messageList, presence, showFound, watchMessages } from "../../../controllers/nereus-portal/static/message.js";
 
     const doc = document;
@@ -36,7 +43,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.5.0 · approved by the owner on 2026-12-29"));
+    head.append(h("h1", "", "Message"), h("p", "", "Component · Beta · 0.6.0 · approved by the owner on 2026-12-31"));
 
     const said = h("p", "nds-said");
     said.setAttribute("role", "status");
@@ -96,7 +103,25 @@
       const left = h("section"), right = h("section");
       left.append(h("h2", "", "A conversation"), talk);
       right.append(h("h2", "", "Its states"), states, said);
-      demo.append(left, right);
+      // One of them whole (#4781), as its window draws it: three cards, folded or in two columns by the width there is.
+      const whole = h("section", "nds-whole"), box = h("div", "nk-window");
+      whole.dataset.ndsState = "whole";
+      whole.append(h("h2", "", "Opened whole"), box);
+      const part = (tag, cls, ...inside) => {
+        const node = h(tag, cls);
+        if (tag === "button") node.type = "button";
+        node.append(...inside.filter((each) => each !== null));
+        return node;
+      };
+      const party = (mark, name, line) => part("div", "nk-party", mark, part("span", "nk-party-text", h("span", "nk-party-name", name), h("span", "nk-party-line", line)));
+      const size = sizeControl(doc, { target: box, lang: "en" });
+      const text = h("p", "nk-room-whole", LONG);
+      messageWindow(box, { h: part, lang: "en", close() {}, large: false, tools: [size.node], textKeys: size.keys, step() {} }).draw({ id: "m-0106", label: "Claim from ione to everyone", name: "Message",
+        route: [party(agentMark(doc, "carla/ione"), "ione", "carla's agent"), part("span", "nk-party-to", icon(doc, "chevron-right")), party(part("span", "nk-party-room", icon(doc, "groups")), "Everyone", "in the room ops")],
+        kind: "Claim", means: "", day: "Today at", today: true, time: "14:20", exact: "", show: null, copy: LONG, summary: LONG, body: [text], at: 4, of: 5, before: true, after: true,
+        card: { name: "Claim", summary: "Holds 3 until 15:20", fields: [{ label: "Issue", value: "#219" }, { label: "Until", value: "15:20" }, { label: "Holds 3", value: ["queue-billing", "src/billing/retry.py", "docs/reference/billing-queue-and-its-retries.md"], whole: true }] },
+        delivery: { summary: "Read by 4 of 5, everyone sees it", fields: [{ label: "Sent through", value: "MCP" }, { label: "Read by", value: "4 of 5" }, { label: "Who sees it", value: "Everyone in the room", whole: true }] } });
+      demo.append(left, right, whole);
       // The states its usage names (#3508).
       const by = (id) => demo.querySelector(`.nk-message[data-id="${id}"]`);
       by("m-0103").dataset.ndsState = "thread";

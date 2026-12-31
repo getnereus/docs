@@ -11,14 +11,15 @@
   "end": "0.1.0",
   "pair": "0.1.0",
   "stacked": "0.1.0",
-  "identity": "0.1.0"
+  "identity": "0.1.0",
+  "list": "0.2.0"
  },
  "drawing": "<span class=\"nds-box nds-pad\"> <span> <span class=\"nk-fact\">{icon:timer}<span class=\"nk-fact-text\"><span class=\"nk-fact-label\">Here since</span><span class=\"nk-fact-value\">13:02</span></span></span> <span class=\"nk-fact\">{icon:lock}<span class=\"nk-fact-text\"><span class=\"nk-fact-label\">Holds</span><span class=\"nk-fact-value\">registry</span></span>{icon:chevron-right}</span> </span> </span>",
  "maturity": "Beta",
- "version": "0.1.0",
+ "version": "0.2.0",
  "approved": {
   "by": "owner",
-  "date": "2026-12-26"
+  "date": "2026-12-31"
  },
  "mockup": "docs/specs/portal-pattern/rooms-live.html",
  "modules": [
@@ -29,7 +30,7 @@
  "summary": "Facts in groups (fact-rows.js), each group the kit's card of rows (.nk-card.nk-settings) under a short heading. A fact is an icon and a small label over its value, 40 px high or more; one that opens something is a button with a chevron, 48 px or more. Two short facts stand side by side only when both fit on one line. The identity (the large mark, the name, a line and the state) says over the cards who they are about.",
  "usage": {
   "when": [
-   "Saying what is known of one agent or one message, in a sheet or an item's pane."
+   "Saying what is known of one agent, in a sheet or an item's pane."
   ],
   "not-when": [
    "A setting the person changes: the settings row (.nk-setting).",
@@ -44,13 +45,15 @@
    "end: a control of its own at the end of a row that opens nothing.",
    "pair: two short facts on one row, in two equal columns.",
    "stacked: a pair that does not fit side by side, a row each.",
-   "identity: who the facts are about, over the cards."
+   "identity: who the facts are about, over the cards.",
+   "list: one label with the count over one line for each value, as what an agent holds until the same time."
   ],
   "content": [
    "A label of one to three words, then the value; what is not known says so.",
    "Groups with a heading of one or two words, each fact said once."
   ],
   "do": [
+   "Say a label once for all its values, with their count, never once for each.",
    "Pair only facts that are short in both languages, and call watchFacts once they are drawn.",
    "Put a chevron only where the row goes somewhere (factRow's open)."
   ],

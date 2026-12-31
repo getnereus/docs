@@ -14,7 +14,7 @@ opened = pieces.opened
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("state, size, wide", [("normal", (1280, 800), 720), ("large", (1536, 860), 1200), ("large", (390, 844), 390)])
+@pytest.mark.parametrize("state, size, wide", [("normal", (1280, 800), 1120), ("large", (1536, 860), 1200), ("large", (390, 844), 390)])
 def test_the_dialog_opens_steps_and_gives_the_focus_back(opened, state, size, wide, theme):
   page = opened("dialog", *size, theme=theme)
   button = page.locator(f'[data-nds-state="{state}"]')
@@ -23,7 +23,7 @@ def test_the_dialog_opens_steps_and_gives_the_focus_back(opened, state, size, wi
   box.wait_for()
   page.wait_for_function("() => document.getAnimations().every((each) => each.playState !== 'running')")
   page.wait_for_function("(wide) => Math.round(document.querySelector('dialog').getBoundingClientRect().width) === wide", arg=wide)
-  page.wait_for_function("() => document.activeElement.className === 'nk-paper-text'")
+  page.wait_for_function("() => document.activeElement.className === 'nk-window-body'")
   for key, says in (("move 1", "Message 2 of 3"), ("move 1", "Message 3 of 3"), ("move -1", "Message 2 of 3")):
     at = box.locator(f'[data-key="{key}"]').bounding_box()
     page.mouse.click(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
