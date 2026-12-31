@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal home mockup</title>
+<!--
+  A mockup of the portal's home (#3759), on a phone, a tablet and a desktop. The home is a list of groups, one at least,
+  and every card lives in a group: what needs the person (Approvals, Your requests, Not ready), Notices, Audit, the
+  widgets the Reefs offer and the Shortcuts card. Nothing is fixed: the person places, sizes, folds, groups and removes
+  them in Arrange. A card that asks something says how many; the Attention widget, a card like the others, sums them
+  with a link to each, and without it their group's title shows the sum. It is a drawing with
+  invented data: no network, no real person, Project or id. Approved by the owner (2026-12-31). Nothing here is built; the screen "How it works" says what
+  exists today and what is proposed.
+
+  The strip at the very top is the mockup's own. Every state has an address:
+    ?screen=home|quiet|unread|arrange|gallery|how|options|sources
+    &size=phone|tablet|desktop   (left out: the window's own width; under 600 px it is always the phone)
+    &theme=light|dark            (left out: the system's)
+    &person=admin|member
+    &layout=a|b|one              (the starting arrangement. a: the group "Needs you" across the top, recommended;
+                                  b: the same group as a column at the left; one: a single group with no title)
+    &folded=1                    (every card folded: a count, a Failed or a Not read state still shows)
+    &bare=1                      (hides the mockup's strip, for screenshots)
+  In "arrange" a group, a card or a shortcut is dragged by its handle, with a pointer or a finger: it lifts, the others
+  slide to open its place, Escape or a drop outside takes it back. Every change of place slides the same way (200 ms,
+  the portal's standard easing), and not at all under prefers-reduced-motion. The keys work on a handle: arrows move (a
+  card past its group's edge goes to the next group), + and - change a card's size or a group's width, Delete removes a
+  card or a shortcut, Ctrl+Z undoes, Esc is Done. The arrangement is kept in this browser (localStorage), as the
+  portal's card layouts are today. The icons are the portal's own (static/icons.js: Material Symbols, Apache 2.0).
+-->
+<style>
+:root {
+  --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  --nereus-surface: #fafafa; --nereus-surface-container-low: #fff; --nereus-outline-variant: #e5e5e5;
+  --nereus-on-surface: #0a0a0a; --nereus-on-surface-variant: #525252;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-error-container: #f9dedc; --nereus-on-error-container: #410e0b;
+  --nereus-success: #1f7a3a; --nereus-success-text: #1d7337; --nereus-warning: #b06a0f; --nereus-warning-text: #8f560b;
+  --nereus-info: #00639b; --nereus-over: #b3261e;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #fff;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --ok-bg: #e2f1e6; --warn-bg: #f6ead8; --info-bg: #dcecf7;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .16);
+  /* The portal's own motion tokens (static/app.css). */
+  --md-sys-motion-duration-short4: 200ms; --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-theme="dark"] {
+  --nereus-surface: #000; --nereus-surface-container-low: #0c0c0c; --nereus-outline-variant: #262626;
+  --nereus-on-surface: #f5f5f5; --nereus-on-surface-variant: #a3a3a3;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-error-container: #8c1d18; --nereus-on-error-container: #f9dedc;
+  --nereus-success: #5cc27e; --nereus-success-text: #5cc27e; --nereus-warning: #e09a3a; --nereus-warning-text: #e09a3a;
+  --nereus-info: #5ec4ff; --nereus-over: #ff8a80;
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --ok-bg: #12301c; --warn-bg: #33240e; --info-bg: #0f2a3a;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .7);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 14px; line-height: 20px; color: var(--nereus-on-surface); background: var(--nereus-surface-container-highest); }
+h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The mockup's own strip. */
+.mock { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 6px 12px; background: #15173a; color: #fff; font: 12px/16px var(--mono); border-bottom: 2px dashed #8f93d8; }
+.mock b { letter-spacing: .08em; }
+.mock form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mock form[hidden] { display: none; }
+.mock button { color: #fff; min-height: 30px; text-align: left; }
+.mock button[aria-expanded="true"] span { display: none; }
+.mock label { display: inline-flex; align-items: center; gap: 6px; }
+.mock select { background: #262a5c; color: #fff; border: 1px solid #8f93d8; border-radius: 6px; padding: 0 6px; min-height: 30px; max-width: 100%; }
+.mock :focus-visible { outline-color: #fff; }
+@media (pointer: coarse), (max-width: 599px) { .mock select, .mock button { min-height: 44px; } }
+[data-bare] .mock { display: none; }
+
+/* The stage: the drawing at the size asked for; framed when the window is wider than that size. */
+#stage { background: var(--nereus-surface); min-height: 100vh; }
+#stage[data-framed] { margin: 16px auto; border: 1px solid var(--nereus-outline); border-radius: 20px; overflow: clip; min-height: 780px; }
+#stage[data-framed][data-size="phone"] { width: 390px; }
+#stage[data-framed][data-size="tablet"] { width: 820px; }
+
+/* The shell, as the portal draws it: a menu at the side on a desktop, behind its button on a tablet, a bar at the foot on a phone. */
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: inherit; }
+[data-size="desktop"] .shell { grid-template-columns: 248px minmax(0, 1fr); }
+.menu { display: none; }
+[data-size="desktop"] .menu { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-right: 1px solid var(--nereus-outline-variant); position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 8px 12px 16px; font-weight: 700; font-size: 16px; }
+.brand span { display: block; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.brand .i { width: 28px; height: 28px; }
+.menu a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 20px; text-decoration: none; }
+.menu a:hover { background: var(--nereus-surface-container); }
+.menu a[aria-current] { background: var(--nereus-secondary-container); font-weight: 600; }
+.menu .who { margin-top: auto; padding: 12px; border-top: 1px solid var(--nereus-outline-variant); }
+.who b, .who span { display: block; overflow-wrap: anywhere; }
+.who span { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.top { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface); position: sticky; top: 0; z-index: 2; }
+[data-size="desktop"] .top { padding: 0 24px; position: static; }
+.top .place { font-size: 18px; line-height: 24px; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.place small { font-weight: 400; font-size: 14px; color: var(--nereus-on-surface-variant); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--nereus-secondary-container); font-size: 12px; font-weight: 700; flex: none; }
+.foot { display: none; }
+[data-size="phone"] .foot { display: grid; grid-template-columns: repeat(3, 1fr); position: sticky; bottom: 0; background: var(--nereus-surface-container); border-top: 1px solid var(--nereus-outline-variant); z-index: 2; }
+.foot a { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; min-height: 56px; font-size: 12px; line-height: 16px; text-decoration: none; }
+.foot a[aria-current] { font-weight: 700; }
+.foot a[aria-current] .i { background: var(--nereus-secondary-container); border-radius: 12px; width: 52px; height: 26px; padding: 3px 16px; }
+.foot .i { height: 26px; }
+.page { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+[data-size="desktop"] .page { padding: 24px 32px 32px; gap: 20px; max-width: 1320px; width: 100%; }
+
+/* Buttons: one filled button leads, the others are outlined; 44 px on the sizes a finger uses. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--nereus-outline); border-radius: 20px; font-weight: 600; text-decoration: none; white-space: nowrap; background: var(--nereus-surface-container-low); }
+.btn:hover { background: var(--nereus-surface-container-high); }
+.btn.fill { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.btn.text { border-color: transparent; background: none; color: var(--md-sys-color-primary); padding: 0 8px; }
+.btn[disabled], .ib[disabled] { opacity: .38; cursor: default; }
+.ib { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.ib:hover { background: var(--nereus-surface-container-high); }
+.ib.line { border: 1px solid var(--nereus-outline); }
+[data-size="phone"] .btn, [data-size="tablet"] .btn { min-height: 44px; }
+[data-size="phone"] .ib, [data-size="tablet"] .ib { width: 44px; height: 44px; }
+
+/* The head: what the page says in one line, and its commands in one row. */
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.head .ht { flex: 1 1 240px; min-width: 0; }
+h1 { font-size: 24px; line-height: 32px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+h1:focus { outline: none; }
+h1 .i { width: 26px; height: 26px; }
+[data-size="phone"] h1 { font-size: 22px; line-height: 28px; }
+[data-size="phone"] .head { flex-wrap: nowrap; align-items: flex-start; }
+[data-size="phone"] .head .ht { flex: 1 1 0; }
+[data-size="phone"] .head .acts { flex-wrap: nowrap; }
+.sub { color: var(--nereus-on-surface-variant); margin-top: 2px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tone-ok { color: var(--nereus-success-text); } .tone-err { color: var(--nereus-error); } .tone-warn { color: var(--nereus-warning-text); }
+.read { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); text-align: right; }
+.sect { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--nereus-on-surface-variant); }
+.block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* Cards. */
+.card { background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); border-radius: 16px; padding: 16px; min-width: 0; }
+[data-size="phone"] .card { padding: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 600; background: var(--nereus-surface-container-high); color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.chip .i { width: 14px; height: 14px; }
+.chip[data-tone="ok"] { background: var(--ok-bg); color: var(--nereus-success-text); }
+.chip[data-tone="warn"] { background: var(--warn-bg); color: var(--nereus-warning-text); }
+.chip[data-tone="err"] { background: var(--nereus-error-container); color: var(--nereus-on-error-container); }
+.chip[data-tone="info"] { background: var(--info-bg); color: var(--nereus-info); }
+
+.ah { display: flex; align-items: center; gap: 12px; }
+.ah .n { font-size: 32px; line-height: 36px; font-weight: 700; min-width: 20px; }
+.rows { margin-top: 12px; }
+.rows li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--nereus-outline-variant); }
+.rt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rt b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.rt > span { display: block; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); margin-top: 2px; }
+.cf { display: flex; border-top: 1px solid var(--nereus-outline-variant); padding-top: 8px; margin: 0 0 -8px; }
+.cf .btn.text { margin-left: -8px; }
+.why { margin-top: 12px; }
+.why + .sub { margin-bottom: 12px; }
+
+/* Shortcuts. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; margin: 12px -8px -4px; }
+[data-size="phone"] .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.tile { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: 12px; text-decoration: none; min-width: 0; }
+a.tile:hover { background: var(--nereus-surface-container-high); }
+.tile.ghost { background: var(--nereus-surface-container-low); border: 1px solid var(--md-sys-color-primary); }
+.tile .ic { width: 32px; height: 32px; border-radius: 8px; background: var(--nereus-surface-container-high); display: grid; place-items: center; flex: none; }
+.nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nm b { display: block; font-weight: 600; }
+.nm span { display: block; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.nm .st { display: inline; color: var(--nereus-success-text); font-weight: 600; }
+
+.wh { display: flex; align-items: flex-start; gap: 8px; margin: -6px -8px 0 0; }
+.wh h3 { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; padding-top: 8px; }
+.wh h3 a { text-decoration: none; }
+.wh h3 a:hover { text-decoration: underline; }
+[data-size="phone"] .wh h3 a, [data-size="tablet"] .wh h3 a { display: inline-block; padding: 12px 12px 12px 0; margin: -12px 0; min-width: 44px; }
+.wh h3 span { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+.wh .chip { margin-top: 8px; }
+.w:not([data-folded]) .fold .i { transform: rotate(180deg); }
+.w[data-folded] .chips { align-items: center; }
+.w[data-folded] .wb { display: none; }
+.wk { font-weight: 700; margin-top: 8px; white-space: nowrap; }
+.wb { margin-top: 4px; display: flex; flex-direction: column; gap: 8px; }
+.wh .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
+.fig { font-size: 32px; line-height: 36px; font-weight: 700; overflow-wrap: anywhere; }
+.fig .unit { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+[data-size="phone"] .w[data-span="S"] .fig { font-size: 26px; line-height: 32px; }
+.wl { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); overflow-wrap: anywhere; }
+.wrows li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--nereus-outline-variant); overflow-wrap: anywhere; }
+.wrows li span { color: var(--nereus-on-surface-variant); text-align: right; }
+.wrows li b { font-weight: 600; }
+
+/* Charts: shapes in SVG, words in HTML, so a chart stretches and its text does not. */
+.chart { display: block; width: 100%; height: 72px; border-radius: 6px; overflow: hidden; }
+.w[data-span="L"] .chart { height: 140px; }
+.z-push { fill: var(--nereus-info); fill-opacity: .14; } .z-steady { fill: var(--nereus-success); fill-opacity: .24; } .z-slow { fill: var(--nereus-over); fill-opacity: .1; }
+.z-now { fill: var(--nereus-on-surface); fill-opacity: .07; }
+.l-used { fill: none; stroke: var(--nereus-success); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.l-fore { fill: none; stroke: var(--nereus-on-surface-variant); stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.l-dot { stroke: var(--nereus-success); stroke-width: 10; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); text-align: center; }
+.days b { color: var(--nereus-on-surface); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; line-height: 16px; }
+.legend li { display: inline-flex; align-items: center; gap: 4px; }
+.legend .i { width: 14px; height: 14px; }
+.k-push { color: var(--nereus-info); } .k-ok { color: var(--nereus-success-text); } .k-slow, .k-err { color: var(--nereus-error); } .k-quiet { color: var(--nereus-on-surface-variant); }
+.bar { display: block; width: 100%; height: 10px; border-radius: 5px; overflow: hidden; }
+.b-track { fill: var(--nereus-surface-container-highest); } .b-ok { fill: var(--nereus-success); } .b-quiet { fill: var(--nereus-outline); } .b-err { fill: var(--nereus-error); }
+
+.abar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.abar .sp { flex: 1; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; line-height: 20px; color: var(--nereus-on-surface-variant); }
+[data-size="phone"] .keys { display: none; }
+kbd { font: 12px/16px var(--mono); border: 1px solid var(--nereus-outline); border-radius: 4px; padding: 1px 5px; background: var(--nereus-surface-container-low); color: var(--nereus-on-surface); }
+.arr .sp { flex: 1; }
+.handle { cursor: grab; touch-action: none; color: var(--nereus-on-surface-variant); }
+/* A drag: the item's place stays as an outlined gap, and a lifted copy follows the pointer (the kit's dragged card: its border and shadow). */
+.arr[data-gap] { background: transparent; border-color: transparent; outline: 2px dashed var(--nereus-outline); outline-offset: -2px; }
+.arr[data-gap] > * { opacity: 0; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 8; margin: 0; pointer-events: none; border-color: var(--md-sys-color-primary);
+  transition: scale var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard), box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard), opacity var(--md-sys-motion-duration-short4) linear; }
+.ghost[data-up] { scale: 1.03; box-shadow: 0 8px 24px rgb(0 0 0 / 28%); }
+.ghost[data-out] { opacity: .7; }
+.ghost[data-land] { transition: translate var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard), scale var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard), box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+[data-dragging], [data-dragging] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.seg { display: inline-flex; border: 1px solid var(--nereus-outline); border-radius: 18px; overflow: hidden; }
+.seg button { min-width: 36px; height: 32px; font-weight: 600; font-size: 12px; }
+.seg button + button { border-left: 1px solid var(--nereus-outline); }
+.seg button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.seg button:focus-visible { outline-offset: -3px; border-radius: 16px; }
+[data-size="tablet"] .seg button, dialog .seg button { min-width: 48px; height: 44px; }
+.tile.arr { flex-direction: row; align-items: center; padding: 4px; gap: 4px; }
+
+/* The gallery. */
+.reef { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.reef small { font-size: 12px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+.reefs { display: flex; flex-wrap: wrap; gap: 24px 16px; }
+.gal { display: flex; flex-wrap: wrap; gap: 16px; flex: 1; }
+.g { display: flex; flex-direction: column; gap: 10px; width: 272px; }
+[data-size="phone"] .reefs, [data-size="phone"] .reefs > .block { display: flex; flex-direction: column; align-items: stretch; }
+[data-size="phone"] .g { width: 100%; }
+.pv { border: 1px dashed var(--nereus-outline); border-radius: 12px; padding: 12px; background: var(--nereus-surface); display: flex; flex-direction: column; gap: 6px; }
+.g h3 { font-size: 14px; line-height: 20px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.g h3 small { font-size: 12px; font-weight: 400; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.gf { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.gf .btn:only-child { margin-left: auto; }
+
+/* Sheets and dialogs: a bottom sheet on a phone, a dialog elsewhere. */
+dialog { border: 0; border-radius: 20px; padding: 20px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); background: var(--nereus-surface-container-low); color: var(--nereus-on-surface); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog[data-sheet] { margin: auto auto 0; width: min(390px, 100vw); max-width: 100vw; border-radius: 20px 20px 0 0; padding-bottom: 24px; }
+dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.dg { display: flex; flex-direction: column; gap: 12px; }
+.dg .acts { justify-content: flex-end; }
+.ck { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ck input { width: 20px; height: 20px; accent-color: var(--md-sys-color-primary); flex: none; }
+.snack { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: calc(100vw - 32px); background: var(--nereus-on-surface); color: var(--nereus-surface); padding: 10px 16px; border-radius: 8px; box-shadow: var(--shadow); z-index: 9; }
+.snack:empty { display: none; }
+
+/* The pages about the mockup. */
+.doc { padding: 24px 16px 48px; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.doc h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.doc .card { display: flex; flex-direction: column; gap: 8px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+[data-size="phone"] .cols { grid-template-columns: minmax(0, 1fr); }
+.doc li { padding-left: 14px; position: relative; overflow-wrap: anywhere; }
+.doc li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--nereus-outline); }
+.doc li + li { margin-top: 6px; }
+pre { font: 12px/18px var(--mono); background: var(--nereus-surface-container); border-radius: 8px; padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre i { font-style: normal; color: var(--nereus-on-surface-variant); }
+.doc a { color: var(--md-sys-color-primary); overflow-wrap: anywhere; }
+.doc a.btn { color: inherit; align-self: flex-start; }
+.doc dt { font-weight: 600; margin-top: 8px; }
+
+/* The page: a list of groups, each a quiet title over its cards. A group is a whole row, two thirds or one third on a desktop,
+   whole or half on a tablet, always whole on a phone. */
+.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.grp { grid-column: span 3; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.grp[data-width="two"] { grid-column: span 2; }
+.grp[data-width="one"] { grid-column: span 1; }
+[data-size="tablet"] .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+[data-size="tablet"] .grp { grid-column: span 2; }
+[data-size="tablet"] .grp[data-width="two"], [data-size="tablet"] .grp[data-width="one"] { grid-column: span 1; }
+[data-size="phone"] .groups { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+[data-size="phone"] .grp, [data-size="phone"] .grp[data-width] { grid-column: auto; }
+.gt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 24px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--nereus-on-surface-variant); }
+.gsum { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--nereus-on-surface); color: var(--nereus-surface); font-size: 13px; font-weight: 700; }
+.gcalm { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: var(--nereus-on-surface); }
+/* Cards: a size is a width, and a row of cards always fills its group. */
+.glist { display: flex; flex-wrap: wrap; gap: 16px; }
+[data-size="phone"] .glist { gap: 12px; }
+.w { flex: 1 1 160px; min-width: 0; }
+.w[data-span="M"] { flex: 2 1 340px; }
+.w[data-span="L"] { flex: 1 1 100%; }
+.ah h3 { flex: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.ah h3 span { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+.ah h3:focus { outline: none; }
+.ah .fold { margin: -6px -8px -6px -4px; }
+.ah .fold .i { transition: transform .15s; }
+.ah + .wb { margin-top: 0; }
+.w[data-span="S"] .wh, [data-size="phone"] .w[data-folded] .wh { flex-wrap: wrap; }
+.w[data-span="S"] .chips, [data-size="phone"] .w[data-folded] .chips { order: 3; flex-basis: 100%; justify-content: flex-start; align-items: center; }
+.w[data-span="S"] .chips > *, [data-size="phone"] .w[data-folded] .chips > * { margin-top: 0; }
+.att { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.at { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 28px; font-weight: 600; }
+.at .an { font-size: 28px; line-height: 32px; font-weight: 700; }
+.at .i { width: 24px; height: 24px; }
+.ap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--nereus-on-surface-variant); }
+.ap a { color: var(--md-sys-color-primary); font-weight: 600; text-underline-offset: 3px; }
+[data-size="phone"] .ap a, [data-size="tablet"] .ap a { display: inline-block; padding: 12px 0; min-width: 44px; }
+[data-size="desktop"] .att:not([data-span="L"]), [data-size="tablet"] .att:not([data-span="L"]) { flex-direction: column; align-items: flex-start; padding: 16px; }
+[data-size="desktop"] .att[data-span="M"] .ap, [data-size="tablet"] .att[data-span="M"] .ap { flex-direction: column; align-items: flex-start; }
+.card:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+/* Arrange, in two levels: a group, and the cards in it. Every row is a handle, a name, Move up, Move down and one menu. */
+.ga { gap: 8px; padding: 8px; border: 1px solid var(--nereus-outline-variant); border-radius: 16px; background: var(--nereus-surface-container); }
+.gh, .arr > div { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.gname { flex: 1 1 80px; min-width: 0; height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 16px; font-weight: 600; }
+.gname:hover, .gname:focus { border-color: var(--nereus-outline); background: var(--nereus-surface-container-low); }
+.gname::placeholder { color: var(--nereus-on-surface-variant); font-weight: 400; opacity: 1; }
+[data-size="phone"] .gname, [data-size="tablet"] .gname { height: 44px; }
+.gcount { display: none; padding-right: 4px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.ga[data-squash] .gcount { display: inline; }
+.ga[data-squash] .glist, .ga[data-squash] .hint { display: none; }
+.hint { padding: 0 8px 4px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.glist:not(:empty) + .hint { display: none; }
+.glist.arranging { gap: 8px; }
+/* A card that slides while its width changes may pass the edge for a moment: it is cut there, with room for a focus ring. */
+.groups.arranging { overflow-x: hidden; margin: -4px; padding: 4px; }
+.glist.arranging .w { flex-basis: 250px; }
+.glist.arranging .w[data-span="M"] { flex-basis: 340px; }
+.glist.arranging .w[data-span="L"] { flex-basis: 100%; }
+.arr { display: flex; flex-direction: column; gap: 4px; }
+.arr.card { padding: 4px 8px; }
+.arr .tiles { margin: 0; }
+.tiles.arranging { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+[data-size="phone"] .tiles.arranging { grid-template-columns: minmax(0, 1fr); }
+[data-size="phone"] .glist.arranging .w { flex-basis: 100%; }
+[data-size="phone"] .ga, [data-size="phone"] .arr.card, [data-size="phone"] .tile.arr { padding: 4px; }
+[data-size="phone"] .gh, [data-size="phone"] .arr > div, [data-size="phone"] .tile.arr { gap: 0; }
+[data-size="phone"] .arr .nm { margin-left: 4px; }
+.ga[data-gap] { background: transparent; border-color: transparent; outline: 2px dashed var(--nereus-outline); outline-offset: -2px; }
+.ga[data-gap] > * { opacity: 0; }
+.ga.ghost { border-color: var(--md-sys-color-primary); }
+dialog .seg button { min-width: 48px; min-height: 44px; }
+dialog[data-touch] .btn { min-height: 44px; }
+dialog[data-menu] { margin: 0; width: 300px; padding: 16px; border-radius: 12px; max-height: calc(100vh - 16px); overflow: auto; }
+dialog[data-menu]::backdrop { background: transparent; }
+/* The drawings of the two starting arrangements. */
+.wire { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--nereus-outline-variant); border-radius: 10px; background: var(--nereus-surface); }
+.wire b, .wire i, .wire u { display: block; min-height: 24px; padding: 4px 6px; border-radius: 5px; font: 11px/16px var(--sans); text-decoration: none; overflow-wrap: anywhere; }
+.wire u { min-height: 0; padding: 4px 0 0; font-weight: 600; color: var(--nereus-on-surface-variant); }
+.wire b { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
+.wire i { border: 1px dashed var(--nereus-outline); }
+.wire div { display: grid; gap: 4px; align-content: start; }
+.wire .x3 { grid-template-columns: repeat(3, 1fr); }
+.wire .x2 { grid-template-columns: repeat(2, 1fr); }
+.wire.two { grid-template-columns: 1fr 2fr; gap: 8px; }
+.wire.p { max-width: 170px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .ghost[data-up] { scale: 1; } }
+</style>
+</head>
+<body>
+<div class="mock">
+<button type="button" id="mock-fold" aria-expanded="true" aria-controls="mock"><b>MOCKUP</b> <span id="mock-now"></span></button>
+<form id="mock" aria-label="Mockup controls">
+  <label>Screen <select name="screen">
+    <option value="home">Home, busy</option><option value="quiet">Home, quiet</option><option value="unread">Home, a source not read</option>
+    <option value="arrange">Arrange</option><option value="gallery">Add widget</option><option value="how">How it works</option>
+    <option value="options">Layout options</option><option value="sources">Sources</option></select></label>
+  <label>Size <select name="size"><option value="">Window</option><option value="phone">Phone</option><option value="tablet">Tablet</option><option value="desktop">Desktop</option></select></label>
+  <label>Theme <select name="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Person <select name="person"><option value="admin">Admin</option><option value="member">Member</option></select></label>
+  <label>Start <select name="layout"><option value="a">A, Needs you on top</option><option value="b">B, Needs you as a column</option><option value="one">One group, no title</option></select></label>
+</form>
+</div>
+<div id="stage"></div>
+<p class="snack" id="said" role="status" aria-live="polite"></p>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<script>
+"use strict";
+const IC = {"more":"M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z","notifications":"M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z","tune":"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z","home":"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z","dot":"M12 7a5 5 0 100 10 5 5 0 000-10z","arrow-downward":"M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z","arrow-upward":"M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z","attention":"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z","refresh":"M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z","drag-indicator":"M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z","expand-more":"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z","add":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","lock":"M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z","ready":"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z","hexagon":"M17.2 3H6.8l-5.2 9 5.2 9h10.4l5.2-9-5.2-9zm-1.15 16h-8.1l-4.04-7 4.04-7h8.09l4.04 7-4.03 7z","back":"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z","menu":"M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z","search":"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z","delete":"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z","status":"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z","waiting":"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z","cloud":"M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z","verified-user":"M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z","account-tree":"M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z","forum":"M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z","gauge":"M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z","history":"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.95 8.95 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"};
+const NS = "http://www.w3.org/2000/svg";
+function fill(node, attrs, kids) {
+  for (const key in attrs || {}) {
+    const value = attrs[key];
+    if (value === false || value == null) continue;
+    node.setAttribute(key === "cls" ? "class" : key, value === true ? "" : value);
+  }
+  for (const kid of kids.flat(9)) if (kid != null && kid !== false) node.append(kid.nodeType ? kid : document.createTextNode(String(kid).replace(/(\d) (h|min)\b/g, "$1\u00a0$2")));
+  return node;
+}
+const el = (tag, attrs, ...kids) => fill(document.createElement(tag), attrs, kids);
+const sv = (tag, attrs, ...kids) => fill(document.createElementNS(NS, tag), attrs, kids);
+const icon = (name, cls) => sv("svg", { viewBox: "0 0 24 24", cls: "i" + (cls ? " " + cls : ""), "aria-hidden": "true" }, sv("path", { d: IC[name] }));
+const TONE = { ok: "ready", warn: "attention", err: "attention", quiet: "waiting", info: "arrow-upward" };
+const chip = (tone, word, ic) => el("span", { cls: "chip", "data-tone": tone }, icon(ic || TONE[tone]), word);
+
+/* What the address asks for. */
+const ask = new URLSearchParams(location.search);
+const pick = (key, list, first) => (list.includes(ask.get(key)) ? ask.get(key) : first);
+const SCREENS = ["home", "quiet", "unread", "arrange", "gallery", "how", "options", "sources"];
+const S = {
+  screen: pick("screen", SCREENS, "home"),
+  size: pick("size", ["phone", "tablet", "desktop"], ""),
+  theme: pick("theme", ["light", "dark"], window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+  person: pick("person", ["admin", "member"], "admin"),
+  layout: pick("layout", ["a", "b", "one"], "a"),
+  bare: ask.get("bare") === "1",
+  folded: ask.get("folded") === "1",
+};
+const admin = () => S.person === "admin";
+/* The size drawn: never wider than the window can hold. */
+function sizeNow() {
+  const wide = window.innerWidth;
+  const fits = wide < 600 ? "phone" : wide < 840 ? "tablet" : "desktop";
+  const rank = { phone: 0, tablet: 1, desktop: 2 };
+  const size = S.size && rank[S.size] <= rank[fits] ? S.size : fits;
+  return { size, framed: (size === "phone" && wide >= 600) || (size === "tablet" && wide > 852) };
+}
+function address(change) {
+  const next = Object.assign({}, S, change), out = new URLSearchParams();
+  out.set("screen", next.screen);
+  if (next.size) out.set("size", next.size);
+  out.set("theme", next.theme); out.set("person", next.person); out.set("layout", next.layout);
+  if (next.folded) out.set("folded", "1");
+  if (next.bare) out.set("bare", "1");
+  return "?" + out;
+}
+
+/* Invented data. */
+const WHO = { admin: ["Ana Example", "ana@example.com", "AE"], member: ["Bruno Example", "bruno@example.com", "BE"] };
+const PLACES = {
+  "environment/prod-eu": ["prod-eu", "Environment", "cloud", "Ready"],
+  "screen/approvals": ["Approvals", "Screen", "verified-user"],
+  "project/shop": ["shop", "Project", "account-tree"],
+  "room/shop": ["shop", "Room", "forum"],
+  "screen/usage": ["Usage", "Screen", "gauge"],
+  "environment/staging-eu": ["staging-eu", "Environment", "cloud"],
+  "screen/environments": ["Environments", "Screen", "cloud"],
+  "screen/audit": ["Audit", "Screen", "history", "", "admin"],
+};
+const meter = (part, cls) => sv("svg", { cls: "bar", viewBox: "0 0 100 10", preserveAspectRatio: "none", "aria-hidden": "true" },
+  sv("rect", { cls: "b-track", width: 100, height: 10 }), sv("rect", { cls: cls || "b-ok", width: part, height: 10 }));
+function corridor(size) {
+  const pts = "0,100 100,88 200,76 300,62 400,50";
+  return [
+    sv("svg", { cls: "chart", viewBox: "0 0 700 100", preserveAspectRatio: "none", role: "img", "aria-label": "The week so far: Mon 12%, Tue 24%, Wed 38%, Thu 50%, inside the steady band; forecast 88% by Sun." },
+      sv("polygon", { cls: "z-slow", points: "0,100 0,0 700,0 700,1" }), sv("polygon", { cls: "z-steady", points: "0,100 700,1 700,30" }),
+      sv("polygon", { cls: "z-push", points: "0,100 700,30 700,100" }), sv("rect", { cls: "z-now", x: 300, width: 100, height: 100 }),
+      sv("polyline", { cls: "l-fore", points: "400,50 700,12" }), sv("polyline", { cls: "l-used", points: pts }),
+      sv("line", { cls: "l-dot", x1: 400, y1: 50, x2: 400, y2: 50 })),
+    size === "L" && el("div", { cls: "days", "aria-hidden": "true" }, ["Mon", "Tue", "Wed"].map((d) => el("span", null, d)), el("b", null, "Thu"), ["Fri", "Sat", "Sun"].map((d) => el("span", null, d))),
+    size === "L" && el("ul", { cls: "legend" }, el("li", { cls: "k-slow" }, icon("arrow-downward"), "slow, above the band"),
+      el("li", { cls: "k-ok" }, icon("dot"), "steady, the band"), el("li", { cls: "k-push" }, icon("arrow-upward"), "push, under it")),
+  ];
+}
+function states(parts) {
+  const total = parts.reduce((sum, part) => sum + part[1], 0);
+  let x = 0;
+  const bar = sv("svg", { cls: "bar", viewBox: "0 0 " + total * 10 + " 10", preserveAspectRatio: "none", "aria-hidden": "true" });
+  for (const [, count, tone] of parts) { if (count) bar.append(sv("rect", { cls: "b-" + tone, x: x + 0.4, width: count * 10 - 0.8, height: 10 })); x += count * 10; }
+  return [bar, el("ul", { cls: "legend" }, parts.filter((part) => part[1]).map(([word, count, tone, ic]) => el("li", { cls: "k-" + tone }, icon(ic), word + " " + count)))];
+}
+const list = (rows) => el("ul", { cls: "wrows" }, rows.map(([what, more]) => el("li", null, el("b", null, what), el("span", null, more))));
+/* A card that lists: how many, and each item as what, who and when, and one way in. Review opens the request: a rejection
+   needs a reason and an approval its timeline, so nothing is decided on the home. */
+const LISTS = {
+  "authorization/approvals": (busy) => ({ n: busy ? 2 : 0, sub: "wait for you", all: "All approvals", rows: !busy ? [] : [
+    ["Delete Environment staging-eu", "Rui Prado · Project shop · waiting 2 h", "Review"],
+    ["New Environment load-test", "Bea Example · Project billing · waiting 40 min", "Review"]] }),
+  "authorization/requests": (busy) => ({ n: !busy ? 0 : admin() ? 1 : 2, sub: "answered", all: "My requests", rows: !busy ? [] : [
+    ["Rejected: Role developer", "Project billing · Ines Rocha · 1 h ago", "Open"]].concat(admin() ? [] : [["Approved: Environment preview-412", "Project shop · Bea Example · 10:31", "Open"]]) }),
+  "core/not-ready": (busy) => ({ n: busy ? 2 : 0, sub: "Nereids and Environments", all: "Status", rows: !busy ? [] : [
+    [["Nereid vcluster", chip("warn", "NotReady")], "Reef environment · since 09:12", "Open"],
+    [["Environment staging-eu", chip("err", "Failed")], "Project shop · since 09:20", "Open"]] }),
+  "notifications/notices": () => ({ n: 3, sub: "new", all: "All notices", rows: [["Environment preview-412 is Ready", "Project shop · 10:31"], ["Nereid nats was updated", "Reef messaging · 09:40"], ["You joined Team checkout", "Bea Example · yesterday"]] }),
+  "audit/recent": () => ({ n: 3, sub: "today", all: "Open Audit", rows: [["Role admin bound to Leo Marin", "Organization acme · Ines Rocha · 09:58"], ["Mandate nats changed", "ownerMaxBytes · Rui Prado · 09:12"], ["Environment legacy-eu deleted", "Project billing · Bea Example · yesterday"]] }),
+};
+/* A card: the Reef that offers it, its name, its sizes, the screen it opens. "asks" marks the ones that ask something of the
+   person: a group's title sums them. */
+const W = {
+  "portal/attention": { reef: "portal", name: "Attention", sizes: ["S", "M", "L"], what: "How much needs you, and its parts. Each part leads to its card." },
+  "authorization/approvals": { reef: "authorization", name: "Approvals", sizes: ["M", "L"], opens: "Approvals", what: "The requests that wait for your answer.", asks: true, may: "admin" },
+  "authorization/requests": { reef: "authorization", name: "Your requests", sizes: ["M", "L"], opens: "My requests", what: "What you asked for, once it is answered.", asks: true },
+  "core/not-ready": { reef: "core", name: "Not ready", sizes: ["M", "L"], opens: "Status", what: "The Nereids and Environments that are not ready.", asks: true },
+  "usage/week": { reef: "usage", name: "Week", sizes: ["S", "M", "L"], opens: "Usage", what: "How much of the week is used, and the pace.",
+    sum: () => ({ fig: "50%", unit: "used", chip: ["ok", "Steady", "dot"], line: "Forecast 88% by Sun" }), more: (size) => size !== "S" && corridor(size) },
+  "usage/today": { reef: "usage", name: "Today", sizes: ["S", "M"], opens: "Usage", what: "Today's use against today's goal.",
+    sum: () => ({ fig: "+12", unit: "of +14", chip: ["ok", "Within limit"], line: "2 left until today's goal" }), more: () => meter(86) },
+  "environment/states": { reef: "environment", name: "Environments", sizes: ["M", "L"], opens: "Environments", what: "The Environments you may read, by state.",
+    sum: (busy) => (busy ? { fig: "12", unit: "Environments", chip: ["err", "1 Failed"] } : { fig: "12", unit: "Environments", chip: ["ok", "All Ready"] }),
+    more: (size, busy) => states(busy ? [["Ready", 10, "ok", "ready"], ["Provisioning", 1, "quiet", "waiting"], ["Failed", 1, "err", "attention"]] : [["Ready", 12, "ok", "ready"]]) },
+  "core/nereids": { reef: "core", name: "Nereids", sizes: ["S", "M"], opens: "Status", what: "How many Nereids are Ready, the worst first.",
+    sum: (busy) => (busy ? { fig: "7 of 8", unit: "Ready", chip: ["warn", "1 NotReady"], line: "vcluster since 09:12" } : { fig: "8 of 8", unit: "Ready", chip: ["ok", "Ready"] }),
+    more: (size, busy) => size !== "S" && busy && list([["vcluster", "NotReady since 09:12"]]) },
+  "rooms/here": { reef: "rooms", name: "Here now", sizes: ["S", "M"], opens: "Rooms", what: "The agents connected to your Rooms.",
+    sum: () => ({ fig: "5", unit: "agents", line: "in 2 Rooms" }), more: (size) => size !== "S" && list([["shop", "3 agents"], ["platform", "2 agents"]]) },
+  "portal/shortcuts": { reef: "portal", name: "Shortcuts", sizes: ["M", "L"], what: "The places you open most." },
+  "notifications/notices": { reef: "notifications", name: "Notices", sizes: ["M", "L"], opens: "All notices", what: "What happened to what you follow." },
+  "audit/recent": { reef: "audit", name: "Audit", sizes: ["M", "L"], opens: "Audit", what: "The latest changes to who may do what.", may: "admin" },
+};
+/* What the Attention widget says: the total and its parts, each a link to its card, or to its screen when the card is not on
+   the home; a source that was not read is named, and nothing is claimed for it. */
+function attention(card, mode, preview) {
+  const busy = mode === "busy", ids = Object.keys(W).filter((id) => W[id].asks && mayRead(id)), lost = ids.filter((id) => isLost(id, mode)), size = stage.dataset.size === "phone" ? "L" : card.size;
+  const parts = ids.filter((id) => !isLost(id, mode)).map((id) => [id, LISTS[id](busy).n]).filter((part) => part[1]), total = parts.reduce((sum, part) => sum + part[1], 0);
+  const words = { "authorization/approvals": ["approval", "approvals"], "authorization/requests": ["request", "requests"], "core/not-ready": ["not ready", "not ready"] };
+  const link = ([id, n]) => { const text = n + " " + words[id][n === 1 ? 0 : 1]; return preview ? el("span", null, text) : find("w:" + id) ? el("a", { href: "#card-" + id.replace("/", "-"), "data-act": "jump", "data-id": id }, text) : el("a", { href: "#", "data-act": "stub", "data-v": W[id].opens }, text); };
+  const head = lost.length ? [icon("attention", "tone-err"), el("span", null, lost.map((id) => W[id].name).join(", ") + " not read")]
+    : total ? [el("b", { cls: "an" }, String(total)), size === "S" ? chip("warn", total === 1 ? "Needs you" : "Need you") : el("span", null, total === 1 ? "needs your attention" : "need your attention")] : [icon("ready", "tone-ok"), el("span", null, "Nothing needs you")];
+  const more = size === "S" ? null
+    : lost.length ? [el("span", null, total ? "In what was read:" : "Nothing needs you in what was read."), parts.map(link)] : parts.map(link);
+  return [el("h3", { cls: "sr" }, "Attention"), el("p", { cls: "at" }, head), more && more.flat().length ? el("p", { cls: "ap" }, more) : null];
+}
+const mayRead = (id) => !W[id].may || W[id].may === S.person;
+const copy = (value) => JSON.parse(JSON.stringify(value));
+/* The two starting arrangements, and a page of one untitled group. Nothing in them is fixed. */
+function preset(which) {
+  const c = (id, size) => ({ id, size }), asks = [c("portal/attention", "L"), c("authorization/approvals", "M"), c("authorization/requests", "M"), c("core/not-ready", "M")];
+  const usage = [c("usage/week", "M"), c("usage/today", "S")], rest = [c("environment/states", "M"), c("core/nereids", "S"), c("rooms/here", "S"), c("portal/shortcuts", "L")];
+  const news = [c("notifications/notices", "M"), c("audit/recent", "M")];
+  const groups = which === "b" ? [{ g: "g1", name: "Needs you", width: "one", cards: asks.concat(news) }, { g: "g2", name: "Your board", width: "two", cards: usage.concat(rest) }]
+    : which === "one" ? [{ g: "g1", name: "", width: "full", cards: asks.concat(usage, rest, news) }]
+    : [{ g: "g1", name: "Needs you", width: "full", cards: asks }, { g: "g2", name: "Usage", width: "full", cards: usage }, { g: "g3", name: "Platform", width: "full", cards: rest.concat(news) }];
+  for (const group of groups) group.cards = group.cards.filter((card) => mayRead(card.id));
+  return { groups, s: ["environment/prod-eu", "screen/approvals", "project/shop", "room/shop", "screen/usage"] };
+}
+const STORE = () => "nereus.mockup.home.v2." + S.person + "." + S.layout;
+let L = preset("a"), undo = [], focusKey = null, retried = 0, menu = null;
+const opened = new Set();
+function load() {
+  L = preset(S.layout); undo = [];
+  try {
+    const kept = JSON.parse(localStorage.getItem(STORE()));
+    if (kept && Array.isArray(kept.groups) && kept.groups.length && Array.isArray(kept.s)) {
+      L = { groups: kept.groups.map((group) => ({ g: String(group.g), name: String(group.name || ""), width: ["full", "two", "one"].includes(group.width) ? group.width : "full", cards: (group.cards || []).filter((card) => W[card.id] && mayRead(card.id)) })),
+        s: kept.s.filter((id) => PLACES[id] && (!PLACES[id][4] || admin())) };
+    }
+  } catch (error) { /* a convenience only */ }
+}
+function keep() { try { localStorage.setItem(STORE(), JSON.stringify(L)); } catch (error) { /* a convenience only */ } }
+let quiet = 0;
+function say(text) { const said = document.getElementById("said"); said.textContent = text; clearTimeout(quiet); quiet = setTimeout(() => { said.textContent = ""; }, 6000); }
+
+/* Where things are. A key is w:<card>, g:<group> or s:<shortcut>. */
+const modeNow = () => (S.screen === "quiet" ? "quiet" : S.screen === "unread" ? "unread" : "busy");
+const lostCard = () => (admin() ? "authorization/approvals" : "authorization/requests");
+const isLost = (id, mode) => mode === "unread" && id === lostCard();
+function find(key) {
+  const id = key.slice(2);
+  if (key[0] === "s") return { list: L.s, at: L.s.indexOf(id) };
+  if (key[0] === "g") { const at = L.groups.findIndex((group) => group.g === id); return at < 0 ? null : { list: L.groups, at, entry: L.groups[at] }; }
+  for (let gi = 0; gi < L.groups.length; gi += 1) {
+    const at = L.groups[gi].cards.findIndex((card) => card.id === id);
+    if (at >= 0) return { list: L.groups[gi].cards, at, entry: L.groups[gi].cards[at], gi, group: L.groups[gi] };
+  }
+  return null;
+}
+const groupLabel = (group) => (group.name ? "the group " + group.name : "group " + (L.groups.indexOf(group) + 1));
+const itemName = (key) => (key[0] === "w" ? W[key.slice(2)].name : key[0] === "g" ? groupLabel(find(key).entry).replace(/^./, (c) => c.toUpperCase()) : PLACES[key.slice(2)][0] + " " + PLACES[key.slice(2)][1]);
+const WIDTHS = { full: "Whole row", two: "Two thirds", one: "One third" };
+
+/* The pieces of the arrange screen: every row is a handle, a name, Move up, Move down and one menu or Remove. */
+function tools(key, upOff, downOff, more) {
+  const name = key[0] === "g" ? groupLabel(find(key).entry) : itemName(key);
+  const b = (act, label, ic, off) => el("button", { cls: "ib", type: "button", "data-act": act, "data-id": key, "data-key": act + ":" + key, "aria-label": label + " " + name, title: label, disabled: off }, icon(ic));
+  return [el("button", { cls: "ib handle", type: "button", "data-handle": key, "data-key": "h:" + key, "aria-describedby": "keys", "aria-label": "Move " + name, title: "Drag to move" }, icon("drag-indicator")),
+    b("up", "Move up", "arrow-upward", upOff), b("down", "Move down", "arrow-downward", downOff), more ? b("more", "More for", "more") : b("remove", "Remove", "delete")];
+}
+const sizer = (key, id, size) => el("span", { cls: "seg", role: "group", "aria-label": "Size of " + W[id].name }, W[id].sizes.map((one) =>
+  el("button", { type: "button", "data-act": "size", "data-id": key, "data-v": one, "data-key": "size" + one + ":" + key, "aria-pressed": String(one === size), "aria-label": { S: "Small", M: "Medium", L: "Large" }[one] }, one)));
+function tiles(arranging) {
+  const all = L.s.map((id, at) => {
+    const [name, kind, ic, state] = PLACES[id], key = "s:" + id;
+    const text = el("span", { cls: "nm" }, el("b", null, name), el("span", null, kind, state && !arranging ? [" · ", el("span", { cls: "st" }, state)] : null));
+    if (!arranging) return el("li", null, el("a", { cls: "tile", href: "#", "data-act": "stub", "data-v": name }, el("span", { cls: "ic" }, icon(ic)), text));
+    const t = tools(key, at === 0, at === L.s.length - 1);
+    return el("li", { cls: "tile arr", "data-item": key }, t[0], text, t.slice(1));
+  });
+  return all.length ? el("ul", { cls: "tiles" + (arranging ? " arranging" : "") }, all) : el("p", { cls: "sub why" }, "No shortcut yet.");
+}
+function widgetBody(id, size, busy) {
+  const d = W[id], s = d.sum(busy);
+  return [el("p", { cls: "fig" }, s.fig, el("span", { cls: "unit" }, " " + s.unit)), d.more(size, busy), s.line && el("p", { cls: "wl" }, s.line)];
+}
+const foldedNow = (card, mode) => (S.folded ? !opened.has(card.id) : card.folded != null ? card.folded : stage.dataset.size === "phone" && mode === "busy" && !!LISTS[card.id] && !W[card.id].asks);
+/* A card as read. An asking card with nothing to ask is not drawn; one whose Reef did not answer says so, folded or not. */
+function cardNode(card, mode) {
+  const id = card.id, d = W[id], key = "w:" + id, busy = mode === "busy", lost = isLost(id, mode), folded = foldedNow(card, mode), data = LISTS[id] && LISTS[id](busy);
+  if (d.asks && !lost && !data.n) return null;
+  const fold = el("button", { cls: "ib fold", type: "button", "data-act": "fold", "data-id": key, "data-key": "fold:" + key, "aria-expanded": String(!folded), "aria-label": (folded ? "Open " : "Fold ") + d.name }, icon("expand-more"));
+  const attrs = { cls: "card w", id: "card-" + id.replace("/", "-"), "data-span": card.size, "data-folded": folded };
+  const again = (word) => [el("p", { cls: "why" }, "The " + d.reef + " Reef did not answer."), el("p", { cls: "sub" }, retried ? "Tried again at 10:4" + Math.min(9, 2 + retried) + ". Last read 09:58." : "Last read 09:58."),
+    el("div", null, el("button", { cls: "btn", type: "button", "data-act": "retry", "data-key": "retry" }, icon("refresh"), "Try again"))];
+  if (id === "portal/attention") return el("li", Object.assign(attrs, { cls: "card w att", "data-folded": false }), attention(card, mode));
+  if (id === "portal/shortcuts") return el("li", attrs, el("div", { cls: "ah" }, el("h3", null, d.name, folded && el("span", null, L.s.length + " places")), fold), el("div", { cls: "wb" }, tiles(false)));
+  if (data) {
+    const first = data.rows[0] && (typeof data.rows[0][0] === "string" ? data.rows[0][0] : data.rows[0][0][0]);
+    return el("li", attrs, el("div", { cls: "ah" }, lost ? icon("attention", "tone-err") : el("span", { cls: "n" }, String(data.n)),
+      el("h3", null, d.name, el("span", null, lost ? "" : folded && first ? first : data.sub)), lost && chip("err", "Not read"), fold),
+    el("div", { cls: "wb" }, lost ? again() : [el("ul", { cls: "rows" }, data.rows.map(([what, who, way]) => el("li", null, el("div", { cls: "rt" }, el("b", null, what), el("span", null, who)),
+      way && el("a", { cls: "btn", href: "#", "data-act": "stub", "data-v": typeof what === "string" ? what : what[0], "aria-label": way + ": " + (typeof what === "string" ? what : what[0]) }, way)))),
+    el("div", { cls: "cf" }, el("a", { cls: "btn text", href: "#", "data-act": "stub", "data-v": d.opens }, data.all))]));
+  }
+  const s = d.sum(busy);
+  return el("li", attrs,
+    el("div", { cls: "wh" }, el("h3", null, el("a", { href: "#", "data-act": "stub", "data-v": d.opens }, d.name), el("span", null, d.reef)),
+      el("span", { cls: "chips" }, folded && el("span", { cls: "wk" }, s.fig + " " + s.unit), s.chip && chip(s.chip[0], s.chip[1], s.chip[2])), fold),
+    el("div", { cls: "wb" }, widgetBody(id, card.size, busy)));
+}
+/* A group as read: a quiet title over its cards, with the sum of what its cards ask. On a quiet day the asking cards are
+   not drawn and the title says so; while one of them is not read it says neither a sum nor that all is quiet. */
+function groupNode(group, mode) {
+  const busy = mode === "busy", asking = group.cards.filter((card) => W[card.id].asks), lost = asking.filter((card) => isLost(card.id, mode)).length;
+  const sum = asking.reduce((total, card) => total + LISTS[card.id](busy).n, 0), cards = group.cards.map((card) => cardNode(card, mode)).filter(Boolean);
+  const state = !asking.length || group.cards.some((card) => card.id === "portal/attention") ? null : lost ? chip("err", lost + " not read") : sum ? el("span", { cls: "gsum", "aria-label": sum + " need you" }, String(sum)) : el("span", { cls: "gcalm" }, icon("ready", "tone-ok"), "Nothing needs you");
+  if (!cards.length && !state) return null;
+  return el("li", { cls: "grp", "data-width": group.width }, group.name || state ? el("h2", { cls: "gt" }, group.name, state) : null, cards.length ? el("ul", { cls: "glist" }, cards) : null);
+}
+/* A group and a card as arranged. */
+function groupRow(group, at) {
+  const key = "g:" + group.g, t = tools(key, at === 0, at === L.groups.length - 1, true), last = L.groups.length - 1;
+  const cards = group.cards.map((card, ci) => {
+    const ck = "w:" + card.id, d = W[card.id], ct = tools(ck, at === 0 && ci === 0, at === last && ci === group.cards.length - 1, true);
+    return el("li", { cls: "card w arr", "data-item": ck, "data-span": card.size }, el("div", null, ct[0], el("span", { cls: "nm" }, el("b", null, d.name), el("span", null, d.reef + " · " + card.size)), ct.slice(1)),
+      card.id === "portal/shortcuts" && tiles(true));
+  });
+  return el("li", { cls: "grp ga", "data-item": key, "data-width": group.width },
+    el("div", { cls: "gh" }, t[0], el("input", { cls: "gname", type: "text", value: group.name, placeholder: "Group " + (at + 1) + ", no title", maxlength: "40", "aria-label": "Title of group " + (at + 1), "data-gname": group.g, "data-key": "name:" + key }),
+      el("span", { cls: "gcount" }, group.cards.length + (group.cards.length === 1 ? " card" : " cards")), t.slice(1)),
+    el("ul", { cls: "glist arranging" }, cards), el("p", { cls: "hint" }, "No card yet. Drag one here, or choose this group in a card's menu."));
+}
+function home(size) {
+  const phone = size === "phone", mode = modeNow();
+  const go = (screen, label, short, ic, cls) => el("a", { cls: cls || "btn", href: address({ screen }), "data-act": "go", "data-v": screen, "aria-label": label }, ic && icon(ic), phone ? short : label);
+  if (S.screen !== "arrange") return [el("ul", { cls: "groups" }, L.groups.map((group) => groupNode(group, mode))), el("p", { cls: "read" }, "Read at 10:42")];
+  const b = (act, label, short, ic, cls, off) => el("button", { cls: cls || "btn", type: "button", "data-act": act, "data-key": act, "aria-label": label, disabled: off }, ic && icon(ic), phone ? short : label);
+  return [el("div", { cls: "abar" }, go("gallery", "Add widget", "Widget", "add"), b("shortcuts", "Add shortcut", "Shortcut", "add"), b("newgroup", "New group", "Group", "add"),
+    b("start", "Start from", "Start from", null, "btn text"), el("span", { cls: "sp" }), b("undo", "Undo", "Undo", null, "btn text", !undo.length), b("reset", "Reset layout", "Reset", null, "btn text"), go("home", "Done", "Done", null, "btn fill")),
+  el("p", { cls: "keys", id: "keys" }, [["← ↑ → ↓", "move"], ["+ −", "size or width"], ["Del", "remove a card"], ["Ctrl Z", "undo"], ["Esc", "done"]].map(([key, does]) => el("span", null, el("kbd", null, key), " " + does))),
+  el("ul", { cls: "groups arranging" }, L.groups.map(groupRow))];
+}
+function gallery() {
+  const groups = {};
+  for (const id in W) if (mayRead(id)) (groups[W[id].reef] = groups[W[id].reef] || []).push(id);
+  const reefIcon = { usage: "gauge", core: "hexagon", environment: "cloud", rooms: "forum", authorization: "verified-user", audit: "history", notifications: "notifications", portal: "status" };
+  return [el("div", { cls: "head" }, el("p", { cls: "sub ht" }, "What the installed Reefs offer you."),
+    el("div", { cls: "acts" }, el("a", { cls: "btn fill", href: address({ screen: "arrange" }), "data-act": "go", "data-v": "arrange" }, "Done"))),
+  el("div", { cls: "reefs" }, Object.keys(groups).map((reef) => el("section", { cls: "block" },
+    el("h2", { cls: "reef" }, icon(reefIcon[reef]), reef, el("small", null, reef === "core" ? "the platform" : "Reef")),
+    el("ul", { cls: "gal" }, groups[reef].map((id) => {
+      const d = W[id], on = !!find("w:" + id), data = LISTS[id] && LISTS[id](true), s = d.sum && d.sum(true);
+      const view = id === "portal/attention" ? attention({ size: "M" }, "busy", true).slice(1) : data ? [el("p", { cls: "fig" }, String(data.n), el("span", { cls: "unit" }, " " + data.sub)), el("p", { cls: "wl" }, typeof data.rows[0][0] === "string" ? data.rows[0][0] : data.rows[0][0][0])]
+        : s ? [s.chip && el("span", null, chip(s.chip[0], s.chip[1], s.chip[2])), widgetBody(id, d.sizes[0] === "S" ? "S" : "M", true)] : [el("p", { cls: "fig" }, String(L.s.length), el("span", { cls: "unit" }, " places")), el("p", { cls: "wl" }, "prod-eu, Approvals, shop")];
+      return el("li", { cls: "card g" }, el("div", { cls: "pv", "aria-hidden": "true" }, view),
+        el("h3", null, d.name, el("small", null, "Sizes " + d.sizes.join(" "))), el("p", { cls: "wl" }, d.what),
+        el("div", { cls: "gf" }, on && chip("ok", "On your home"),
+          el("button", { cls: on ? "btn text" : "btn", type: "button", "data-act": on ? "drop" : "add", "data-id": id, "data-key": "g:" + id, "aria-label": (on ? "Remove " : "Add ") + d.name + ", " + reef }, on ? "Remove" : "Add")));
+    })))))];
+}
+
+/* The pages about the mockup. */
+const li = (...kids) => el("li", null, kids);
+const code = (text) => el("pre", null, text.split("\n").map((line, at) => [at ? "\n" : "", line.trim().startsWith("#") ? el("i", null, line) : line]));
+const ext = (href, text) => el("a", { href, rel: "noopener" }, text || href);
+function how() {
+  return el("div", { cls: "doc" },
+    el("div", { cls: "head" }, el("div", { cls: "ht" }, el("h1", { tabindex: "-1" }, "How it works"), el("p", { cls: "sub" }, "A proposal. Only what Today lists exists.")), chip("warn", "Proposal")),
+    el("div", { cls: "cols" },
+      el("section", { cls: "card" }, el("h2", null, "Today"), el("ul", null,
+        li("The portal opens on Status, the same for everyone (#740)."),
+        li("A Reef declares the screen of its kinds as ", el("code", null, "spec.screen"), ", the same whichever Nereid serves it. A Nereid's contract names a Web Component in ", el("code", null, "screens"), " (ADR 0022). Neither declares a widget."),
+        li("The portal Reef has no kind: only its Nereid nereus-portal and its Mandate, whose param is ", el("code", null, "publicUrl"), "."),
+        li("Card layouts live in the browser (", el("code", null, "nereus.cards.<screen>"), "). The account keeps none (#3632, open)."))),
+      el("section", { cls: "card" }, el("h2", null, "Proposed"), el("ul", null,
+        li("Home opens first. Status stays in the menu."),
+        li("The home is a list of groups, one at least, and every card lives in a group. Nothing is fixed: the person places what needs them where they want it, or takes it off."),
+        li("The Attention widget is the portal's own: it sums what several Reefs ask. A person may keep it alone, with no attention cards, as the smallest home."),
+        li("A Reef declares ", el("code", null, "spec.widgets"), " beside ", el("code", null, "spec.screen"), ": declared data, the same whichever Nereid serves it."),
+        li("A Nereid's contract names a widget that is a Web Component, beside ", el("code", null, "screens"), " (#1775)."),
+        li("The portal Reef gains one kind, ", el("code", null, "Home"), ": an Organization's default home."),
+        li("The person's own home is kept with their preferences (#3632); in the browser until that lands.")))),
+    el("div", { cls: "cols" },
+      el("section", { cls: "card" }, el("h2", null, "What a Reef declares"), code("# the Reef's contract (screen.yaml),\n# beside spec.screen: declared data\n# (the paths are examples)\nkind: Reef\nmetadata:\n  name: usage\nspec:\n  widgets:\n    - name: today\n      title: Today\n      sizes: [S, M]\n      draw: meter\n      read: /v1/usage/today\n      opens: usage"),
+        el("h2", null, "What a Nereid's contract names"), code("# beside screens: a Web Component\n# this Nereid serves\nwidgets:\n  - name: week\n    title: Week\n    sizes: [S, M, L]\n    element: nereus-usage-week\n    module: week.js\n    summary: /v1/usage/week")),
+      el("section", { cls: "card" }, el("h2", null, "What a widget may contain"), el("dl", null,
+        el("dt", null, "Declared data, in the Reef's contract (the rule)"), el("dd", null, "The kit draws it, in five shapes: stat, meter, states, list, trend. No code, one look, the same whichever Nereid serves the Reef, and the portal can draw it folded, not read and in the gallery."),
+        el("dt", null, "A Web Component, named in a Nereid's contract (the exception)"), el("dd", null, "For a chart of its own, as Usage's week. ADR 0022's rules for a served screen apply. It still gives a summary (key figure, state, one line), which the portal draws when the card is folded or its data is not read.")),
+        el("h2", null, "Sizes and widths"), el("ul", null, li("A card: S, the key figure and the state; M, with a chart or up to three rows; L, its group's whole row."),
+          li("A group: the whole row, two thirds or one third on a desktop; whole or half on a tablet; always whole on a phone."),
+          li("A card that asks something says how many. The Attention widget sums them; without it, their group's title does.")))),
+    el("div", { cls: "cols" },
+      el("section", { cls: "card" }, el("h2", null, "The home in the portal Reef"), code("# proposed: the portal Reef has no kind today\nkind: Home\nmetadata:\n  name: default\nspec:\n  owner: organization/acme\n  groups:\n    - name: Needs you\n      width: whole\n      cards:\n        - card: portal/attention\n          size: L\n        - card: authorization/approvals\n          size: M\n        - card: core/not-ready\n          size: M\n    - name: Usage\n      width: two-thirds\n      cards:\n        - card: usage/week\n          size: M\n        - card: portal/shortcuts\n          size: L\n  shortcuts:\n    - environment/prod-eu\n    - screen/approvals")),
+      el("section", { cls: "card" }, el("h2", null, "Default and own"), el("ul", null,
+        li("An admin writes the default Home of an Organization or a Project."),
+        li("A person starts from it. Their first change makes a copy of their own."),
+        li("Reset layout returns to the default. A later change to the default reaches only who never arranged."),
+        li("A card the person may not read is never offered, drawn or counted.")),
+        el("h2", null, "Phone and desktop"), el("ul", null,
+          li("One arrangement everywhere: the same groups and cards in the same order, and the widths follow the window."),
+          li("This differs from the card of today, which keeps one layout per form. To decide.")))));
+}
+function options() {
+  const b = (text) => el("b", null, text), i = (text) => el("i", null, text), t = (text) => el("u", null, text);
+  const open = (layout) => el("a", { cls: "btn", href: address({ screen: "home", layout }), "data-act": "layout", "data-v": layout }, "Open " + layout.toUpperCase());
+  return el("div", { cls: "doc" },
+    el("div", { cls: "head" }, el("div", { cls: "ht" }, el("h1", { tabindex: "-1" }, "Starting arrangements"), el("p", { cls: "sub" }, "Two arrangements of the same groups and cards. The person changes either in Arrange."))),
+    el("div", { cls: "cols" },
+      el("section", { cls: "card" }, el("h2", null, "A. Needs you across the top ", chip("ok", "Recommended")),
+        el("div", { cls: "wire", "aria-hidden": "true" }, t("Needs you"), b("Attention: 5 need your attention"), el("div", { cls: "x3" }, b("Approvals"), b("Requests"), b("Not ready")), t("Usage"), el("div", { cls: "x2" }, i("Week"), i("Today")), t("Platform"), el("div", { cls: "x2" }, i("Widgets"), i("Shortcuts"), i("Notices"), i("Audit"))),
+        el("p", null, "Three groups, each a whole row. On a quiet day the first is the one line of the Attention widget, so the rest rises."), open("a")),
+      el("section", { cls: "card" }, el("h2", null, "B. Needs you as a column"),
+        el("div", { cls: "wire two", "aria-hidden": "true" }, el("div", null, t("Needs you"), b("Attention: 5"), b("Approvals"), b("Requests"), b("Not ready"), b("Notices"), b("Audit")), el("div", null, t("Your board"), el("div", { cls: "x2" }, i("Week"), i("Today"), i("Widgets"), i("Shortcuts")))),
+        el("p", null, "Two groups side by side, one third and two thirds. What needs you stays beside the board, in narrower cards."), open("b"))),
+    el("section", { cls: "card" }, el("h2", null, "Phone, in both"),
+      el("div", { cls: "wire p", "aria-hidden": "true" }, t("Needs you"), b("Attention: 5"), b("Approvals"), b("Requests"), b("Not ready"), t("Usage"), i("Week, Today"), t("Platform"), i("Widgets"), i("Shortcuts"), i("Notices, folded"), i("Audit, folded")),
+      el("p", null, "Every group takes the whole width, in the person's order. Notices and Audit fold to one row each and open in place. Audit shows only to who may read it.")));
+}
+function sourcesPage() {
+  const rows = [
+    ["Backstage, its home page", "https://github.com/backstage/backstage/blob/master/plugins/home/README.md", "Apache License 2.0", "A home card is contributed by the part that owns its data: here a widget belongs to its Reef, and the home is a grid the person fills."],
+    ["Grafana, dashboards", "https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/create-dashboard/", "GNU Affero General Public License 3", "A line shows where a dragged panel lands. Sizes here are fixed steps and not a dragged corner, so keys and a finger can set them."],
+    ["Homepage, by gethomepage", "https://gethomepage.dev/configs/services/", "GNU General Public License 3", "A service and its widget are declared as data, with a list of the fields to show: the base of a widget the kit draws."],
+    ["Home Assistant, the sections view", "https://www.home-assistant.io/dashboards/sections/", "Apache License 2.0", "One arrangement that reflows: sections side by side on a wide screen stack one under the other on a phone."],
+  ];
+  return el("div", { cls: "doc" },
+    el("div", { cls: "head" }, el("div", { cls: "ht" }, el("h1", { tabindex: "-1" }, "Sources"), el("p", { cls: "sub" }, "One idea from each. No asset, logo or code was copied. Each license as its repository states it."))),
+    rows.map(([name, href, license, idea]) => el("section", { cls: "card" }, el("h2", null, name), el("p", null, idea), el("p", { cls: "sub" }, license), ext(href))),
+    el("section", { cls: "card" }, el("h2", null, "Material Design 3"), el("p", null, "Cards, chips, bottom sheets and the navigation bar, with the portal's own neutral tokens. The icons are the portal's (Material Symbols, Apache License 2.0).")));
+}
+
+/* Drawing. The top bar says the place and holds the page's commands; the home itself starts with its first group. */
+const stage = document.getElementById("stage"), dlg = document.getElementById("dlg");
+function shell(size, page) {
+  const [name, mail, letters] = WHO[S.person], wide = size === "desktop";
+  const items = [["Home", "home", true], ["Status", "status"], ["Approvals", "verified-user"], ["Environments", "cloud"], ["Projects", "account-tree"], ["Rooms", "forum"], ["Usage", "gauge"]];
+  const sub = S.screen === "gallery" ? "Add widget" : S.screen === "arrange" ? "Arrange" : "", back = S.screen === "gallery" ? "arrange" : "home";
+  const view = !sub && [el("button", { cls: "ib", type: "button", "data-act": "refresh", "data-key": "refresh", "aria-label": "Refresh", title: "Refresh" }, icon("refresh")),
+    el("a", { cls: wide ? "btn" : "ib", href: address({ screen: "arrange" }), "data-act": "go", "data-v": "arrange", "aria-label": "Arrange", title: "Arrange" }, icon("tune"), wide && "Arrange")];
+  return el("div", { cls: "shell" },
+    el("nav", { cls: "menu", "aria-label": "Menu" }, el("div", { cls: "brand" }, icon("hexagon"), el("div", null, "Nereus", el("span", null, "acme"))),
+      items.map(([label, ic, here]) => el("a", { href: "#", "data-act": "stub", "data-v": label, "aria-current": here ? "page" : null }, icon(ic), label)),
+      el("div", { cls: "who" }, el("b", null, name), el("span", null, mail))),
+    el("div", { cls: "main" },
+      el("header", { cls: "top" },
+        sub ? el("a", { cls: "ib", href: address({ screen: back }), "data-act": "go", "data-v": back, "aria-label": "Back" }, icon("back"))
+          : size === "tablet" && el("button", { cls: "ib", type: "button", "data-act": "stub", "data-v": "The menu", "aria-label": "Menu" }, icon("menu")),
+        el("h1", { cls: "place", tabindex: "-1" }, sub ? [el("small", null, "Home /"), sub] : "Home"), view,
+        el("button", { cls: "ib", type: "button", "data-act": "stub", "data-v": "Search", "aria-label": "Search" }, icon("search")),
+        !wide && el("span", { cls: "avatar", title: name }, letters)),
+      el("main", { cls: "page" }, page),
+      el("nav", { cls: "foot", "aria-label": "Bar" }, [["Home", "home", true], ["Search", "search"], ["Menu", "menu"]].map(([label, ic, here]) =>
+        el("a", { href: "#", "data-act": "stub", "data-v": label, "aria-current": here ? "page" : null }, icon(ic), label)))));
+}
+function render() {
+  const { size, framed } = sizeNow(), root = document.documentElement;
+  root.setAttribute("data-theme", S.theme);
+  S.bare ? root.setAttribute("data-bare", "") : root.removeAttribute("data-bare");
+  stage.setAttribute("data-size", size);
+  framed ? stage.setAttribute("data-framed", "") : stage.removeAttribute("data-framed");
+  const page = S.screen === "how" ? how() : S.screen === "options" ? options() : S.screen === "sources" ? sourcesPage() : shell(size, S.screen === "gallery" ? gallery() : home(size));
+  stage.replaceChildren(page);
+  for (const field of document.getElementById("mock").elements) if (field.name) field.value = S[field.name];
+  document.getElementById("mock-now").textContent = "· " + S.screen + " · " + size + " · " + S.theme + " · " + S.person + " · " + S.layout.toUpperCase() + " · change";
+  if (focusKey) {
+    const want = [focusKey, "h:" + focusKey.split(":").slice(1).join(":")];
+    for (const key of want) { const node = [...stage.querySelectorAll("[data-key]")].find((one) => one.dataset.key === key && !one.disabled); if (node) { node.focus(); break; } }
+    focusKey = null;
+  }
+}
+function go(change, quietly) {
+  Object.assign(S, change);
+  try { history.replaceState(null, "", address()); } catch (error) { /* opened from a place that refuses it */ }
+  if (change.person || change.layout) load();
+  render();
+  if (!quietly) { const h1 = stage.querySelector("h1"); if (h1) h1.focus(); window.scrollTo(0, 0); }
+}
+
+/* Arranging: groups, the cards in them and the shortcuts, changed the same way by a button, a key, a menu or a drag. */
+function change(what) { undo.push(copy(L)); what(); keep(); }
+/* The slide (FLIP): where each item was, the change, then each one moves from there to its new place. A slide that is
+   still running is cut and the next one starts from where the item is seen, so quick moves never pile up. The duration
+   and the easing are the portal's (--md-sys-motion-duration-short4, --md-sys-motion-easing-standard). */
+const DUR = 200, EASE = "cubic-bezier(0.2, 0, 0, 1)";
+const calm = () => !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const seen = () => { const was = new Map(); for (const one of stage.querySelectorAll("[data-item]")) was.set(one.dataset.item, one.getBoundingClientRect()); return was; };
+function play(was, skip) {
+  if (calm()) return;
+  const all = [...stage.querySelectorAll("[data-item]")], moved = new Map();
+  for (const one of all) for (const running of one.getAnimations()) running.cancel();
+  for (const one of all) { const from = was.get(one.dataset.item), now = one.getBoundingClientRect(); moved.set(one, !from ? null : !from.width && !from.height ? [0, 0] : [from.left - now.left, from.top - now.top]); }
+  for (const one of all) {
+    const by = moved.get(one), outer = one.parentElement.closest("[data-item]"), base = (outer && moved.get(outer)) || [0, 0];
+    if (one.dataset.item === skip) { moved.set(one, [0, 0]); continue; }
+    if (!by) { one.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR, easing: "linear" }); continue; }
+    const dx = by[0] - base[0], dy = by[1] - base[1];
+    if (Math.abs(dx) + Math.abs(dy) >= 1) one.animate([{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "none" }], { duration: DUR, easing: EASE });
+  }
+}
+function slide(doIt) { const was = seen(); doIt(); play(was); }
+function step(key, by, via) {
+  const f = find(key), name = itemName(key), to = f.at + by;
+  let told;
+  if (key[0] === "w" && (to < 0 || to >= f.list.length)) {
+    const next = L.groups[f.gi + by];
+    if (!next) return say(name + " is already " + (by < 0 ? "first" : "last") + ".");
+    change(() => { f.list.splice(f.at, 1); by > 0 ? next.cards.unshift(f.entry) : next.cards.push(f.entry); });
+    told = name + " moved to " + groupLabel(next) + ".";
+  } else {
+    if (to < 0 || to >= f.list.length) return say(name + " is already " + (by < 0 ? "first" : "last") + ".");
+    change(() => f.list.splice(to, 0, f.list.splice(f.at, 1)[0]));
+    told = name + " moved to " + (to + 1) + " of " + f.list.length + (key[0] === "w" ? " in " + groupLabel(f.group) : "") + ".";
+  }
+  focusKey = (via || "h") + ":" + key; slide(render); say(told);
+}
+function resize(key, to) {
+  const f = find(key), group = key[0] === "g", sizes = group ? ["one", "two", "full"] : W[f.entry.id].sizes, now = group ? f.entry.width : f.entry.size;
+  const next = typeof to === "number" ? sizes[sizes.indexOf(now) + to] : to, name = itemName(key);
+  if (!next || next === now) return say(name + " has no " + (to > 0 ? "larger" : "smaller") + (group ? " width." : " size."));
+  change(() => { if (group) f.entry.width = next; else f.entry.size = next; });
+  focusKey = (typeof to === "number" ? "h" : "size" + next) + ":" + key; slide(render);
+  say(group ? name + " is now " + WIDTHS[next].toLowerCase() + "." : name + " is now size " + next + ".");
+}
+function remove(key) {
+  const f = find(key), name = itemName(key);
+  change(() => f.list.splice(f.at, 1));
+  const near = f.list[Math.min(f.at, f.list.length - 1)];
+  focusKey = near ? "h:" + key.slice(0, 2) + (near.id || near) : key[0] === "w" ? "h:g:" + f.group.g : "shortcuts"; slide(render);
+  say(name + " removed. Undo brings it back.");
+}
+function undoLast() {
+  if (!undo.length) return say("Nothing to undo.");
+  L = undo.pop(); keep(); focusKey = document.activeElement.dataset.key || "undo"; slide(render); say("Undone.");
+}
+const newGroup = (cards) => ({ g: "g" + (Math.max(0, ...L.groups.map((group) => Number(group.g.slice(1)) || 0)) + 1), name: "", width: "full", cards });
+function toGroup(key, gid) {
+  const f = find(key), name = itemName(key);
+  if (gid === f.group.g) return;
+  let target = null;
+  change(() => { f.list.splice(f.at, 1); if (gid === "new") { target = newGroup([f.entry]); L.groups.splice(f.gi + 1, 0, target); } else { target = find("g:" + gid).entry; target.cards.push(f.entry); } });
+  focusKey = "more:" + key; slide(render); say(name + " moved to " + (gid === "new" ? "a new group, " + groupLabel(target) : groupLabel(target)) + ".");
+}
+function merge(key) {
+  const f = find(key), name = itemName(key), into = L.groups[f.at ? f.at - 1 : 1], count = f.entry.cards.length;
+  change(() => { if (f.at) into.cards.push(...f.entry.cards); else into.cards.unshift(...f.entry.cards); L.groups.splice(f.at, 1); });
+  focusKey = "h:g:" + into.g; slide(render); say(name + " merged into " + groupLabel(into) + ". " + count + (count === 1 ? " card" : " cards") + " kept.");
+}
+
+/* Menus and sheets: one dialog, a bottom sheet on a phone, a menu beside its button elsewhere. */
+function openDialog(body, anchor) {
+  const phone = stage.dataset.size === "phone", was = dlg.open;
+  dlg.replaceChildren(body);
+  if (was) { const now = dlg.getBoundingClientRect(); if (dlg.hasAttribute("data-menu") && now.bottom > window.innerHeight - 8) dlg.style.top = Math.max(8, window.innerHeight - 8 - now.height) + "px"; return; }
+  phone ? dlg.setAttribute("data-sheet", "") : dlg.removeAttribute("data-sheet");
+  !phone && anchor ? dlg.setAttribute("data-menu", "") : dlg.removeAttribute("data-menu");
+  stage.dataset.size === "desktop" ? dlg.removeAttribute("data-touch") : dlg.setAttribute("data-touch", "");
+  dlg.showModal();
+  if (phone || !anchor) return;
+  const at = anchor.getBoundingClientRect(), wide = dlg.offsetWidth, high = dlg.offsetHeight;
+  dlg.style.left = Math.max(8, Math.min(at.right - wide, window.innerWidth - wide - 8)) + "px";
+  dlg.style.top = (at.bottom + 4 + high > window.innerHeight - 8 ? Math.max(8, at.top - high - 4) : at.bottom + 4) + "px";
+}
+const radio = (name, attr, value, on, label, note) => el("label", { cls: "ck" }, el("input", { type: "radio", name, [attr]: value, "data-key": attr + ":" + value, checked: on }), el("span", { cls: "nm" }, el("b", null, label), note && el("span", null, note)));
+const done = () => el("button", { cls: "btn fill", type: "button", "data-act": "close" }, "Done");
+function showMenu(key, anchor, focus) {
+  const f = find(key);
+  if (!f) return dlg.close();
+  menu = key;
+  const body = key[0] === "g" ? [el("h2", { id: "dlg-t" }, f.entry.name || "Group " + (f.at + 1)), el("p", { cls: "sub" }, "Width"),
+    el("div", null, Object.keys(WIDTHS).map((width) => radio("width", "data-width-to", width, f.entry.width === width, WIDTHS[width], width === "full" ? "" : "half on a tablet, whole on a phone"))),
+    el("div", { cls: "acts" }, L.groups.length > 1 ? el("button", { cls: "btn", type: "button", "data-act": "merge", "data-id": key }, f.at ? "Merge into the group above" : "Merge into the group below") : el("p", { cls: "sub" }, "The only group stays."), done())]
+    : [el("h2", { id: "dlg-t" }, W[f.entry.id].name), W[f.entry.id].sizes.length > 1 && [el("p", { cls: "sub" }, "Size"), el("div", null, sizer(key, f.entry.id, f.entry.size))], el("p", { cls: "sub" }, "Group"),
+      el("div", null, L.groups.map((group, at) => radio("group", "data-group-to", group.g, group === f.group, group.name || "Group " + (at + 1))), radio("group", "data-group-to", "new", false, "A new group")),
+      el("div", { cls: "acts" }, el("button", { cls: "btn", type: "button", "data-act": "remove", "data-id": key }, icon("delete"), "Remove"), done())];
+  openDialog(el("div", { cls: "dg" }, body), anchor);
+  const node = focus && [...dlg.querySelectorAll("[data-key]")].find((one) => one.dataset.key === focus);
+  if (node) node.focus();
+}
+function shortcutDialog() {
+  menu = null;
+  openDialog(el("div", { cls: "dg" }, el("h2", { id: "dlg-t" }, "Shortcuts"), el("p", { cls: "sub" }, find("w:portal/shortcuts") ? "Places you may open." : "Places you may open. The Shortcuts card is not on your home: Add widget brings it back."),
+    el("div", null, Object.keys(PLACES).filter((id) => !PLACES[id][4] || admin()).map((id) => el("label", { cls: "ck" },
+      el("input", { type: "checkbox", "data-place": id, checked: L.s.includes(id) }), el("span", { cls: "nm" }, el("b", null, PLACES[id][0]), el("span", null, PLACES[id][1]))))),
+    el("div", { cls: "acts" }, done())), null);
+}
+function startMenu(anchor) {
+  menu = null;
+  const b = (which, label) => el("button", { cls: "btn", type: "button", "data-act": "preset", "data-v": which }, label);
+  openDialog(el("div", { cls: "dg" }, el("h2", { id: "dlg-t" }, "Start from"), el("p", { cls: "sub" }, "Replaces your arrangement. Undo returns to it."), b("a", "A. Needs you across the top"), b("b", "B. Needs you as a column"), el("div", { cls: "acts" }, done())), anchor);
+}
+const ACT = {
+  go: (t) => go({ screen: t.dataset.v }),
+  layout: (t) => go({ screen: "home", layout: t.dataset.v }),
+  stub: (t) => say(t.dataset.v + " opens from here. It is not drawn in this mockup."),
+  jump: (t) => { const card = document.getElementById("card-" + t.dataset.id.replace("/", "-")); if (!card) return; card.setAttribute("tabindex", "-1"); card.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); card.focus({ preventScroll: true }); },
+  refresh: () => { focusKey = "refresh"; say("Read again at 10:43."); },
+  retry: () => { say("Reading again."); setTimeout(() => { retried += 1; focusKey = "retry"; render(); say("Still no answer from the authorization Reef."); }, 500); },
+  fold: (t) => { const card = find(t.dataset.id).entry, now = foldedNow(card, modeNow()); if (S.folded) now ? opened.add(card.id) : opened.delete(card.id); else { card.folded = !now; keep(); } focusKey = "fold:" + t.dataset.id; render(); },
+  up: (t) => step(t.dataset.id, -1, "up"),
+  down: (t) => step(t.dataset.id, 1, "down"),
+  size: (t) => { resize(t.dataset.id, t.dataset.v); if (dlg.open && menu) showMenu(menu, null, "size" + t.dataset.v + ":" + menu); },
+  remove: (t) => { if (dlg.open) { menu = null; dlg.close(); } remove(t.dataset.id); },
+  merge: (t) => { menu = null; dlg.close(); merge(t.dataset.id); },
+  more: (t) => showMenu(t.dataset.id, t),
+  shortcuts: shortcutDialog,
+  start: (t) => startMenu(t),
+  preset: (t) => { dlg.close(); change(() => { L = preset(t.dataset.v); }); focusKey = "start"; slide(render); say("Started from " + t.dataset.v.toUpperCase() + ". Undo returns to your arrangement."); },
+  newgroup: () => { let made; change(() => { made = newGroup([]); L.groups.unshift(made); }); focusKey = "name:g:" + made.g; slide(render); say("A group was added at the top. Give it a title or leave it without one, then put cards in it."); },
+  close: () => dlg.close(),
+  undo: undoLast,
+  reset: () => { change(() => { L = preset(S.layout); }); focusKey = "reset"; slide(render); say("Layout reset. Undo brings yours back."); },
+  add: (t) => { change(() => L.groups[L.groups.length - 1].cards.push({ id: t.dataset.id, size: W[t.dataset.id].sizes[0] })); focusKey = "g:" + t.dataset.id; render(); say(W[t.dataset.id].name + " added to the last group of your home."); },
+  drop: (t) => { const f = find("w:" + t.dataset.id); change(() => f.list.splice(f.at, 1)); focusKey = "g:" + t.dataset.id; render(); say(W[t.dataset.id].name + " removed from your home."); },
+};
+const fold = document.getElementById("mock-fold");
+function foldBar(open) { fold.setAttribute("aria-expanded", String(open)); document.getElementById("mock").hidden = !open; }
+fold.addEventListener("click", () => foldBar(fold.getAttribute("aria-expanded") !== "true"));
+foldBar(window.innerWidth >= 840);
+document.addEventListener("click", (event) => {
+  if (event.target === dlg) return dlg.close();
+  const target = event.target.closest("[data-act]");
+  if (!target) return;
+  if (target.tagName === "A") event.preventDefault();
+  ACT[target.dataset.act](target);
+});
+dlg.addEventListener("close", () => { const was = menu; menu = null; dlg.style.left = ""; dlg.style.top = ""; if (was && find(was)) { focusKey = "more:" + was; render(); } });
+dlg.addEventListener("change", (event) => {
+  const at = event.target.dataset, key = menu;
+  if (at.place) {
+    change(() => { event.target.checked ? L.s.push(at.place) : L.s.splice(L.s.indexOf(at.place), 1); });
+    slide(render); return say(PLACES[at.place][0] + " " + PLACES[at.place][1] + (event.target.checked ? " added to" : " removed from") + " your shortcuts.");
+  }
+  if (at.groupTo) { toGroup(key, at.groupTo); showMenu(key, null, "data-group-to:" + find(key).group.g); }
+  if (at.widthTo) { resize(key, at.widthTo); showMenu(key, null, "data-width-to:" + at.widthTo); }
+});
+/* A group's title is edited in place: the change is one step of Undo. */
+let named = null;
+stage.addEventListener("focusin", (event) => { if (event.target.dataset.gname) named = copy(L); });
+stage.addEventListener("change", (event) => {
+  const gid = event.target.dataset.gname, f = gid && find("g:" + gid);
+  if (!f) return;
+  const title = event.target.value.trim();
+  if (title === f.entry.name) return;
+  if (named) undo.push(named);
+  f.entry.name = title; keep(); say(title ? "Group " + (f.at + 1) + " is now " + title + "." : "Group " + (f.at + 1) + " has no title now.");
+  const off = stage.querySelector('[data-key="undo"]'); if (off) off.disabled = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (D) { event.preventDefault(); if (event.key === "Escape") drop(true); return; }
+  if (S.screen !== "arrange" || dlg.open) return;
+  if (event.target.dataset && event.target.dataset.gname) { if (event.key === "Enter" || event.key === "Escape") { event.preventDefault(); event.target.blur(); focusKey = "h:g:" + event.target.dataset.gname; render(); } return; }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); return undoLast(); }
+  if (event.key === "Escape") return go({ screen: "home" });
+  const key = event.target.dataset && event.target.dataset.handle;
+  if (!key || event.ctrlKey || event.metaKey || event.altKey) return;
+  const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+  if (by) { event.preventDefault(); return step(key, by); }
+  if (key[0] !== "s" && (event.key === "+" || event.key === "=")) { event.preventDefault(); return resize(key, 1); }
+  if (key[0] !== "s" && (event.key === "-" || event.key === "_")) { event.preventDefault(); return resize(key, -1); }
+  if (key[0] !== "g" && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); remove(key); }
+});
+
+/* A drag by the handle. The item itself stays in its list as the gap, a copy follows the pointer, and the others are moved
+   around the gap, each move a slide. A group travels whole, shrunk to its title and a count so that it can be placed. */
+let press = null, D = null;
+const put = (list, node, before) => (list.moveBefore ? list.moveBefore(node, before) : list.insertBefore(node, before));
+const items = (list) => [...list.children].filter((one) => one.dataset.item);
+function boxOf(node) {
+  let x = 0, y = 0;
+  for (let at = node; at; at = at.offsetParent) { x += at.offsetLeft; y += at.offsetTop; }
+  return { l: x - window.scrollX, t: y - window.scrollY, w: node.offsetWidth, h: node.offsetHeight };
+}
+function lift(event) {
+  const item = press.handle.closest("[data-item]"), kind = press.key[0];
+  if (kind === "g") slide(() => item.setAttribute("data-squash", ""));
+  const box = item.getBoundingClientRect(), ghost = item.cloneNode(true), root = kind === "s" ? item.parentElement : stage.querySelector(".groups");
+  ghost.removeAttribute("data-item"); ghost.setAttribute("aria-hidden", "true"); ghost.inert = true; ghost.classList.add("ghost");
+  for (const one of ghost.querySelectorAll("[data-key], [data-handle], [data-act], [data-item], [data-gname]")) for (const name of ["data-key", "data-handle", "data-act", "data-item", "data-gname"]) one.removeAttribute(name);
+  ghost.style.width = box.width + "px"; ghost.style.height = box.height + "px";
+  D = { key: press.key, kind, gap: item, root, ghost, dx: Math.min(press.x - box.left, box.width - 8), dy: Math.min(press.y - box.top, box.height - 8), x: event.clientX, y: event.clientY, lock: null, out: false, raf: 0 };
+  root.append(ghost); item.setAttribute("data-gap", ""); document.documentElement.setAttribute("data-dragging", "");
+  follow(); ghost.getBoundingClientRect(); ghost.setAttribute("data-up", "");
+  D.raf = requestAnimationFrame(edge);
+}
+function follow() { D.ghost.style.translate = (D.x - D.dx) + "px " + (D.y - D.dy) + "px"; }
+/* Where the gap goes: beside the item under the pointer, read from the layout and not from a slide in progress; a card
+   over a group's title or its empty space goes to that group's end. An item just passed is left alone until the pointer
+   leaves it, so a pointer at rest between two places changes nothing. */
+function place() {
+  const { root, gap, ghost, kind } = D, box = root.getBoundingClientRect(), far = 48;
+  const over = (one) => { const b = boxOf(one); return D.x >= b.l && D.x < b.l + b.w && D.y >= b.t && D.y < b.t + b.h; };
+  D.out = D.x < box.left - far || D.x > box.right + far || D.y < box.top - far || D.y > box.bottom + far;
+  D.out ? ghost.setAttribute("data-out", "") : ghost.removeAttribute("data-out");
+  let hit = (kind === "w" ? [...root.querySelectorAll(".glist > [data-item]")] : items(root)).find((one) => one !== gap && over(one)), into = null;
+  if (!hit && kind === "w") { hit = items(root).find((one) => over(one) && one.querySelector(".glist") !== gap.parentElement); into = hit && hit.querySelector(".glist"); }
+  if (hit !== D.lock) D.lock = null;
+  if (!hit || hit === D.lock) return;
+  slide(() => {
+    const list = hit.parentElement, kids = items(list), at = kids.indexOf(gap), to = kids.indexOf(hit), b = boxOf(hit);
+    if (into) put(into, gap, null);
+    else if (at < 0) put(list, gap, (b.w < list.offsetWidth * 0.9 ? D.x < b.l + b.w / 2 : D.y < b.t + b.h / 2) ? hit : hit.nextSibling);
+    else if (at < to) for (let i = at + 1; i <= to; i += 1) list.insertBefore(kids[i], gap);
+    else { const after = gap.nextSibling; for (let i = to; i < at; i += 1) list.insertBefore(kids[i], after); }
+  });
+  D.lock = hit;
+}
+/* Near the top or the bottom of the window the page scrolls, faster the nearer. */
+function edge() {
+  if (!D) return;
+  const zone = 72, speed = D.y < zone ? (D.y - zone) / 5 : D.y > window.innerHeight - zone ? (D.y - (window.innerHeight - zone)) / 5 : 0;
+  if (speed) { const before = window.scrollY; window.scrollBy(0, speed); if (window.scrollY !== before) place(); }
+  D.raf = requestAnimationFrame(edge);
+}
+function drop(back) {
+  const d = D; D = null; press = null;
+  cancelAnimationFrame(d.raf); document.documentElement.removeAttribute("data-dragging");
+  const cards = new Map(L.groups.flatMap((group) => group.cards.map((card) => [card.id, card]))), was = seen(), flying = d.ghost.getBoundingClientRect();
+  const next = back || d.out ? null : d.kind === "s" ? { s: items(d.root).map((one) => one.dataset.item.slice(2)) }
+    : { groups: items(d.root).map((one) => Object.assign({}, find(one.dataset.item).entry, { cards: items(one.querySelector(".glist")).map((card) => cards.get(card.dataset.item.slice(2))) })) };
+  const moved = next && JSON.stringify(next) !== JSON.stringify(d.kind === "s" ? { s: L.s } : { groups: L.groups });
+  if (moved) change(() => Object.assign(L, next));
+  focusKey = "h:" + d.key; render();
+  const item = [...stage.querySelectorAll("[data-item]")].find((one) => one.dataset.item === d.key), f = find(d.key);
+  play(was, d.key);
+  if (moved) say(itemName(d.key) + " moved to " + (f.at + 1) + " of " + f.list.length + (d.kind === "w" ? " in " + groupLabel(f.group) : "") + "."); else if (back || d.out) say("Not moved. " + itemName(d.key) + " is back in its place.");
+  if (calm() || !item) return;
+  /* The copy settles into the item's place, then leaves. */
+  const to = item.getBoundingClientRect(), ghost = d.ghost;
+  item.setAttribute("data-gap", ""); stage.querySelector(".groups").append(ghost);
+  ghost.style.translate = flying.left + "px " + flying.top + "px"; ghost.getBoundingClientRect();
+  ghost.setAttribute("data-land", ""); ghost.removeAttribute("data-up"); ghost.removeAttribute("data-out");
+  ghost.style.translate = to.left + "px " + to.top + "px";
+  setTimeout(() => { ghost.remove(); item.removeAttribute("data-gap"); }, DUR + 20);
+}
+document.addEventListener("pointerdown", (event) => {
+  const handle = event.target.closest && event.target.closest("[data-handle]");
+  if (!handle || D || (event.pointerType === "mouse" && event.button !== 0)) return;
+  press = { handle, key: handle.dataset.handle, x: event.clientX, y: event.clientY, id: event.pointerId };
+});
+document.addEventListener("pointermove", (event) => {
+  if (!press || event.pointerId !== press.id) return;
+  if (!D) { if (Math.abs(event.clientX - press.x) + Math.abs(event.clientY - press.y) < 5) return; lift(event); try { press.handle.setPointerCapture(press.id); } catch (error) { /* the pointer is already gone */ } }
+  D.x = event.clientX; D.y = event.clientY; follow(); place();
+});
+document.addEventListener("pointerup", (event) => { if (press && event.pointerId === press.id) { if (D) drop(false); press = null; } });
+document.addEventListener("pointercancel", (event) => { if (press && event.pointerId === press.id) { if (D) drop(true); press = null; } });
+document.getElementById("mock").addEventListener("change", (event) => go({ [event.target.name]: event.target.value }, true));
+document.getElementById("mock").addEventListener("submit", (event) => event.preventDefault());
+let lastSize = "";
+window.addEventListener("resize", () => { const now = JSON.stringify(sizeNow()); if (now !== lastSize && !dlg.open && !D) { lastSize = now; render(); } });
+load(); lastSize = JSON.stringify(sizeNow()); render();
+</script>
+</body>
+</html>
