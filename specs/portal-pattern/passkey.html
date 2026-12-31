@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passkey: the login page and the profile</title>
+<!-- Mockup of #284 (passkeys as a login method). The login pages follow the theme nereus of controllers/keycloak; the
+     profile card follows sign-ins.html. Example people only. ?lang=en draws the screens in English. -->
+<style>
+:root { --page:#000; --card:#0c0c0c; --field:#050505; --line:#262626; --line2:#3a3a3a; --fg:#f5f5f5; --fg2:#a3a3a3; --ok:#7ee787; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 20px 48px; background: #17181a; color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.lead { margin: 0 0 24px; color: var(--fg2); max-width: 70ch; }
+.board { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+figure { margin: 0; width: 390px; max-width: 100%; }
+figcaption { min-height: 66px; margin-bottom: 10px; color: var(--fg2); font-size: 14px; }
+figcaption b { display: block; color: var(--fg); font-size: 16px; }
+.screen { background: var(--page); border: 1px solid var(--line2); border-radius: 22px; padding: 30px 14px; min-height: 640px; }
+.logo { display: flex; justify-content: center; align-items: center; gap: 12px; font-weight: 600; font-size: 26px; margin-bottom: 24px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 18px; }
+.card h2 { text-align: center; font-size: 21px; margin: 0 0 18px; }
+label { display: block; color: var(--fg2); font-weight: 600; font-size: 14px; margin: 0 0 6px; }
+.field { height: 44px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); margin-bottom: 18px; }
+.btn { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 10px; border-radius: 9px; border: 1px solid var(--line2); background: none; color: var(--fg); font: 600 16px system-ui, sans-serif; margin-top: 8px; }
+.btn.primary { background: #fff; color: #000; border-color: #fff; }
+.or { display: flex; align-items: center; gap: 16px; color: var(--fg2); margin: 18px 0 10px; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line2); }
+.btn svg, .row svg { width: 20px; height: 20px; flex: none; }
+.text { color: var(--fg2); margin: 0 0 16px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.row > div { flex: 1; min-width: 0; }
+.row small { display: block; color: var(--fg2); font-size: 14px; }
+.row button { border: 1px solid var(--line2); background: none; color: var(--fg); border-radius: 9px; min-height: 40px; padding: 0 14px; font: 600 14px system-ui, sans-serif; }
+.chip { display: inline-block; font-size: 12px; border: 1px solid var(--ok); color: var(--ok); border-radius: 99px; padding: 0 8px; margin-left: 6px; }
+.card h2.left { text-align: left; }
+.done { border-left: 3px solid var(--ok); background: rgba(126,231,135,.08); border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<h1>Passkey: the login page and the profile</h1>
+<p class="lead">Mockup of #284. Two places for the button on the login page, then what a person sees when they create a passkey. The browser or the password manager (Bitwarden, for example) opens its own window over screens 1 and 3.</p>
+<main class="board" id="board"></main>
+<script>
+const KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M11.5 11.5 20 20m-3-3 2.5-2.5M14 14l2-2"/></svg>';
+const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const M = '<svg viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>';
+const PT = { signIn: "Entrar", user: "Nome de usuário ou e-mail", pass: "Senha", or: "ou", google: "Entrar com Google", ms: "Entrar com Microsoft", key: "Entrar com passkey",
+  create: "Criar uma passkey", createText: "Da próxima vez você entra sem senha. A passkey fica guardada no seu gerenciador de senhas ou neste aparelho.", go: "Criar passkey", cancel: "Cancelar",
+  card: "Formas de entrar", inUse: "Em uso", unlink: "Desvincular", add: "Criar", none: "Nenhuma criada", made: "Bitwarden · criada em 31/12/2026", remove: "Remover", done: "Passkey criada" };
+const EN = { signIn: "Sign in", user: "Username or e-mail", pass: "Password", or: "or", google: "Sign in with Google", ms: "Sign in with Microsoft", key: "Sign in with a passkey",
+  create: "Create a passkey", createText: "Next time you sign in with no password. The passkey stays in your password manager or on this device.", go: "Create passkey", cancel: "Cancel",
+  card: "Ways to sign in", inUse: "In use", unlink: "Unlink", add: "Create", none: "None created", made: "Bitwarden · created on 2026-12-31", remove: "Remove", done: "Passkey created" };
+const t = new URLSearchParams(location.search).get("lang") === "en" ? EN : PT;
+const logo = '<div class="logo">⬡ Nereus</div>', or = `<div class="or">${t.or}</div>`;
+const form = (kind) => `<label>${t.user}</label><div class="field"></div><label>${t.pass}</label><div class="field"></div><button class="btn ${kind}">${t.signIn}</button>`;
+const key = (kind) => `<button class="btn ${kind}">${KEY}${t.key}</button>`;
+const social = `<button class="btn">${G}${t.google}</button><button class="btn">${M}${t.ms}</button>`;
+const card = (made) => `<div class="card">${made ? `<div class="done">${t.done}</div>` : ""}<h2 class="left">${t.card}</h2>
+  <div class="row">${G}<div>Google <span class="chip">${t.inUse}</span><small>maria@example.com</small></div><button>${t.unlink}</button></div>
+  <div class="row">${M}<div>Microsoft<small>maria@example.com</small></div><button>${t.unlink}</button></div>
+  <div class="row">${KEY}<div>Passkey<small>${made ? t.made : t.none}</small></div><button>${made ? t.remove : t.add}</button></div></div>`;
+const frames = [
+  ["1A. Login, the button below the password", "Where Keycloak puts it by itself.", `${logo}<div class="card"><h2>${t.signIn}</h2>${form("primary")}${key("")}${or}${social}</div>`],
+  ["1B. Login, the passkey first", "The passkey, Google and Microsoft on top; the password last.", `${logo}<div class="card"><h2>${t.signIn}</h2>${key("primary")}${social}${or}${form("")}</div>`],
+  ["2. Profile, before", "A third way to sign in, beside Google and Microsoft.", card(false)],
+  ["3. Creating it", "A page of the login; the password manager opens over it.", `${logo}<div class="card"><h2>${t.create}</h2><p class="text">${t.createText}</p><button class="btn primary">${KEY}${t.go}</button><button class="btn">${t.cancel}</button></div>`],
+  ["4. Profile, after", "Back on the same screen, with the passkey's name and date.", card(true)],
+];
+document.getElementById("board").innerHTML = frames.map(([title, note, body]) => `<figure><figcaption><b>${title}</b>${note}</figcaption><div class="screen">${body}</div></figure>`).join("");
+</script>
+</body>
+</html>

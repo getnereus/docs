@@ -16,6 +16,7 @@ A person signed in one way adds the other, sees which accounts sign them in, and
 
 - **The card "Ways to sign in"**, after "You" on the profile: each way with its account's e-mail and "In use" on the one of this session. The only way in has no Unlink.
 - **Link** opens the confirmation page; Continue goes to the provider; the way back is the same screen, with its message.
+- **A passkey** is one more way, created and removed on this card ([spec 0021](0021-passkeys.md)).
 - **Unlink** asks first, and signs the person out everywhere else, the CLI included (#3806). The session that asked goes on, even when the way in use is the one unlinked. When some session could not be ended, the card says so, with "Try again".
 - **An account of another Nereus user** stops on the login's error page, "Could not continue", whose button is "Back to Nereus".
 - **A login with nothing to manage** (the local user, a Nereid without these routes) shows no card.
@@ -66,6 +67,7 @@ The person travels in the body, so no request line logs them.
 Somebody who took over the account unlinked may still have a session open, so an unlink ends every session of the person but the one that asked (#3806). The Nereus API sends that one as `session`, the `sid` of the validated token; with none, all end.
 
 - **The unlink comes first:** the account taken away opens no new session while the others end. The Nereid looks again after ending them, for one opened meanwhile.
+- **A sign-in begun with the account before the unlink and finished after it** opens a session the unlink could not see: the next pass ends it, by the realm's events ([spec 0021](0021-passkeys.md)).
 - **Offline sessions end too:** they are the ones of `nereus login`, so each machine signs in again. One approved in the browser that asks has that browser's session id, so the id alone never spares it.
 - **`"sessions": "left"`:** the unlink stands and some session may be open. The same `DELETE` again ends what is left, then answers `404 NotLinked`.
 - **Kept with the browser's session:** a login approved in the browser that asks and made without `offline_access` belongs to that same session, and ends with it. `nereus login` always asks for `offline_access`.

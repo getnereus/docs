@@ -1040,6 +1040,11 @@
       "md": "specs/0020-board.md",
       "title": "Board reef"
     },
+    "specs/0021-passkeys/": {
+      "goal": "Status: Proposed (2026-12-31), on #284 (passkeys as a login method).",
+      "md": "specs/0021-passkeys.md",
+      "title": "Passkeys"
+    },
     "specs/nds-index/material-map/": {
       "goal": "Each entry of the Nereus Design System (NDS) and each group of the portal's tokens, beside its counterpart in Material D",
       "md": "specs/nds-index/material-map.md",

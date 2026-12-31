@@ -17,4 +17,5 @@ The specs of Nereus: the plan or the design of one slice, written before its cod
 | [0011. Authorization first slice](../specs/0011-authorization-first-slice.md) | Proposed | The first slice of teams and authorization |
 | [0012. Presentations first slice](../specs/0012-presentations-first-slice.md) | Not stated | Drive and follow: a phone drives a Session, others follow |
 | [0019. Ways to sign in](../specs/0019-sign-ins.md) | Accepted | A person links and unlinks Microsoft or Google on their profile |
+| [0021. Passkeys](../specs/0021-passkeys.md) | Proposed | A person creates a passkey on their profile and signs in with it |
 | [NDS and Material 3](../specs/nds-index/material-map.md) | Proposed | Each entry of the design system beside its Material Design 3 counterpart, and the [mockup](../specs/nds-index/index-v1.html) of its pages, approved by the owner on 2026-12-26 and built |

@@ -11,6 +11,9 @@ PATH = "/v1/me/sign-ins"
 LINK = {"parameters": {"kc_action": "idp_link:microsoft", "kc_idp_hint": "google"}, "answer": {"parameter": "kc_action_status", "done": "success", "left": "cancelled"}}
 GOOGLE = {"provider": "google", "name": "Google", "linked": True, "account": "ana@example.com", "inUse": True}
 MICROSOFT = {"provider": "microsoft", "name": "Microsoft", "linked": True, "account": "ana@work.example.com", "inUse": False}
+PASSKEY_LINK = {"parameters": {"kc_action": "webauthn-register-passwordless"}, "answer": LINK["answer"]}
+PASSKEY = {"provider": "passkey", "name": "Passkey", "linked": True, "account": "Bitwarden", "standsAlone": False, "inUse": False}
+NO_PASSKEY = {"provider": "passkey", "name": "Passkey", "linked": False, "standsAlone": False, "inUse": False, "link": PASSKEY_LINK}
 NOT_LINKED = {"provider": "microsoft", "name": "Microsoft", "linked": False, "inUse": False, "link": LINK}
 # The login library's stand-in with a redirect that only notes what it was asked, and a way back that brings the state.
 OIDC = navigation.OIDC.replace("getUser()", """signinRedirect(asked) { sessionStorage.setItem("asked", JSON.stringify(asked)); return new Promise(() => {}); }
@@ -28,13 +31,13 @@ def card(portal_page, monkeypatch):
   opened, expect = portal_page
   monkeypatch.setattr(navigation, "OIDC", OIDC)
 
-  def run(api, width=1280, height=900, locale="en-US", back=None, joined=False):
+  def run(api, width=1280, height=900, locale="en-US", back=None, joined=False, way=MICROSOFT):
     def before(page):
       # The way back from the login: the same page at /callback, with the state the sign-in kept.
       page.route(re.compile(r"/callback"), lambda route: route.fulfill(response=route.fetch(url=route.request.url.split("/callback")[0] + "/")))
     page = opened([APPROVALS], width=width, height=height, locale=locale, api=api, before=before)
     if back:
-      state = {"route": "#/profile/sign-in", "signIn": {"provider": "microsoft", "name": "Microsoft", "answer": LINK["answer"], **({"joined": True} if joined else {})}}
+      state = {"route": "#/profile/sign-in", "signIn": {"provider": way["provider"], "name": way["name"], "answer": LINK["answer"], **({"joined": True} if joined else {})}}
       page.evaluate("state => sessionStorage.setItem('state', state)", json.dumps(state))
       page.goto(f"{page.stand.url}/callback?code=1&state=2&kc_action_status={back}")
     else:
@@ -330,6 +333,76 @@ def test_a_login_with_nothing_to_manage_shows_no_card(card):
   page, box, expect = card({PATH: (404, {"error": {"code": "NoSignIns", "message": "..."}})})
   expect(box).to_have_count(0)
   expect(page.locator("#profile-session")).to_be_visible()
+
+
+# A passkey (#284, spec 0021): one more row, created on a page of the login and removed here.
+
+def test_create_goes_to_the_login_with_the_parameters_the_api_gave(card):
+  page, box, expect = card(ways(GOOGLE, NOT_LINKED, NO_PASSKEY))
+  expect(row(box, "Passkey")).to_contain_text("None created")
+  navigation.shot(page, "sign-ins-passkey-none")
+  create = box.locator("[data-sign-in='passkey']")
+  expect(create).to_have_text("Create")
+  create.click()
+  asked = json.loads(page.wait_for_function("() => sessionStorage.getItem('asked')").json_value())
+  assert asked["extraQueryParams"] == PASSKEY_LINK["parameters"] and asked["state"]["signIn"]["provider"] == "passkey"
+
+
+def test_the_last_account_stays_linked_beside_a_passkey_and_says_why(card):
+  page, box, expect = card(ways(GOOGLE, NOT_LINKED, PASSKEY))
+  expect(row(box, "Google")).to_contain_text("it brings you back if you lose the passkey")
+  expect(row(box, "Google").locator("button")).to_have_count(0)
+  expect(row(box, "Passkey")).to_contain_text("Bitwarden")
+
+
+@pytest.mark.parametrize("width, height", [(390, 844), (1280, 900)], ids=["phone", "computer"])
+def test_a_passkey_created_fills_the_whole_window_with_the_green_and_leaves_the_focus_on_its_row(card, width, height):
+  page, box, expect = card(ways(GOOGLE, PASSKEY), width=width, height=height, locale="pt-BR", back="success", way=PASSKEY)
+  green = page.locator('.nk-dialog .nk-outcome[data-kind="saved"]')
+  expect(green).to_have_accessible_name("Passkey criada")
+  # The dialog's own entrance would draw the green smaller than the window at first.
+  expect(page.locator(".nk-dialog")).to_have_css("animation-name", "none")
+  page.wait_for_function("""([width, height]) => {
+    const box = document.querySelector('.nk-dialog .nk-outcome[data-kind="saved"]')?.getBoundingClientRect();
+    return box && box.x === 0 && box.y === 0 && box.width === width && box.height === height;
+  }""", arg=[width, height])
+  navigation.shot(page, f"sign-ins-passkey-created-{width}")
+  expect(page.locator(".nk-dialog")).to_have_count(0)
+  expect(page.locator(".nk-snack")).to_have_count(0)
+  expect(box.locator("[data-sign-in='passkey']")).to_be_focused()
+  expect(page).to_have_url(re.compile(r"^http://[^/]+/#/profile/sign-in$"))
+
+
+def test_another_place_opened_during_the_green_is_not_covered_by_it(card):
+  page, box, expect = card(ways(GOOGLE, PASSKEY), back="success", way=PASSKEY)
+  page.locator('.nk-dialog .nk-outcome[data-kind="saved"]').wait_for()
+  # Noted by the page itself, since the green goes by itself too, a little later.
+  page.evaluate("""() => {
+    addEventListener("hashchange", () => setTimeout(() => { document.body.dataset.covered = String(Boolean(document.querySelector("dialog[open]"))); }, 50), { once: true });
+    location.hash = "#/";
+  }""")
+  expect(page.locator("body")).to_have_attribute("data-covered", "false")
+
+
+def test_a_passkey_given_up_says_so_with_no_green(card):
+  page, box, expect = card(ways(GOOGLE, NO_PASSKEY), back="cancelled", way=PASSKEY)
+  expect(box.locator(".nk-notice")).to_contain_text("No passkey was created: you left before the end.")
+  expect(page.locator(".nk-outcome")).to_have_count(0)
+
+
+def test_remove_asks_first_and_takes_the_passkey_away(card):
+  page, box, expect = card({**ways(GOOGLE, PASSKEY), f"DELETE {PATH}/passkey": (200, {"name": "passkey", "result": "deleted", "sessions": "ended"})})
+  box.locator("[data-sign-in='passkey']").click()
+  expect(page.get_by_role("alertdialog", name="Remove your passkey?")).to_contain_text("Google keeps working")
+  navigation.shot(page, "sign-ins-passkey-remove")
+  assert deletes(page) == 0
+  page.stand.api.update(ways(GOOGLE, NO_PASSKEY))
+  dialog = page.locator(".nk-dialog")
+  dialog.locator('[data-act="ok"]').click()
+  expect(dialog.locator('.nk-outcome[data-kind="saved"]')).to_have_accessible_name("Passkey removed")
+  expect(dialog).to_have_count(0)
+  assert deletes(page) == 1
+  expect(row(box, "Passkey")).to_contain_text("None created")
 
 
 # The account used to sign in (#4455), in the menu and in This session.
