@@ -170,6 +170,7 @@ Next steps:
 
 ## Next
 
+- [Give a Workload a reader](../../specs/cli/reefs/messaging.html#reader-create-workload): its code reads a topic with a credential it gets as files.
 - [Give a Workload a writer](../../specs/cli/reefs/messaging.html#writer-create-workload): its code publishes on a queue with a credential it reads as files.
 - [Join the team's room](team-room.md): a coding agent's session on the same NATS.
 

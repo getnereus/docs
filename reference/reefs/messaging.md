@@ -15,6 +15,7 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus messaging queue delete builds`](../../specs/cli/reefs/messaging.html#queue-delete) A queue that a writer still names is not deleted, and every one that uses it is named
 - [`nereus messaging queue create scratch`](../../specs/cli/reefs/messaging.html#queue-apply) A queue from a file, whose delete drops its messages
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-create) A reader reads one topic from its own namespace, and never publishes
+- [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-create-workload) One Workload reads a topic, with a credential its code gets as files
 - [`nereus messaging reader get audit-feed`](../../specs/cli/reefs/messaging.html#reader-get) One reader shows where its credential is, and delete takes it back
 - [`nereus messaging reader create audit-feed`](../../specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
 - [`nereus messaging writer create orders`](../../specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
@@ -255,6 +256,28 @@ Secret audit-feed-reader ready in namespace apps: it reads topic events-secrets,
 Next steps:
 
   nereus messaging reader get audit-feed --namespace apps
+```
+
+### reader-create-workload
+
+The Workload hello, in the Environment dev, reads the topic events-secrets.
+
+```bash
+nereus messaging reader create audit-feed \
+  --topic events-secrets \
+  --workload hello \
+  --environment dev
+```
+
+``` { .text .output title="output" }
+✓ messaging/readers/hello@dev/audit-feed created
+  hello@dev reads its files in $SERVICE_BINDING_ROOT/audit-feed: uri, username, password, apiPrefix, consumer, host, inboxPrefix, port, provider, stream, subject, type
+  hello@dev restarts once to get the files.
+  A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus messaging reader get audit-feed --workload hello --environment dev
 ```
 
 ### reader-get

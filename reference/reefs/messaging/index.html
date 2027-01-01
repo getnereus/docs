@@ -4092,6 +4092,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reader-create-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reader-create-workload
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reader-get" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9122,6 +9133,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reader-create-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reader-create-workload
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reader-get" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9251,6 +9273,8 @@
   A queue from a file, whose delete drops its messages</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#reader-create"><code>nereus messaging reader create audit-feed</code></a><br>
   A reader reads one topic from its own namespace, and never publishes</li>
+<li><a href="../../../specs/cli/reefs/messaging.html#reader-create-workload"><code>nereus messaging reader create audit-feed</code></a><br>
+  One Workload reads a topic, with a credential its code gets as files</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#reader-get"><code>nereus messaging reader get audit-feed</code></a><br>
   One reader shows where its credential is, and delete takes it back</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#reader-apply"><code>nereus messaging reader create audit-feed</code></a><br>
@@ -9425,6 +9449,22 @@ Secret audit-feed-reader ready in namespace apps: it reads topic events-secrets,
 Next steps:
 
   nereus messaging reader get audit-feed --namespace apps
+</code></pre></div>
+<h3 id="reader-create-workload">reader-create-workload<a class="headerlink" href="#reader-create-workload" title="Permanent link">&para;</a></h3>
+<p>The Workload hello, in the Environment dev, reads the topic events-secrets.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>reader<span class="w"> </span>create<span class="w"> </span>audit-feed<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--topic<span class="w"> </span>events-secrets<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workload<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--environment<span class="w"> </span>dev
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/readers/hello@dev/audit-feed created
+  hello@dev reads its files in $SERVICE_BINDING_ROOT/audit-feed: uri, username, password, apiPrefix, consumer, host, inboxPrefix, port, provider, stream, subject, type
+  hello@dev restarts once to get the files.
+  A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus messaging reader get audit-feed --workload hello --environment dev
 </code></pre></div>
 <h3 id="reader-get">reader-get<a class="headerlink" href="#reader-get" title="Permanent link">&para;</a></h3>
 <p>Every detail of one reader.</p>

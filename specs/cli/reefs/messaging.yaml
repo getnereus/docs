@@ -512,6 +512,56 @@ slides:
       notes: |-
         **Um leitor é uma credencial só de leitura sobre um tópico** (#2453): um usuário NATS numa conta própria, `reader_<namespace>_<reader>`, que importa da conta do dono do tópico (#2071) os subjects do tópico e o único consumer que a Nereid fez para ele, `<namespace>_<reader>`: ele assina `topics.<topic>.>` e puxa o stream `topic-<topic>`, e não tem permissão de publicar em nenhum tópico. O binding é o Secret `<reader>-reader` no namespace do leitor; a chave `apiPrefix` (`reader.API`) é o prefixo da API do JetStream que o cliente usa no lugar de `$JS.API`. O tópico precisa de `access: owner` e de um stream, e nunca muda: o consumer vive na conta daquele dono. A API do Nereus pergunta ao Reef authorization se você tem direito sobre o dono do tópico antes de escrever um leitor, seja qual for o namespace.
 
+  - name: reader-create-workload
+    act: reader
+    topic: "create --workload"
+    status: built
+    message: "One Workload reads a topic, with a credential its code gets as files"
+    accent: "as files"
+    terminal:
+      steps:
+        - comment: "The Workload hello, in the Environment dev, reads the topic events-secrets"
+          run: "nereus messaging reader create audit-feed"
+          options: ["--topic events-secrets", "--workload hello", "--environment dev"]
+          output: |-
+            ✓ messaging/readers/hello@dev/audit-feed created
+              hello@dev reads its files in $SERVICE_BINDING_ROOT/audit-feed: uri, username, password, apiPrefix, consumer, host, inboxPrefix, port, provider, stream, subject, type
+              hello@dev restarts once to get the files.
+              A new credential replaces the files; nothing restarts.
+
+            Next steps:
+
+              nereus messaging reader get audit-feed --workload hello --environment dev
+    dependsOn: [reader-create]
+    notes: |-
+      **`--workload` and `--environment` take the place of `--namespace`** (#4724): the credential reaches that Workload alone, and nobody copies a Secret. The code opens `uri` in its folder, laid out as the Service Binding specification 1.1.0 says, signs in with `username` and `password`, and names its inbox after `inboxPrefix`. It pulls from `stream` through `consumer`, with `apiPrefix` in the place of `$JS.API`.
+
+      **A topic the platform gave an id is named by that id** (`tpc-...`), as `nereus messaging topic list` shows it. It must have `access: owner` and a stream, as for a reader of a namespace.
+
+      **Asked before the first deploy, it waits** and is delivered once the Workload is deployed, with no other command. The container restarts once for a reader made or deleted, never for a new credential.
+
+      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/readers` and on `secrets/bindings`, so the owner of the topic alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. A Workload or an Environment with a reader is not deleted until the reader is.
+
+      **One folder, one name:** a secret, a reader and a writer of one Workload never share theirs, and the second is refused.
+
+      **It needs the secrets Reef, which delivers the files,** and is refused, saying so, without it. For now, only in the Environment of the cluster Nereus runs in, and created by the instance's administrators.
+    pt:
+      topic: "create --workload"
+      message: "Um Workload lê um tópico, com uma credencial que o seu código recebe como arquivos"
+      accent: "como arquivos"
+      notes: |-
+        **O `--workload` e o `--environment` ficam no lugar do `--namespace`** (#4724): a credencial chega só àquele Workload, e ninguém copia um Secret. O código abre `uri` na sua pasta, disposta como diz a especificação Service Binding 1.1.0, entra com `username` e `password`, e dá à sua inbox o prefixo de `inboxPrefix`. Ele puxa de `stream` pelo `consumer`, com `apiPrefix` no lugar de `$JS.API`.
+
+        **Um tópico a que a plataforma deu um id é nomeado por esse id** (`tpc-...`), como o `nereus messaging topic list` mostra. Ele precisa de `access: owner` e de um stream, como para um leitor de um namespace.
+
+        **Pedido antes do primeiro deploy, ele espera** e é entregue quando o Workload tem deploy, sem outro comando. O contêiner reinicia uma vez por um leitor criado ou apagado, nunca por uma credencial nova.
+
+        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/readers` e em `secrets/bindings`, então o dono do tópico sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Workload ou um Environment com um leitor não é apagado até o leitor ser.
+
+        **Uma pasta, um nome:** um segredo, um leitor e um escritor de um Workload nunca dividem o seu, e o segundo é recusado.
+
+        **Ele precisa do Reef secrets, que entrega os arquivos,** e sem ele é recusado, dizendo isso. Por enquanto, só no Environment do cluster em que o Nereus roda, e criado pelos administradores da instância.
+
   - name: reader-get
     act: reader
     topic: "get and delete"
