@@ -813,6 +813,44 @@ export function commandsPanel(from, commands, words) {
   });
 }
 
+// A command in the place of a form (#3743), for what only the CLI does, in a dialog opened on demand (form-dialog.js): { body, foot }. body:
+// words.lines, each a paragraph, the command in the terminal, and what Copy did. foot: what formDialog takes for its buttons, Close and Copy,
+// whose save copies the command as shown and resolves in what says so. The terminal's own Copy is left out, so there is one. A clipboard
+// that refuses leaves the command selected, and never says Copied. words: COMMAND_WORDS's too.
+export function commandBody(doc, command, words = {}) {
+  const said = { ...COMMAND_WORDS, lines: [], ...words };
+  const line = (className, text) => {
+    const node = doc.createElement("p");
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  const term = terminal(doc, command, "~");
+  term.querySelector(".nk-term-copy").remove();
+  const done = line("nk-command-done", "");
+  done.setAttribute("role", "status");
+  const body = doc.createElement("div");
+  body.className = "nk-command";
+  body.append(...said.lines.map((text) => line("nk-command-line", text)), term, done);
+  const copied = () => {
+    done.textContent = said.copied;
+  };
+  const refused = () => {
+    const range = doc.createRange();
+    range.selectNodeContents(term.querySelector("pre"));
+    const chosen = doc.defaultView.getSelection();
+    chosen.removeAllRanges();
+    chosen.addRange(range);
+    done.textContent = said.selected;
+  };
+  const save = () => {
+    done.textContent = "";
+    const board = doc.defaultView.navigator.clipboard;
+    return board ? board.writeText(formatCommand(command)).then(() => copied, () => refused) : Promise.resolve(refused);
+  };
+  return { body, foot: { verb: said.copy, busy: said.copy, words: { cancel: said.close, locked: "" }, save } };
+}
+
 // A button that opens the modal, act naming it ("cli", "yaml"): its glyph and words, or the glyph alone (compact).
 function showButton(doc, { act, label, shapes, compact = false }, open) {
   const button = doc.createElement("button");

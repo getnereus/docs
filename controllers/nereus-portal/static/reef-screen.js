@@ -32,6 +32,7 @@ import { rows as tableRows } from "./reef-rows.js";
 import { LINE_MOST, VALUE_MOST, isObject, listOf, matches, own, said, sentenceOf, textOf, valueAt } from "./reef-read.js";
 import { give, usedBy, workloadSecrets } from "./reef-secrets.js";
 import { tools } from "./reef-tools.js";
+import { value } from "./reef-value.js";
 import { keepFocus, lost } from "./refresh.js";
 import { loading, measure, settle, splitFrame } from "./split.js";
 import { stateChip } from "./state.js";
@@ -163,7 +164,7 @@ export const TABLE_REEFS = ["rooms", "messaging"];
 // What the shell draws of an opened item (app.js), whose focus this screen takes over when it goes.
 const SHELL = ["app-back", "app-step", "shell-commands"];
 
-const PIECES = [purge, deploy, live, protocol, logs, tableRows, workloadSecrets, usedBy, give, tools];
+const PIECES = [purge, deploy, live, protocol, logs, tableRows, workloadSecrets, usedBy, give, value, tools];
 // Of a kind in an Environment, only one that knows its objects by it (#4599), and that one of no other kind.
 const piecesOf = (names, scoped) => PIECES.filter((each) => Boolean(each.placed) === scoped && names.includes(each.id));
 const BUILT_IN = ["name", "owner", "mandate", "nereid", "created"];

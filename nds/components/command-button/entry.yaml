@@ -35,7 +35,7 @@ usage:
     - A form or a sheet whose write is a CLI command, labelled, its command read from the fields when pressed.
     - "A form or a sheet that applies a YAML: Show YAML, then Show CLI command (codeButtons)."
   not-when:
-    - A command drawn inline in a detail; the button shows it on demand (inline-command).
+    - A command drawn inline in a detail; the button shows it on demand (inline-command). A dialog opened on demand may hold the command, through actions.js's commandBody (#3743).
     - A YAML drawn inline in a form; Show YAML shows it on demand.
     - A write; the command only shows, the screen's own button sends.
   states:

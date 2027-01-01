@@ -9445,6 +9445,7 @@
 <li><code>logs</code>: a Delivery's button, which opens what it prints.</li>
 <li><code>secrets</code>: a Workload's card of the secrets it receives, by Environment, and the form that adds one.</li>
 <li><code>used-by</code>: a Secret's card of the Workloads that receive it, and the form that gives it to one.</li>
+<li><code>value</code>: a Secret's New secret, on the plus for who may <code>create</code>, and New value, on an opened one for who may <code>apply</code>. Each opens the CLI command in the form dialog, with Copy, and sends nothing.</li>
 <li><code>give</code>: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.</li>
 <li><code>live</code>: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (<code>room-sheet.js</code>, #4485) shows its agents (those here now, or those of the last 24 hours, for Triton deletes a Peer 24 hours after it leaves), with the filter, and one agent. A message opens whole in a window (<code>message-window.js</code>, #4753), as three cards (#4781), and its two sides lead to their agents and back. It takes the whole window by the person's choice, and its search (<code>room-search.js</code>) opens from the bar's.</li>
 <li><code>tools</code>: the Installation's card of its MCP tools, a switch per rule of <code>.spec.mcp.tools</code>, for who may <code>apply</code> <code>core/tools</code>, and the form that gives a rule to another tool or a whole Reef. Anyone else reads On or Off.</li>
@@ -10140,6 +10141,8 @@
 <li><strong>Limit:</strong> it does not take the focus when it shows, and Tab reaches it after the other controls of its root.</li>
 </ul>
 <p><code>terminal(doc, command)</code> returns a <code>.nk-term</code> to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".</p>
+<p><code>commandBody(doc, command, words)</code> returns <code>{ body, foot }</code>, for a dialog opened on demand that holds a command: <code>words.lines</code> over the terminal, and the Close and Copy that <code>formDialog</code> takes.</p>
+<p>A screen never calls <code>terminal</code> itself.</p>
 <p><code>logsSheet(anchor, { name, read, command })</code> of <code>logs.js</code> opens the logs of what runs. <code>read(signal)</code> answers the API's <code>Response</code>, a stream of plain text; closing the sheet ends it:</p>
 <div class="language-js highlight"><pre><span></span><code><span class="nx">logsSheet</span><span class="p">(</span><span class="nx">button</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"hello-dev"</span><span class="p">,</span>

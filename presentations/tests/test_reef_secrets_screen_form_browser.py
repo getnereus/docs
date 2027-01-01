@@ -178,12 +178,15 @@ def test_who_may_not_create_nor_change_sees_neither(lists_page, size):
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
 
 
-def test_a_secret_has_no_plus_and_no_edit(lists_page):
+def test_a_secret_has_no_form_and_no_edit(lists_page):
+  """Its plus opens the command (test_reef_secrets_command_browser.py), with nothing to fill in."""
   opened, expect = lists_page
   page, _ = opened_at(opened, PHONE, "vaults", may=("create", "apply", "delete"))
   expect(page.locator(".nk-fab:visible")).to_have_count(1)
   page.evaluate("() => { location.hash = '#/secrets/secrets/default.google-oauth'; }")
   expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("google-oauth")
   expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
-  expect(page.locator(".nk-fab:visible")).to_have_count(0)
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
+  page.locator(".nk-fab:visible").click()
+  expect(page.locator("dialog.nk-form-dialog .nk-command")).to_be_visible()
+  expect(page.locator("dialog :is(input, textarea, select)")).to_have_count(0)

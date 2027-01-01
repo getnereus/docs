@@ -128,7 +128,8 @@
      .nk-party one side of a message.
    - .nk-form-dialog (#4870, the NDS's form-dialog): the dialog of a New screen, form-dialog.js's formDialog: a .nk-form-dialog-head
      (Close, the .nk-form-dialog-title with the kind in bold, the scope), .nk-form-dialog-fail, .nk-form-dialog-body and
-     .nk-form-dialog-foot. What it made has data-fresh on its row of the list, and a .nk-fresh.
+     .nk-form-dialog-foot. What it made has data-fresh on its row of the list, and a .nk-fresh. With a command in the
+     place of a form, its body is a .nk-command (#3743): each -line, the .nk-term and -done.
    - .nk-search-list (#4870): a choice among many in a form, search-list.js's searchList: the field and its .nk-search-list-options under it.
    - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
      over the window for a .nk-dialog on a phone (#4624): a
@@ -1325,6 +1326,28 @@ button.nk-row {
   height: var(--nk-view-height);
   margin-top: 0;
   margin-bottom: 0;
+}
+
+/* A command in the place of a form (#3743, actions.js's commandBody), in a .nk-form-dialog: where to run it, what to fill in, the terminal, and
+   what Copy did, whose line is kept so nothing moves when it is said. */
+.nk-command p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-command .nk-command-line + .nk-command-line {
+  margin-top: 4px;
+  color: var(--nk-mono-muted);
+}
+
+.nk-command .nk-term {
+  margin-top: 16px;
+}
+
+.nk-command .nk-command-done {
+  min-height: 20px;
+  margin-top: 8px;
+  font-weight: 500;
 }
 
 /* The list one searches (#4870, search-list.js): the field, and its options under it in the form's own flow. */

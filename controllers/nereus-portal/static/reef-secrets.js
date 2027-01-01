@@ -86,7 +86,7 @@ export const secretOf = (object) => {
 };
 
 // A Secret by its vault and name; "" for one that does not say them.
-const secretName = (object) => {
+export const secretName = (object) => {
   const [vault, name] = [textAt(object, ".spec.vault"), nameOf(object)];
   return vault && name.startsWith(`${vault}.`) ? `${vault}/${name.slice(vault.length + 1)}` : "";
 };

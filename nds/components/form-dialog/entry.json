@@ -21,7 +21,8 @@
  "usage": {
   "when": [
    "Large: making something whose form is composed (its rules, a text, several groups), over the list it will be in.",
-   "Fit: the same for a short form, of a few fields and no group: it is as tall as what it holds, up to 560 px wide."
+   "Fit: the same for a short form, of a few fields and no group: it is as tall as what it holds, up to 560 px wide.",
+   "Fit, with a command in the place of a form: what only the CLI does (New secret, #3743). The command is in the terminal, its buttons are Close and Copy, and it saves nothing."
   ],
   "not-when": [
    "Changing an item beside what it shows: the side sheet (.nk-sheet), which leaves the item in sight and ends in the outcome that fills it.",
@@ -71,6 +72,7 @@
  ],
  "used-by": [
   "controllers/nereus-portal/static/role-form.js",
-  "controllers/nereus-portal/static/binding-form.js"
+  "controllers/nereus-portal/static/binding-form.js",
+  "controllers/nereus-portal/static/reef-value.js"
  ]
 }

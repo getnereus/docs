@@ -198,6 +198,7 @@ What only one Reef has is a piece of the portal, which a kind names, drawn where
 - `logs`: a Delivery's button, which opens what it prints.
 - `secrets`: a Workload's card of the secrets it receives, by Environment, and the form that adds one.
 - `used-by`: a Secret's card of the Workloads that receive it, and the form that gives it to one.
+- `value`: a Secret's New secret, on the plus for who may `create`, and New value, on an opened one for who may `apply`. Each opens the CLI command in the form dialog, with Copy, and sends nothing.
 - `give`: a binding's Create and Edit, that same form, and the card of the paths and the variables its code reads.
 - `live`: a Room's Messages card and its Watch live, which gives the item's pane to its messages as they arrive. A sheet over it (`room-sheet.js`, #4485) shows its agents (those here now, or those of the last 24 hours, for Triton deletes a Peer 24 hours after it leaves), with the filter, and one agent. A message opens whole in a window (`message-window.js`, #4753), as three cards (#4781), and its two sides lead to their agents and back. It takes the whole window by the person's choice, and its search (`room-search.js`) opens from the bar's.
 - `tools`: the Installation's card of its MCP tools, a switch per rule of `.spec.mcp.tools`, for who may `apply` `core/tools`, and the form that gives a rule to another tool or a whole Reef. Anyone else reads On or Off.
@@ -827,6 +828,10 @@ await refused(save, { what: "shop-dev was not saved", why: "You are not allowed 
 - **Limit:** it does not take the focus when it shows, and Tab reaches it after the other controls of its root.
 
 `terminal(doc, command)` returns a `.nk-term` to place anywhere. Its Copy puts the command on the clipboard as typed; when the clipboard refuses, it selects the command and says "Selected", never "Copied".
+
+`commandBody(doc, command, words)` returns `{ body, foot }`, for a dialog opened on demand that holds a command: `words.lines` over the terminal, and the Close and Copy that `formDialog` takes.
+
+A screen never calls `terminal` itself.
 
 `logsSheet(anchor, { name, read, command })` of `logs.js` opens the logs of what runs. `read(signal)` answers the API's `Response`, a stream of plain text; closing the sheet ends it:
 
