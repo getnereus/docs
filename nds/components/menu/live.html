@@ -105,7 +105,7 @@
       };
       menu = areaMenu({
         doc, nav: { place, menu: () => "pinned" }, areasOf, icons: AREA_ICONS, icon: (name) => icon(doc, name), say, said: (words) => words,
-        go: (hash) => show(...hash.slice(2).split("/")), close: () => {}, peeked: () => {},
+        go: (hash) => show(...hash.slice(2).split("/")), close: () => {}, toContent: () => {}, peeked: () => {},
       });
       for (const [id, reef] of REEFS) {
         entry(id, reef.title, reef.icon);

@@ -371,9 +371,9 @@ def test_the_menu_works_by_the_keyboard_from_600_px(portal_page):
   page.keyboard.press("Tab")
   page.keyboard.press("Enter")
   expect(page).to_have_url(re.compile("#/scm/mirrors$"))
-  # Chosen: the entry carries the mark and keeps the focus.
+  # Chosen: the entry carries the mark and the focus goes to the screen's content (#3250).
   expect(panel(page).locator('[data-kind="mirrors"]')).to_have_attribute("aria-current", "page")
-  expect(panel(page).locator('[data-kind="mirrors"]')).to_be_focused()
+  expect(page.locator("main.card")).to_be_focused()
 
 
 @pytest.mark.parametrize("width", [1000, 1100, 1280])

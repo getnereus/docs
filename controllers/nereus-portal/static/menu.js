@@ -15,8 +15,8 @@ const PRESSED_MS = 220;
 const ASKED_MS = 3000;
 const EASE = "cubic-bezier(.2, 0, 0, 1)";
 
-// deps: { doc, nav, areasOf, icons (each area's), icon(name), say(key, values), said(words), go(hash), close(), peeked() }; close shuts
-// the phone's drawer, peeked hears that the pointer showed or left the menu. Answers { reef, drop, arrange, mark, counted, opened, back, failed, landed, redraw }.
+// deps: { doc, nav, areasOf, icons (each area's), icon(name), say(key, values), said(words), go(hash), close(), toContent(), peeked() }; close shuts
+// the phone's drawer, toContent gives the focus to the screen's content, peeked hears that the pointer showed or left the menu. Answers { reef, drop, arrange, mark, counted, opened, back, failed, landed, redraw }.
 export function areaMenu(deps) {
   const { doc, nav, say } = deps;
   const win = doc.defaultView;
@@ -310,6 +310,16 @@ export function areaMenu(deps) {
       slide(row);
     }
   }, true);
+
+  // An entry chosen by the keyboard gives the focus to the screen it opens (#3250), or Tab would walk the rest of the menu first.
+  // After the row's own click: one that asked something in a dialog has the focus there, and keeps it; a phone's drawer that
+  // closed has just given it to the menu button.
+  tabs.addEventListener("click", (event) => {
+    const leads = event.target.closest("[data-tab], [data-kind], #menu-profile, #menu-settings, #foot-settings") || (barred() && event.target.closest("#menu-account"));
+    if (leads && event.detail === 0 && (tabs.contains(doc.activeElement) || doc.activeElement === doc.getElementById("menu"))) {
+      deps.toContent();
+    }
+  });
 
   tabs.addEventListener("pointerdown", (event) => {
     const row = event.target.closest(".menu-row, .menu-account, .foot-button");

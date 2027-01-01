@@ -1318,7 +1318,7 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_menu_button_and_the_keyboa
 
 def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_reaches_it_before_the_account(still_page):
   """#2894, #3323: at 1280 px the bar's top row is the context, the path whole; Tab reaches it first, then the search's
-  icon, the screen and the account at the menu's foot (the avatar is the phone's)."""
+  icon, the account at the menu's foot (the avatar is the phone's) and the screen (#3250: the menu before the content)."""
   opened, expect = still_page
   page = context_on(opened, Stand(me=BOTH), NARROW_DESK)
   crumb = page.locator("#context-crumb")
@@ -1331,7 +1331,7 @@ def test_on_the_narrowest_desktop_the_context_is_in_the_bar_and_the_keyboard_rea
   still(page)
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
-  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "button role=new-project", "menu-account")
+  baseline.keys_in_order(stops, "button kind=org", "button kind=all", "jump-open", "menu-account", "button role=new-project")
   crumb.locator('[data-kind="org"]').focus()
   page.keyboard.press("Enter")
   expect(page.locator("#context-panel")).to_be_visible()

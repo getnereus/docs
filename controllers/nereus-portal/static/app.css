@@ -681,6 +681,38 @@ body:has(#app-bar:not([hidden])) .mark {
   display: none;
 }
 
+/* "Skip to content" (#3250), the first stop of Tab: over the shell only while it has the focus, and only where the shell shows. */
+.skip {
+  position: fixed;
+  z-index: 40;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 8px;
+  width: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--nereus-primary);
+  color: var(--nereus-on-primary);
+  font: 500 14px/20px var(--nereus-font);
+}
+
+.skip:not(:focus) {
+  transform: translateY(-80px);
+}
+
+body:not(:has(#app-bar:not([hidden]))) .skip,
+html[data-full] .skip {
+  display: none;
+}
+
+/* The content is the page's scroll box: its ring is drawn inside it, or the box would cut it. */
+.card:focus-visible {
+  outline: 2px solid var(--nereus-primary);
+  outline-offset: -2px;
+}
+
 /* The top bar (#3323, option G of docs/specs/0017-user-onboarding/project-picker.html), at every width: the context's path
    on a 48 px row of its own (a drawer's menu button before it, the avatar after it on a phone); under it the screen's name,
    large, on a 56 px row with the screen's actions and the search as an icon, which opens the field over that row (jump.js). */
