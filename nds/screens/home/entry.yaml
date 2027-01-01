@@ -1,0 +1,51 @@
+# The Home (#4851, a slice of #3759): its mockup and this entry were approved by the owner on 2026-12-31.
+name: home
+title: Home, what needs the person
+kind: screen
+line: What needs the person, a card for each source.
+drawing: >-
+  <span class="nds-box nds-pad">
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar nds-long"></span></span></span>
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar"></span></span>{icon:expand-more}</span>
+  <span class="nds-row"><span class="nds-grow"><span class="nds-bar nds-short"></span></span>{icon:expand-more}</span>
+  </span>
+maturity: Stable
+version: 1.0.0
+approved:
+  by: owner
+  date: 2026-12-31
+mockup: docs/specs/portal-pattern/home.html
+modules:
+  - controllers/nereus-portal/static/home.js
+  - controllers/nereus-portal/static/home.css
+  - controllers/nereus-portal/static/card.js
+  - controllers/nereus-portal/static/split.js
+  - controllers/nereus-portal/static/state.js
+  - controllers/nereus-portal/static/kit.css
+summary: >-
+  The screen the portal opens on: the group Needs you, with Attention, which sums what needs the person and leads to each card, and
+  the cards Approvals, Your requests and Not ready, each a count, its first rows and one way to the whole list. It opens an item on
+  its own screen and decides nothing.
+usage:
+  when:
+    - What waits for the person across the platform, read with their own rights.
+  not-when:
+    - "The state of the whole platform: Status has it."
+    - "A decision: the item's own screen has its reason and its timeline."
+  states:
+    - "busy: a card per source that has something, each with its count."
+    - "quiet: no card, and Attention says that nothing needs the person."
+    - "unread: the card and Attention name what was not read, and nothing claims to be well."
+    - "folded: a card is its count and its first item."
+  content:
+    - "Attention: the sum and its parts, each a way to its card."
+    - "A card: its count, up to five rows, and the way to the whole list."
+    - "A row: what it is, who and where, since when, and one button that opens it."
+  do:
+    - Leave out a card with nothing in it, and one the person may not read, with no word of it.
+    - Keep what was read before when a read fails, with its time, and out of the sum.
+  dont:
+    - Decide, delete or write anything from here.
+    - Say that nothing needs the person while a source was not read.
+follows: [refresh-and-live, navigation, messages, layout, accessibility]
+components: [card, state-chip, button, refresh]

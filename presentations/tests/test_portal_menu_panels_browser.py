@@ -349,6 +349,9 @@ def test_the_menu_works_by_the_keyboard_from_600_px(portal_page):
   expect(page.locator("#tabs :focus")).to_have_count(0)
   page.locator("#menu-pin").focus()
   page.keyboard.press("Enter")
+  # The Home's row, over the areas (#4851).
+  page.keyboard.press("Tab")
+  expect(page.locator('#tabs [data-tab="home"]')).to_be_focused()
   # The open screen's area is expanded, so its entries are on the path; closed, none is.
   page.keyboard.press("Tab")
   expect(area(page, "platform")).to_be_focused()

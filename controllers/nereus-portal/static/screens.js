@@ -29,7 +29,7 @@ const DECLARED = "nereus-reef-screen";
 const BARE = "nereus-reef-bare";
 // The first words of the core's own addresses, which its screens read, a wrong one included. A Reef that declares a screen and has one
 // of these names shows none: its menu entry and its address would open the core's.
-const CORE_ROUTES = ["status", "nereids", "environments", "wall", "organizations", "projects", "teams", "users", "roles", "settings", "profile"];
+const CORE_ROUTES = ["home", "status", "nereids", "environments", "wall", "organizations", "projects", "teams", "users", "roles", "settings", "profile"];
 // The Reefs whose screens the portal draws itself under another name: the tenancy's Organizations and Projects, Environments, and
 // the authentication's Invitations, in Teams (the Reef teams is of CORE_ROUTES). None of them says it has no screen (#3787).
 const OWN_SCREENS = ["tenancy", "environment", "authentication"];

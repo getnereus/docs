@@ -1,0 +1,202 @@
+/* The Home (#4851, home.js; the approved mockup docs/specs/portal-pattern/home.html): the kit's cards in a group that fills the
+   page, whatever their number. What is the kit's (the card, its fold, the chip, the buttons) keeps the kit's look. */
+html:has(#home:not([hidden])),
+html:has(#home:not([hidden])) body {
+  overscroll-behavior-y: contain;
+}
+
+body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+#home:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+#home-split {
+  flex: 1;
+}
+
+.home-body {
+  gap: 16px;
+}
+
+#home-split:not([data-width~="600"]) .home-body {
+  gap: 12px;
+  padding: 16px 16px 32px;
+}
+
+.home-group-title {
+  color: var(--nk-mono-muted);
+  font: 600 14px/20px system-ui, sans-serif;
+}
+
+.home-attention {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding-block: 12px;
+}
+
+.home-said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 18px/28px system-ui, sans-serif;
+}
+
+.home-count {
+  flex: none;
+  color: var(--nk-mono-text);
+  font: 700 28px/32px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--nk-mono-ok);
+}
+
+.home-glyph[data-tone="error"] {
+  color: var(--nk-mono-error);
+}
+
+.home-glyph[data-tone="quiet"] {
+  color: var(--nk-mono-text);
+}
+
+.home-glyph svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.home-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.home-lead,
+.home-quiet {
+  color: var(--nk-mono-muted);
+}
+
+/* A part is a way to its card: words with a line under them, on a target a finger finds. */
+.nk-button.home-part {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The cards share each row whole: three, two or one, by the width each needs. */
+.home-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+}
+
+.home-card {
+  flex: 1 1 320px;
+}
+
+#home-split:not([data-width~="600"]) .home-card {
+  flex-basis: 100%;
+}
+
+.home-card:focus {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.home-card .nk-card-toggle {
+  gap: 12px;
+}
+
+.home-card .nk-card-title {
+  font-size: 16px;
+}
+
+.home-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.home-row-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-row-name b {
+  margin-inline-end: 4px;
+  font-weight: 600;
+}
+
+.home-row-line {
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.home-card a.nk-button {
+  flex: none;
+  text-decoration: none;
+}
+
+.home-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.home-foot .nk-button {
+  margin-inline-start: -12px;
+}
+
+.home-cut {
+  padding-bottom: 12px;
+}
+
+.home-lost {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.home-blank {
+  margin-top: 12px;
+}
+
+@media (pointer: coarse) {
+  .home-card .nk-button {
+    min-height: 44px;
+  }
+}

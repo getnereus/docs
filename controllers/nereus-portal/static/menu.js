@@ -156,7 +156,9 @@ export function areaMenu(deps) {
       fill(tabs, buttons.values(), foot);
       areas.forEach(({ button, panel }) => [button, panel].forEach((node) => node.remove()));
     } else {
-      const found = deps.areasOf([...buttons.keys()].map((id) => ({ id, area: reefs.get(id)?.area, kinds: Boolean(reefs.get(id)?.kinds.length) })));
+      // The Home (#4851) is in no area: its row stands over them.
+      const lead = [buttons.get("home")].filter(Boolean);
+      const found = deps.areasOf([...buttons.keys()].filter((id) => id !== "home").map((id) => ({ id, area: reefs.get(id)?.area, kinds: Boolean(reefs.get(id)?.kinds.length) })));
       const others = found.some((each) => each.other.ids.length + each.other.reefs.length) ? otherHeading() : null;
       if (!others) {
         other?.remove();
@@ -175,7 +177,7 @@ export function areaMenu(deps) {
           panel.remove();
         }
       });
-      fill(tabs, shown, tabs.querySelector("#menu-failed") || foot);
+      fill(tabs, [...lead, ...shown], tabs.querySelector("#menu-failed") || foot);
       follow();
     }
     draw();

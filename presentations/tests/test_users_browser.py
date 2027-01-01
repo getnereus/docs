@@ -308,6 +308,8 @@ def test_the_menu_is_laid_out_again_once_the_users_leave_it(still_page):
   (#3418), both the administrator's, were the sixth and the seventh."""
   opened, expect = still_page
   stand = users_stand()
+  # No environment Reef: with the Home (#4851) the others are five.
+  stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "the environment Reef is not installed"}})
   page = opened_on(opened, stand, PHONE)
   expect(page.locator("html")).to_have_attribute("data-nav", "drawer")
   stand.reads[USERS] = NO_RIGHT["403"]()

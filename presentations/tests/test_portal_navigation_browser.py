@@ -160,10 +160,11 @@ class Stand:
           self.secure(code, "application/json", json.dumps(body).encode())
         elif path.startswith("/v1/status/"):
           self.detail(path)
-        elif path in stand.api:
+        elif self.path in stand.api or path in stand.api:
           stand.asked.append(path)
           time.sleep(stand.delays.get(path, 0))
-          code, body = stand.api[path]
+          # An answer of its own for one query (?mine=true and ?decidable=true, #4851), else the path's.
+          code, body = stand.api[self.path if self.path in stand.api else path]
           self.secure(code, "application/json", json.dumps(body).encode())
         elif path == "/v1/screens":
           # A slow API (#2943): what the page shows while it waits is what a person sees on load.
@@ -249,16 +250,17 @@ def portal_page():
       # A test's own preparation before the page loads, such as a route that rewrites a stylesheet (#3046).
       if before:
         before(page)
-      page.goto(stand.url + "/" + start)
+      # The portal opens on the Home (#4851, test_portal_home_browser.py): these tests start on Status, by its address; "/" is the portal's own.
+      page.goto(stand.url + "/" + {"": "#/status", "/": ""}.get(start, start))
       if failed:
         # The full-screen failure (#3333): no shell to wait for.
         page.locator("#failed:not([hidden])").wait_for()
-      elif start:
+      elif start not in ("", "/"):
         page.locator("#nereid:not([hidden])").wait_for()
       else:
         page.locator("#tabs:not([hidden])").wait_for()
         # A locator's wait polls from Python: the portal's CSP refuses wait_for_function's string, an eval (#2309).
-        page.locator("#tabs [data-tab]").nth(1 if items else 0).wait_for(state="attached")
+        page.locator("#tabs [data-tab]").nth(2 if items else 1).wait_for(state="attached")
       checks.append((page, errors, outside))
       return page
 
@@ -310,10 +312,10 @@ def open_account(page):
 
 
 def through_the_menu(page, tab, kind=None):
-  """Opens a destination (its id, or its place among them), or a kind of a Reef, as a person does: the menu, its area, its row.
+  """Opens a destination (its id, or its place among them, Status the first: the Home is no part of the count), or a kind of a Reef, as a person does: the menu, its area, its row.
   From 600 px the pointer then leaves the row, which is over the content, for a place where it hovers nothing."""
   if isinstance(tab, int):
-    row = page.locator("#tabs [data-tab]").nth(tab)
+    row = page.locator('#tabs [data-tab]:not([data-tab="home"])').nth(tab)
   else:
     row = page.locator(f'#tabs [data-reef="{tab}"][data-kind="{kind}"]' if kind else f'#tabs [data-tab="{tab}"]')
   row.wait_for(state="attached")
@@ -383,7 +385,7 @@ def test_a_destination_opens_when_its_row_comes_before_the_menu_is_laid_out(port
 def test_a_phone_has_a_bar_at_the_bottom_one_destination_per_reef_and_its_screens_as_tabs(portal_page, scheme):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE], scheme=scheme)
-  assert labels(page) == ["Status", "Presentations", "Tide", "Usage"]
+  assert labels(page) == ["Home", "Status", "Presentations", "Tide", "Usage"]
   bar = page.locator("#tabs").bounding_box()
   assert bar["y"] + bar["height"] == pytest.approx(844, abs=1) and bar["width"] == pytest.approx(390, abs=1)
   for button in page.locator("#tabs [data-tab]").all():
@@ -424,7 +426,7 @@ def test_more_than_five_destinations_go_to_a_modal_drawer(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE, USAGE, *MORE])
   assert page.evaluate("document.documentElement.dataset.nav") == "drawer"
-  assert len(labels(page)) == 7
+  assert len(labels(page)) == 8
   expect(page.locator("#menu")).to_be_visible()
   # The drawer slides out once the page knows it has more than five destinations: wait for the slide's end, never read
   # its box mid-transition.
@@ -544,9 +546,9 @@ def test_the_phone_s_drawer_has_the_account_at_its_foot_and_its_rows_close_it(po
 def test_the_reef_s_name_follows_the_language(portal_page):
   opened, expect = portal_page
   page = opened([*PRESENTATIONS, TIDE], locale="pt-BR")
-  assert labels(page) == ["Status", "Apresentações", "Tide"]
+  assert labels(page) == ["Início", "Status", "Apresentações", "Tide"]
   choose_language(page, "en")
-  assert labels(page) == ["Status", "Presentations", "Tide"]
+  assert labels(page) == ["Home", "Status", "Presentations", "Tide"]
   expect(page.locator("#tabs")).to_have_attribute("aria-label", "Main")
 
 
@@ -1232,7 +1234,7 @@ def test_a_row_with_a_nereid_opens_its_screen_and_back_returns_home(portal_page,
   home(page)
   expect(page.locator("#status-list")).to_be_visible()
   expect(page.locator("#nereid")).to_be_hidden()
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
 
 
 # The Reefs a Nereid serves and the kinds it looks after in each (#2417): one closed group per Reef under the pods.
@@ -1348,7 +1350,7 @@ def test_the_route_reopens_on_reload_and_the_range_switch_updates_it(portal_page
   # Opened by a link, not from the home: back puts the home in place of the screen.
   page.locator("#app-back").click()
   home(page)
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
   # A hash of no Nereid opens nothing.
   page.evaluate("location.hash = '#/nereids/tenancy/-/1h'")
   page.wait_for_timeout(200)
@@ -1617,7 +1619,7 @@ def test_a_desktop_home_is_a_list_detail_split_showing_the_first_nereid_needing_
   page = home(opened([], width=1440, height=900, scheme=scheme, status=(200, SIGNALLED), detail=BOTH))
   split(page, expect, "flux")
   # The first pick is not in the URL.
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
   assert marked(page) == [f"{ROUTE}/1h"]
   # The charts in their three columns; Live and the time are the shell's status bar's (#2944), and the top bar's path
   # names the Nereid after the screen.
@@ -1649,7 +1651,7 @@ def test_a_row_swaps_the_desktop_detail_names_it_in_the_url_and_back_returns(por
   assert marked(page) == [f"{OPENBAO_ROUTE}/1h"]
   page.go_back()
   split(page, expect, "flux")
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
   # A range change keeps the split and names the range.
   page.locator('#nereid [data-range="24h"]').click()
   split(page, expect, "flux")
@@ -1680,12 +1682,12 @@ def test_across_840_px_the_split_turns_into_one_pane_and_back(portal_page):
   page.set_viewport_size({"width": 1440, "height": 900})
   split(page, expect, "openbao")
   # The first pick (no route): the list alone under 840 px.
-  page.evaluate("history.replaceState(null, '', location.pathname); dispatchEvent(new HashChangeEvent('hashchange'))")
+  page.evaluate("history.replaceState(null, '', '#/status'); dispatchEvent(new HashChangeEvent('hashchange'))")
   split(page, expect, "flux")
   page.set_viewport_size({"width": 412, "height": 915})
   expect(page.locator("#status-list")).to_be_visible()
   expect(page.locator("#nereid")).to_be_hidden()
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
 
 
 def test_a_phone_s_home_asks_for_no_nereid_until_a_row_is_tapped(portal_page):
@@ -1705,7 +1707,7 @@ def test_a_phone_s_home_asks_for_no_nereid_until_a_row_is_tapped(portal_page):
   page.locator("#app-back").click()
   home(page)
   expect(page.locator("#nereid")).to_be_hidden()
-  assert at_hash(page) == ""
+  assert at_hash(page) == "#/status"
 
 
 # The Environments (#2304, spec 0014): a destination once the API answers for the environment reef, on the kit's Split
@@ -2653,6 +2655,7 @@ def test_the_wall_s_close_goes_back_to_the_screen_it_was_opened_from(portal_page
   expect(page.locator("#env-wall")).to_be_hidden()
   assert at_hash(page) == "#/environments/shop-dev"
   first = home(opened([], width=1920, height=1080, locale="pt-BR", api=ENVIRONMENTS))
+  first.goto("about:blank")  # the wall is the first screen, with no Status (#4851) before it
   first.goto(first.stand.url + "/#/wall/environments")
   wall(first)
   expect(first.locator("#wall-close")).to_have_attribute("aria-label", "Fechar")
@@ -2677,6 +2680,7 @@ def test_closing_the_wall_goes_back_in_the_history_so_back_never_reopens_it(port
   expect(page.locator("#env-wall")).to_be_hidden()
   assert at_hash(page) == "#/environments"
   first = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  first.goto("about:blank")  # the wall is the first screen, with no Status (#4851) before it
   first.goto(first.stand.url + "/#/wall/environments")
   wall(first)
   first.locator("#wall-close").click()
@@ -2692,6 +2696,7 @@ def test_escape_closes_the_wall_and_in_full_screen_the_first_one_only_leaves_ful
   closes the wall."""
   opened, expect = portal_page
   page = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  page.goto("about:blank")  # the wall is the first screen, with no Status (#4851) before it
   page.goto(page.stand.url + "/#/wall/environments")
   wall(page)
   page.keyboard.press("Escape")
@@ -2715,6 +2720,7 @@ def test_escape_with_the_wall_s_settings_open_closes_only_the_settings(portal_pa
   """#3258: with the settings open, Escape closes them and the wall stays; the next one closes the wall."""
   opened, expect = portal_page
   page = home(opened([], width=1920, height=1080, api=ENVIRONMENTS))
+  page.goto("about:blank")  # the wall is the first screen, with no Status (#4851) before it
   page.goto(page.stand.url + "/#/wall/environments")
   wall(page)
   page.locator("#wall-settings").click()
@@ -2735,6 +2741,7 @@ def test_nothing_on_the_wall_is_cut(portal_page, locale, size):
   """#2738: every label of the numbers and the tiles fits its box, in both languages, at both sizes."""
   opened, expect = portal_page
   page = home(opened([], width=size[0], height=size[1], locale=locale, api=deleting_too()))
+  page.goto("about:blank")  # the wall is the first screen, with no Status (#4851) before it
   page.goto(page.stand.url + "/#/wall/environments")
   wall(page)
   fits(page)

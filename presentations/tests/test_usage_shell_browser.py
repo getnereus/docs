@@ -865,7 +865,7 @@ def test_leaving_the_screen_closes_its_sheet_and_the_portal_still_answers(usage_
   expect(tabs.nth(0)).to_have_attribute("aria-current", "page")
   if way != "removed":
     # Back on the screen: no sheet, and the FAB, which a sheet hides.
-    tabs.nth(1).click()
+    tabs.nth(2).click()
     expect(screen.locator(".week-card")).to_be_visible()
     expect(screen.locator(".sheet, .nk-dialog")).to_have_count(0)
     expect(page.locator("#shell-fab-zone")).to_be_visible()

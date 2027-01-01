@@ -13,16 +13,22 @@ const LAYERS = "nereusLayers";
 // What a screen's list looks like (#4689, NDS NV7), by the screen's name: the page, sort, filter and ticks to bring back. Kept as
 // { of, by }: whose they are, the subject signed in, and what each screen left. Another account on the same tab never gets them.
 const VIEWS = "nereusViews";
+// The Reef's screen an entry with no address shows (#4851): the menu opens one without giving it an address.
+const SCREEN = "nereusScreen";
 // How long a move back may take before the arrow answers again.
 const MOVE_MS = 500;
 
-// What a step belongs to: an opened Organization, Project or team with all its tabs and items, a section of the profile (#4373), or one Environment. ""
+// What a step belongs to: an opened Organization, Project or team with all its tabs and items, a section of the profile (#4373), one Environment, or one Nereid whatever its range (#4851). ""
 // for any other hash: a list has no step.
 export function openedOf(hash) {
   // A Project's Overview is the opened Project too (#4695): on a desktop it is the first of its tabs.
   const overview = /^#\/projects\/projects\/([^/]+)$/.exec(hash || "");
   if (overview) {
     return `#/projects/open/${overview[1]}`;
+  }
+  const nereid = /^#\/nereids\/[^/]+\/[^/]+(?=\/|$)/.exec(hash || "");
+  if (nereid) {
+    return nereid[0];
   }
   const match = /^#\/(?:(?:(?:organizations|projects|teams)\/open|profile)\/[^/]+(?=\/|$)|environments\/[^/]+$)/.exec(hash || "");
   return match ? match[0] : "";
@@ -327,6 +333,17 @@ export function fromStack(win, who = () => null) {
       history.pushState({ [NAME]: now }, "", hash);
       told(old);
     },
+    // A new entry with no address, for a screen that has none (a Reef's, from the menu): the one left stays for the browser's back.
+    away() {
+      now = { at: now.at + 1, prev: location.hash, from: null };
+      tip = now.at;
+      last = "";
+      history.pushState({ [NAME]: now }, "", address(""));
+      keep();
+    },
+    // The Reef's screen shown in an entry with no address, by its id, and the one it keeps, or null.
+    keepScreen: (id) => history.replaceState({ ...(history.state || {}), [SCREEN]: id }, "", location.href),
+    screen: () => (!location.hash && (history.state || {})[SCREEN]) || null,
     // A link of a screen to something opened on another: a plain tap opens it from here(); one that stays inside what is
     // open, and a tap that asks for a new tab or window, are the browser's.
     link(anchor, here) {

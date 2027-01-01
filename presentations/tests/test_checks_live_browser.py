@@ -208,7 +208,7 @@ def checks():
       page.add_init_script(navigation.LISTENER)
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).evaluate("(tab) => tab.click()")
+      page.locator("#tabs [data-tab]").nth(2).evaluate("(tab) => tab.click()")
       opens.append((page, errors, outside))
       return page
 
@@ -552,7 +552,7 @@ def test_the_history_groups_the_runs_and_remembers_how(checks):
     expect(screen.locator(".lane")).to_have_count(lanes)
   assert any("last-check-runs" in asked for asked in page.stand.asked)
   page.reload()
-  page.locator("#tabs [data-tab]").nth(1).evaluate("(tab) => tab.click()")
+  page.locator("#tabs [data-tab]").nth(2).evaluate("(tab) => tab.click()")
   expect(history(page).get_by_role("button", name="Machine", exact=True)).to_have_attribute("aria-pressed", "true")
 
 

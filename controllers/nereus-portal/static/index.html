@@ -20,6 +20,7 @@
   <script src="/install.js"></script>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/kit.css">
+  <link rel="stylesheet" href="/home.css">
   <script src="/vendor/oidc-client-ts-3.5.0.min.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -72,7 +73,8 @@
       <div class="menu-product"><div class="drawer-product">Nereus</div><div class="drawer-instance" id="drawer-instance"></div></div>
       <button type="button" class="menu-pin nk-panel-button" id="menu-pin" data-side="left" aria-controls="tabs" aria-expanded="true" data-label="menuFold"></button>
     </div>
-    <button type="button" class="menu-row" data-tab="status" aria-current="page"><span class="indicator"></span><span class="label" data-text="status"></span></button>
+    <button type="button" class="menu-row" data-tab="home" aria-current="page"><span class="indicator"></span><span class="label" data-text="home"></span></button>
+    <button type="button" class="menu-row" data-tab="status"><span class="indicator"></span><span class="label" data-text="status"></span></button>
     <div class="menu-foot" id="menu-foot">
       <button type="button" class="menu-account" id="menu-account" aria-expanded="false" aria-controls="account-menu">
         <span class="avatar-face" id="menu-avatar-face" aria-hidden="true"></span>
@@ -133,6 +135,7 @@
       <button type="button" class="primary" data-action="signin-again" data-text="signinAgain"></button>
     </section>
 
+    <section id="home" hidden></section>
     <section id="status" hidden>
       <div class="pull" id="pull" aria-hidden="true"><span class="pull-spinner"></span></div>
       <div class="nk-split" id="status-split" data-pane="list" data-panes="one">

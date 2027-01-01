@@ -74,7 +74,7 @@ def frames(page):
   return found, there, [frame for frame in found if frame["seen"]]
 
 
-@pytest.mark.parametrize("items,count", [(FEW_REEFS, 4), (SIX_REEFS, 7)], ids=["four", "seven"])
+@pytest.mark.parametrize("items,count", [(FEW_REEFS, 5), (SIX_REEFS, 8)], ids=["five", "eight"])
 @pytest.mark.parametrize("remembered", ["bar", "drawer"])
 @pytest.mark.parametrize("width,height,menu,place", [(1440, 900, None, "pinned"), (1440, 900, "pinned", "pinned"), (1440, 900, "away", "away"), (1000, 800, None, "pinned"), (999, 800, None, "away"), (900, 800, "pinned", "pinned")])
 def test_from_600_px_the_menu_is_at_the_side_from_the_first_frame_and_never_changes_place(portal_page, items, count, remembered, width, height, menu, place):
@@ -105,7 +105,7 @@ def test_on_a_phone_the_remembered_mode_holds_from_the_first_paint(portal_page):
   # The drawer is over the page, off screen: the content keeps the window down to the status line, and never moves.
   assert {frame["room"] for frame in there} == {"0 818"}
   assert all(frame["height"] == 844 for frame in there)
-  assert {(frame["tabs"], frame["groups"] > 0) for frame in seen} == {(7, True)}
+  assert {(frame["tabs"], frame["groups"] > 0) for frame in seen} == {(8, True)}
 
 
 def test_on_a_phone_the_bar_shows_only_with_every_destination_and_keeps_its_place_meanwhile(portal_page):
@@ -117,7 +117,7 @@ def test_on_a_phone_the_bar_shows_only_with_every_destination_and_keeps_its_plac
   assert {frame["room"] for frame in there} == {"0 754"}
   assert {(frame["y"], frame["height"]) for frame in there} == {(780, 64)}
   assert len(seen) < len(there)
-  assert {frame["tabs"] for frame in seen} == {4}
+  assert {frame["tabs"] for frame in seen} == {5}
   expect(page.locator("#tabs")).to_be_visible()
 
 
@@ -139,12 +139,12 @@ def test_the_menu_still_shows_when_the_screens_do_not_load(portal_page):
   opened, expect = portal_page
   page = opened([], api={"/v1/screens": (503, {"error": {"code": 503, "message": "cannot read the screens"}})})
   expect(page.locator("#tabs")).to_be_visible()
-  assert page.locator("#tabs [data-tab]").count() == 1
+  assert page.locator("#tabs [data-tab]").count() == 2  # Home and Status
 
 
-# Five destinations before the Environments' first answer (Status, Organizations, Projects, Teams and one reef), six after it.
+# Five destinations before the Environments' first answer (Home, Status, Organizations, Projects and Teams), six after it.
 MEMBER = {**navigation.ANA, "organizations": [{"id": "acme", "name": "Acme"}]}
-MEMBER_REEFS = [*navigation.PRESENTATIONS]
+MEMBER_REEFS = []
 
 
 @pytest.mark.parametrize("remembered", ["bar", "drawer"])

@@ -88,7 +88,7 @@ def test_a_computer_opens_the_list_with_the_first_nereid_needing_attention_and_c
   expect(page.locator("#detail-nereid")).to_have_text("release · Nereid flux")
   expect(page.locator("#app-title")).to_have_text("flux")
   expect(page.locator("#app-subtitle")).to_have_text("Status")
-  assert navigation.at_hash(page) == ""
+  assert navigation.at_hash(page) == "#/status"
   # Another row chooses it, and the route names it.
   row(page, "openbao").click()
   expect(page.locator("#detail-name")).to_have_text("openbao")
@@ -100,7 +100,7 @@ def test_a_computer_opens_the_list_with_the_first_nereid_needing_attention_and_c
   expect(page.locator("#status-nothing .nk-tile-value")).to_have_text(["6", "2", "4"])
   expect(page.locator("#nereid")).to_be_hidden()
   expect(chosen(page)).to_have_count(0)
-  assert navigation.at_hash(page) == ""
+  assert navigation.at_hash(page) == "#/status"
   expect(page.locator("#app-title")).to_have_text("Status")
   # A row chooses again; a click on the chosen row leaves nothing chosen.
   row(page, "openbao").click()
@@ -190,7 +190,7 @@ def test_a_phone_shows_the_list_and_a_tap_opens_the_nereid_with_the_shell_s_back
   page.locator("#app-back").click()
   expect(page.locator("#status-list")).to_be_visible()
   expect(page.locator("#nereid")).to_be_hidden()
-  assert navigation.at_hash(page) == ""
+  assert navigation.at_hash(page) == "#/status"
 
 
 def test_a_shared_link_opens_the_nereid_beside_the_list(portal_page):

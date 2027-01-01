@@ -18,6 +18,7 @@ PORTAL = "controllers/nereus-portal/static/index.html"
 # Each screen on the Split, as the frame check names it: the baselines of its screen (the test file that takes them), or
 # the reason it has none of its own.
 SCREENS = {
+  f"{PORTAL}#home": ["home"],  # test_portal_home_browser.py
   f"{PORTAL}#status": ["nereids-home"],  # test_portal_lists_baseline_browser.py
   f"{PORTAL}#environments": ["environments-list"],  # test_portal_lists_baseline_browser.py
   f"{PORTAL}#profile": ["profile-hub", "profile-sign-in", "profile-access", "profile-devices", "profile-notifications", "profile-preferences"],  # test_profile_baseline_browser.py
@@ -73,6 +74,7 @@ def test_a_screen_s_baseline_has_both_sizes_in_both_schemes(name):
 # Where each screen on the Split opens an item on a phone and checks that every piece fits (#3037), as <file>::<test>, or
 # why it has none. Keyed like SCREENS, so a new screen on the Split names its test here too.
 ITEMS_ON_A_PHONE = {
+  f"{PORTAL}#home": "cards with no item of their own: each opens its own screen, and the baseline checks that every piece fits",
   f"{PORTAL}#status": "test_portal_lists_baseline_browser.py::test_a_nereid_s_screen_matches_its_baseline",
   f"{PORTAL}#environments": "test_portal_lists_baseline_browser.py::test_a_phone_s_environment_passes_neither_the_window_nor_its_cards",
   f"{PORTAL}#profile": "test_profile_baseline_browser.py::test_the_profile_matches_its_baseline",
@@ -209,6 +211,9 @@ def test_on_a_phone_the_menu_is_in_the_window_at_every_depth(still_page, screen,
   stand = org.org_stand()
   if mode == "drawer":
     stand.reads["/v1/screens"] = (200, {"items": REEFS})
+  else:
+    # With the Home (#4851) the portal's own are six where the environment Reef is installed: five without it, a bar.
+    stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "the environment Reef is not installed"}})
   route, row, open_button, inner = DEPTHS[screen]
   page = opened(stand, PHONE, "light", org.NOW, route)
   expect(page.locator("html")).to_have_attribute("data-nav", mode)

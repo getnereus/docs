@@ -274,7 +274,7 @@ def journeys():
       page.add_init_script(navigation.LISTENER)
       page.on("pageerror", lambda error: errors.append(str(error)))
       page.goto(stand.url + "/")
-      page.locator("#tabs [data-tab]").nth(1).evaluate("(tab) => tab.click()")
+      page.locator("#tabs [data-tab]").nth(2).evaluate("(tab) => tab.click()")
       opens.append((page, errors, outside))
       return page
 
