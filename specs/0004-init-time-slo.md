@@ -15,15 +15,22 @@ Every value is a setting with a default in code. The values a person changes liv
 ## The scene that ends the slice
 
 ```bash
-nereus init --yes                                   # the total ends with the SLO: "slo 11m, 2% green"
+# the total ends with the SLO: "slo 11m, 2% green"
+nereus init --yes
 nereus config slo show
 # SETTING    VALUE  SOURCE
 # local      11m    default
 # ...
 nereus config slo set --local 4m --tolerance 5
-nereus config slo show                              # local and tolerance now come from the cluster
-nereus config slo reset                             # back to the defaults in code
-nereus init --yes --check-slo                       # what test/scene and CI run: fails above the SLO + tolerance
+
+# local and tolerance now come from the cluster
+nereus config slo show
+
+# back to the defaults in code
+nereus config slo reset
+
+# what test/scene and CI run: fails above the SLO + tolerance
+nereus init --yes --check-slo
 ```
 
 ## The object

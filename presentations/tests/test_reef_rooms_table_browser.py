@@ -70,10 +70,10 @@ def test_the_rooms_are_a_table_of_what_the_kind_declares(lists_page, size):
   opened, expect = lists_page
   page, _ = rooms.opened_at(opened, size)
   names_are(page, expect, NAMES)
-  said = ["Name", "Owner", "Keeps for", "Keeps up to", "State"]
+  said = ["Name", "Owner", "Messages kept", "Keeps at most", "State"]
   expect(heads(page)).to_have_text(said)
   # What a tablet has no room for goes, never the name or the state.
-  expect(page.locator(f"{AT} .nk-data-table th [data-act=sort]:visible")).to_have_text(said if size == DESKTOP else [each for each in said if each != "Keeps up to"])
+  expect(page.locator(f"{AT} .nk-data-table th [data-act=sort]:visible")).to_have_text(said if size == DESKTOP else [each for each in said if each != "Keeps at most"])
   expect(page.locator(f"{AT} .nk-data-table .nk-state-chip")).to_have_text(rooms.STATES)
   expect(page.locator(f"{AT} .nk-data-table tbody tr").first.locator("td:visible").nth(2)).to_have_text("project/prj-3c8v5n0w6d")
   # Nothing is open beside it, and a row has no action of its own.
@@ -194,16 +194,20 @@ def test_a_kind_s_tab_pressed_keeps_the_focus_and_tab_goes_on_from_it(lists_page
     expect(tab).to_be_focused()
 
 
-def test_new_is_over_the_table_and_the_room_it_makes_opens(lists_page):
+def test_new_is_over_the_table_and_the_room_it_makes_is_marked_in_it_and_opens_from_the_notice(lists_page):
   opened, expect = lists_page
   page, _ = rooms.at_place(opened, DESKTOP, {rooms.SHOP["id"]: True}, rooms.SHOP)
   new = page.locator(f'{AT} .nk-data-table-tools [data-role="new-create"]')
   expect(new).to_have_attribute("data-variant", "filled")
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
   new.click()
-  sheet = page.locator("dialog.nk-sheet, dialog[open]").first
-  sheet.locator('[name="name"]').fill("coast")
-  rooms.forms.save(sheet)
+  box = page.locator("dialog.nk-form-dialog")
+  box.locator('[name="name"]').fill("coast")
+  rooms.send(box)
+  expect(box).to_have_count(0)
+  expect(page.locator(f"{AT} [data-fresh]")).to_have_count(1)
+  expect(page.locator(f"{AT} [data-fresh]")).to_contain_text("coast")
+  page.locator(".nk-snack").get_by_role("button", name="Open").click()
   expect(page).to_have_url(re.compile("#/rooms/rooms/coast$"))
   expect(page.locator("#app-title")).to_have_text("coast")
 
@@ -253,7 +257,7 @@ def test_a_name_opens_the_room_on_its_own_screen_and_back_finds_it_in_the_table(
   # Its state is beside its name, why it is not Ready in Overview, and its facts are in Details.
   expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Opening")
   expect(screen.locator(".nk-itab-notice").first).to_contain_text(rooms.OPENS)
-  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Messages kept", "Keeps at most", "Once the room is deleted", "Topic", "Owner", "Created"])
   deletes.shot(page, "room", DESKTOP)
   page.locator("#app-back").click()
   expect(page).to_have_url(re.compile("#/rooms/rooms$"))
@@ -352,7 +356,7 @@ def test_a_read_keeps_the_sort_the_page_the_ticks_the_order_and_the_focus(lists_
   # Shown again, as coming back to the browser's tab reads.
   page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
   names_are(page, expect, [*last, "a-new-one"])
-  expect(page.locator(f"{AT} tbody tr").nth(3)).to_contain_text("1d")
+  expect(page.locator(f"{AT} tbody tr").nth(3)).to_contain_text("1 day")
   expect(link(page, "room-3")).to_be_focused()
   expect(box(page, "room-4")).to_be_checked()
   # The person's own refresh: the order is the sort's again, on the same page.
@@ -643,7 +647,7 @@ def test_the_table_speaks_portuguese(lists_page):
   opened, expect = lists_page
   page, _ = rooms.opened_at(opened, DESKTOP)
   rooms.in_portuguese(page)
-  expect(heads(page)).to_have_text(["Nome", "Dono", "Guarda por", "Guarda até", "Estado"])
+  expect(heads(page)).to_have_text(["Nome", "Dono", "Mensagens guardadas", "Guarda no máximo", "Estado"])
   for name in ("new", "ops"):
     box(page, name).check()
   expect(strip(page).get_by_role("button", name="Apagar: 2 salas")).to_be_visible()

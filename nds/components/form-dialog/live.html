@@ -22,6 +22,7 @@
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { field, mark } from "../../../controllers/nereus-portal/static/actions.js";
+    import { amount, choices } from "../../../controllers/nereus-portal/static/choices.js";
     import { formDialog } from "../../../controllers/nereus-portal/static/form-dialog.js";
     import { searchList } from "../../../controllers/nereus-portal/static/search-list.js";
 
@@ -35,12 +36,13 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Form dialog"), h("p", "", "Component · Alpha · 0.2.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Form dialog"), h("p", "", "Component · Alpha · 0.3.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     const REEFS = [{ id: "*", title: "Every Reef", sub: "All of them, also those installed later.", every: true }, { id: "build", sub: "1 kind: Builds" }, { id: "release", sub: "2 kinds: Channels, Releases" }, { id: "teams", sub: "2 kinds: Members, Teams" }];
     const PEOPLE = [{ id: "ana", sub: "Ana Example" }, { id: "bruno", sub: "Bruno Example" }];
     const MANY = Array.from({ length: 80 }, (_, index) => ({ id: `worker-${String(index + 1).padStart(2, "0")}`, sub: "Example" }));
     const SHORT = ["found", "many", "looking", "locked"];
+    const KEPT = ["choices", "amount", "text"];
     const open = (from, state) => {
       const named = field(doc, { name: "name", label: "Name", required: true, help: "Lowercase letters, digits and '-', starting with a letter.", value: ["saving", "failed", "leaving"].includes(state) ? "deploy-reader" : "" });
       const input = named.querySelector("input");
@@ -52,13 +54,33 @@
         person.plain();
       }
       const body = h("div");
-      body.append(named, SHORT.includes(state) ? person.node : reef.node, ...(state === "locked" ? [h("p", "", "You may not list people here, so no name is suggested.")] : []));
+      body.append(named, ...(SHORT.includes(state) ? [person.node] : KEPT.includes(state) ? [] : [reef.node]), ...(state === "locked" ? [h("p", "", "You may not list people here, so no name is suggested.")] : []));
       if (state === "found") {
         person.set("ana");
       }
+      const days = (value) => `${value} ${value === "1" ? "day" : "days"}`;
+      const kept = amount(doc, { name: "age", value: "30", letter: "d", units: { h: "hours", d: "days" }, quick: [["7", "d"], ["30", "d"]], label: "How many", unit: "Unit", said: days });
+      const written = h("div", "nk-choice-inner");
+      const long = Object.assign(h("textarea", "nk-field-input"), { rows: 3, value: "Claim before you take." });
+      const count = h("p", "nk-count");
+      const speak = () => {
+        kept.press();
+        count.textContent = `${long.value.length} / 40`;
+        count.toggleAttribute("data-over", long.value.length > 40);
+      };
+      long.setAttribute("aria-label", "The protocol");
+      written.append(long, count);
+      if (KEPT.includes(state)) {
+        const one = state === "text"
+          ? choices(doc, { id: "nds-protocol", label: "Which protocol", chosen: "own", options: [{ value: "shared", title: "The installation's", line: "The same as every room with none of its own." }, { value: "own", title: "One of its own", line: "At most 40 characters here.", inner: written }] })
+          : choices(doc, { id: "nds-age", label: "Messages kept", chosen: state === "amount" ? "set" : "always", options: [{ value: "always", title: "Always", line: "Never dropped for their age." }, { value: "set", title: "For a time", line: "Each is dropped once it is that old.", inner: kept.inner }] });
+        body.append(one.box);
+        body.addEventListener("input", speak);
+        speak();
+      }
       let tries = 0;
       return formDialog(from, {
-        title: ["New ", "Role"], scope: "in Project storefront", size: ["fit", ...SHORT].includes(state) ? "fit" : "large", body, verb: "Create", busy: "Creating…",
+        title: ["New ", "Role"], scope: "in Project storefront", size: ["fit", ...SHORT, ...KEPT].includes(state) ? "fit" : "large", body, verb: "Create", busy: "Creating…",
         touched: () => Boolean(input.value), lost: "The role is not created, and its rules are lost.",
         save: () => {
           mark(named, input.value.trim() ? "" : "Name is required.");
@@ -100,6 +122,9 @@
       button("Many that match").dataset.ndsState = "many";
       button("While it looks").dataset.ndsState = "looking";
       button("No right to list").dataset.ndsState = "locked";
+      button("Choices").dataset.ndsState = "choices";
+      button("An amount").dataset.ndsState = "amount";
+      button("A text of its own").dataset.ndsState = "text";
       button("A field to fix", "ok").dataset.ndsState = "refused";
       button("While it saves", "ok").dataset.ndsState = "saving";
       button("Not saved", "ok").dataset.ndsState = "failed";

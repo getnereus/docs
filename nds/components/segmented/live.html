@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
   <link rel="stylesheet" href="../../nds.css">
+  <script src="../../../controllers/nereus-portal/static/segmented.js"></script>
   <style>
     .nds-gallery iframe { height: 420px; }
     .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 16px; }
@@ -31,9 +32,9 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Segmented choice"), h("p", "", "Component · Alpha · 0.2.0 · approved by the owner on 2026-12-28"));
+    head.append(h("h1", "", "Segmented choice"), h("p", "", "Component · Alpha · 0.3.0 · approved by the owner on 2027-01-01"));
 
-    // A settings row with its choice; a pick presses the option.
+    // A settings row with its choice; a pick presses the option and segmented.js slides the fill to it.
     const row = (name, line, options, chosen) => {
       const box = h("div", "nk-setting"), text = h("div", "nk-setting-text"), group = h("span", "nk-segmented");
       text.append(h("div", "nk-setting-label", name), h("div", "nk-setting-line", line));
@@ -66,6 +67,7 @@
       };
       shown("Chosen: one option pressed", "", row("Clock", "How times are written", ["12 h", "24 h"], "12 h")).dataset.ndsState = "chosen";
       shown("Narrow: under its label", "nds-narrow", row("Theme", "Auto follows this device", ["Auto", "Light", "Dark"], "Auto")).dataset.ndsState = "narrow";
+      shown("Picked: press another, the fill slides to it", "", row("Range", "The period a chart shows", ["5m", "1h", "24h", "7d"], "1h")).dataset.ndsState = "picked";
     }
   </script>
 </body>

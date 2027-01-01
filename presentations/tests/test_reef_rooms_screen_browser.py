@@ -6,6 +6,7 @@ held by test_reef_screen_browser.py and test_reef_screen_delete_browser.py. At 3
 NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step.
 Skips when there is no browser."""
 import copy
+import datetime
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -146,6 +147,8 @@ class Api(deletes.Api):
     self.asked, self.sent, self.waiting, self.hold, self.put = [], [], [], False, []
     # What can-i answers to a create, by the id of the place it is asked at: yes, no, a status or "wait"; None: as may says.
     self.places = None
+    # One read alone: None for the object, or the status it fails with; the hold a create is answered with; and when it was made.
+    self.one, self.gate, self.now = None, None, "2026-12-24T11:59:30Z"
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?(\?create=true)?$"), self.answer)
     # The latest messages of an opened Room (#4755): none, unless a test says otherwise.
@@ -186,7 +189,9 @@ class Api(deletes.Api):
       else:
         spec = route.request.post_data_json["spec"]
         if found is None:
-          found = room(name, spec["owner"], "2026-12-24T11:59:30Z")
+          found = room(name, spec["owner"], self.now)
+          if self.gate:
+            found["metadata"]["annotations"] = {"authorization.getnereus.dev/approval": self.gate["approval"]}
           self.items[plural].append(found)
           found["spec"] = {"deletionPolicy": "retain", "protocol": PROTOCOL, **spec}
         else:
@@ -194,7 +199,10 @@ class Api(deletes.Api):
         if self.held == "taken":
           route.abort()
         else:
-          route.fulfill(status=200, json={"result": "configured", "object": found})
+          route.fulfill(status=200, json={"result": "configured", "object": found, **({"held": self.gate} if self.gate else {})})
+    elif name:
+      found = next((each for each in self.items[plural] if each["metadata"]["name"] == name), None)
+      route.fulfill(status=self.one or (200 if found else 404), json={"object": found} if found and not self.one else {"error": {"code": "NotFound" if not self.one else "ReefMissing", "message": "no"}})
     elif self.reads:
       route.fulfill(status=self.reads[0], json=self.reads[1])
     else:
@@ -251,11 +259,30 @@ def test_the_rooms_are_listed_with_their_states_their_owner_and_what_they_keep(l
   expect(chips).to_have_text(STATES)
   if size != DESKTOP:
     expect(screen.locator(".nk-pane-row-meta")).to_have_text([
-      "project/prj-3c8v5n0w6d · keeps 30d · 16M", "project/prj-7k2m9x4q1b", "organization/org-7k3m9q2x4p · keeps 7d · 64M", "project/prj-3c8v5n0w6d", "project/prj-7k2m9x4q1b · keeps 4000d · 64M"])
+      "project/prj-3c8v5n0w6d · messages kept 30 days", "project/prj-7k2m9x4q1b", "organization/org-7k3m9q2x4p · messages kept 7 days", "project/prj-3c8v5n0w6d",
+      "project/prj-7k2m9x4q1b · messages kept 4,000 days"])
   # One that opens has the tone of what is on its way, never a failure's.
   ready, pending, _, opening, failed = [colour(chip) for chip in chips.all()]
   assert len({failed, pending, ready}) == 3 and opening == pending
   deletes.shot(page, "rooms", size)
+
+
+@pytest.mark.parametrize("lang, kept, most", [("en", "Messages kept", "Keeps at most"), ("pt-BR", "Mensagens guardadas", "Guarda no máximo")], ids=["en", "pt-BR"])
+def test_nothing_of_a_room_s_row_is_cut_on_the_smallest_phone_and_its_size_is_in_its_facts(lists_page, lang, kept, most):
+  opened, expect = lists_page
+  page, _ = opened_at(opened, (360, 680))
+  if lang != "en":
+    in_portuguese(page)
+  metas = page.locator(f"{SCREEN_AT} .nk-pane-row-meta")
+  expect(metas).to_have_count(len(NAMES))
+  expect(metas.filter(has_text="MB")).to_have_count(0)
+  expect(metas.nth(2)).to_contain_text("7 days" if lang == "en" else "7 dias")
+  page.wait_for_function("(at) => [...document.querySelectorAll(`${at} .nk-pane-row-meta`)].every((each) => each.scrollWidth <= each.clientWidth)", arg="nereus-reef-screen:not([hidden])")
+  deletes.shot(page, f"rooms-row-{lang}", (360, 680))
+  page.locator(f"{SCREEN_AT} .nk-pane-row", has_text="ops").click()
+  page.locator(SCREEN_AT).get_by_role("tab", name=re.compile("Details|Detalhes")).click()
+  expect(rest(page, kept)).to_have_text(re.compile(r"^7\s(days|dias)$"))
+  expect(rest(page, most)).to_have_text(re.compile(r"^64\sMB$"))
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -266,8 +293,8 @@ def test_a_room_says_whose_it_is_what_it_keeps_and_its_topic(lists_page, size):
   expect(screen.locator(".nk-itab-name")).to_have_text("ops")
   expect(screen.locator(".nk-itab-lead")).to_contain_text("Operations peers.")
   expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Ready")
-  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
-  expect(screen.locator(".nk-itab-pairs dd")).to_have_text(["7d", "64M", "deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Messages kept", "Keeps at most", "Once the room is deleted", "Topic", "Owner", "Created"])
+  expect(screen.locator(".nk-itab-pairs dd")).to_have_text(["7 days", "64 MB", "Its messages are deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
   # Its Topic is a name alone: the messaging API holds none of a Room's.
   expect(screen.locator(".nk-itab-panels a.nk-row")).to_have_count(0)
   expect(screen.locator(".nk-itab-notice")).to_have_count(0)
@@ -281,10 +308,10 @@ def test_a_room_with_no_limits_says_so(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, PHONE, "rooms/new")
   screen = page.locator(SCREEN_AT)
-  for label, value in {"Owner": "project/prj-7k2m9x4q1b", "Keeps for": "Not set", "Keeps up to": "Not set"}.items():
+  for label, value in {"Owner": "project/prj-7k2m9x4q1b", "Messages kept": "Always", "Keeps at most": "The installation's limit"}.items():
     expect(rest(page, label)).to_have_text(value)
   # Not looked at yet: no Topic.
-  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Owner", "Created"])
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Messages kept", "Keeps at most", "Once the room is deleted", "Owner", "Created"])
 
 
 @pytest.mark.parametrize("name, state, chip, words", [("payments", "pending", "Opening", OPENS), ("research", "failed", "Failed", FAILS)])
@@ -424,7 +451,7 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, ma
   page, stand = opened_at(opened, size, "rooms/ops", may=may)
   screen = page.locator(SCREEN_AT)
   expect(rest(page, "Owner")).to_have_text("organization/org-7k3m9q2x4p")
-  expect(rest(page, "Keeps for")).to_have_text("7d")
+  expect(rest(page, "Messages kept")).to_have_text("7 days")
   assert deletes.acts(page) == ["Show YAML"]
   expect(screen.get_by_role("button", name="Create")).to_have_count(0)
   expect(page.locator(PLUS)).to_have_count(0)
@@ -439,10 +466,11 @@ def test_who_may_delete_and_no_more_sees_delete(lists_page):
 
 ASKS = "dialog.nk-dialog"
 WORDS = {
-  "en": {"title": "Edit billing", "labels": ["Name", "Owner", "Description", "Keeps for", "Keeps up to", "Messages after a delete"], "picks": ["kept", "deleted"],
+  "en": {"title": "Edit billing", "labels": ["Name", "Owner", "Description", "Messages kept", "Keeps at most", "Once the room is deleted"], "picks": ["Its messages are kept", "Its messages are deleted"], "amounts": ("7 days", "16 MB"),
          "saved": "billing saved", "ask": "Change billing?", "age": "When it keeps them for less time, older messages are dropped and cannot come back.",
          "bytes": "When it keeps fewer, its oldest messages are dropped and cannot come back.", "changed": "It changed meanwhile: check it and save again."},
-  "pt-BR": {"title": "Editar billing", "labels": ["Nome", "Dono", "Descrição", "Guarda por", "Guarda até", "Mensagens após apagar"], "picks": ["mantidas", "apagadas"],
+  "pt-BR": {"title": "Editar billing", "labels": ["Nome", "Dono", "Descrição", "Mensagens guardadas", "Guarda no máximo", "Depois que a sala é apagada"],
+            "picks": ["As mensagens dela são mantidas", "As mensagens dela são apagadas"], "amounts": ("7 dias", "16 MB"),
             "saved": "Item salvo: billing", "ask": "Alterar billing?", "age": "Se guardar por menos tempo, as mensagens mais antigas são apagadas e não voltam.",
             "bytes": "Se guardar menos, as primeiras mensagens são apagadas e não voltam.", "changed": "Houve uma mudança nesse meio-tempo: confira e salve de novo."},
 }
@@ -522,7 +550,7 @@ def test_a_room_is_edited_and_keeps_its_owner_and_its_protocol(lists_page, size,
   expect(sheet).to_have_count(0)
   assert stand.put == [("rooms/rooms/billing", {"spec": {"owner": BILLING, "deletionPolicy": "delete", "protocol": PROTOCOL, "maxAge": "7d", "maxBytes": "16M"}, "mustNotExist": False})]
   expect(page.locator(".nk-outcome-said")).to_contain_text(words["saved"])
-  for at, value in {1: "project/prj-3c8v5n0w6d", 3: "7d", 4: "16M"}.items():
+  for at, value in {1: "project/prj-3c8v5n0w6d", 3: words["amounts"][0], 4: words["amounts"][1]}.items():
     expect(rest(page, words["labels"][at])).to_have_text(value)
   deletes.shot(page, f"edited-{lang}", size)
 
@@ -538,10 +566,28 @@ def test_who_may_change_a_room_sees_edit_and_no_create(lists_page, size):
 
 
 MAKE = {
-  "en": {"title": "New room", "made": "support created", "help": "The place chosen in the bar.", "gone": "This place is gone, or you may not see it: cancel, and choose another in the bar."},
-  "pt-BR": {"title": "Criar sala", "made": "Item criado: support", "help": "O lugar escolhido na barra.", "gone": "Este lugar não existe mais, ou você não pode vê-lo: cancele e escolha outro na barra."},
+  "en": {"title": "New Room", "said": "Room support created", "shop": "Project shop", "acme": "Organization acme", "help": "Whose room it is. Its messages take this owner's space. It is the place chosen in the bar.", "gone": "This place is gone, or you may not see it: cancel, and choose another in the bar."},
+  "pt-BR": {"title": "Nova sala", "said": "Sala support criada", "shop": "Projeto shop", "acme": "Organização acme", "help": "De quem é a sala. As mensagens dela ocupam o espaço deste dono. É o lugar escolhido na barra.", "gone": "Este lugar não existe mais, ou você não pode vê-lo: cancele e escolha outro na barra."},
 }
 PLUS = forms.PLUS
+
+
+def new_room(page):
+  """The dialog of New room (#4872): what its fields hold is in test_new_room_browser.py."""
+  page.locator(PLUS).click()
+  return page.locator("dialog.nk-form-dialog")
+
+
+def owner_of(box):
+  return box.locator('[data-pick="owner"] .team-owner-path')
+
+
+def owner_error(box):
+  return box.locator(".team-owner .nk-field-error")
+
+
+def send(box):
+  box.locator('[data-act="ok"]').click()
 
 
 def at_place(opened, size, places, project=None, **api):
@@ -560,6 +606,13 @@ def choose(page, project):
   panel.wait_for(state="detached")
 
 
+def made_now(page, stand):
+  """What the stand-in makes from here on was made now, by the page's clock too: a form takes for its own only a room made since its try."""
+  now = datetime.datetime.now(datetime.timezone.utc)
+  stand.now = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+  page.evaluate("(now) => { Date.now = () => now; }", now.timestamp() * 1000)
+
+
 def creations(stand):
   return [each.get("owner") for each in stand.asked if each["verb"] == "create" and each["kinds"] == "rooms"]
 
@@ -572,37 +625,24 @@ def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   if lang != "en":
     in_portuguese(page)
   words = MAKE[lang]
-  sheet = forms.create(page)
-  expect(sheet.locator(".nk-sheet-title")).to_have_text(words["title"])
-  expect(sheet.locator(".nk-field-label")).to_have_text(WORDS[lang]["labels"])
-  owner = sheet.locator('[name="owner"]')
-  expect(owner).to_have_value("project/acme/shop")
-  expect(owner).to_have_attribute("readonly", "")
-  expect(sheet.locator(".nk-field", has=page.locator('[name="owner"]')).locator(".nk-field-help")).to_have_text(words["help"])
-  expect(sheet.locator('[name="name"]')).to_be_focused()
+  sheet = new_room(page)
+  expect(sheet).to_have_accessible_name(words["title"])
+  expect(owner_of(sheet)).to_have_text(words["shop"])
+  # Its Organization is offered to who may create a room there alone.
+  expect(sheet.locator('[data-pick="owner"]')).to_be_disabled()
+  expect(sheet.locator(".team-owner .nk-field-help")).to_have_text(words["help"])
   expect(sheet).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}|prj-", re.IGNORECASE), use_inner_text=True)
-  forms.fits(page, expect, sheet)
   sheet.locator('[name="name"]').fill("support")
-  sheet.locator('[name="description"]').fill("Who helps whom")
-  sheet.locator('[name="max-age"]').fill("30d")
-  sheet.locator('[name="name"]').scroll_into_view_if_needed()
-  deletes.shot(page, f"create-{lang}", size)
-  sheet.locator('[data-act="cli"]').click()
-  shown = page.locator(".nk-cli pre")
-  expect(shown).to_have_text(r"$ nereus rooms create support \ --owner project/acme/shop \ --description 'Who helps whom' \ --max-age 30d")
-  deletes.shot(page, f"create-command-{lang}", size)
-  page.keyboard.press("Escape")
   sheet.locator('[data-act="yaml"]').click()
+  shown = page.locator(".nk-cli pre")
   expect(shown).to_contain_text(SHOP["id"])
   expect(shown).not_to_contain_text("namespace")
   page.keyboard.press("Escape")
-  forms.save(sheet)
+  send(sheet)
   expect(sheet).to_have_count(0)
-  assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "description": "Who helps whom", "maxAge": "30d"}, "mustNotExist": True})]
-  expect(page.locator(".nk-outcome-said")).to_contain_text(words["made"])
-  expect(page.locator(TITLE)).to_contain_text("support")
-  expect(rest(page, WORDS[lang]["labels"][1])).to_have_text("project/acme/shop")
-  deletes.shot(page, f"created-{lang}", size)
+  assert stand.put == [("rooms/rooms/support?create=true", {"spec": {"owner": SHOP, "deletionPolicy": "retain"}, "mustNotExist": True})]
+  expect(page.locator(".nk-snack-text")).to_have_text(words["said"])
+  expect(page.locator(f"{SCREEN_AT} [data-fresh]")).to_contain_text("support")
 
 
 @pytest.mark.parametrize("lang", sorted(MAKE))
@@ -612,13 +652,13 @@ def test_with_all_projects_a_new_room_is_the_organization_s_and_the_form_says_so
   page, stand = at_place(opened, size, {ORG["id"]: True})
   if lang != "en":
     in_portuguese(page)
-  sheet = forms.create(page)
-  expect(sheet.locator('[name="owner"]')).to_have_value("organization/acme")
+  sheet = new_room(page)
+  expect(owner_of(sheet)).to_have_text(MAKE[lang]["acme"])
   sheet.locator('[name="name"]').fill("support")
   deletes.shot(page, f"create-organization-{lang}", size)
-  forms.save(sheet)
+  send(sheet)
   expect(sheet).to_have_count(0)
-  assert [body["spec"] for _, body in stand.put] == [{"owner": ORG}]
+  assert [body["spec"] for _, body in stand.put] == [{"owner": ORG, "deletionPolicy": "retain"}]
   assert set(map(str, creations(stand))) == {str(ORG)}
 
 
@@ -702,16 +742,16 @@ def test_a_bar_changed_under_the_open_form_does_not_change_whose_the_room_is(lis
   page, stand = opened_at(opened, DESKTOP, places={WEB["id"]: True, SHOP["id"]: True}, person=PERSON)
   page.evaluate("([org, web]) => localStorage.setItem('nereus.project', JSON.stringify({ [org]: web }))", [ORG["id"], WEB["id"]])
   page.reload()
-  sheet = forms.create(page)
-  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop/web")
+  sheet = new_room(page)
+  expect(owner_of(sheet)).to_have_text("Project shop/web")
   page.locator(f'#context-crumb .context-part[data-kind="parent"][data-id="{SHOP["id"]}"]').dispatch_event("click")
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("shop")
-  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop/web")
+  expect(owner_of(sheet)).to_have_text("Project shop/web")
   sheet.locator('[name="name"]').fill("support")
   sheet.locator('[data-act="cli"]').click()
-  expect(page.locator(".nk-cli pre")).to_have_text(r"$ nereus rooms create support \ --owner project/acme/shop/web")
+  expect(page.locator(".nk-cli pre")).to_have_text(r"$ nereus rooms create support \ --owner project/acme/shop/web \ --deletion-policy retain")
   page.keyboard.press("Escape")
-  forms.save(sheet)
+  send(sheet)
   expect(sheet).to_have_count(0)
   assert [body["spec"]["owner"] for _, body in stand.put] == [WEB]
 
@@ -744,8 +784,8 @@ def test_another_organization_is_another_place(lists_page):
   page.evaluate("(org) => { location.hash = `#/organizations/${org}`; }", GLOBEX["id"])
   page.locator(SCREEN_AT).wait_for(state="hidden")
   page.evaluate("() => { location.hash = '#/rooms/rooms'; }")
-  sheet = forms.create(page)
-  expect(sheet.locator('[name="owner"]')).to_have_value("organization/globex")
+  sheet = new_room(page)
+  expect(owner_of(sheet)).to_have_text("Organization globex")
   assert creations(stand)[-1] == GLOBEX
 
 
@@ -760,17 +800,22 @@ def test_a_place_that_is_gone_is_said_under_the_owner_and_what_was_typed_stays(l
   page, stand = at_place(opened, size, {SHOP["id"]: True}, SHOP, held=(422, GONE))
   if lang != "en":
     in_portuguese(page)
-  sheet = forms.create(page)
+  sheet = new_room(page)
   sheet.locator('[name="name"]').fill("support")
-  sheet.locator('[name="max-age"]').fill("30d")
-  forms.save(sheet)
-  expect(forms.error_of(sheet, "owner")).to_have_text(MAKE[lang]["gone"])
-  expect(sheet.locator('[role="alert"]')).to_be_hidden()
-  expect(sheet.locator('[name="max-age"]')).to_have_value("30d")
+  sheet.locator('[name="description"]').fill("Who helps whom")
+  send(sheet)
+  expect(owner_error(sheet)).to_have_text(MAKE[lang]["gone"])
+  # The one owner's button takes no focus, so the line itself is announced, and it is the only one that says it.
+  expect(sheet.locator('[data-pick="owner"]')).to_be_disabled()
+  expect(sheet.get_by_role("alert").filter(has_text=MAKE[lang]["gone"])).to_have_count(1)
+  expect(sheet.get_by_text(MAKE[lang]["gone"], exact=True)).to_have_count(1)
+  expect(sheet.locator('[data-act="ok"]')).to_be_focused()
+  expect(sheet.locator(".nk-form-dialog-fail")).to_be_hidden()
+  expect(sheet.locator('[name="description"]')).to_have_value("Who helps whom")
   deletes.shot(page, f"create-gone-{lang}", size)
   # Sent again as it was, the line goes once the API takes it.
   stand.held = None
-  forms.save(sheet)
+  send(sheet)
   expect(sheet).to_have_count(0)
   assert [body["spec"]["owner"] for _, body in stand.put] == [SHOP, SHOP]
 
@@ -778,38 +823,41 @@ def test_a_place_that_is_gone_is_said_under_the_owner_and_what_was_typed_stays(l
 def test_a_project_somebody_deleted_leaves_the_bar_once_the_api_says_so(lists_page):
   opened, expect = lists_page
   page, _ = at_place(opened, DESKTOP, {SHOP["id"]: True, ORG["id"]: True}, SHOP, held=(422, GONE))
-  sheet = forms.create(page)
+  sheet = new_room(page)
   left = [each for each in TENANCY["/v1/tenancy/projects"][1]["items"] if each["metadata"]["name"] == BILLING["id"]]
   page.route("**/v1/tenancy/projects", lambda route: route.fulfill(status=200, json={"items": left}))
   sheet.locator('[name="name"]').fill("support")
-  forms.save(sheet)
+  send(sheet)
   expect(page.locator('#context-crumb [aria-current="true"] .context-part-name')).to_have_text("All Projects")
   # The open form still says where it was to be made.
-  expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop")
+  expect(owner_of(sheet)).to_have_text("Project shop")
   sheet.locator('[data-act="cancel"]').click()
+  page.locator(ASKS).locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
-  expect(forms.create(page).locator('[name="owner"]')).to_have_value("organization/acme")
+  expect(owner_of(new_room(page))).to_have_text("Organization acme")
 
 
-@pytest.mark.parametrize("name, whose", [("support", "mine"), ("support", "another owner's"), ("new", "older")])
+@pytest.mark.parametrize("name, whose", [("support", "mine"), ("support", "another owner's"), ("support", "older")])
 def test_after_a_lost_answer_only_the_room_sent_is_taken_for_it(lists_page, name, whose):
-  """older: one of the same Project the list had when the form opened, so never the one sent."""
+  """older: the same in every field, and in no list yet, but made before the try: somebody else's."""
   opened, expect = lists_page
   page, stand = at_place(opened, DESKTOP, {SHOP["id"]: True}, SHOP, held="taken" if whose == "mine" else "abort")
-  sheet = forms.create(page)
+  made_now(page, stand)
+  sheet = new_room(page)
   sheet.locator('[name="name"]').fill(name)
-  forms.save(sheet)
-  found = forms.red(expect, sheet, f"{name} may not have been created")
-  if whose == "another owner's":
-    stand.items["rooms"].append(opened_room(name, BILLING, "2026-12-24T11:59:30Z"))
-  stand.held = (409, {"error": {"code": "AlreadyExists", "message": f"rooms/rooms/{name} exists"}})
-  found.locator('[data-act="again"]').click()
+  send(sheet)
+  # The read after it finds the room sent, and nothing of another's.
   if whose == "mine":
     expect(sheet).to_have_count(0)
     assert len(stand.put) == 1
-  else:
-    expect(forms.error_of(sheet, "name")).to_have_text("This name is taken: choose another.")
-    assert len(stand.put) == 2
+    return
+  found = sheet.locator(".nk-form-dialog-fail")
+  expect(found.locator("b")).to_have_text(f"Room {name} may not have been created")
+  stand.items["rooms"].append(opened_room(name, BILLING, stand.now) if whose == "another owner's" else opened_room(name, SHOP, "2026-12-20T09:00:00Z"))
+  stand.held = (409, {"error": {"code": "AlreadyExists", "message": f"rooms/rooms/{name} exists"}})
+  found.locator('[data-act="again"]').click()
+  expect(forms.error_of(sheet, "name")).to_have_text("Another room has this name: choose another.")
+  assert len(stand.put) == 2
 
 
 def other_tab(page, org):
@@ -826,7 +874,7 @@ def test_an_organization_changed_in_another_tab_is_this_bar_s_too(lists_page):
   expect(page.locator(PLUS)).to_have_count(1)
   other_tab(page, GLOBEX)
   expect(page.locator('#context-crumb .context-part[data-kind="org"] .context-part-name')).to_have_text("globex")
-  expect(forms.create(page).locator('[name="owner"]')).to_have_value("organization/globex")
+  expect(owner_of(new_room(page))).to_have_text("Organization globex")
 
 
 def test_an_organization_s_own_address_wins_over_another_tab_and_writes_nothing_back(lists_page):
@@ -969,11 +1017,11 @@ def test_the_rooms_in_portuguese(lists_page, size):
   page, stand = opened_at(opened, size, "rooms/ops")
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Guarda por", "Guarda até", "Mensagens após apagar", "Topic", "Dono", "Criação"])
-  expect(rest(page, "Mensagens após apagar")).to_have_text("apagadas")
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Mensagens guardadas", "Guarda no máximo", "Depois que a sala é apagada", "Topic", "Dono", "Criação"])
+  expect(rest(page, "Depois que a sala é apagada")).to_have_text("As mensagens dela são apagadas")
   expect(screen.locator(CHIPS)).to_have_text(["Pronto", "Pendente", "Pronto", "Abrindo", "Falhou"])
   if size != DESKTOP:
-    expect(screen.locator(".nk-pane-row-meta").first).to_have_text("project/prj-3c8v5n0w6d · guarda 30d · 16M")
+    expect(screen.locator(".nk-pane-row-meta").first).to_have_text("project/prj-3c8v5n0w6d · mensagens guardadas por 30 dias")
   deletes.shot(page, "room-pt", size)
   deletes.press(page)
   box = deletes.dialog_in(page, expect)
@@ -982,9 +1030,9 @@ def test_the_rooms_in_portuguese(lists_page, size):
   deletes.shot(page, "delete-pt", size)
   box.locator('[data-act="cancel"]').click()
   page.evaluate("() => { location.hash = '#/rooms/rooms/new'; }")
-  for label, value in {"Dono": "project/prj-7k2m9x4q1b", "Guarda por": "Não definido", "Guarda até": "Não definido"}.items():
+  for label, value in {"Dono": "project/prj-7k2m9x4q1b", "Mensagens guardadas": "Sempre", "Guarda no máximo": "O limite da instalação"}.items():
     expect(rest(page, label)).to_have_text(value)
-  expect(rest(page, "Mensagens após apagar")).to_have_text("mantidas")
+  expect(rest(page, "Depois que a sala é apagada")).to_have_text("As mensagens dela são mantidas")
   stand.reads = (200, {"items": []})
   read_again(page)
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Uma sala é onde os agentes de um time reservam, perguntam e deixam notas.")

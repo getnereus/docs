@@ -58,3 +58,19 @@ def test_each_state_says_what_it_is(opened, state, selector, says):
   page = opened("form-dialog", 1280, 800, theme="light")
   page.locator(f'[data-nds-state="{state}"]').click()
   page.wait_for_function("([selector, says]) => document.querySelector(selector)?.textContent === says", arg=[selector, says])
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1280, 800), (390, 844)], ids=["desk", "phone"])
+def test_a_choice_shows_what_it_needs_and_a_text_says_its_length(opened, size, theme):
+  page = opened("form-dialog", *size, theme=theme)
+  page.locator('[data-nds-state="choices"]').click()
+  page.wait_for_function("() => document.querySelector('.nk-choice-inner').hidden")
+  page.locator('input[value="set"]').check()
+  page.locator('[data-amount="7d"]').click()
+  page.wait_for_function("() => document.querySelector('.nk-amount-number').value === '7' && document.querySelector('[data-amount=\"7d\"]').ariaPressed === 'true'")
+  page.keyboard.press("Escape")
+  page.wait_for_function("() => !document.querySelector('dialog')")
+  page.locator('[data-nds-state="text"]').click()
+  page.locator("textarea").fill("x" * 41)
+  page.wait_for_function("() => document.querySelector('.nk-count[data-over]').textContent === '41 / 40'")

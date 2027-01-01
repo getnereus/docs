@@ -9,6 +9,7 @@ import { message as surfaceOf, messageList, watchMessages } from "./message.js";
 import { asked } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
 import { whenOf } from "./refresh.js";
+import { PROTOCOL_MOST, newRoom } from "./room-form.js";
 import { roomLog } from "./room-log.js";
 import { dataFrom, peersIn, whoOf } from "./room-message.js";
 import { roomSheet } from "./room-sheet.js";
@@ -27,13 +28,13 @@ const TEXT = {
   en: {
     latest: "Latest messages", last: "Latest message", lastAt: (when, who) => `Last at ${when}, from ${who}`, name: "Name", state: "State", since: "Here since", unread: "Who is here could not be read.", reads: "Reading who is here.", refused: "You have no access to who is here.", quiet: (n) => (n === 1 ? "1 agent here now" : `${n} agents here now`), nobody: "No agent here now", reading: "Reading the messages.", opening: "The room is not ready yet.", none: "It has no message you can read.", unseen: "None of its latest messages is one you can read.",
     again: "Try again", signin: "Sign in again", phase: { Ready: "Ready", Arriving: "Arriving" },
-    protocol: "Protocol", every: "This room's own. Every agent that joins gets it.", unset: "It has none of its own: an agent that joins gets the installation's.", change: "Edit protocol", changing: (name) => `Edit the protocol of ${name}`,
+    protocol: "Protocol", every: "Every agent that joins gets it.", unset: "It has none of its own: an agent that joins gets the installation's.", change: "Edit protocol", changing: (name) => `Edit the protocol of ${name}`,
     asks: "Every agent in this room reads it, other people's agents too.", emptied: "Emptied: once saved, the agents of this room get the installation's protocol.", more: "Show all", less: "Show less",
   },
   "pt-BR": {
     latest: "Últimas mensagens", last: "Última mensagem", lastAt: (when, who) => `Última às ${when}, de ${who}`, name: "Nome", state: "Estado", since: "Aqui desde", unread: "Não foi possível ler quem está aqui.", reads: "Lendo quem está aqui.", refused: "Você não tem acesso a quem está aqui.", quiet: (n) => (n === 1 ? "1 agente aqui agora" : `${n} agentes aqui agora`), nobody: "Nenhum agente aqui agora", reading: "Lendo as mensagens.", opening: "A sala ainda não está pronta.", none: "Ela não tem mensagem que você possa ler.", unseen: "Nenhuma das últimas mensagens dela é uma que você possa ler.",
     again: "Tentar de novo", signin: "Entrar de novo", phase: { Ready: "Pronto", Arriving: "Chegando" },
-    protocol: "Protocolo", every: "É desta sala. Todo agente que entra o recebe.", unset: "Ela não tem um próprio: o agente que entra recebe o da instalação.", change: "Editar protocolo", changing: (name) => `Editar o protocolo de ${name}`,
+    protocol: "Protocolo", every: "Todo agente que entra o recebe.", unset: "Ela não tem um próprio: o agente que entra recebe o da instalação.", change: "Editar protocolo", changing: (name) => `Editar o protocolo de ${name}`,
     asks: "Todo agente desta sala o lê, também os de outras pessoas.", emptied: "Vazio: depois de salvar, os agentes desta sala recebem o protocolo da instalação.", more: "Mostrar tudo", less: "Mostrar menos",
   },
 };
@@ -303,8 +304,6 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
 const FOLD = { letters: 700, lines: 14 };
 export const folds = (text) => text.length > FOLD.letters || text.split("\n").length > FOLD.lines;
 
-// What the API takes of a protocol (rooms_service.py PROTOCOL_MAX).
-const PROTOCOL_MOST = 2000;
 const inBoth = (key) => ({ en: TEXT.en[key], "pt-BR": TEXT["pt-BR"][key] });
 
 // The Room's protocol, as its agents get it. draw's deps.opened is what the person opened of this item, kept while the cards are drawn again,
@@ -320,6 +319,8 @@ export const protocol = {
       once: false, required: false, confirm: null, cleared: null, replaced: null, link: false, from: null, to: null, none: null,
     }],
   }),
+  // A new Room's form asks for it too, in a dialog of its own (#4872).
+  create: newRoom,
   // It has no button of its own.
   offered: () => false,
   read(object, lang) {

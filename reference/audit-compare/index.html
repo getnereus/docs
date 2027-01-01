@@ -8896,9 +8896,19 @@ Next steps:
 </code></pre></div>
 <p>It exits 1 on a gap or on a trail event path B does not hold, else 0. <code>--output json</code> prints the report; each list names at most 100, the counts are whole.</p>
 <h2 id="turn-it-on">Turn it on<a class="headerlink" href="#turn-it-on" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>--namespace<span class="w"> </span>nereus-system<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>nemertes-path-b<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">access</span><span class="o">=</span>&lt;reader&gt;<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">secret</span><span class="o">=</span>&lt;secret&gt;
-nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>audit-strict<span class="w"> </span>--reef<span class="w"> </span>audit<span class="w"> </span>--nereid<span class="w"> </span>nemertes<span class="w"> </span>--default<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--param<span class="w"> </span><span class="nv">destination</span><span class="o">=</span>s3://trail<span class="w"> </span>--param<span class="w"> </span><span class="nv">retention</span><span class="o">=</span>7y<span class="w"> </span>--param<span class="w"> </span>path-b<span class="o">=</span>s3://path-b<span class="w"> </span>--param<span class="w"> </span><span class="nv">compare</span><span class="o">=</span>24h
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>nereus-system<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>nemertes-path-b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-literal<span class="o">=</span><span class="nv">access</span><span class="o">=</span>&lt;reader&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-literal<span class="o">=</span><span class="nv">secret</span><span class="o">=</span>&lt;secret&gt;
+nereus<span class="w"> </span>mandate<span class="w"> </span>apply<span class="w"> </span>audit-strict<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reef<span class="w"> </span>audit<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nereid<span class="w"> </span>nemertes<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--default<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">destination</span><span class="o">=</span>s3://trail<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">retention</span><span class="o">=</span>7y<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span>path-b<span class="o">=</span>s3://path-b<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--param<span class="w"> </span><span class="nv">compare</span><span class="o">=</span>24h
 </code></pre></div>
 <table>
 <thead>

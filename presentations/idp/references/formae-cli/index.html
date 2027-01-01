@@ -8761,7 +8761,8 @@ formae<span class="w"> </span><span class="nb">command</span><span class="w"> </
 <li><strong>Managed and discovered:</strong> the inventory includes resources that exist in the cloud and are not yet under management (<code>managed:false</code>); <code>formae extract</code> brings them into code. 0.88 started cleaning discovered inventory after a configurable period, without touching managed resources (release).</li>
 <li><strong>Typed properties become flags:</strong> the platform hides the detail behind a small, typed interface; the consumer only passes values, validated before any cloud call.</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code>formae<span class="w"> </span>apply<span class="w"> </span>--help<span class="w"> </span>database.pkl<span class="w">     </span><span class="c1"># shows --team [required], --size [default: "xs"]</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># shows --team [required], --size [default: "xs"]</span>
+formae<span class="w"> </span>apply<span class="w"> </span>--help<span class="w"> </span>database.pkl
 formae<span class="w"> </span>apply<span class="w"> </span>--mode<span class="w"> </span>reconcile<span class="w"> </span>--team<span class="w"> </span>team-a<span class="w"> </span>--size<span class="w"> </span>s<span class="w"> </span>database.pkl
 </code></pre></div>
 <ul>

@@ -8970,15 +8970,22 @@
 <p>Every value is a setting with a default in code. The values a person changes live in one object of the platform's API group in the nereus namespace, so the pivot (#61) moves them to the overcloud with the rest of the platform's state, as Cluster API's <code>clusterctl move</code> moves objects, and nothing is reconfigured by hand.</p>
 <p><strong>Provisional.</strong> The word (SLO), the kind (<code>ServiceLevelObjective</code>), the <code>config</code> group and the shape of the object are chosen for the initial configuration and the tests of this slice. They are expected to change with use: when more objectives arrive (per-step objectives, the first login of <code>docs/inception.md</code>, the measurements of #102), a new spec revisits them.</p>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                   </span><span class="c1"># the total ends with the SLO: "slo 11m, 2% green"</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># the total ends with the SLO: "slo 11m, 2% green"</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--yes
 nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show
 <span class="c1"># SETTING    VALUE  SOURCE</span>
 <span class="c1"># local      11m    default</span>
 <span class="c1"># ...</span>
 nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--local<span class="w"> </span>4m<span class="w"> </span>--tolerance<span class="w"> </span><span class="m">5</span>
-nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show<span class="w">                              </span><span class="c1"># local and tolerance now come from the cluster</span>
-nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>reset<span class="w">                             </span><span class="c1"># back to the defaults in code</span>
-nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> </span>--check-slo<span class="w">                       </span><span class="c1"># what test/scene and CI run: fails above the SLO + tolerance</span>
+
+<span class="c1"># local and tolerance now come from the cluster</span>
+nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>show
+
+<span class="c1"># back to the defaults in code</span>
+nereus<span class="w"> </span>config<span class="w"> </span>slo<span class="w"> </span>reset
+
+<span class="c1"># what test/scene and CI run: fails above the SLO + tolerance</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> </span>--check-slo
 </code></pre></div>
 <h2 id="the-object">The object<a class="headerlink" href="#the-object" title="Permanent link">&para;</a></h2>
 <p>One <code>ServiceLevelObjective</code> object (short name <code>slo</code>), named <code>default</code>, in the nereus namespace (<code>names.NAMESPACE</code>), of the platform's API group (<code>names.API_GROUP</code>, <code>v1alpha1</code>); its CRD is <code>cli/src/nereus/crds/servicelevelobjective.yaml</code>, applied by <code>init</code> with the other kinds.</p>

@@ -8853,7 +8853,10 @@ Next steps:
 </code></pre></div>
 <p>The CLI reads the Reef from the image's label, pins the image to its digest and waits until the Nereid reports <code>Ready</code>; its next step names the Mandate below.</p>
 <p>Bind the Reef to it, as the Reef's default: <a href="../../specs/cli/core.html#mandate-create"><code>nereus mandate create</code></a></p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="w"> </span>reference<span class="w"> </span>--reef<span class="w"> </span>release<span class="w"> </span>--nereid<span class="w"> </span>reference-release<span class="w"> </span>--default
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>mandate<span class="w"> </span>create<span class="w"> </span>reference<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reef<span class="w"> </span>release<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nereid<span class="w"> </span>reference-release<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--default
 </code></pre></div>
 <p>It prints <code>core/mandates/reference created (reef: release, nereid: reference-release, default)</code>.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>

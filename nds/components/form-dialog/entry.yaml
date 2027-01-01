@@ -1,5 +1,5 @@
 # The NDS's form dialog (#4870): what a New screen opens in, as the mockup the owner approved on 2026-12-31 draws it, proved on New
-# role, and on New binding (#4871), which fits its content. That approval is the mockup's; the entry is proposed, and the owner approves it on the published /nds/ page.
+# role, on New binding (#4871), which fits its content, and on New room (#4872), with its choices and its amounts. That approval is the mockup's; the entry is proposed, and the owner approves it on the published /nds/ page.
 name: form-dialog
 title: Form dialog
 kind: component
@@ -12,7 +12,7 @@ drawing: >-
   <span class="nds-row nds-quiet">Cancel <b>Create</b></span>
   </span>
 maturity: Alpha
-version: 0.2.0
+version: 0.3.0
 proposed:
   by: ellie
   date: 2027-01-01
@@ -20,6 +20,7 @@ mockup: docs/specs/portal-pattern/new-screens.html
 modules:
   - controllers/nereus-portal/static/form-dialog.js
   - controllers/nereus-portal/static/search-list.js
+  - controllers/nereus-portal/static/choices.js
   - controllers/nereus-portal/static/actions.js
   - controllers/nereus-portal/static/kit.css
 summary: >-
@@ -46,6 +47,9 @@ usage:
     - "many: at most 50 options are drawn, the one named whole among them; when more match, one quiet line under the list says to type more."
     - "looking: who matches shows from the first letter; while the list is on its way it says so, and one that failed says so with Try again, never that nobody matches."
     - "locked: who may not list has a plain field with a lock, and one line that says no name is suggested; it is the same whatever is typed."
+    - "choices: one of a few that each need a line, a native radio in a card; the one chosen is framed, and shows what it needs under its line."
+    - "amount: a number and its unit, picked apart, over a few amounts said whole; what is wrong with the number is said under the choice."
+    - "text: how much of its most the text has, under it, in red past it; the text is never cut."
     - "leaving: with something typed, Cancel, Close and Escape ask first, and Keep editing has the focus."
   content:
     - "The title: New and the kind, the kind in bold. At its end, the place it is made in, which follows the form's own choice: where the person is, until they pick another."
@@ -57,6 +61,8 @@ usage:
     - Find one among many with the list one searches, whose options open in the form's own flow; the one that takes them all stands apart, and only a press or the arrows choose it, never Enter after typing.
     - Confirm only the one chosen, or the one typed whole; anything else is sent as it was typed, for the API to judge.
     - Keep the field, its list and the way to save in sight over a phone's keyboard (390 x 480).
+    - Say an amount everywhere in the unit it was picked in, in the form, in what it sends and in the opened item.
+    - Say a limit that no answer gives in words, with no number.
     - Read the API again before a save whose answer never came is sent again.
   dont:
     - Fill the dialog or the screen with a green once it is saved; the list tells it.
@@ -68,3 +74,4 @@ used-by:
   - controllers/nereus-portal/static/role-form.js
   - controllers/nereus-portal/static/binding-form.js
   - controllers/nereus-portal/static/reef-value.js
+  - controllers/nereus-portal/static/room-form.js

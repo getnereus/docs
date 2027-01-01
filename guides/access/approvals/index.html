@@ -9038,18 +9038,24 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-hold-a-kind-with-a-gate">1. Hold a kind with a Gate<a class="headerlink" href="#1-hold-a-kind-with-a-gate" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/authorization.html#gate-create"><code>nereus authorization gate create</code></a> holds every <code>create</code> of the kind under the Project. Without <code>--approvers</code>, whoever may create it there approves; <code>--approvers user/&lt;name&gt;</code> adds someone who may not, and tells them by push.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>gate<span class="w"> </span>create<span class="w"> </span>triton-rooms<span class="w"> </span>--reef<span class="w"> </span>rooms<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--kinds<span class="w"> </span>rooms<span class="w"> </span>--verbs<span class="w"> </span>create<span class="w"> </span>--project<span class="w"> </span>triton
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>gate<span class="w"> </span>create<span class="w"> </span>triton-rooms<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reef<span class="w"> </span>rooms<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--kinds<span class="w"> </span>rooms<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--verbs<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>triton
 </code></pre></div>
 <h3 id="2-let-the-requester-ask">2. Let the requester ask<a class="headerlink" href="#2-let-the-requester-ask" title="Permanent link">&para;</a></h3>
 <p>A Role with <code>request</code> and without <code>create</code> makes a person ask instead of being refused.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>rooms-requester<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--rule<span class="w"> </span><span class="s1">'rooms:rooms:request,get,list'</span><span class="w"> </span>--project<span class="w"> </span>triton
+<span class="w">  </span>--rule<span class="w"> </span><span class="s1">'rooms:rooms:request,get,list'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>triton
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/roles/rooms-requester created
 </code></pre></div>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>dave-rooms<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--role<span class="w"> </span>rooms-requester<span class="w"> </span>--user<span class="w"> </span>dave<span class="w"> </span>--project<span class="w"> </span>triton
+<span class="w">  </span>--role<span class="w"> </span>rooms-requester<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--user<span class="w"> </span>dave<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>triton
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authorization/bindings/dave-rooms created
 </code></pre></div>
@@ -9069,7 +9075,9 @@
 <p><a href="../../../specs/cli/reefs/authorization.html#approval-reject"><code>nereus authorization approval reject</code></a> takes the same arguments and leaves the object <code>Rejected</code>. A request no one decides expires after the Gate's <code>--expires</code> (7 days by default).</p>
 <p>To approve all of one person's waiting requests, give <code>--requested-by</code> instead of a name; each one is still its own decision, and <code>--yes</code> skips the prompt.</p>
 <p>A request the API refuses on its own (already decided, say) fails alone and the others go on; when the API itself fails (the sign-in expired, no answer, a 5xx) the command stops there and names the requests it did not try.</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span>--requested-by<span class="w"> </span>dave<span class="w"> </span>--project<span class="w"> </span>triton
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>approval<span class="w"> </span>approve<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--requested-by<span class="w"> </span>dave<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--project<span class="w"> </span>triton
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>2 waiting from dave in project/triton:
   Room         project/triton  planning

@@ -137,7 +137,8 @@ cilium-manager-agent: {enabled: false}
 cilium-debug-agent: {enabled: false}
 EOF
 
-helm install kagent-crds oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \
+helm install kagent-crds \
+  oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds \
   --kube-context k3d-amphitrite \
   --version 0.10.4 \
   --namespace kagent \
@@ -187,16 +188,25 @@ spec:
       Answer in one short sentence.
 EOF
 
-kubectl --context k3d-amphitrite --namespace kagent wait \
-  --for=condition=Ready agent/triton \
+kubectl \
+  --context k3d-amphitrite \
+  --namespace kagent \
+  wait \
+  --for=condition=Ready \
+  agent/triton \
   --timeout=300s
 
-kubectl --context k3d-amphitrite --namespace kagent port-forward svc/kagent-controller 8083:8083 &
+kubectl \
+  --context k3d-amphitrite \
+  --namespace kagent \
+  port-forward svc/kagent-controller 8083:8083 &
 
-curl --silent http://localhost:8083/api/a2a/kagent/triton/ \
+curl \
+  --silent \
+  http://localhost:8083/api/a2a/kagent/triton/ \
   --header 'Content-Type: application/json' \
-  --data '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"kind":"message","role":"user","messageId":"m1","parts":[{"kind":"text","text":"Who are you?"}]}}}' \
-  | jq --raw-output '.result.artifacts[0].parts[0].text'
+  --data '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"kind":"message","role":"user","messageId":"m1","parts":[{"kind":"text","text":"Who are you?"}]}}}' |
+  jq --raw-output '.result.artifacts[0].parts[0].text'
 ```
 
 To clean up: `k3d cluster delete amphitrite` and `docker rm --force amphitrite-ollama-bridge`.

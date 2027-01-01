@@ -40,7 +40,9 @@ const NOTICE_MS = 10_000;
 export async function landed(anchor, { said, action, open, read, row, stays = () => true }) {
   const doc = anchor.ownerDocument;
   const root = anchor.getRootNode();
-  const had = root.activeElement;
+  // In a Reef's screen the root has none of its own while the focus is in the shell, which the document says (#4872).
+  const focused = () => root.activeElement || doc.activeElement;
+  const had = focused();
   if (said) {
     snack(anchor, said, { action, timeout: NOTICE_MS }).then(async (pressed) => {
       if (pressed) {
@@ -51,7 +53,7 @@ export async function landed(anchor, { said, action, open, read, row, stays = ()
   }
   await read;
   const made = stays() ? row() : null;
-  const now = root.activeElement;
+  const now = focused();
   // What had the focus may be drawn again meanwhile, the same control.
   if (made && (!now || now === had || now === doc.body || (had && !had.isConnected && signature(now) === signature(had)))) {
     made.focus({ preventScroll: true });

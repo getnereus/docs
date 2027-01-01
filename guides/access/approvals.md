@@ -15,8 +15,11 @@ Hold the creation of a kind until someone approves it: a person who may only req
 [`nereus authorization gate create`](../../specs/cli/reefs/authorization.html#gate-create) holds every `create` of the kind under the Project. Without `--approvers`, whoever may create it there approves; `--approvers user/<name>` adds someone who may not, and tells them by push.
 
 ```bash
-nereus authorization gate create triton-rooms --reef rooms \
-  --kinds rooms --verbs create --project triton
+nereus authorization gate create triton-rooms \
+  --reef rooms \
+  --kinds rooms \
+  --verbs create \
+  --project triton
 ```
 
 ### 2. Let the requester ask
@@ -25,7 +28,8 @@ A Role with `request` and without `create` makes a person ask instead of being r
 
 ```bash
 nereus authorization role create rooms-requester \
-  --rule 'rooms:rooms:request,get,list' --project triton
+  --rule 'rooms:rooms:request,get,list' \
+  --project triton
 ```
 
 ``` { .text .output title="output" }
@@ -34,7 +38,9 @@ nereus authorization role create rooms-requester \
 
 ```bash
 nereus authorization binding create dave-rooms \
-  --role rooms-requester --user dave --project triton
+  --role rooms-requester \
+  --user dave \
+  --project triton
 ```
 
 ``` { .text .output title="output" }
@@ -73,7 +79,9 @@ To approve all of one person's waiting requests, give `--requested-by` instead o
 A request the API refuses on its own (already decided, say) fails alone and the others go on; when the API itself fails (the sign-in expired, no answer, a 5xx) the command stops there and names the requests it did not try.
 
 ```bash
-nereus authorization approval approve --requested-by dave --project triton
+nereus authorization approval approve \
+  --requested-by dave \
+  --project triton
 ```
 
 ``` { .text .output title="output" }

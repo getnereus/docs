@@ -437,6 +437,47 @@ export function chart(series, width = 100, height = 40) {
   return { line, area, gaps: runs.length > 1 };
 }
 
+// A line or an area of chart() on its way from another line's shape (#4904), part from 0 to 1: each point of d stays where
+// it is across the box and moves in height from where the other line passed there. A point at base (an area's foot) stays.
+const POINT = /([ML])(-?[\d.]+),(-?[\d.]+)/g;
+
+export function between(d, from, base = null) {
+  const old = [...String(from).matchAll(POINT)].map(([, , x, y]) => [Number(x), Number(y)]).filter(([, y]) => y !== base);
+  if (!old.length) {
+    return () => d;
+  }
+  // Both lists run left to right, so one walk finds where the old line passed at each new point.
+  let next = 0;
+  const height = (x) => {
+    if (next > 0 && old[next - 1][0] >= x) {
+      next = 0;
+    }
+    while (next < old.length && old[next][0] < x) {
+      next += 1;
+    }
+    if (next === 0 || next === old.length) {
+      return old[Math.min(next, old.length - 1)][1];
+    }
+    const [[x0, y0], [x1, y1]] = [old[next - 1], old[next]];
+    return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  };
+  // The path cut around the heights that move: the text kept, then the height it starts at and the one it ends at.
+  const text = [];
+  const moved = [];
+  let kept = 0;
+  for (const found of d.matchAll(POINT)) {
+    const [whole, , x, y] = found;
+    if (Number(y) !== base) {
+      const end = found.index + whole.length;
+      text.push(d.slice(kept, end - y.length));
+      moved.push([height(Number(x)), Number(y)]);
+      kept = end;
+    }
+  }
+  const rest = d.slice(kept);
+  return (part) => moved.reduce((out, [was, to], i) => out + text[i] + Number((was + (to - was) * part).toFixed(1)), "") + rest;
+}
+
 // A series of [seconds, value] as a desktop chart plots it (#1815, Apache ECharts): [milliseconds, value], a missing
 // value null (the line breaks there), a point with no time dropped; null with no value at all, as chart.
 export function plotted(series) {

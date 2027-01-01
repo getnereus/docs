@@ -113,7 +113,9 @@ For [a room](rooms.md), add another connector: `https://triton.example.com/mcp` 
 A connector with the Client ID `triton` shows no channel: remove it, then add it with `triton-connector`.
 
 ```bash
-curl --silent https://nereus.example.com/.well-known/oauth-protected-resource/mcp
+curl \
+  --silent \
+  https://nereus.example.com/.well-known/oauth-protected-resource/mcp
 ```
 
 ``` { .json .output title="output" }

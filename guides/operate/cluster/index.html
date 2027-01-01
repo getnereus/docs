@@ -9092,8 +9092,13 @@ sudo<span class="w"> </span>sysctl<span class="w"> </span>--system
 <h3 id="2-make-the-registry-ca">2. Make the registry CA<a class="headerlink" href="#2-make-the-registry-ca" title="Permanent link">&para;</a></h3>
 <p>A Registry answers only over TLS, with a certificate from one CA every node trusts. Its name constraints allow only <code>localhost</code> and names under <code>svc.cluster.local</code>, so trusting it trusts nothing else. Keep its files in a folder of your own, <code>nereus/</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code>mkdir<span class="w"> </span>--parents<span class="w"> </span>nereus/registry
-<span class="o">(</span><span class="nb">umask</span><span class="w"> </span><span class="m">077</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>openssl<span class="w"> </span>ecparam<span class="w"> </span>-name<span class="w"> </span>prime256v1<span class="w"> </span>-genkey<span class="w"> </span>-noout<span class="w"> </span>-out<span class="w"> </span>nereus/ca.key<span class="o">)</span>
-openssl<span class="w"> </span>req<span class="w"> </span>-new<span class="w"> </span>-x509<span class="w"> </span>-sha256<span class="w"> </span>-days<span class="w"> </span><span class="m">3650</span><span class="w"> </span><span class="se">\</span>
+<span class="o">(</span><span class="nb">umask</span><span class="w"> </span><span class="m">077</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">  </span>openssl<span class="w"> </span>ecparam<span class="w"> </span>-name<span class="w"> </span>prime256v1<span class="w"> </span>-genkey<span class="w"> </span>-noout<span class="w"> </span>-out<span class="w"> </span>nereus/ca.key<span class="o">)</span>
+openssl<span class="w"> </span>req<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-new<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-x509<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-sha256<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-days<span class="w"> </span><span class="m">3650</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-key<span class="w"> </span>nereus/ca.key<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-out<span class="w"> </span>nereus/registry/ca.crt<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-subj<span class="w"> </span><span class="s2">"/CN=Nereus registry CA"</span><span class="w"> </span><span class="se">\</span>

@@ -14,8 +14,9 @@ Install Nereus and the profile `internal-developer-platform` on a cluster you ma
 The chart `nereus-reefs` holds every kind, kept on uninstall, so a plain `helm upgrade` updates them.
 
 ```bash
-helm upgrade --install nereus-reefs \
-  oci://ghcr.io/getnereus/nereus/charts/nereus-reefs \
+helm upgrade \
+  --install \
+  nereus-reefs oci://ghcr.io/getnereus/nereus/charts/nereus-reefs \
   --version 0.1.6 \
   --namespace nereus-system \
   --create-namespace \
@@ -38,8 +39,9 @@ DESCRIPTION: Install complete
 The chart `nereus` renders the API's route only when the Gateway API's kinds exist, so apply them first, at the version `nereus init` uses.
 
 ```bash
-kubectl apply --server-side --filename \
-  https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+kubectl apply \
+  --server-side \
+  --filename https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
 ```
 
 ### 3. Install Nereus and the profile
@@ -47,7 +49,9 @@ kubectl apply --server-side --filename \
 The chart `nereus` brings the API and thetis, the installer Nereid, plus the Installation, the Profile and the registry CA as the Secret `registry-ca`. `--take-ownership` adopts the namespace of step 1.
 
 ```bash
-helm upgrade --install nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
+helm upgrade \
+  --install \
+  nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
   --version 0.1.6 \
   --namespace nereus-system \
   --take-ownership \
@@ -122,13 +126,19 @@ Only when an upgrade went wrong. Roll back the whole release, never the API's im
 
 ```bash
 helm history nereus --namespace nereus-system
-helm rollback nereus <revision> --namespace nereus-system --wait --timeout 10m
+helm rollback nereus <revision> \
+  --namespace nereus-system \
+  --wait \
+  --timeout 10m
 ```
 
 A revision made before [#3902](https://github.com/getnereus/nereus/issues/3902) still writes `rules: []` on the ClusterRole `euagore`, whose rules Kubernetes fills. This prints that line for such a revision:
 
 ```bash
-helm get manifest nereus --revision <revision> --namespace nereus-system | grep 'rules: \[\]'
+helm get manifest nereus \
+  --revision <revision> \
+  --namespace nereus-system |
+  grep 'rules: \[\]'
 ```
 
 To one of those, Helm 4 stops half way with `conflict with "clusterrole-aggregation-controller": .rules`: upgrade again, then roll back with `--force-conflicts`.

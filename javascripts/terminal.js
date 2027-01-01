@@ -22,6 +22,10 @@
 
   function shell(text) {
     let continued = false;
+    // After a trailing `|`, `&&` or `||` the next line opens with a command, and is still the same one.
+    let piped = false;
+    // The value of an option may be on the line after it, past the `\`.
+    let expectValue = false;
     // Open `do`/`then` blocks of a loop or an if: their lines and the closing `done`/`fi` belong to the
     // command that opened them, so they get no prompt of their own.
     let depth = 0;
@@ -44,10 +48,11 @@
       // A line inside a block still opens with a command (colored), only without the prompt.
       const fresh = !continued;
       const start = fresh && depth === 0 && !closes;
-      continued = /\\\s*$/.test(line);
+      let first = fresh || piped;
+      if (fresh) expectValue = false;
+      piped = /(\||&&)\s*\\?\s*$/.test(line);
+      continued = piped || /\\\s*$/.test(line);
       if (/\b(do|then)\s*$/.test(line)) depth += 1;
-      let first = fresh;
-      let expectValue = false;
       const parts = words(line);
       // The `in` of `for <name> in`: the word after the loop variable.
       let loopVariable = false;

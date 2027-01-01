@@ -9056,18 +9056,24 @@
 </code></pre></div>
 <h3 id="6-restart-the-gateway-when-istiods-values-changed">6. Restart the gateway, when istiod's values changed<a class="headerlink" href="#6-restart-the-gateway-when-istiods-values-changed" title="Permanent link">&para;</a></h3>
 <p>The gateway's proxy reads them only when its Pod is created again.</p>
-<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deployment/istio-gateway<span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>rollout<span class="w"> </span>restart<span class="w"> </span>deployment/istio-gateway<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--namespace<span class="w"> </span>istio-system
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The Profile is Ready, <a href="../../../specs/cli/core.html#status"><code>nereus status</code></a> shows every Reef Ready, and the public hostnames answer as after <a href="../kept-cluster/#check-it-worked">a rebuild</a>.</p>
-<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span>get<span class="w"> </span>profiles.installation.getnereus.dev<span class="w"> </span>nereus
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span>k3d-nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>get<span class="w"> </span>profiles.installation.getnereus.dev<span class="w"> </span>nereus
 </code></pre></div>
 <p>Ready does not prove the version. Each image below must come from <code>ghcr.io/getnereus/nereus</code>, at the version <code>nereus --version</code> prints; one from <code>localhost:5111</code> was left behind:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>list
 </code></pre></div>
 <p>The realm's configuration has an <code>issuer</code> that starts with <code>https://</code>; with <code>--fail</code>, <code>curl</code> stops on an HTTP error:</p>
-<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--fail<span class="w"> </span>https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--fail<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>

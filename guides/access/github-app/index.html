@@ -9039,7 +9039,8 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-keep-the-apps-private-key-as-a-secret">1. Keep the App's private key as a secret<a class="headerlink" href="#1-keep-the-apps-private-key-as-a-secret" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/secrets.html#create"><code>nereus secrets create</code></a> encrypts it on your machine before it leaves it.</p>
-<div class="language-bash highlight"><pre><span></span><code><span class="nv">GITHUB_APP_KEY</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>app.pem<span class="k">)</span><span class="s2">"</span><span class="w"> </span>nereus<span class="w"> </span>secrets<span class="w"> </span>create<span class="w"> </span>github-app-key<span class="w"> </span>--from-env<span class="w"> </span>GITHUB_APP_KEY
+<div class="language-bash highlight"><pre><span></span><code><span class="nv">GITHUB_APP_KEY</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>cat<span class="w"> </span>app.pem<span class="k">)</span><span class="s2">"</span><span class="w"> </span>nereus<span class="w"> </span>secrets<span class="w"> </span>create<span class="w"> </span>github-app-key<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--from-env<span class="w"> </span>GITHUB_APP_KEY
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ secrets/vaults/default/secrets/github-app-key created (key SHA256:l0jt+UOKUmA72jydN0DSpTzFJIdO6wP/xUvdAKryBe4)
 Stored encrypted; a Kubernetes Secret is made only when a binding asks for it (#532).

@@ -131,6 +131,9 @@
      .nk-form-dialog-foot. What it made has data-fresh on its row of the list, and a .nk-fresh. With a command in the
      place of a form, its body is a .nk-command (#3743): each -line, the .nk-term and -done.
    - .nk-search-list (#4870): a choice among many in a form, search-list.js's searchList: the field and its .nk-search-list-options under it.
+   - .nk-choices (#4872): a choice among a few that each need a line, choices.js's choices: a .nk-choice per option, a .nk-choice-pick
+     (the radio and the .nk-choice-title), the .nk-choice-line and, while chosen, the .nk-choice-inner; such as an .nk-amount, a number
+     (.nk-amount-number) and its .nk-amount-unit over the .nk-amount-quick. .nk-count: how much of its most a text has, data-over past it.
    - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
      over the window for a .nk-dialog on a phone (#4624): a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
@@ -2613,6 +2616,123 @@ textarea.nk-field-input {
 .nk-field-error {
   font-size: 12px;
   color: var(--nk-error);
+}
+
+/* A choice among a few that each need a line, and some what they hold (#4872): a native radio in a card, the chosen one framed, and under it
+   .nk-choice-inner, such as a number with its unit (.nk-amount) and the amounts said whole (.nk-amount-quick). */
+.nk-choices {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nk-choice {
+  display: grid;
+  min-width: 0;
+  padding: 0 12px 12px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 10px;
+}
+
+.nk-choice:has(> .nk-choice-pick > input:checked) {
+  border-color: var(--nk-primary);
+  box-shadow: inset 0 0 0 1px var(--nk-primary);
+}
+
+.nk-choice-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.nk-choice-pick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--nk-primary);
+}
+
+.nk-choice-pick input:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.nk-choice-title {
+  font: 500 14px/20px system-ui, sans-serif;
+}
+
+.nk-choice-line {
+  margin-top: -4px;
+  padding-inline-start: 32px;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.nk-choice-inner {
+  min-width: 0;
+  margin-top: 8px;
+  padding-inline-start: 32px;
+}
+
+.nk-choice-inner[hidden] {
+  display: none;
+}
+
+.nk-amount {
+  display: flex;
+  gap: 8px;
+}
+
+.nk-amount .nk-amount-number {
+  flex: none;
+  width: 96px;
+}
+
+.nk-amount-unit {
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--nk-outline);
+  border-radius: var(--nk-small);
+  background: var(--nk-container-lowest);
+  color: var(--nk-on-surface);
+  font: inherit;
+  font-size: 16px;
+}
+
+.nk-amount-unit:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -2px;
+}
+
+.nk-amount-quick {
+  flex-wrap: wrap;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.nk-amount-quick .nk-chip {
+  height: 44px;
+}
+
+/* How much of its most a text has. */
+.nk-count {
+  margin: 4px 0 0;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.nk-count[data-over] {
+  color: var(--nk-error);
+  font-weight: 700;
 }
 
 .nk-field-legend {
@@ -6477,8 +6597,11 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 /* A settings row on a narrow container (#3040): the text keeps room for a few words, and a control too wide to sit beside
    it (a segmented choice on a phone) goes under the label instead of squeezing it to a word per line. */
 /* The segmented choice (nds/components/segmented): two to five short options in one rounded frame, the chosen one
-   filled with the teal of a chosen chip (#4670). */
+   filled with the teal of a chosen chip (#4670). A pick slides that fill from the option before (#4904, segmented.js,
+   which says where it starts). */
 .nk-segmented {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: none;
   max-width: 100%;
@@ -6500,6 +6623,37 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-segmented button[aria-pressed="true"] {
   background: var(--nk-secondary-container);
   color: var(--nk-on-secondary-container);
+}
+/* A finger's height on a phone and under a finger (#4904). */
+@media (max-width: 599px), (pointer: coarse) {
+  .nk-segmented button {
+    min-height: 44px;
+  }
+}
+/* On its way the fill is a piece of its own, behind every option's words and over the frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .nk-segmented button[data-slide][aria-pressed="true"] {
+    position: relative;
+    background: none;
+  }
+  .nk-segmented button[data-slide][aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 999px;
+    background: var(--nk-secondary-container);
+    animation: nk-segment-slide 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @keyframes nk-segment-slide {
+    from {
+      left: var(--nk-from-left);
+      right: var(--nk-from-right);
+    }
+  }
 }
 .nk-setting {
   flex-wrap: wrap;

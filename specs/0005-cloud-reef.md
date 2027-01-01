@@ -27,22 +27,30 @@ A person with an Azure login, on a laptop with Docker and k3d. It needs a cloud,
 # journey step 0: the person's own login
 az login
 
-# tailwind-undercloud with its computed issuer; adds the cloud reef, adds the azure Nereid, shows the bootstrap plan
-# (tailwind-platform, issuers<id16>, the person's grant, the issuer documents, tailwind-cloud-provisioner)
+# tailwind-undercloud with its computed issuer; adds the cloud reef,
+# adds the azure Nereid, shows the bootstrap plan
+# (tailwind-platform, issuers<id16>, the person's grant, the issuer
+# documents, tailwind-cloud-provisioner)
 nereus init \
   --target azure \
   --yes
 
 nereus reef apply secrets --from-file ./reefs/secrets/
 
-# requires cloud: shows the plan for tailwind-secrets-reader and its federated credential
+# requires cloud: shows the plan for tailwind-secrets-reader and its
+# federated credential
 nereus nereid apply keyvault --reef secrets
 
 # every request waiting for approval, in plain words
 nereus system access list
-# REEF       REQUEST   WHAT                                                              STATE
-# secrets    r-01jaqb  grant Key Vault Secrets User on vault-<id16> to tailwind-secrets-reader  Pending
+```
 
+``` { .text .output title="output" }
+REEF       REQUEST   WHAT                                                              STATE
+secrets    r-01jaqb  grant Key Vault Secrets User on vault-<id16> to tailwind-secrets-reader  Pending
+```
+
+```bash
 # runs them with the person's az login
 nereus system access approve secrets
 ```

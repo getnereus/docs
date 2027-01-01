@@ -9098,8 +9098,11 @@ Next steps:
 <h3 id="6-report-with-a-machine">6. Report with a machine<a class="headerlink" href="#6-report-with-a-machine" title="Permanent link">&para;</a></h3>
 <p>A status line that runs unattended can report as a machine (ADR 0032) instead of your login, so an expired login never stops it. The machine holds a key made on the computer, and the role <code>usage-reporter</code> lets it do one thing: report your windows.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>machine<span class="w"> </span>create<span class="w"> </span>owner-laptop
-nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>usage-reporter<span class="w"> </span>--rule<span class="w"> </span>usage:windows:report
-nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>--role<span class="w"> </span>usage-reporter<span class="w"> </span>--machine<span class="w"> </span>owner-laptop
+nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>usage-reporter<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rule<span class="w"> </span>usage:windows:report
+nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>usage-reporter<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--machine<span class="w"> </span>owner-laptop
 nereus<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>usage_machine<span class="w"> </span>owner-laptop
 </code></pre></div>
 <p><code>nereus usage report</code> then signs in with the machine's key and sends its token, kept ten minutes at <code>~/.local/state/nereus/machines/owner-laptop.token</code>. When either fails, the report stays cached and backs off. <code>nereus machine create owner-laptop</code> makes a missing key.</p>

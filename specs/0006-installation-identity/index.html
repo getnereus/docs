@@ -8947,12 +8947,17 @@
 <p>Every installation of the platform has a unique, stable identity (#154), so that whatever it creates outside itself (cloud resources and their tags, spec 0005 and #82; cost data, #64; the stricter tag rules of #155) can be traced back to it without ambiguity, even when several installations share a cloud account.</p>
 <p>The identity is three values: a <strong>name</strong> a person chooses or accepts (<code>tailwind</code>), which never changes and is the installation's part of every name the platform generates outside itself; an <strong>id</strong> (a random UUID, version 4) that never changes either; and an <strong>alias</strong>, what listings show, which may change. All live in one object of the platform's API group in the nereus namespace, as the SLO of spec 0004 does, so the pivot (#61) moves it to the overcloud with the rest of the platform's objects: the undercloud and the overcloud are <strong>one installation, one identity</strong> (owner, #82). The role (<code>undercloud</code> or <code>overcloud</code>) is a separate attribute, not part of the identity.</p>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                      </span><span class="c1"># step "installation": created, with its name</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># step "installation": created, with its name</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--yes
 nereus<span class="w"> </span>config<span class="w"> </span>installation<span class="w"> </span>show
 <span class="c1"># NAME            ALIAS           ID</span>
 <span class="c1"># nereus-local  nereus-local  3f2c0d4e-...</span>
-nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                      </span><span class="c1"># step "installation": kept; the name and the id are the same</span>
-nereus<span class="w"> </span>config<span class="w"> </span>installation<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--alias<span class="w"> </span>acme-prod<span class="w">       </span><span class="c1"># the alias changes, the name and the id do not</span>
+
+<span class="c1"># step "installation": kept; the name and the id are the same</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--yes
+
+<span class="c1"># the alias changes, the name and the id do not</span>
+nereus<span class="w"> </span>config<span class="w"> </span>installation<span class="w"> </span><span class="nb">set</span><span class="w"> </span>--alias<span class="w"> </span>acme-prod
 </code></pre></div>
 <h2 id="the-object">The object<a class="headerlink" href="#the-object" title="Permanent link">&para;</a></h2>
 <p>One <code>Installation</code> object in the nereus namespace (<code>names.NAMESPACE</code>), of the platform's API group (<code>names.API_GROUP</code>, <code>v1alpha1</code>), named after the installation; its CRD is <code>cli/src/nereus/crds/installation.yaml</code>, applied by <code>init</code> with the other kinds.</p>

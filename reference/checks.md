@@ -3,7 +3,8 @@
 `make checks` runs seven checks locally, because CI is off, and records each result in `docs/checks/<name>.json`, which git ignores (#2539): a pull request carries the results in its description instead.
 
 ```bash
-# The block a pull request's description carries: this checkout's last run of each check
+# The block a pull request's description carries: this checkout's last
+# run of each check
 scripts/checks/checks pr
 
 # The last runs of one check, from this machine's history

@@ -13,12 +13,17 @@ The identity is three values: a **name** a person chooses or accepts (`tailwind`
 ## The scene that ends the slice
 
 ```bash
-nereus init --yes                                      # step "installation": created, with its name
+# step "installation": created, with its name
+nereus init --yes
 nereus config installation show
 # NAME            ALIAS           ID
 # nereus-local  nereus-local  3f2c0d4e-...
-nereus init --yes                                      # step "installation": kept; the name and the id are the same
-nereus config installation set --alias acme-prod       # the alias changes, the name and the id do not
+
+# step "installation": kept; the name and the id are the same
+nereus init --yes
+
+# the alias changes, the name and the id do not
+nereus config installation set --alias acme-prod
 ```
 
 ## The object

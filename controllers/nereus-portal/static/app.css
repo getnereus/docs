@@ -2997,16 +2997,6 @@ html:has(#status:not([hidden])) .card {
   }
 }
 
-.detail-ranges {
-  display: inline-flex;
-}
-
-.nk-segmented.detail-ranges button {
-  min-width: 0;
-  min-height: 34px;
-  padding: 0 14px;
-}
-
 #nereid .nk-facts {
   align-items: end;
 }
@@ -6479,8 +6469,9 @@ body:has(#app-bar:not([hidden])) .card:has(> #teams:not([hidden])) {
   outline-offset: 2px;
 }
 
-/* A Binding's second line says the role, to whom and where: it wraps, never cut (#3415, the mockup's "r wrap"). */
-.nk-pane-row[data-kind="binding"] .nk-pane-row-meta {
+/* A Binding's second line says the role, to whom and where, and a Room's whose it is and how long it keeps its messages: it wraps, never
+   cut (#3415, the mockup's "r wrap"; #4872). */
+.nk-pane-row:is([data-kind="binding"], [data-kind="rooms"]) .nk-pane-row-meta {
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
@@ -8383,6 +8374,59 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
 .nk-form-dialog[data-size="fit"] .role-gives:not([data-tone]) {
   padding: 0;
   background: none;
+}
+
+/* New room (#4872): the parts of its form, each with what it is about beside its name, and the installation's protocol, folded. */
+.room-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 4px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--nk-mono-line);
+  font: 600 16px/24px system-ui, sans-serif;
+}
+
+.room-section small {
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.room-section small + small {
+  margin-inline-start: auto;
+}
+
+.room-peek summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--nk-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.room-peek summary::before {
+  content: "›";
+  font-size: 18px;
+}
+
+.room-peek[open] summary::before {
+  rotate: 90deg;
+}
+
+.room-peek p {
+  margin: 0;
+}
+
+.room-peek .nk-room-protocol {
+  max-height: 220px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--nk-mono-container);
 }
 
 /* Who gets a role (#4871): the kit's segmented choice over the whole width, a finger high, and what the lookup of a person could not do. */

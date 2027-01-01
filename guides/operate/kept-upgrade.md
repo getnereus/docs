@@ -87,7 +87,9 @@ nereus nereid apply triton --reef rooms
 The gateway's proxy reads them only when its Pod is created again.
 
 ```bash
-kubectl --context k3d-nereus rollout restart deployment/istio-gateway \
+kubectl \
+  --context k3d-nereus \
+  rollout restart deployment/istio-gateway \
   --namespace istio-system
 ```
 
@@ -96,7 +98,9 @@ kubectl --context k3d-nereus rollout restart deployment/istio-gateway \
 The Profile is Ready, [`nereus status`](../../specs/cli/core.html#status) shows every Reef Ready, and the public hostnames answer as after [a rebuild](kept-cluster.md#check-it-worked).
 
 ```bash
-kubectl --context k3d-nereus get profiles.installation.getnereus.dev nereus
+kubectl \
+  --context k3d-nereus \
+  get profiles.installation.getnereus.dev nereus
 ```
 
 Ready does not prove the version. Each image below must come from `ghcr.io/getnereus/nereus`, at the version `nereus --version` prints; one from `localhost:5111` was left behind:
@@ -108,7 +112,9 @@ nereus nereid list
 The realm's configuration has an `issuer` that starts with `https://`; with `--fail`, `curl` stops on an HTTP error:
 
 ```bash
-curl --fail https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
+curl \
+  --fail \
+  https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
 ```
 
 ## Next

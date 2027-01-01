@@ -226,6 +226,11 @@ html {
 .md-typeset .highlight :is(.c, .c1, .cm) { color: var(--t-comment); font-style: italic; }
 .md-typeset .highlight :is(.p, .o, .w) { color: var(--t-op); }
 .md-typeset .highlight .l.l-Scalar.l-Scalar-Plain { color: var(--t-arg); }
+/* PromQL, painted by the build (no JavaScript): functions, numbers, metric and label names (#4920). */
+.md-typeset .highlight.language-promql .kr { color: var(--t-kw); font-weight: 700; }
+.md-typeset .highlight.language-promql .mf { color: var(--t-val); }
+.md-typeset .highlight.language-promql :is(.nv, .nl) { color: var(--t-arg); }
+.md-typeset .highlight.language-promql .ow { color: var(--t-op); }
 
 /* Terminal look (javascripts/terminal.js): no `$ ` before a command (owner, 2026-11-20), so what is shown is what is
    copied. Here-document lines: the `> ` bash shows while reading them. Not copied. */

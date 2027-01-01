@@ -9101,7 +9101,8 @@
 </table>
 <p>Every page: the first paragraph under the H1 says the goal or the definition in one sentence; prose paragraphs at most 60 words (40 on <code>reference</code>); at most 2 callouts, each at most 40 words.</p>
 <h2 id="commands-and-outputs">Commands and outputs<a class="headerlink" href="#commands-and-outputs" title="Permanent link">&para;</a></h2>
-<p>A command is a <code>```bash</code> block with one command (a <code>\</code> continuation counts as one); its output follows at once in a <code>``` { .text .output title="output" }</code> block. Lines at most 80 characters.</p>
+<p>A command is a <code>```bash</code> block with one command (a <code>\</code> continuation counts as one); its output follows at once in a <code>``` { .text .output title="output" }</code> block, lines at most 80 characters.</p>
+<p>A <code>bash</code> or <code>promql</code> line is at most 72 characters: break a command one option per line with <code>\</code> and two spaces, a pipe after <code>|</code>, a query by clause (<code>make docs-lint</code>, #4920).</p>
 <p>A command exists in <code>docs/specs/cli/**/*.yaml</code> and its flags in <code>uv run --project cli nereus &lt;command&gt; --help</code>; link the first mention to its spec (<code>[nereus init](../../specs/cli/core.html#init)</code>). Outputs are real: printed by a command that needs no cluster, or kept from a page whose end-to-end test prints them (<code>proof:</code>). Never write an output by hand.</p>
 <h2 id="identity">Identity<a class="headerlink" href="#identity" title="Permanent link">&para;</a></h2>
 <ul>

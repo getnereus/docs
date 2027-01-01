@@ -24,9 +24,19 @@ It exits 1 on a gap or on a trail event path B does not hold, else 0. `--output 
 ## Turn it on
 
 ```bash
-kubectl --namespace nereus-system create secret generic nemertes-path-b --from-literal=access=<reader> --from-literal=secret=<secret>
-nereus mandate apply audit-strict --reef audit --nereid nemertes --default \
-  --param destination=s3://trail --param retention=7y --param path-b=s3://path-b --param compare=24h
+kubectl \
+  --namespace nereus-system \
+  create secret generic nemertes-path-b \
+  --from-literal=access=<reader> \
+  --from-literal=secret=<secret>
+nereus mandate apply audit-strict \
+  --reef audit \
+  --nereid nemertes \
+  --default \
+  --param destination=s3://trail \
+  --param retention=7y \
+  --param path-b=s3://path-b \
+  --param compare=24h
 ```
 
 | Param | Value |

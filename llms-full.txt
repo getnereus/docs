@@ -207,7 +207,10 @@ The CLI reads the Reef from the image's label, pins the image to its digest and 
 Bind the Reef to it, as the Reef's default: [`nereus mandate create`](https://docs.getnereus.dev/specs/cli/core.html#mandate-create)
 
 ```bash
-nereus mandate create reference --reef release --nereid reference-release --default
+nereus mandate create reference \
+  --reef release \
+  --nereid reference-release \
+  --default
 ```
 
 It prints `core/mandates/reference created (reef: release, nereid: reference-release, default)`.
@@ -729,8 +732,13 @@ A Registry answers only over TLS, with a certificate from one CA every node trus
 
 ```bash
 mkdir --parents nereus/registry
-(umask 077 && openssl ecparam -name prime256v1 -genkey -noout -out nereus/ca.key)
-openssl req -new -x509 -sha256 -days 3650 \
+(umask 077 &&
+  openssl ecparam -name prime256v1 -genkey -noout -out nereus/ca.key)
+openssl req \
+  -new \
+  -x509 \
+  -sha256 \
+  -days 3650 \
   -key nereus/ca.key \
   -out nereus/registry/ca.crt \
   -subj "/CN=Nereus registry CA" \
@@ -821,8 +829,9 @@ Install Nereus and the profile `internal-developer-platform` on a cluster you ma
 The chart `nereus-reefs` holds every kind, kept on uninstall, so a plain `helm upgrade` updates them.
 
 ```bash
-helm upgrade --install nereus-reefs \
-  oci://ghcr.io/getnereus/nereus/charts/nereus-reefs \
+helm upgrade \
+  --install \
+  nereus-reefs oci://ghcr.io/getnereus/nereus/charts/nereus-reefs \
   --version 0.1.6 \
   --namespace nereus-system \
   --create-namespace \
@@ -845,8 +854,9 @@ DESCRIPTION: Install complete
 The chart `nereus` renders the API's route only when the Gateway API's kinds exist, so apply them first, at the version `nereus init` uses.
 
 ```bash
-kubectl apply --server-side --filename \
-  https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+kubectl apply \
+  --server-side \
+  --filename https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
 ```
 
 ### 3. Install Nereus and the profile
@@ -854,7 +864,9 @@ kubectl apply --server-side --filename \
 The chart `nereus` brings the API and thetis, the installer Nereid, plus the Installation, the Profile and the registry CA as the Secret `registry-ca`. `--take-ownership` adopts the namespace of step 1.
 
 ```bash
-helm upgrade --install nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
+helm upgrade \
+  --install \
+  nereus oci://ghcr.io/getnereus/nereus/charts/nereus \
   --version 0.1.6 \
   --namespace nereus-system \
   --take-ownership \
@@ -929,13 +941,19 @@ Only when an upgrade went wrong. Roll back the whole release, never the API's im
 
 ```bash
 helm history nereus --namespace nereus-system
-helm rollback nereus <revision> --namespace nereus-system --wait --timeout 10m
+helm rollback nereus <revision> \
+  --namespace nereus-system \
+  --wait \
+  --timeout 10m
 ```
 
 A revision made before [#3902](https://github.com/getnereus/nereus/issues/3902) still writes `rules: []` on the ClusterRole `euagore`, whose rules Kubernetes fills. This prints that line for such a revision:
 
 ```bash
-helm get manifest nereus --revision <revision> --namespace nereus-system | grep 'rules: \[\]'
+helm get manifest nereus \
+  --revision <revision> \
+  --namespace nereus-system |
+  grep 'rules: \[\]'
 ```
 
 To one of those, Helm 4 stops half way with `conflict with "clusterrole-aggregation-controller": .rules`: upgrade again, then roll back with `--force-conflicts`.
@@ -1013,7 +1031,10 @@ scripts/deploy/live --allow-kept-cluster
 The first run on a cluster, or one over a local build, has no version to keep, so it names one; the first also names the installation.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --version 0.1.2 --installation-name nereus
+scripts/deploy/live \
+  --allow-kept-cluster \
+  --version 0.1.2 \
+  --installation-name nereus
 ```
 
 Each upgrade runs with `--force-conflicts` (the chart decides over a field another manager changed) and `--rollback-on-failure`. When one fails, both charts go back to the last verified version. When there is none, or that fails too, or you press Ctrl-C, the error says what each chart runs and the `--version` that brings both together.
@@ -1025,7 +1046,11 @@ A killed run leaves a release pending, which Helm refuses to upgrade: the next r
 A release installed by hand or by `nereus init` may hold values such as an `image` in the local registry. `--reset-values` drops them; give the installation's name again.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --version 0.1.2 --reset-values --installation-name nereus
+scripts/deploy/live \
+  --allow-kept-cluster \
+  --version 0.1.2 \
+  --reset-values \
+  --installation-name nereus
 ```
 
 ### 4. Install a published version
@@ -1209,7 +1234,9 @@ A new instance has no User or binding, so your every call passes through the `ne
 
 ```bash
 nereus user create owner --email owner@example.com
-nereus authorization binding create owner-admin --role administrator --user owner
+nereus authorization binding create owner-admin \
+  --role administrator \
+  --user owner
 nereus authorization can-i create core/users
 ```
 
@@ -1355,8 +1382,14 @@ Run `make cli`, then `make nereids`, so the CLI and the images share a version. 
 Once, after the rename (#2438), move the route:
 
 ```bash
-kubectl --context k3d-nereus apply --filename deploy/ingress/core-public.yaml
-kubectl --context k3d-nereus delete httproute nereus-api-public --namespace nereus-system
+kubectl \
+  --context k3d-nereus \
+  apply \
+  --filename deploy/ingress/core-public.yaml
+kubectl \
+  --context k3d-nereus \
+  delete httproute nereus-api-public \
+  --namespace nereus-system
 ```
 
 When the registry lacks an image at the CLI's version (`make cli` ran again after `make nereids`), init stops at its `images` step, before the `nereus` line, and changes nothing:
@@ -1519,7 +1552,9 @@ nereus nereid apply triton --reef rooms
 The gateway's proxy reads them only when its Pod is created again.
 
 ```bash
-kubectl --context k3d-nereus rollout restart deployment/istio-gateway \
+kubectl \
+  --context k3d-nereus \
+  rollout restart deployment/istio-gateway \
   --namespace istio-system
 ```
 
@@ -1528,7 +1563,9 @@ kubectl --context k3d-nereus rollout restart deployment/istio-gateway \
 The Profile is Ready, [`nereus status`](https://docs.getnereus.dev/specs/cli/core.html#status) shows every Reef Ready, and the public hostnames answer as after [a rebuild](https://docs.getnereus.dev/guides/operate/kept-cluster/#check-it-worked).
 
 ```bash
-kubectl --context k3d-nereus get profiles.installation.getnereus.dev nereus
+kubectl \
+  --context k3d-nereus \
+  get profiles.installation.getnereus.dev nereus
 ```
 
 Ready does not prove the version. Each image below must come from `ghcr.io/getnereus/nereus`, at the version `nereus --version` prints; one from `localhost:5111` was left behind:
@@ -1540,7 +1577,9 @@ nereus nereid list
 The realm's configuration has an `issuer` that starts with `https://`; with `--fail`, `curl` stops on an HTTP error:
 
 ```bash
-curl --fail https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
+curl \
+  --fail \
+  https://auth.getnereus.dev/realms/nereus/.well-known/openid-configuration
 ```
 
 ## Next
@@ -1992,7 +2031,9 @@ A route may also name the endpoint a Reef publishes, never a cluster, a namespac
 ```bash
 nereus edge endpoint list
 nereus nereid apply triton --reef rooms --publish mcp
-nereus edge route create triton --hostname triton.getnereus.dev --endpoint rooms/mcp
+nereus edge route create triton \
+  --hostname triton.getnereus.dev \
+  --endpoint rooms/mcp
 ```
 
 The tunnel carries the hostname only when the endpoint is publishable, granted and served on that hostname; otherwise the route says why (`NotPublished`, `NotServed`, `NoEndpoint`, or `Exposes` when the hostname also serves an endpoint that may not leave the cluster: the tunnel carries the whole hostname). The kept cluster's routes move to endpoints with #2011.
@@ -2588,8 +2629,11 @@ Hold the creation of a kind until someone approves it: a person who may only req
 [`nereus authorization gate create`](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#gate-create) holds every `create` of the kind under the Project. Without `--approvers`, whoever may create it there approves; `--approvers user/<name>` adds someone who may not, and tells them by push.
 
 ```bash
-nereus authorization gate create triton-rooms --reef rooms \
-  --kinds rooms --verbs create --project triton
+nereus authorization gate create triton-rooms \
+  --reef rooms \
+  --kinds rooms \
+  --verbs create \
+  --project triton
 ```
 
 ### 2. Let the requester ask
@@ -2598,7 +2642,8 @@ A Role with `request` and without `create` makes a person ask instead of being r
 
 ```bash
 nereus authorization role create rooms-requester \
-  --rule 'rooms:rooms:request,get,list' --project triton
+  --rule 'rooms:rooms:request,get,list' \
+  --project triton
 ```
 
 ``` { .text .output title="output" }
@@ -2607,7 +2652,9 @@ nereus authorization role create rooms-requester \
 
 ```bash
 nereus authorization binding create dave-rooms \
-  --role rooms-requester --user dave --project triton
+  --role rooms-requester \
+  --user dave \
+  --project triton
 ```
 
 ``` { .text .output title="output" }
@@ -2646,7 +2693,9 @@ To approve all of one person's waiting requests, give `--requested-by` instead o
 A request the API refuses on its own (already decided, say) fails alone and the others go on; when the API itself fails (the sign-in expired, no answer, a 5xx) the command stops there and names the requests it did not try.
 
 ```bash
-nereus authorization approval approve --requested-by dave --project triton
+nereus authorization approval approve \
+  --requested-by dave \
+  --project triton
 ```
 
 ``` { .text .output title="output" }
@@ -2853,7 +2902,8 @@ Connect a GitHub App as a Mandate of the authentication Reef's Nereid `github`: 
 [`nereus secrets create`](https://docs.getnereus.dev/specs/cli/reefs/secrets.html#create) encrypts it on your machine before it leaves it.
 
 ```bash
-GITHUB_APP_KEY="$(cat app.pem)" nereus secrets create github-app-key --from-env GITHUB_APP_KEY
+GITHUB_APP_KEY="$(cat app.pem)" nereus secrets create github-app-key \
+  --from-env GITHUB_APP_KEY
 ```
 
 ``` { .text .output title="output" }
@@ -3043,7 +3093,8 @@ Stored encrypted; a Kubernetes Secret is made only when a binding asks for it (#
 nereus secrets create google-oauth \
   --from-env GOOGLE_CLIENT_ID \
   --from-env GOOGLE_CLIENT_SECRET \
-  --dry-run --output yaml > google-oauth.yaml
+  --dry-run \
+  --output yaml > google-oauth.yaml
 nereus secrets apply --from-file google-oauth.yaml
 ```
 
@@ -3777,7 +3828,7 @@ The queries are [MetricsQL](https://docs.victoriametrics.com/metricsql/), a supe
 
 One series per Nereid: its reconcile passes since it started.
 
-```text
+```promql
 sum by (nereid) (nereus_nereid_reconcile_total)
 ```
 
@@ -3785,8 +3836,9 @@ sum by (nereid) (nereus_nereid_reconcile_total)
 
 A Nereid that never failed has no error series, so `or` adds a zero for it from the passes, and every Nereid shows up.
 
-```text
-sum by (nereid) (nereus_nereid_reconcile_errors_total) or sum by (nereid) (nereus_nereid_reconcile_total) * 0
+```promql
+sum by (nereid) (nereus_nereid_reconcile_errors_total)
+  or sum by (nereid) (nereus_nereid_reconcile_total) * 0
 ```
 
 The errors carry a `reason` label, the cause of a failed pass: group by `(nereid, reason)` to see them.
@@ -3795,8 +3847,12 @@ The errors carry a `reason` label, the cause of a failed pass: group by `(nereid
 
 The duration is a histogram. The 95th percentile over the last five minutes, per Nereid:
 
-```text
-histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
+```promql
+histogram_quantile(0.95,
+  sum by (nereid, le) (
+    rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])
+  )
+)
 ```
 
 ### 5. Send a number of your own
@@ -3804,8 +3860,13 @@ histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_durat
 A number of a script of yours goes beside the platform's, through the Nereus API:
 
 ```bash
-nereus metrics source create journeys --owner project/nereus --prefix journeys_
-nereus metrics send journeys --name journeys_decisions_open --value 3 --label journey=continuous-deploy
+nereus metrics source create journeys \
+  --owner project/nereus \
+  --prefix journeys_
+nereus metrics send journeys \
+  --name journeys_decisions_open \
+  --value 3 \
+  --label journey=continuous-deploy
 ```
 
 [Inside the metrics Reef](https://docs.getnereus.dev/reference/metrics-reef/#samples-from-outside-the-cluster) has the limits and the labels the platform stamps.
@@ -3815,8 +3876,10 @@ nereus metrics send journeys --name journeys_decisions_open --value 3 --label jo
 The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.
 
 ```bash
-curl --get \
-  --data-urlencode 'query=sum by (nereid) (nereus_nereid_reconcile_total)' \
+curl \
+  --get \
+  --data-urlencode \
+    'query=sum by (nereid) (nereus_nereid_reconcile_total)' \
   http://localhost:8428/api/v1/query
 ```
 
@@ -3880,7 +3943,8 @@ Make one machine per source: a token holds at the node of one binding, so a mach
 A role that only sends samples:
 
 ```bash
-nereus authorization role create metrics-sender --rule metrics:samples:create
+nereus authorization role create metrics-sender \
+  --rule metrics:samples:create
 ```
 
 Given to the machine at the source's owner:
@@ -3923,7 +3987,8 @@ promtool check config /etc/prometheus/prometheus.yml
 A query returns a series with the labels `source` and `owner`, which the platform stamps. The port-forward is the one of [Collect metrics](https://docs.getnereus.dev/guides/reefs/metrics/):
 
 ```bash
-curl --get \
+curl \
+  --get \
   --data-urlencode 'query={source="shop"}' \
   http://localhost:8428/api/v1/query
 ```
@@ -4485,6 +4550,7 @@ Next steps:
 
 - [Give a Workload a reader](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-create-workload): its code reads a topic with a credential it gets as files.
 - [Give a Workload a writer](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create-workload): its code publishes on a queue with a credential it reads as files.
+- [Give a Workload a writer as variables](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create-variable), for code that reads only those; a reader takes `--variable` too, and a new value restarts that Workload alone.
 - [Join the team's room](https://docs.getnereus.dev/guides/reefs/team-room/): a coding agent's session on the same NATS.
 
 ## Learn more
@@ -4859,7 +4925,9 @@ For [a room](https://docs.getnereus.dev/guides/reefs/rooms/), add another connec
 A connector with the Client ID `triton` shows no channel: remove it, then add it with `triton-connector`.
 
 ```bash
-curl --silent https://nereus.example.com/.well-known/oauth-protected-resource/mcp
+curl \
+  --silent \
+  https://nereus.example.com/.well-known/oauth-protected-resource/mcp
 ```
 
 ``` { .json .output title="output" }
@@ -5022,8 +5090,11 @@ A status line that runs unattended can report as a machine (ADR 0032) instead of
 
 ```bash
 nereus machine create owner-laptop
-nereus authorization role create usage-reporter --rule usage:windows:report
-nereus authorization binding create --role usage-reporter --machine owner-laptop
+nereus authorization role create usage-reporter \
+  --rule usage:windows:report
+nereus authorization binding create \
+  --role usage-reporter \
+  --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 
@@ -9258,6 +9329,7 @@ Every command of the messaging Reef: topics, queues, readers and writers, the en
 - [`nereus messaging reader create audit-feed`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#reader-apply) A reader from a file: the dry run writes it, apply takes it
 - [`nereus messaging writer create orders`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create) A writer publishes on one subject of a queue, and never reads it
 - [`nereus messaging writer create billing`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create-workload) One Workload publishes on a queue, with a credential its code reads as files
+- [`nereus messaging writer create billing`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-create-variable) Code that reads only variables gets the ones it asks for, and a new value restarts that Workload alone
 - [`nereus messaging writer get messaging`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-get) One writer shows where its credential is, and delete takes it back
 - [`nereus messaging writer create billing`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#writer-apply) A writer from a file: the dry run writes it, apply takes it
 - [`nereus messaging topic sample`](https://docs.getnereus.dev/specs/cli/reefs/messaging.html#sample) Each apply has a sample next to it: the file it takes
@@ -9595,6 +9667,31 @@ nereus messaging writer create billing \
   hello@dev reads its files in $SERVICE_BINDING_ROOT/billing: uri, username, password, host, inboxPrefix, port, provider, stream, subject, type
   hello@dev restarts once to get the files.
   A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus messaging writer get billing --workload hello --environment dev
+```
+
+### writer-create-variable
+
+The Workload hello, in the Environment dev, publishes on the queue jobs with two variables.
+
+```bash
+nereus messaging writer create billing \
+  --queue jobs \
+  --subject orders \
+  --workload hello \
+  --environment dev \
+  --variable NATS_URL=uri \
+  --variable NATS_PASSWORD=password
+```
+
+``` { .text .output title="output" }
+✓ messaging/writers/hello@dev/billing created
+  hello@dev reads 2 variables: NATS_PASSWORD, NATS_URL
+  hello@dev restarts once to get the variables.
+  A new value restarts hello@dev.
 
 Next steps:
 
@@ -13625,7 +13722,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-button[data-variant="tonal"]` (the second of two actions, `data-tone="ok"` for the one that finishes), `data-size="large"` for one or two actions pressed without looking (`data-confirm="true"` while it asks for a second press, #4178; 96 px high, 72 px from a window of 840 px; #4012, `nds/components/button`), `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
-| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal |
+| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal, which slides to it from the one pressed before (`static/segmented.js`, on a page that loads it) |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`, and leaves it out while the screen says `list: "table"` (#4690); a screen draws none |
@@ -13635,6 +13732,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Dialog | `.nk-window` (#4753, the NDS's `dialog`): one thing whole, centred over the screen, up to 1120 by 780 px or, with `data-large`, up to 1200 px, and the whole screen under 700 px. `dialog.js`'s `windowIn(box, { lang, close, large, keys })` fills the box of `modal(anchor, build)` and answers its places (`title`, `tools`, `body`, `foot`) and `end()`; F changes its size, and `keys` adds keys, none taken from a field or from the browser. `message-window.js`'s `messageWindow(box, options)` is a message in it (#4781): `.nk-window-cards` holds the text, what its kind says and its delivery, each a `foldingCard` of `card.js` with its facts as `.nk-fields`; the steps (`.nk-steps`) are at the foot. Where the window has 900 px inside, on a screen of 996 px, the cards stand whole in two columns; under it they fold, a text of more than seven lines is cut with Show more, and the browser keeps what is folded (`nereus.cards.room-message`). `text-size.js`'s `sizeControl(doc, { target, lang })` is the size of the text, in the header of its card, kept in the browser too (`nereus.text-size`) |
 | Form dialog | `.nk-form-dialog` (#4870, the NDS's `form-dialog`): what a New screen opens in, up to 1040 by 720 px, or as tall as a short form with `data-size="fit"`, and the whole screen under 600 px: `.nk-form-dialog-head` (a close, `.nk-form-dialog-title` with the kind in bold, `.nk-form-dialog-scope`), `.nk-form-dialog-fail` (what the API refused, over the form), `.nk-form-dialog-body` and `.nk-form-dialog-foot`. Drawn by `form-dialog.js`'s `formDialog(anchor, options)`, whose `save` answers as a sheet's; the screen then marks the new row (`data-fresh` and a `.nk-fresh`; a data table's `fresh` and `reveal(id)`) |
 | List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. At most 50 are drawn, and a `.nk-search-list-more` under them says to type more (#4871). With `found`, the one chosen is confirmed in a `.nk-search-list-found` under it (`data-found`, #4871). Drawn by `search-list.js`'s `searchList(doc, options)` |
+| Choices | `.nk-choices` (#4872): a choice among a few that each need a line, a `.nk-choice` per option with its native radio; the one chosen is framed and shows its `.nk-choice-inner`, such as an `.nk-amount`, a number and its unit over a few amounts said whole. `.nk-count` under a text says how much of its most it has, `data-over` past it. Drawn by `choices.js`'s `choices(doc, options)` and `amount(doc, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
 | Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). In a `.nk-dialog` (#4470) too, with Back in the place of Back to the form, over the whole window under 600 px (#4624). Drawn by `sheet(anchor, options)` and `confirm(anchor, spec)` when given `feedback`, and by `settle()` in a box of the screen's own |
@@ -14195,7 +14293,12 @@ A screen with a New of its own opens it in the form dialog (`nds/components/form
 ```js
 const { formDialog, landed, rescope } = await import(this.formKit);
 const { searchList } = await import(this.searchKit);
-if (await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body, verb: "Create", busy: "Creating…", touched, lost, save, feedback })) {
+const { snack } = await import(this.actionKit);
+const saved = await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body, verb: "Create", busy: "Creating…", touched, lost, save, feedback });
+if (saved === "held") {
+  await this.load();
+  snack(button, `Room ${name} waits for approval`);
+} else if (saved) {
   this.fresh = name;
   await landed(button, { said: `Room ${name} created`, action: "Open", open, read: this.load(), row: () => this.rowOf(name) });
 }
@@ -14205,7 +14308,7 @@ if (await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body
 
 It answers `refresh()`, for when `items()` answers others, and `plain()`, which leaves a text field that suggests nothing.
 
-`formDialog` resolves `"held"` when an approval holds what was saved: say that it waits, never that it was made.
+`formDialog` resolves `true` for what was made and `"held"` for what an approval holds: the second waits, and is never said to be made.
 
 The screen draws the row of `this.fresh` with `data-fresh` and a `.nk-fresh` beside its name; `landed` shows the notice and gives that row the focus, unless the person went on to something else.
 
@@ -15262,8 +15365,13 @@ Pin the verifier key once, away from Nereus, then check the trail against it thr
 ```bash
 nereus audit key > audit.vkey
 nereus audit checkpoint
-nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint
-nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint --from-folder ./audit-copy
+nereus audit verify \
+  --vkey "$(cat audit.vkey)" \
+  --checkpoint audit.checkpoint
+nereus audit verify \
+  --vkey "$(cat audit.vkey)" \
+  --checkpoint audit.checkpoint \
+  --from-folder ./audit-copy
 ```
 
 ```text
@@ -15327,9 +15435,19 @@ It exits 1 on a gap or on a trail event path B does not hold, else 0. `--output 
 ## Turn it on
 
 ```bash
-kubectl --namespace nereus-system create secret generic nemertes-path-b --from-literal=access=<reader> --from-literal=secret=<secret>
-nereus mandate apply audit-strict --reef audit --nereid nemertes --default \
-  --param destination=s3://trail --param retention=7y --param path-b=s3://path-b --param compare=24h
+kubectl \
+  --namespace nereus-system \
+  create secret generic nemertes-path-b \
+  --from-literal=access=<reader> \
+  --from-literal=secret=<secret>
+nereus mandate apply audit-strict \
+  --reef audit \
+  --nereid nemertes \
+  --default \
+  --param destination=s3://trail \
+  --param retention=7y \
+  --param path-b=s3://path-b \
+  --param compare=24h
 ```
 
 | Param | Value |
@@ -15451,7 +15569,11 @@ kubectl -n nereus-system create configmap nereus-features
 Then patch the key. The API sees it within 5 seconds, the length of its cache:
 
 ```bash
-kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"nats-metrics":"on"}}'
+kubectl \
+  -n nereus-system \
+  patch configmap nereus-features \
+  --type merge \
+  -p '{"data":{"nats-metrics":"on"}}'
 ```
 
 Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`.
@@ -15550,7 +15672,10 @@ On another cluster `init` passes none, and the Mandates get no `publicUrl`; an e
 A host no route names answers 404 from Envoy, and the portal answers on `localhost`:
 
 ```bash
-curl --include --header "Host: no-route.example.com" http://localhost:8080/
+curl \
+  --include \
+  --header "Host: no-route.example.com" \
+  http://localhost:8080/
 ```
 
 ``` { .text .output title="output" }
@@ -15652,7 +15777,9 @@ A profile also goes on a cluster that has core alone: run `nereus init --profile
 The `Profile` holds one line per step ([#3275](https://github.com/getnereus/nereus/issues/3275)):
 
 ```bash
-kubectl get profiles.installation.getnereus.dev nereus --output jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
+kubectl get profiles.installation.getnereus.dev nereus \
+  --output \
+    jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
 ```
 
 A line says what the last pass that ran the step did, so it keeps saying `created` until thetis runs that step again.
@@ -16292,7 +16419,8 @@ Source: https://docs.getnereus.dev/reference/checks.md
 `make checks` runs seven checks locally, because CI is off, and records each result in `docs/checks/<name>.json`, which git ignores (#2539): a pull request carries the results in its description instead.
 
 ```bash
-# The block a pull request's description carries: this checkout's last run of each check
+# The block a pull request's description carries: this checkout's last
+# run of each check
 scripts/checks/checks pr
 
 # The last runs of one check, from this machine's history

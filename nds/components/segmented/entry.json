@@ -5,16 +5,22 @@
  "line": "Two to five short options; a pick applies at once.",
  "drawing": "<span class=\"nk-segmented\"><span>Light</span><span data-on>Dark</span><span>Auto</span></span>",
  "maturity": "Alpha",
- "version": "0.2.0",
+ "version": "0.3.0",
+ "since": {
+  "chosen": "0.1.0",
+  "narrow": "0.1.0",
+  "picked": "0.3.0"
+ },
  "approved": {
   "by": "owner",
-  "date": "2026-12-28"
+  "date": "2027-01-01"
  },
  "mockup": "docs/specs/portal-pattern/your-profile.html",
  "modules": [
-  "controllers/nereus-portal/static/kit.css"
+  "controllers/nereus-portal/static/kit.css",
+  "controllers/nereus-portal/static/segmented.js"
  ],
- "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled with Material's secondary container, as a chosen chip. A pick applies at once, with no Save, and the choice is one group with a name for a screen reader.",
+ "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled with Material's secondary container, as a chosen chip. A pick applies at once, its fill sliding to it from the option before (segmented.js, 200 ms; still under reduced motion), with no Save, and the choice is one group with a name for a screen reader.",
  "usage": {
   "when": [
    "One of two to five options, each a word or two, that the person sees all at once."
@@ -26,7 +32,8 @@
   ],
   "states": [
    "chosen: one option pressed, the others at rest.",
-   "narrow: under its label when the row has no room for both."
+   "narrow: under its label when the row has no room for both, each option 44 px high on a phone or under a finger.",
+   "picked: the fill on its way from the option before; a first draw and reduced motion move nothing."
   ],
   "content": [
    "A group with a name (role=\"group\", aria-label), a button per option, aria-pressed on each."

@@ -302,9 +302,12 @@ gvisor   runsc     1m
 
 ```bash
 url=https://storage.googleapis.com/gvisor/releases/release/20261102/x86_64
-curl -fsSLO "${url}/gvisor.tar.bz2" && curl -fsSLO "${url}/gvisor.tar.bz2.sha512"
+curl -fsSLO "${url}/gvisor.tar.bz2" &&
+  curl -fsSLO "${url}/gvisor.tar.bz2.sha512"
 sha512sum -c gvisor.tar.bz2.sha512     # gvisor.tar.bz2: OK
-tar -xjf gvisor.tar.bz2 -C x           # runsc, containerd-shim-runsc-v1, gvisor-bin/
+
+# runsc, containerd-shim-runsc-v1, gvisor-bin/
+tar -xjf gvisor.tar.bz2 -C x
 ```
 
 k3s's containerd learns the runtime from a template mounted at `/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl` ([K3s advanced](https://docs.k3s.io/advanced)); the binaries are mounted in `/bin`. No `sudo` on the host:
@@ -317,13 +320,22 @@ k3s's containerd learns the runtime from a template mounted at `/var/lib/rancher
 ```
 
 ```bash
-k3d cluster create nereus-scn-1117-d2c84f --image rancher/k3s:v1.35.5-k3s1 --no-lb \
-  -v "${x}/runsc:/bin/runsc@server:0" -v "${x}/containerd-shim-runsc-v1:/bin/containerd-shim-runsc-v1@server:0" \
-  -v "${x}/gvisor-bin:/bin/gvisor-bin@server:0" -v "${tmpl}:/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl@server:0"
-kubectl apply -f - <<< '{"apiVersion": "node.k8s.io/v1", "kind": "RuntimeClass", "metadata": {"name": "gvisor"}, "handler": "runsc"}'
+k3d cluster create nereus-scn-1117-d2c84f \
+  --image rancher/k3s:v1.35.5-k3s1 \
+  --no-lb \
+  -v "${x}/runsc:/bin/runsc@server:0" \
+  -v "${x}/containerd-shim-runsc-v1:/bin/containerd-shim-runsc-v1@server:0" \
+  -v "${x}/gvisor-bin:/bin/gvisor-bin@server:0" \
+  -v "${tmpl}:/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl@server:0"
+kubectl apply \
+  -f - <<< \
+    '{"apiVersion": "node.k8s.io/v1", "kind": "RuntimeClass", "metadata": {"name": "gvisor"}, "handler": "runsc"}'
 kubectl logs probe     # a busybox Pod with runtimeClassName: gvisor
-# Linux probe 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
-# [   0.000000] Starting gVisor...
+```
+
+``` { .text .output title="output" }
+Linux probe 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+[   0.000000] Starting gVisor...
 ```
 
 The builds ran as Jobs shaped like `job()` in `controllers/buildkit/buildkit.py` (clone, build, push with crane), the `hello` fixture at the scene's pinned commit, into a `registry:2` Pod, in a namespace labelled `pod-security.kubernetes.io/enforce=baseline`:

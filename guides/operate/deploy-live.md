@@ -29,7 +29,10 @@ scripts/deploy/live --allow-kept-cluster
 The first run on a cluster, or one over a local build, has no version to keep, so it names one; the first also names the installation.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --version 0.1.2 --installation-name nereus
+scripts/deploy/live \
+  --allow-kept-cluster \
+  --version 0.1.2 \
+  --installation-name nereus
 ```
 
 Each upgrade runs with `--force-conflicts` (the chart decides over a field another manager changed) and `--rollback-on-failure`. When one fails, both charts go back to the last verified version. When there is none, or that fails too, or you press Ctrl-C, the error says what each chart runs and the `--version` that brings both together.
@@ -41,7 +44,11 @@ A killed run leaves a release pending, which Helm refuses to upgrade: the next r
 A release installed by hand or by `nereus init` may hold values such as an `image` in the local registry. `--reset-values` drops them; give the installation's name again.
 
 ```bash
-scripts/deploy/live --allow-kept-cluster --version 0.1.2 --reset-values --installation-name nereus
+scripts/deploy/live \
+  --allow-kept-cluster \
+  --version 0.1.2 \
+  --reset-values \
+  --installation-name nereus
 ```
 
 ### 4. Install a published version

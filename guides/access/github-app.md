@@ -16,7 +16,8 @@ Connect a GitHub App as a Mandate of the authentication Reef's Nereid `github`: 
 [`nereus secrets create`](../../specs/cli/reefs/secrets.html#create) encrypts it on your machine before it leaves it.
 
 ```bash
-GITHUB_APP_KEY="$(cat app.pem)" nereus secrets create github-app-key --from-env GITHUB_APP_KEY
+GITHUB_APP_KEY="$(cat app.pem)" nereus secrets create github-app-key \
+  --from-env GITHUB_APP_KEY
 ```
 
 ``` { .text .output title="output" }

@@ -41,8 +41,13 @@ A Registry answers only over TLS, with a certificate from one CA every node trus
 
 ```bash
 mkdir --parents nereus/registry
-(umask 077 && openssl ecparam -name prime256v1 -genkey -noout -out nereus/ca.key)
-openssl req -new -x509 -sha256 -days 3650 \
+(umask 077 &&
+  openssl ecparam -name prime256v1 -genkey -noout -out nereus/ca.key)
+openssl req \
+  -new \
+  -x509 \
+  -sha256 \
+  -days 3650 \
   -key nereus/ca.key \
   -out nereus/registry/ca.crt \
   -subj "/CN=Nereus registry CA" \

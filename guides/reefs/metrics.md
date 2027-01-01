@@ -25,7 +25,7 @@ The queries are [MetricsQL](https://docs.victoriametrics.com/metricsql/), a supe
 
 One series per Nereid: its reconcile passes since it started.
 
-```text
+```promql
 sum by (nereid) (nereus_nereid_reconcile_total)
 ```
 
@@ -33,8 +33,9 @@ sum by (nereid) (nereus_nereid_reconcile_total)
 
 A Nereid that never failed has no error series, so `or` adds a zero for it from the passes, and every Nereid shows up.
 
-```text
-sum by (nereid) (nereus_nereid_reconcile_errors_total) or sum by (nereid) (nereus_nereid_reconcile_total) * 0
+```promql
+sum by (nereid) (nereus_nereid_reconcile_errors_total)
+  or sum by (nereid) (nereus_nereid_reconcile_total) * 0
 ```
 
 The errors carry a `reason` label, the cause of a failed pass: group by `(nereid, reason)` to see them.
@@ -43,8 +44,12 @@ The errors carry a `reason` label, the cause of a failed pass: group by `(nereid
 
 The duration is a histogram. The 95th percentile over the last five minutes, per Nereid:
 
-```text
-histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
+```promql
+histogram_quantile(0.95,
+  sum by (nereid, le) (
+    rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])
+  )
+)
 ```
 
 ### 5. Send a number of your own
@@ -52,8 +57,13 @@ histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_durat
 A number of a script of yours goes beside the platform's, through the Nereus API:
 
 ```bash
-nereus metrics source create journeys --owner project/nereus --prefix journeys_
-nereus metrics send journeys --name journeys_decisions_open --value 3 --label journey=continuous-deploy
+nereus metrics source create journeys \
+  --owner project/nereus \
+  --prefix journeys_
+nereus metrics send journeys \
+  --name journeys_decisions_open \
+  --value 3 \
+  --label journey=continuous-deploy
 ```
 
 [Inside the metrics Reef](../../reference/metrics-reef.md#samples-from-outside-the-cluster) has the limits and the labels the platform stamps.
@@ -63,8 +73,10 @@ nereus metrics send journeys --name journeys_decisions_open --value 3 --label jo
 The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.
 
 ```bash
-curl --get \
-  --data-urlencode 'query=sum by (nereid) (nereus_nereid_reconcile_total)' \
+curl \
+  --get \
+  --data-urlencode \
+    'query=sum by (nereid) (nereus_nereid_reconcile_total)' \
   http://localhost:8428/api/v1/query
 ```
 

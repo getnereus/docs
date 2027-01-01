@@ -12,13 +12,14 @@
 import { askBy, busy, commandButton, commandModal, commandsPanel, confirm, createBy, deleteBy, field, legend, menu, modal, putBy, questionBy, refused, settle as settled, sheet, snack } from "./actions.js";
 import { dataTable } from "./data-table.js";
 import { deleteSeveral } from "./delete-several.js";
+import { landed } from "./form-dialog.js";
 import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
 import { itemLevels, levelsOf } from "./item-levels.js";
 import { blockOf, hubOf, itemTabs, noticeOf, pairsOf, panelHead, tableOf } from "./item-tabs.js";
 import { factsFold, released } from "./listrow.js";
 import { SORT_DEFAULT, compare, nextSort, sortMenu } from "./listview.js";
-import { ACT_FOR, CAN_I, CHECK_FOR, asked, sure } from "./onboard.js";
+import { ACT_FOR, CAN_I, CHECK_FOR, asked, sayHeld, sure } from "./onboard.js";
 import { deleteDialog, nextRow, reasonOf, textOf as deleteTextOf } from "./project-delete.js";
 import { outsideLink } from "./outside-link.js";
 import { purge } from "./purge.js";
@@ -923,6 +924,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #commands = [];
   // The commands of its panel Commands (#4867): [{ title, line, command, comment }].
   #runs = [];
+  // What a dialog just made, marked in the list until an item opens (#4872): { tab, name, word }.
+  #fresh = null;
 
   connectedCallback() {
     if (this.#parts) {
@@ -1419,6 +1422,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     const chosen = this.#chosen();
     const turn = this.#turns(chosen);
+    this.#fresh = chosen ? null : this.#fresh;
     const { frame, split } = this.#parts;
     if (this.#view && this.#view.key !== this.#keyOf(chosen)) {
       this.#endView();
@@ -1771,7 +1775,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         offers: (object) => this.#mayTick(now(), object, held.open),
       } : null,
       columns: [
-        { id: "name", label: () => wordsOf(this.lang).name, value: (object) => nameShown(object, now()), marks: (object) => (held.table.why(object) ? missed(held.table.why(object)) : []) },
+        { id: "name", label: () => wordsOf(this.lang).name, value: (object) => nameShown(object, now()), marks: (object) => [...this.#freshChip(plural, idOf(object, now())), ...(held.table.why(object) ? missed(held.table.why(object)) : [])] },
         ...columnsOf(kind, several).map((each) => ({
           id: each.id, wide: each.wide, label: () => each.label(held.context), value: within(each.value), text: within(each.text), choose: within(each.choose), find: within(each.find),
         })),
@@ -1806,7 +1810,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const open = this.#chosen();
     Object.assign(held, { context, open: Boolean(open) });
     table.draw({
-      items: this.#list().items || [], current: open && idOf(open, kind), loading: this.#reads(), label: many, actions: this.#makes().map((each) => ({ ...each, main: true })),
+      items: this.#list().items || [], fresh: this.#fresh?.tab === kind.plural ? this.#fresh.name : null, current: open && idOf(open, kind), loading: this.#reads(), label: many, actions: this.#makes().map((each) => ({ ...each, main: true })),
       empty: `${words.none(many)}. ${said(kind.empty, this.lang)}`,
     });
     if (table.node.parentNode !== rows) {
@@ -1840,6 +1844,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const doc = this.ownerDocument;
     const row = this.#h("button", "nk-pane-row", this.#h("span", "nk-pane-row-tile", icon(doc, this.reef.icon)), this.#h("span", "nk-pane-row-name", name), state && stateChip(doc, state.key, state.word), this.#h("span", "nk-pane-row-meta", meta));
     row.dataset.id = idOf(each, this.#kind());
+    row.dataset.kind = this.#kind().plural;
+    const chip = this.#freshChip(this.#kind().plural, row.dataset.id);
+    row.toggleAttribute("data-fresh", chip.length > 0);
+    row.querySelector(".nk-pane-row-name").append(...chip);
     if (open) {
       row.setAttribute("aria-current", "true");
     }
@@ -2220,7 +2228,72 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       commandModal(from, commandWith(this.reef, kind, {}), { ...wordsOf(this.lang).command, runs: formWords(this.lang).copyRuns });
       return;
     }
+    const piece = kind.pieces.find((each) => each.create);
+    if (piece) {
+      this.#compose(piece, kind, from, place);
+      return;
+    }
     this.#write(kind, null, from, place);
+  }
+
+  #freshChip(tab, name) {
+    return this.#fresh?.tab === tab && this.#fresh.name === name ? [this.#h("span", "nk-fresh", this.#fresh.word)] : [];
+  }
+
+  // The form a piece makes its kind's object in (a Room's, #4872), a dialog of its own: the list says what it made, its row marked and
+  // with the focus, and a notice opens it. One that waits for an approval is told as waiting, and marked as nothing.
+  async #compose(piece, kind, from, place) {
+    if (this.#asking) {
+      return;
+    }
+    this.#asking = true;
+    const [lang, anchor, left] = [this.lang, from.isConnected ? from : this.#parts.pane, this.ownerDocument.defaultView.location.hash];
+    let made = null;
+    try {
+      made = await piece.create(anchor, {
+        lang, place, paths: this.owners ? this.owners() : {}, apiVersion: kind.form.apiVersion, cli: wordsOf(lang).command, taken: (this.#lists.get(kind.plural)?.items || []).map(metaName),
+        may: async (owner) => (await asked(() => questionBy(this.api, CAN_I, creationQuestion(this.reef, kind, owner)), {}, CHECK_FOR)).body?.allowed === true,
+        at: (name, create) => writeAt(this.reef, kind, name, create),
+        ask: async ({ url, body }, wait) => {
+          const done = await asked(() => (body ? putBy(this.api, url, body) : this.api.get(url)), { url }, wait);
+          // The place is gone, or no longer the person's to see: the right to create there is too.
+          if (body && (done.status === 403 || done.code === "OwnerNotFound")) {
+            this.#askAgain(() => true);
+          }
+          if (done.code === "OwnerNotFound") {
+            this.placeGone?.();
+          }
+          return done;
+        },
+        signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })),
+        unsure: () => this.#read(),
+      });
+    } finally {
+      this.#asking = false;
+    }
+    if (!made) {
+      this.#giveBack(from, "create");
+      return;
+    }
+    const { name, held } = made;
+    const listed = () => this.#seen() && this.#ui.tab === kind.plural && !this.#ui.name && this.ownerDocument.defaultView.location.hash === left;
+    this.#fresh = held ? null : { tab: kind.plural, name, word: made.fresh };
+    if (listed()) {
+      this.#ui = { ...this.#ui, query: "", nereid: "", environment: "" };
+    }
+    await landed(this.#parts.pane, {
+      said: held ? "" : made.said, action: made.action, open: () => this.#open(kind.plural, name), read: this.#read(),
+      stays: () => !held && listed(), row: () => this.#freshRow(name),
+    });
+    if (held) {
+      sayHeld({ snack, refused }, this, { hold: held, name, waits: made.waits, lang });
+    }
+  }
+
+  // The control of a row of the list, brought into what is shown; null when it is not there.
+  #freshRow(name) {
+    this.#tables.get(this.#ui.tab)?.table.reveal(name);
+    return this.#rowOf(name);
   }
 
   // Whose a new one is, null when the bar says nobody's.

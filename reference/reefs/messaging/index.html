@@ -4147,6 +4147,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#writer-create-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        writer-create-variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#writer-get" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9188,6 +9199,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#writer-create-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        writer-create-variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#writer-get" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9283,6 +9305,8 @@
   A writer publishes on one subject of a queue, and never reads it</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#writer-create-workload"><code>nereus messaging writer create billing</code></a><br>
   One Workload publishes on a queue, with a credential its code reads as files</li>
+<li><a href="../../../specs/cli/reefs/messaging.html#writer-create-variable"><code>nereus messaging writer create billing</code></a><br>
+  Code that reads only variables gets the ones it asks for, and a new value restarts that Workload alone</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#writer-get"><code>nereus messaging writer get messaging</code></a><br>
   One writer shows where its credential is, and delete takes it back</li>
 <li><a href="../../../specs/cli/reefs/messaging.html#writer-apply"><code>nereus messaging writer create billing</code></a><br>
@@ -9520,6 +9544,25 @@ Next steps:
   hello@dev reads its files in $SERVICE_BINDING_ROOT/billing: uri, username, password, host, inboxPrefix, port, provider, stream, subject, type
   hello@dev restarts once to get the files.
   A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus messaging writer get billing --workload hello --environment dev
+</code></pre></div>
+<h3 id="writer-create-variable">writer-create-variable<a class="headerlink" href="#writer-create-variable" title="Permanent link">&para;</a></h3>
+<p>The Workload hello, in the Environment dev, publishes on the queue jobs with two variables.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>writer<span class="w"> </span>create<span class="w"> </span>billing<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--queue<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--subject<span class="w"> </span>orders<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workload<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--environment<span class="w"> </span>dev<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--variable<span class="w"> </span><span class="nv">NATS_URL</span><span class="o">=</span>uri<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--variable<span class="w"> </span><span class="nv">NATS_PASSWORD</span><span class="o">=</span>password
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ messaging/writers/hello@dev/billing created
+  hello@dev reads 2 variables: NATS_PASSWORD, NATS_URL
+  hello@dev restarts once to get the variables.
+  A new value restarts hello@dev.
 
 Next steps:
 

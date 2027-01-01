@@ -109,7 +109,9 @@ A new instance has no User or binding, so your every call passes through the `ne
 
 ```bash
 nereus user create owner --email owner@example.com
-nereus authorization binding create owner-admin --role administrator --user owner
+nereus authorization binding create owner-admin \
+  --role administrator \
+  --user owner
 nereus authorization can-i create core/users
 ```
 

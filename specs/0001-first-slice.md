@@ -11,7 +11,8 @@ Prove the two ideas the project rests on, end to end, with the least code: `init
 ## The scene that ends the slice
 
 ```bash
-nereus init --target k3d --create-cluster --name platform-local   # creates the k3d cluster, sets the kube context
+# creates the k3d cluster, sets the kube context
+nereus init --target k3d --create-cluster --name platform-local
 nereus nereid list                                 # empty
 nereus nereid apply fake \
   --reef release \
@@ -19,7 +20,9 @@ nereus nereid apply fake \
 nereus nereid list
 # NAME  STATUS
 # fake  Ready
-nereus fake --help                                                # shows the commands the fake Nereid published
+
+# shows the commands the fake Nereid published
+nereus fake --help
 nereus fake repo add example https://charts.example.com
 nereus fake repo list
 # NAME     URL

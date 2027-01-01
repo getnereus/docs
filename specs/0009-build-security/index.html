@@ -9855,9 +9855,12 @@
 </code></pre></div>
 <p><strong>The spike</strong> (2026-11-06, k3d v5.9.0, k3s v1.35.5, runsc <code>release-20261102.0</code>, one throwaway cluster, deleted at the end). gVisor ships one tarball now; <code>runsc</code> needs its <code>gvisor-bin/</code> sidecars beside it:</p>
 <div class="language-bash highlight"><pre><span></span><code><span class="nv">url</span><span class="o">=</span>https://storage.googleapis.com/gvisor/releases/release/20261102/x86_64
-curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2.sha512"</span>
+curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2"</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">  </span>curl<span class="w"> </span>-fsSLO<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">url</span><span class="si">}</span><span class="s2">/gvisor.tar.bz2.sha512"</span>
 sha512sum<span class="w"> </span>-c<span class="w"> </span>gvisor.tar.bz2.sha512<span class="w">     </span><span class="c1"># gvisor.tar.bz2: OK</span>
-tar<span class="w"> </span>-xjf<span class="w"> </span>gvisor.tar.bz2<span class="w"> </span>-C<span class="w"> </span>x<span class="w">           </span><span class="c1"># runsc, containerd-shim-runsc-v1, gvisor-bin/</span>
+
+<span class="c1"># runsc, containerd-shim-runsc-v1, gvisor-bin/</span>
+tar<span class="w"> </span>-xjf<span class="w"> </span>gvisor.tar.bz2<span class="w"> </span>-C<span class="w"> </span>x
 </code></pre></div>
 <p>k3s's containerd learns the runtime from a template mounted at <code>/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl</code> (<a href="https://docs.k3s.io/advanced">K3s advanced</a>); the binaries are mounted in <code>/bin</code>. No <code>sudo</code> on the host:</p>
 <div class="language-toml highlight"><pre><span></span><code><span class="err">{{</span><span class="w"> </span><span class="n">template</span><span class="w"> </span><span class="s2">"base"</span><span class="w"> </span><span class="p">.</span><span class="w"> </span><span class="err">}}</span>
@@ -9865,13 +9868,20 @@ tar<span class="w"> </span>-xjf<span class="w"> </span>gvisor.tar.bz2<span class
 <span class="k">[plugins.</span><span class="s1">'io.containerd.cri.v1.runtime'</span><span class="k">.containerd.runtimes.runsc]</span>
 <span class="w">  </span><span class="n">runtime_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"io.containerd.runsc.v1"</span>
 </code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code>k3d<span class="w"> </span>cluster<span class="w"> </span>create<span class="w"> </span>nereus-scn-1117-d2c84f<span class="w"> </span>--image<span class="w"> </span>rancher/k3s:v1.35.5-k3s1<span class="w"> </span>--no-lb<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/runsc:/bin/runsc@server:0"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/containerd-shim-runsc-v1:/bin/containerd-shim-runsc-v1@server:0"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/gvisor-bin:/bin/gvisor-bin@server:0"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">tmpl</span><span class="si">}</span><span class="s2">:/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl@server:0"</span>
-kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>-<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s1">'{"apiVersion": "node.k8s.io/v1", "kind": "RuntimeClass", "metadata": {"name": "gvisor"}, "handler": "runsc"}'</span>
+<div class="language-bash highlight"><pre><span></span><code>k3d<span class="w"> </span>cluster<span class="w"> </span>create<span class="w"> </span>nereus-scn-1117-d2c84f<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--image<span class="w"> </span>rancher/k3s:v1.35.5-k3s1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--no-lb<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/runsc:/bin/runsc@server:0"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/containerd-shim-runsc-v1:/bin/containerd-shim-runsc-v1@server:0"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">x</span><span class="si">}</span><span class="s2">/gvisor-bin:/bin/gvisor-bin@server:0"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">tmpl</span><span class="si">}</span><span class="s2">:/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.tmpl@server:0"</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-f<span class="w"> </span>-<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s1">'{"apiVersion": "node.k8s.io/v1", "kind": "RuntimeClass", "metadata": {"name": "gvisor"}, "handler": "runsc"}'</span>
 kubectl<span class="w"> </span>logs<span class="w"> </span>probe<span class="w">     </span><span class="c1"># a busybox Pod with runtimeClassName: gvisor</span>
-<span class="c1"># Linux probe 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux</span>
-<span class="c1"># [   0.000000] Starting gVisor...</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Linux probe 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+[   0.000000] Starting gVisor...
 </code></pre></div>
 <p>The builds ran as Jobs shaped like <code>job()</code> in <code>controllers/buildkit/buildkit.py</code> (clone, build, push with crane), the <code>hello</code> fixture at the scene's pinned commit, into a <code>registry:2</code> Pod, in a namespace labelled <code>pod-security.kubernetes.io/enforce=baseline</code>:</p>
 <table>

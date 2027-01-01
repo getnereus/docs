@@ -8923,8 +8923,11 @@
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
 <p>Prove ADR 0010 end to end from the CLI with the least new code, the way the first slice proved ADRs 0003 and 0004: a Reef is an object added at runtime, a Nereid is installed into the Reef its image declares, and the command group is named after the Reef, not the Nereid (ADR 0011). It is the second cut of #45 (#99), after the <code>system</code> group of #98, and the first part of layer 1 of <a href="../0003-nereid-conformance/">spec 0003</a>: the <code>reef</code> label, read from the registry.</p>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--yes<span class="w">                                   </span><span class="c1"># also creates the local registry localhost:5111</span>
-make<span class="w"> </span>reference<span class="w">                                             </span><span class="c1"># builds the reference image with its label, pushes it there</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># also creates the local registry localhost:5111</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--yes
+
+<span class="c1"># builds the reference image with its label, pushes it there</span>
+make<span class="w"> </span>reference
 nereus<span class="w"> </span>reef<span class="w"> </span>apply<span class="w"> </span>release<span class="w"> </span>--from-file<span class="w"> </span>./reefs/release/
 nereus<span class="w"> </span>reef<span class="w"> </span>list
 <span class="c1"># NAME     NEREID</span>
@@ -8932,14 +8935,20 @@ nereus<span class="w"> </span>reef<span class="w"> </span>list
 nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>reference-release<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>release<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--image<span class="w"> </span>localhost:5111/reference-release-controller:0.1.0
-nereus<span class="w"> </span>release<span class="w"> </span>--help<span class="w">                               </span><span class="c1"># the group is named after the reef</span>
+
+<span class="c1"># the group is named after the reef</span>
+nereus<span class="w"> </span>release<span class="w"> </span>--help
 nereus<span class="w"> </span>release<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>example<span class="w"> </span>https://charts.example.com
 nereus<span class="w"> </span>release<span class="w"> </span>repo<span class="w"> </span>list
 nereus<span class="w"> </span>nereid<span class="w"> </span>list
-<span class="c1"># NEREID             REEFS    IMAGE                                              STATUS  AGE</span>
-<span class="c1"># reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   5s</span>
-nereus<span class="w"> </span>nereid<span class="w"> </span>delete<span class="w"> </span>reference-release
-nereus<span class="w"> </span>release<span class="w"> </span>--help<span class="w">                               </span><span class="c1"># the reef stays: no Nereid installed</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NEREID             REEFS    IMAGE                                              STATUS  AGE
+reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   5s
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>nereid<span class="w"> </span>delete<span class="w"> </span>reference-release
+
+<span class="c1"># the reef stays: no Nereid installed</span>
+nereus<span class="w"> </span>release<span class="w"> </span>--help
 nereus<span class="w"> </span>reef<span class="w"> </span>delete<span class="w"> </span>release
 </code></pre></div>
 <p><code>test/scene</code> runs it on a throwaway k3d cluster, and also checks the two refusals: installing before the Reef was added, and an image with no Reef label.</p>

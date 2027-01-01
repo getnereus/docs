@@ -44,8 +44,14 @@ Run `make cli`, then `make nereids`, so the CLI and the images share a version. 
 Once, after the rename (#2438), move the route:
 
 ```bash
-kubectl --context k3d-nereus apply --filename deploy/ingress/core-public.yaml
-kubectl --context k3d-nereus delete httproute nereus-api-public --namespace nereus-system
+kubectl \
+  --context k3d-nereus \
+  apply \
+  --filename deploy/ingress/core-public.yaml
+kubectl \
+  --context k3d-nereus \
+  delete httproute nereus-api-public \
+  --namespace nereus-system
 ```
 
 When the registry lacks an image at the CLI's version (`make cli` ran again after `make nereids`), init stops at its `images` step, before the `nereus` line, and changes nothing:

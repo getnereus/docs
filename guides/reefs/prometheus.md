@@ -46,7 +46,8 @@ Make one machine per source: a token holds at the node of one binding, so a mach
 A role that only sends samples:
 
 ```bash
-nereus authorization role create metrics-sender --rule metrics:samples:create
+nereus authorization role create metrics-sender \
+  --rule metrics:samples:create
 ```
 
 Given to the machine at the source's owner:
@@ -89,7 +90,8 @@ promtool check config /etc/prometheus/prometheus.yml
 A query returns a series with the labels `source` and `owner`, which the platform stamps. The port-forward is the one of [Collect metrics](metrics.md):
 
 ```bash
-curl --get \
+curl \
+  --get \
   --data-urlencode 'query={source="shop"}' \
   http://localhost:8428/api/v1/query
 ```

@@ -36,7 +36,11 @@ kubectl -n nereus-system create configmap nereus-features
 Then patch the key. The API sees it within 5 seconds, the length of its cache:
 
 ```bash
-kubectl -n nereus-system patch configmap nereus-features --type merge -p '{"data":{"nats-metrics":"on"}}'
+kubectl \
+  -n nereus-system \
+  patch configmap nereus-features \
+  --type merge \
+  -p '{"data":{"nats-metrics":"on"}}'
 ```
 
 Switch it off the same way, with `"off"`, or remove the key with `-p '{"data":{"nats-metrics":null}}'`.

@@ -9349,23 +9349,27 @@
 <div class="language-bash highlight"><pre><span></span><code><span class="c1"># journey step 0: the person's own login</span>
 az<span class="w"> </span>login
 
-<span class="c1"># tailwind-undercloud with its computed issuer; adds the cloud reef, adds the azure Nereid, shows the bootstrap plan</span>
-<span class="c1"># (tailwind-platform, issuers&lt;id16&gt;, the person's grant, the issuer documents, tailwind-cloud-provisioner)</span>
+<span class="c1"># tailwind-undercloud with its computed issuer; adds the cloud reef,</span>
+<span class="c1"># adds the azure Nereid, shows the bootstrap plan</span>
+<span class="c1"># (tailwind-platform, issuers&lt;id16&gt;, the person's grant, the issuer</span>
+<span class="c1"># documents, tailwind-cloud-provisioner)</span>
 nereus<span class="w"> </span>init<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--target<span class="w"> </span>azure<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--yes
 
 nereus<span class="w"> </span>reef<span class="w"> </span>apply<span class="w"> </span>secrets<span class="w"> </span>--from-file<span class="w"> </span>./reefs/secrets/
 
-<span class="c1"># requires cloud: shows the plan for tailwind-secrets-reader and its federated credential</span>
+<span class="c1"># requires cloud: shows the plan for tailwind-secrets-reader and its</span>
+<span class="c1"># federated credential</span>
 nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>keyvault<span class="w"> </span>--reef<span class="w"> </span>secrets
 
 <span class="c1"># every request waiting for approval, in plain words</span>
 nereus<span class="w"> </span>system<span class="w"> </span>access<span class="w"> </span>list
-<span class="c1"># REEF       REQUEST   WHAT                                                              STATE</span>
-<span class="c1"># secrets    r-01jaqb  grant Key Vault Secrets User on vault-&lt;id16&gt; to tailwind-secrets-reader  Pending</span>
-
-<span class="c1"># runs them with the person's az login</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>REEF       REQUEST   WHAT                                                              STATE
+secrets    r-01jaqb  grant Key Vault Secrets User on vault-&lt;id16&gt; to tailwind-secrets-reader  Pending
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># runs them with the person's az login</span>
 nereus<span class="w"> </span>system<span class="w"> </span>access<span class="w"> </span>approve<span class="w"> </span>secrets
 </code></pre></div>
 <p><code>nereus init</code> with no <code>--target azure</code> creates <code>nereus</code>, and nothing here changes it.</p>

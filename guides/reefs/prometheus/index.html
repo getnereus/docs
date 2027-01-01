@@ -9035,7 +9035,8 @@
 <p>Make one machine per source: a token holds at the node of one binding, so a machine with the role in two places may be refused in one.</p>
 <h3 id="3-let-the-machine-send">3. Let the machine send<a class="headerlink" href="#3-let-the-machine-send" title="Permanent link">&para;</a></h3>
 <p>A role that only sends samples:</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>metrics-sender<span class="w"> </span>--rule<span class="w"> </span>metrics:samples:create
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>role<span class="w"> </span>create<span class="w"> </span>metrics-sender<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--rule<span class="w"> </span>metrics:samples:create
 </code></pre></div>
 <p>Given to the machine at the source's owner:</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>shop-prometheus<span class="w"> </span><span class="se">\</span>
@@ -9060,7 +9061,8 @@
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>A query returns a series with the labels <code>source</code> and <code>owner</code>, which the platform stamps. The port-forward is the one of <a href="../metrics/">Collect metrics</a>:</p>
-<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--get<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--data-urlencode<span class="w"> </span><span class="s1">'query={source="shop"}'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>http://localhost:8428/api/v1/query
 </code></pre></div>

@@ -8902,7 +8902,8 @@
 <h2 id="intent">Intent<a class="headerlink" href="#intent" title="Permanent link">&para;</a></h2>
 <p>Prove the two ideas the project rests on, end to end, with the least code: <code>init</code> only prepares a cluster (ADR 0003), and an installed Nereid adds its own commands to the CLI (ADR 0004). Nothing real is installed: the first Nereid is a fake whose commands only simulate their output.</p>
 <h2 id="the-scene-that-ends-the-slice">The scene that ends the slice<a class="headerlink" href="#the-scene-that-ends-the-slice" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>init<span class="w"> </span>--target<span class="w"> </span>k3d<span class="w"> </span>--create-cluster<span class="w"> </span>--name<span class="w"> </span>platform-local<span class="w">   </span><span class="c1"># creates the k3d cluster, sets the kube context</span>
+<div class="language-bash highlight"><pre><span></span><code><span class="c1"># creates the k3d cluster, sets the kube context</span>
+nereus<span class="w"> </span>init<span class="w"> </span>--target<span class="w"> </span>k3d<span class="w"> </span>--create-cluster<span class="w"> </span>--name<span class="w"> </span>platform-local
 nereus<span class="w"> </span>nereid<span class="w"> </span>list<span class="w">                                 </span><span class="c1"># empty</span>
 nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>fake<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--reef<span class="w"> </span>release<span class="w"> </span><span class="se">\</span>
@@ -8910,7 +8911,9 @@ nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"
 nereus<span class="w"> </span>nereid<span class="w"> </span>list
 <span class="c1"># NAME  STATUS</span>
 <span class="c1"># fake  Ready</span>
-nereus<span class="w"> </span>fake<span class="w"> </span>--help<span class="w">                                                </span><span class="c1"># shows the commands the fake Nereid published</span>
+
+<span class="c1"># shows the commands the fake Nereid published</span>
+nereus<span class="w"> </span>fake<span class="w"> </span>--help
 nereus<span class="w"> </span>fake<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>example<span class="w"> </span>https://charts.example.com
 nereus<span class="w"> </span>fake<span class="w"> </span>repo<span class="w"> </span>list
 <span class="c1"># NAME     URL</span>

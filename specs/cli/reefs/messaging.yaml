@@ -718,6 +718,48 @@ slides:
 
         **Por enquanto, só no Environment do cluster em que o Nereus roda,** e criado pelos administradores da instância; outro Environment é recusado numa frase.
 
+  - name: writer-create-variable
+    act: writer
+    topic: "create --variable"
+    status: built
+    message: "Code that reads only variables gets the ones it asks for, and a new value restarts that Workload alone"
+    accent: "restarts that Workload alone"
+    terminal:
+      steps:
+        - comment: "The Workload hello, in the Environment dev, publishes on the queue jobs with two variables"
+          run: "nereus messaging writer create billing"
+          options: ["--queue jobs", "--subject orders", "--workload hello", "--environment dev", "--variable NATS_URL=uri", "--variable NATS_PASSWORD=password"]
+          output: |-
+            ✓ messaging/writers/hello@dev/billing created
+              hello@dev reads 2 variables: NATS_PASSWORD, NATS_URL
+              hello@dev restarts once to get the variables.
+              A new value restarts hello@dev.
+
+            Next steps:
+
+              nereus messaging writer get billing --workload hello --environment dev
+    dependsOn: [writer-create-workload]
+    notes: |-
+      **`nereus messaging reader create` takes the same option** (#4726). Nothing becomes a variable unasked: one that asks for a variable gives no file. Prefer files: a variable is read by every process the container starts, and often lands in a crash report.
+
+      **The key is one of the credential's,** the names `writer create --workload` prints as files; one it does not have is refused with the list of those it has. `--variable VARIABLE=KEY` is repeatable. A Nereus API older than the option ignores it and gives files: the command then fails, and names the delete that takes them back.
+
+      **Only a new value of a variable restarts the Workload,** once, and no other Workload. `get` says when, in `Restarted`. A new credential that changed another key restarts nothing.
+
+      **One variable comes from one place:** a second secret, reader or writer that asks for it is refused, naming the first and the command that deletes it. `SERVICE_BINDING_ROOT` and the names that start with `KUBERNETES_` or `NEREUS_` are the platform's.
+    pt:
+      topic: "create --variable"
+      message: "Código que só lê variáveis recebe as que pede, e um valor novo reinicia só aquele Workload"
+      accent: "reinicia só aquele Workload"
+      notes: |-
+        **O `nereus messaging reader create` recebe a mesma opção** (#4726). Nada vira variável sem ser pedido: quem pede uma variável não recebe arquivo. Prefira arquivos: uma variável é lida por todo processo que o contêiner inicia, e muitas vezes vai parar num relatório de erro.
+
+        **A chave é uma das da credencial,** os nomes que o `writer create --workload` mostra como arquivos; uma que ela não tem é recusada, com a lista das que tem. O `--variable VARIÁVEL=CHAVE` pode ser repetido. Uma API do Nereus mais antiga que a opção a ignora e entrega arquivos: o comando então falha, e diz o delete que os retira.
+
+        **Só um valor novo de uma variável reinicia o Workload,** uma vez, e nenhum outro Workload. O `get` diz quando, em `Restarted`. Uma credencial nova que mudou outra chave não reinicia nada.
+
+        **Uma variável vem de um lugar só:** um segundo segredo, leitor ou escritor que a pede é recusado, com o nome do primeiro e o comando que o apaga. `SERVICE_BINDING_ROOT` e os nomes que começam com `KUBERNETES_` ou `NEREUS_` são da plataforma.
+
   - name: writer-get
     act: writer
     topic: "get and delete"

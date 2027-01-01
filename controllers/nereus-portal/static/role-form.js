@@ -325,18 +325,21 @@ const SKEW_MS = 60_000;
 // send({ name, spec, ... }) resolves { done, held }; { other, held }, what an earlier try made under another name, to be said before
 // this one goes; { unread }; or { found }, the API's refusal, or no sure answer. mine: an earlier try made this one with another
 // spec; held too: it waits for an approval as it was, and nothing was sent. settle(wanted): the same of what is there, sending nothing.
-export function creates(ui, { at, create, apply, listed }) {
+// same(sent, kept, since): whether the spec the API holds is the one sent, for a kind the API adds to (a Room's protocol, #4872); since:
+// whether the object was made since the try.
+export function creates(ui, { at, create, apply, listed, same = sameSpec }) {
   const lost = new Map();
   const left = async (each, wanted) => {
     const now = await stored(ui, at(each.wanted.name));
     if (now.unread || now.none) {
       return now.unread ? now : {};
     }
-    const own = !each.listed && each.specs.some((spec) => sameSpec(spec, now.object.spec));
+    const recent = Date.parse((now.object.metadata || {}).creationTimestamp || "") >= each.at - SKEW_MS;
+    const own = !each.listed && each.specs.some((spec) => same(spec, now.object.spec, recent));
     // Only one made since is taken for this form's: somebody else's is never written over.
-    const since = own && Date.parse((now.object.metadata || {}).creationTimestamp || "") >= each.at - SKEW_MS;
+    const since = own && recent;
     if (each.wanted.name === wanted.name) {
-      return own && sameSpec(now.object.spec, wanted.spec) ? { done: true, held: now.held } : since ? { mine: true, held: now.held } : {};
+      return own && same(wanted.spec, now.object.spec, recent) ? { done: true, held: now.held } : since ? { mine: true, held: now.held } : {};
     }
     lost.delete(each.wanted.name);
     return since ? { other: each.wanted, held: now.held } : {};

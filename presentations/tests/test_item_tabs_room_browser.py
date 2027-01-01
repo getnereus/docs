@@ -141,7 +141,7 @@ def test_a_ready_room_with_no_description_says_what_a_room_is_for(lists_page):
 def test_details_has_the_rest_and_peers_who_is_here(lists_page, size):
   page, expect, _, _ = opened_room(lists_page, size=size, protocol="Talk at four moments only.", tab="peers")
   details, peers = page.locator(PANELS["details"]), page.locator(PANELS["peers"])
-  expect(details.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(details.locator(".nk-itab-pairs dt")).to_have_text(["Messages kept", "Keeps at most", "Once the room is deleted", "Topic", "Owner", "Created"])
   expect(details.locator(".nk-itab-block h2")).to_have_text(["Protocol"])
   rows = peers.get_by_role("row")
   expect(rows).to_have_count(3)

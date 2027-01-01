@@ -47,7 +47,8 @@ Stored encrypted; a Kubernetes Secret is made only when a binding asks for it (#
 nereus secrets create google-oauth \
   --from-env GOOGLE_CLIENT_ID \
   --from-env GOOGLE_CLIENT_SECRET \
-  --dry-run --output yaml > google-oauth.yaml
+  --dry-run \
+  --output yaml > google-oauth.yaml
 nereus secrets apply --from-file google-oauth.yaml
 ```
 

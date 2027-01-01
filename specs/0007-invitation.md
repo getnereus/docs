@@ -27,10 +27,12 @@ The first dive of the first version, a recorded conversation where the owner let
 ## The scene that ends the slice
 
 ```bash
-# The administrator invites into the team of the Project payments; the link goes to one person by chat
+# The administrator invites into the team of the Project payments; the
+# link goes to one person by chat
 nereus invitation create --project payments --position backend
 
-# carla, signed in with a login that has no User yet, accepts it from her terminal, pasting the link when asked
+# carla, signed in with a login that has no User yet, accepts it from
+# her terminal, pasting the link when asked
 nereus login https://nereus.example.com
 nereus invitation accept
 

@@ -30,7 +30,10 @@ The CLI reads the Reef from the image's label, pins the image to its digest and 
 Bind the Reef to it, as the Reef's default: [`nereus mandate create`](../specs/cli/core.html#mandate-create)
 
 ```bash
-nereus mandate create reference --reef release --nereid reference-release --default
+nereus mandate create reference \
+  --reef release \
+  --nereid reference-release \
+  --default
 ```
 
 It prints `core/mandates/reference created (reef: release, nereid: reference-release, default)`.

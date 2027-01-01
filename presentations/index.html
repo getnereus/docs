@@ -8845,7 +8845,12 @@
 </ol>
 <h2 id="the-portal-mode">The portal mode<a class="headerlink" href="#the-portal-mode" title="Permanent link">&para;</a></h2>
 <p>A committed deck is one self-contained HTML file, the offline export. The portal serves its pages under <code>default-src 'self'</code>, which refuses an inline <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code>, so <code>render-outline --split</code> writes the same deck as an HTML that links <code>deck.css</code> and <code>deck.js</code>, written next to it from the same <code>CSS</code> and <code>SCRIPT</code> (#1693). Nothing else differs: no style attribute, event-handler attribute or <code>eval</code> is left in either mode, and the script styles only through the CSSOM, which the policy allows.</p>
-<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>pyyaml<span class="w"> </span>--with<span class="w"> </span>segno<span class="w"> </span>python<span class="w"> </span>render-outline<span class="w"> </span>storytelling.yaml<span class="w"> </span>--output<span class="w"> </span>/tmp/deck/storytelling.html<span class="w"> </span>--split
+<div class="language-bash highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--with<span class="w"> </span>pyyaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--with<span class="w"> </span>segno<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>python<span class="w"> </span>render-outline<span class="w"> </span>storytelling.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>/tmp/deck/storytelling.html<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--split
 </code></pre></div>
 <p><code>make deck-test</code> checks it in headless Chromium: two decks in the portal mode, served under the portal's own <code>csp()</code> (<code>controllers/nereus-portal/portal.py</code>) and walked through every slide and step, raise no CSP violation. The test uses Playwright's Chromium when it was downloaded, else the Chrome of the host.</p>
 <h2 id="steps-and-followers">Steps and followers<a class="headerlink" href="#steps-and-followers" title="Permanent link">&para;</a></h2>

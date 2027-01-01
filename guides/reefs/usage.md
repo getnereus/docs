@@ -107,8 +107,11 @@ A status line that runs unattended can report as a machine (ADR 0032) instead of
 
 ```bash
 nereus machine create owner-laptop
-nereus authorization role create usage-reporter --rule usage:windows:report
-nereus authorization binding create --role usage-reporter --machine owner-laptop
+nereus authorization role create usage-reporter \
+  --rule usage:windows:report
+nereus authorization binding create \
+  --role usage-reporter \
+  --machine owner-laptop
 nereus config set usage_machine owner-laptop
 ```
 

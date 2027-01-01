@@ -9,8 +9,11 @@ Prove ADR 0010 end to end from the CLI with the least new code, the way the firs
 ## The scene that ends the slice
 
 ```bash
-nereus init --yes                                   # also creates the local registry localhost:5111
-make reference                                             # builds the reference image with its label, pushes it there
+# also creates the local registry localhost:5111
+nereus init --yes
+
+# builds the reference image with its label, pushes it there
+make reference
 nereus reef apply release --from-file ./reefs/release/
 nereus reef list
 # NAME     NEREID
@@ -18,14 +21,24 @@ nereus reef list
 nereus nereid apply reference-release \
   --reef release \
   --image localhost:5111/reference-release-controller:0.1.0
-nereus release --help                               # the group is named after the reef
+
+# the group is named after the reef
+nereus release --help
 nereus release repo add example https://charts.example.com
 nereus release repo list
 nereus nereid list
-# NEREID             REEFS    IMAGE                                              STATUS  AGE
-# reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   5s
+```
+
+``` { .text .output title="output" }
+NEREID             REEFS    IMAGE                                              STATUS  AGE
+reference-release  release  localhost:5111/reference-release-controller:0.1.0  Ready   5s
+```
+
+```bash
 nereus nereid delete reference-release
-nereus release --help                               # the reef stays: no Nereid installed
+
+# the reef stays: no Nereid installed
+nereus release --help
 nereus reef delete release
 ```
 

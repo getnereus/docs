@@ -52,8 +52,13 @@ Pin the verifier key once, away from Nereus, then check the trail against it thr
 ```bash
 nereus audit key > audit.vkey
 nereus audit checkpoint
-nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint
-nereus audit verify --vkey "$(cat audit.vkey)" --checkpoint audit.checkpoint --from-folder ./audit-copy
+nereus audit verify \
+  --vkey "$(cat audit.vkey)" \
+  --checkpoint audit.checkpoint
+nereus audit verify \
+  --vkey "$(cat audit.vkey)" \
+  --checkpoint audit.checkpoint \
+  --from-folder ./audit-copy
 ```
 
 ```text

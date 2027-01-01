@@ -90,7 +90,10 @@ On another cluster `init` passes none, and the Mandates get no `publicUrl`; an e
 A host no route names answers 404 from Envoy, and the portal answers on `localhost`:
 
 ```bash
-curl --include --header "Host: no-route.example.com" http://localhost:8080/
+curl \
+  --include \
+  --header "Host: no-route.example.com" \
+  http://localhost:8080/
 ```
 
 ``` { .text .output title="output" }
@@ -192,7 +195,9 @@ A profile also goes on a cluster that has core alone: run `nereus init --profile
 The `Profile` holds one line per step ([#3275](https://github.com/getnereus/nereus/issues/3275)):
 
 ```bash
-kubectl get profiles.installation.getnereus.dev nereus --output jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
+kubectl get profiles.installation.getnereus.dev nereus \
+  --output \
+    jsonpath='{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'
 ```
 
 A line says what the last pass that ran the step did, so it keeps saying `created` until thetis runs that step again.

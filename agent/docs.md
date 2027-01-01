@@ -51,7 +51,9 @@ Every page: the first paragraph under the H1 says the goal or the definition in 
 
 ## Commands and outputs
 
-A command is a ` ```bash ` block with one command (a `\` continuation counts as one); its output follows at once in a ` ``` { .text .output title="output" } ` block. Lines at most 80 characters.
+A command is a ` ```bash ` block with one command (a `\` continuation counts as one); its output follows at once in a ` ``` { .text .output title="output" } ` block, lines at most 80 characters.
+
+A `bash` or `promql` line is at most 72 characters: break a command one option per line with `\` and two spaces, a pipe after `|`, a query by clause (`make docs-lint`, #4920).
 
 A command exists in `docs/specs/cli/**/*.yaml` and its flags in `uv run --project cli nereus <command> --help`; link the first mention to its spec (`[nereus init](../../specs/cli/core.html#init)`). Outputs are real: printed by a command that needs no cluster, or kept from a page whose end-to-end test prints them (`proof:`). Never write an output by hand.
 

@@ -9204,7 +9204,8 @@ cat<span class="w"> </span>&gt;<span class="w"> </span>minimal-values.yaml<span 
 <span class="s">cilium-debug-agent: {enabled: false}</span>
 <span class="s">EOF</span>
 
-helm<span class="w"> </span>install<span class="w"> </span>kagent-crds<span class="w"> </span>oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds<span class="w"> </span><span class="se">\</span>
+helm<span class="w"> </span>install<span class="w"> </span>kagent-crds<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--kube-context<span class="w"> </span>k3d-amphitrite<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--version<span class="w"> </span><span class="m">0</span>.10.4<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--namespace<span class="w"> </span>kagent<span class="w"> </span><span class="se">\</span>
@@ -9254,16 +9255,25 @@ kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-amphitrite<s
 <span class="s">      Answer in one short sentence.</span>
 <span class="s">EOF</span>
 
-kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-amphitrite<span class="w"> </span>--namespace<span class="w"> </span>kagent<span class="w"> </span><span class="nb">wait</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>Ready<span class="w"> </span>agent/triton<span class="w"> </span><span class="se">\</span>
+kubectl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span>k3d-amphitrite<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>kagent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nb">wait</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>Ready<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>agent/triton<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--timeout<span class="o">=</span>300s
 
-kubectl<span class="w"> </span>--context<span class="w"> </span>k3d-amphitrite<span class="w"> </span>--namespace<span class="w"> </span>kagent<span class="w"> </span>port-forward<span class="w"> </span>svc/kagent-controller<span class="w"> </span><span class="m">8083</span>:8083<span class="w"> </span><span class="p">&amp;</span>
+kubectl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--context<span class="w"> </span>k3d-amphitrite<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--namespace<span class="w"> </span>kagent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>port-forward<span class="w"> </span>svc/kagent-controller<span class="w"> </span><span class="m">8083</span>:8083<span class="w"> </span><span class="p">&amp;</span>
 
-curl<span class="w"> </span>--silent<span class="w"> </span>http://localhost:8083/api/a2a/kagent/triton/<span class="w"> </span><span class="se">\</span>
+curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--silent<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>http://localhost:8083/api/a2a/kagent/triton/<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--header<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"kind":"message","role":"user","messageId":"m1","parts":[{"kind":"text","text":"Who are you?"}]}}}'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>--raw-output<span class="w"> </span><span class="s1">'.result.artifacts[0].parts[0].text'</span>
+<span class="w">  </span>--data<span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"kind":"message","role":"user","messageId":"m1","parts":[{"kind":"text","text":"Who are you?"}]}}}'</span><span class="w"> </span><span class="p">|</span>
+<span class="w">  </span>jq<span class="w"> </span>--raw-output<span class="w"> </span><span class="s1">'.result.artifacts[0].parts[0].text'</span>
 </code></pre></div>
 <p>To clean up: <code>k3d cluster delete amphitrite</code> and <code>docker rm --force amphitrite-ollama-bridge</code>.</p>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>

@@ -9045,13 +9045,20 @@
 <div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster
 </code></pre></div>
 <p>The first run on a cluster, or one over a local build, has no version to keep, so it names one; the first also names the installation.</p>
-<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span>--installation-name<span class="w"> </span>nereus
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--allow-kept-cluster<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--installation-name<span class="w"> </span>nereus
 </code></pre></div>
 <p>Each upgrade runs with <code>--force-conflicts</code> (the chart decides over a field another manager changed) and <code>--rollback-on-failure</code>. When one fails, both charts go back to the last verified version. When there is none, or that fails too, or you press Ctrl-C, the error says what each chart runs and the <code>--version</code> that brings both together.</p>
 <p>A killed run leaves a release pending, which Helm refuses to upgrade: the next run prints the command that mends it.</p>
 <h3 id="3-drop-values-the-chart-owns-now">3. Drop values the chart owns now<a class="headerlink" href="#3-drop-values-the-chart-owns-now" title="Permanent link">&para;</a></h3>
 <p>A release installed by hand or by <code>nereus init</code> may hold values such as an <code>image</code> in the local registry. <code>--reset-values</code> drops them; give the installation's name again.</p>
-<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span>--allow-kept-cluster<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span>--reset-values<span class="w"> </span>--installation-name<span class="w"> </span>nereus
+<div class="language-bash highlight"><pre><span></span><code>scripts/deploy/live<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--allow-kept-cluster<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">0</span>.1.2<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reset-values<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--installation-name<span class="w"> </span>nereus
 </code></pre></div>
 <h3 id="4-install-a-published-version">4. Install a published version<a class="headerlink" href="#4-install-a-published-version" title="Permanent link">&para;</a></h3>
 <p><code>--version</code> takes the two charts at that version and the commit of its tag, and refuses one with no tag or no chart. It does not check that the version passed <a href="../../../agent/publish/#the-published-releases-check">the published release's check</a>.</p>

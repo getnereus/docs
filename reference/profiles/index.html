@@ -9136,7 +9136,10 @@
 <p>On k3d, <code>init</code> reads the ingress port from k3d and passes it as the chart's <code>ingress.address</code> (<a href="https://github.com/getnereus/nereus/issues/1079">#1079</a>). A new portal Mandate gets <code>publicUrl=http://localhost:&lt;port&gt;</code>, and the keycloak Mandate <code>http://auth.localhost:&lt;port&gt;</code> (<a href="https://github.com/getnereus/nereus/issues/1933">#1933</a>).</p>
 <p>On another cluster <code>init</code> passes none, and the Mandates get no <code>publicUrl</code>; an existing Mandate is kept as it is. Set the portal's with <code>--param publicUrl=https://portal.example.com</code> on <a href="../../specs/cli/core.html#mandate-apply"><code>nereus mandate apply nereus-portal</code></a>.</p>
 <p>A host no route names answers 404 from Envoy, and the portal answers on <code>localhost</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--include<span class="w"> </span>--header<span class="w"> </span><span class="s2">"Host: no-route.example.com"</span><span class="w"> </span>http://localhost:8080/
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--include<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s2">"Host: no-route.example.com"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>http://localhost:8080/
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>HTTP/1.1 404 Not Found
 server: istio-envoy
@@ -9206,7 +9209,9 @@ content-length: 0
 <p>A profile also goes on a cluster that has core alone: run <code>nereus init --profile internal-developer-platform</code> again.</p>
 <h2 id="read-what-the-last-pass-did">Read what the last pass did<a class="headerlink" href="#read-what-the-last-pass-did" title="Permanent link">&para;</a></h2>
 <p>The <code>Profile</code> holds one line per step (<a href="https://github.com/getnereus/nereus/issues/3275">#3275</a>):</p>
-<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>profiles.installation.getnereus.dev<span class="w"> </span>nereus<span class="w"> </span>--output<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'</span>
+<div class="language-bash highlight"><pre><span></span><code>kubectl<span class="w"> </span>get<span class="w"> </span>profiles.installation.getnereus.dev<span class="w"> </span>nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{range .status.steps[*]}{.name}  {.message}{"\n"}{end}'</span>
 </code></pre></div>
 <p>A line says what the last pass that ran the step did, so it keeps saying <code>created</code> until thetis runs that step again.</p>
 <p>thetis runs the steps when something changed, while its last pass did not settle (a step waits, an image is missing), and every 30 minutes.</p>

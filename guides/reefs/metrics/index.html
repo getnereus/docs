@@ -9022,27 +9022,39 @@
 <h3 id="2-count-each-nereids-passes">2. Count each Nereid's passes<a class="headerlink" href="#2-count-each-nereids-passes" title="Permanent link">&para;</a></h3>
 <p>The queries are <a href="https://docs.victoriametrics.com/metricsql/">MetricsQL</a>, a superset of PromQL. Each Nereid built on nereid-sdk serves its metrics with the label <code>nereid</code>, taken from its Pod, so no Pod can pose as a Nereid. The core is one of them: the Nereus API counts its own loop's passes the same way, under <code>nereid="core"</code>.</p>
 <p>One series per Nereid: its reconcile passes since it started.</p>
-<div class="language-text highlight"><pre><span></span><code>sum by (nereid) (nereus_nereid_reconcile_total)
+<div class="language-promql highlight"><pre><span></span><code><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">nereid</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="nv">nereus_nereid_reconcile_total</span><span class="o">)</span>
 </code></pre></div>
 <h3 id="3-see-which-failed-and-why">3. See which failed, and why<a class="headerlink" href="#3-see-which-failed-and-why" title="Permanent link">&para;</a></h3>
 <p>A Nereid that never failed has no error series, so <code>or</code> adds a zero for it from the passes, and every Nereid shows up.</p>
-<div class="language-text highlight"><pre><span></span><code>sum by (nereid) (nereus_nereid_reconcile_errors_total) or sum by (nereid) (nereus_nereid_reconcile_total) * 0
+<div class="language-promql highlight"><pre><span></span><code><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">nereid</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="nv">nereus_nereid_reconcile_errors_total</span><span class="o">)</span>
+<span class="w">  </span><span class="ow">or</span><span class="w"> </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">nereid</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="nv">nereus_nereid_reconcile_total</span><span class="o">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">0</span>
 </code></pre></div>
 <p>The errors carry a <code>reason</code> label, the cause of a failed pass: group by <code>(nereid, reason)</code> to see them.</p>
 <h3 id="4-see-how-long-a-pass-takes">4. See how long a pass takes<a class="headerlink" href="#4-see-how-long-a-pass-takes" title="Permanent link">&para;</a></h3>
 <p>The duration is a histogram. The 95th percentile over the last five minutes, per Nereid:</p>
-<div class="language-text highlight"><pre><span></span><code>histogram_quantile(0.95, sum by (nereid, le) (rate(nereus_nereid_reconcile_duration_seconds_bucket[5m])))
+<div class="language-promql highlight"><pre><span></span><code><span class="kr">histogram_quantile</span><span class="o">(</span><span class="mf">0.95</span><span class="p">,</span>
+<span class="w">  </span><span class="k">sum</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="o">(</span><span class="nv">nereid</span><span class="p">,</span><span class="w"> </span><span class="nv">le</span><span class="o">)</span><span class="w"> </span><span class="o">(</span>
+<span class="w">    </span><span class="kr">rate</span><span class="o">(</span><span class="nv">nereus_nereid_reconcile_duration_seconds_bucket</span><span class="p">[</span><span class="s">5m</span><span class="p">]</span><span class="o">)</span>
+<span class="w">  </span><span class="o">)</span>
+<span class="o">)</span>
 </code></pre></div>
 <h3 id="5-send-a-number-of-your-own">5. Send a number of your own<a class="headerlink" href="#5-send-a-number-of-your-own" title="Permanent link">&para;</a></h3>
 <p>A number of a script of yours goes beside the platform's, through the Nereus API:</p>
-<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>create<span class="w"> </span>journeys<span class="w"> </span>--owner<span class="w"> </span>project/nereus<span class="w"> </span>--prefix<span class="w"> </span>journeys_
-nereus<span class="w"> </span>metrics<span class="w"> </span>send<span class="w"> </span>journeys<span class="w"> </span>--name<span class="w"> </span>journeys_decisions_open<span class="w"> </span>--value<span class="w"> </span><span class="m">3</span><span class="w"> </span>--label<span class="w"> </span><span class="nv">journey</span><span class="o">=</span>continuous-deploy
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>metrics<span class="w"> </span><span class="nb">source</span><span class="w"> </span>create<span class="w"> </span>journeys<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--owner<span class="w"> </span>project/nereus<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--prefix<span class="w"> </span>journeys_
+nereus<span class="w"> </span>metrics<span class="w"> </span>send<span class="w"> </span>journeys<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>journeys_decisions_open<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--value<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--label<span class="w"> </span><span class="nv">journey</span><span class="o">=</span>continuous-deploy
 </code></pre></div>
 <p><a href="../../../reference/metrics-reef/#samples-from-outside-the-cluster">Inside the metrics Reef</a> has the limits and the labels the platform stamps.</p>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p>The same port answers the Prometheus query API, for scripts: the first query returns one series per Nereid. A target that fails shows as down, and nothing else stops.</p>
-<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>--get<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--data-urlencode<span class="w"> </span><span class="s1">'query=sum by (nereid) (nereus_nereid_reconcile_total)'</span><span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--get<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--data-urlencode<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s1">'query=sum by (nereid) (nereus_nereid_reconcile_total)'</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>http://localhost:8428/api/v1/query
 </code></pre></div>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>

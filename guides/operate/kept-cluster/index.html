@@ -9095,7 +9095,9 @@ nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"
 <h3 id="7-make-yourself-an-administrator-user">7. Make yourself an administrator User<a class="headerlink" href="#7-make-yourself-an-administrator-user" title="Permanent link">&para;</a></h3>
 <p>A new instance has no User or binding, so your every call passes through the <code>nereus-admins</code> emergency exit (ADR 0027, teams, roles and Users) and <code>nereus doctor</code> warns <code>emergency-exit</code>. <a href="../../../specs/cli/reefs/authorization.html#user-create"><code>nereus user create</code></a> takes the e-mail of step 5; <a href="../../../specs/cli/reefs/authorization.html#binding-create"><code>nereus authorization binding create</code></a> gives it <code>administrator</code> (#2159).</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>user<span class="w"> </span>create<span class="w"> </span>owner<span class="w"> </span>--email<span class="w"> </span>owner@example.com
-nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>owner-admin<span class="w"> </span>--role<span class="w"> </span>administrator<span class="w"> </span>--user<span class="w"> </span>owner
+nereus<span class="w"> </span>authorization<span class="w"> </span>binding<span class="w"> </span>create<span class="w"> </span>owner-admin<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--role<span class="w"> </span>administrator<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--user<span class="w"> </span>owner
 nereus<span class="w"> </span>authorization<span class="w"> </span>can-i<span class="w"> </span>create<span class="w"> </span>core/users
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ core/users/owner created
