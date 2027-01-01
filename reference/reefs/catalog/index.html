@@ -3754,6 +3754,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workload-delete-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        workload-delete-credentials
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#package-apply" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8957,6 +8968,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#workload-delete-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        workload-delete-credentials
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#package-apply" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9041,6 +9063,8 @@
   delete never touches what runs</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#workload-delete-in-use"><code>nereus catalog workload delete hello</code></a><br>
   A workload still in use is not deleted, and every one that uses it is named</li>
+<li><a href="../../../specs/cli/reefs/catalog.html#workload-delete-credentials"><code>nereus catalog workload delete hello</code></a><br>
+  A workload's readers and writers go with it, once its name is given</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#package-apply"><code>nereus catalog package create nereus</code></a><br>
   A Package says where it is published</li>
 <li><a href="../../../specs/cli/reefs/catalog.html#workload-type-list"><code>nereus catalog workload-type list</code></a><br>
@@ -9112,6 +9136,29 @@ triton    getnereus     nereus/triton  service  agents, people  DeploymentNotFou
     nereus build trigger delete &lt;trigger&gt;
     nereus delivery delete &lt;delivery&gt;
   Nothing was changed.
+</code></pre></div>
+<h3 id="workload-delete-credentials">workload-delete-credentials<a class="headerlink" href="#workload-delete-credentials" title="Permanent link">&para;</a></h3>
+<p>How many go is said before the name is asked for.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>delete<span class="w"> </span>hello
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>catalog/workloads/hello has 1 reader and 1 writer, which go with it, their credentials revoked:
+  messaging/readers/hello@dev/orders
+  messaging/writers/hello@dev/billing
+Type the workload's name to delete it: hello
+catalog/workloads/hello waits: 1 reader and 1 writer left to revoke
+✓ catalog/workloads/hello deleted, with 1 reader and 1 writer
+  Their credentials are revoked.
+</code></pre></div>
+<p>With <code>--wait=false</code> it exits 1 while one is left: the workload is not being deleted, and the command is run again.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>catalog<span class="w"> </span>workload<span class="w"> </span>delete<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--confirm<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--wait<span class="w"> </span><span class="nb">false</span>
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ catalog/workloads/hello stays until 1 reader and 1 writer are revoked.
+
+Next steps:
+
+  nereus catalog workload delete hello
 </code></pre></div>
 <h3 id="package-apply">package-apply<a class="headerlink" href="#package-apply" title="Permanent link">&para;</a></h3>
 <p>The same verbs, the kind in the path.</p>

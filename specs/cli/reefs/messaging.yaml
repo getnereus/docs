@@ -540,7 +540,9 @@ slides:
 
       **Asked before the first deploy, it waits** and is delivered once the Workload is deployed, with no other command. The container restarts once for a reader made or deleted, never for a new credential.
 
-      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/readers` and on `secrets/bindings`, so the owner of the topic alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. A Workload or an Environment with a reader is not deleted until the reader is.
+      **`list` says `hello@dev` in the place of a namespace,** to who may see that Workload and that Environment. A Workload with no delivery keeps its reader, and the files come back with the next one.
+
+      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/readers` and on `secrets/bindings`, so the owner of the topic alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. An Environment with a reader is not deleted until the reader is; a Workload takes its own with it, once its name is given ([`workload delete`](catalog.html#workload-delete-credentials)).
 
       **One folder, one name:** a secret, a reader and a writer of one Workload never share theirs, and the second is refused.
 
@@ -556,7 +558,9 @@ slides:
 
         **Pedido antes do primeiro deploy, ele espera** e é entregue quando o Workload tem deploy, sem outro comando. O contêiner reinicia uma vez por um leitor criado ou apagado, nunca por uma credencial nova.
 
-        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/readers` e em `secrets/bindings`, então o dono do tópico sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Workload ou um Environment com um leitor não é apagado até o leitor ser.
+        **O `list` diz `hello@dev` no lugar de um namespace,** a quem pode ver aquele Workload e aquele Environment. Um Workload sem delivery guarda o seu leitor, e os arquivos voltam com a próxima.
+
+        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/readers` e em `secrets/bindings`, então o dono do tópico sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Environment com um leitor não é apagado até o leitor ser; um Workload leva os seus com ele, quando o nome dele é dado ([`workload delete`](catalog.html#workload-delete-credentials)).
 
         **Uma pasta, um nome:** um segredo, um leitor e um escritor de um Workload nunca dividem o seu, e o segundo é recusado.
 
@@ -698,7 +702,9 @@ slides:
 
       **Asked before the first deploy, it waits** and is delivered once the Workload is deployed, with no other command. The container restarts once for a writer made or deleted, never for a new credential.
 
-      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/writers` and on `secrets/bindings`, so the owner of the queue alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. A Workload or an Environment with a writer is not deleted until the writer is.
+      **`list` says `hello@dev` in the place of a namespace,** to who may see that Workload and that Environment. A Workload with no delivery keeps its writer, and the files come back with the next one.
+
+      **`get` and `delete` take the same two flags.** The delete revokes the credential and takes the files back. Each verb asks its right on `messaging/writers` and on `secrets/bindings`, so the owner of the queue alone neither reads nor removes one this way, and by its namespace nobody changes or deletes it. An Environment with a writer is not deleted until the writer is; a Workload takes its own with it, once its name is given ([`workload delete`](catalog.html#workload-delete-credentials)).
 
       **It needs the secrets Reef, which delivers the files,** and is refused, saying so, without it. A create that fails halfway leaves nothing; when even that fails, the same command finishes it.
 
@@ -712,7 +718,9 @@ slides:
 
         **Pedido antes do primeiro deploy, ele espera** e é entregue quando o Workload tem deploy, sem outro comando. O contêiner reinicia uma vez por um escritor criado ou apagado, nunca por uma credencial nova.
 
-        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/writers` e em `secrets/bindings`, então o dono da fila sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Workload ou um Environment com um escritor não é apagado até o escritor ser.
+        **O `list` diz `hello@dev` no lugar de um namespace,** a quem pode ver aquele Workload e aquele Environment. Um Workload sem delivery guarda o seu escritor, e os arquivos voltam com a próxima.
+
+        **O `get` e o `delete` recebem as mesmas duas flags.** O delete revoga a credencial e retira os arquivos. Cada verbo pede o seu direito em `messaging/writers` e em `secrets/bindings`, então o dono da fila sozinho não lê nem remove um por aqui, e pelo namespace ninguém o altera nem apaga. Um Environment com um escritor não é apagado até o escritor ser; um Workload leva os seus com ele, quando o nome dele é dado ([`workload delete`](catalog.html#workload-delete-credentials)).
 
         **Ele precisa do Reef secrets, que entrega os arquivos,** e sem ele é recusado, dizendo isso. Um create que falha no meio não deixa nada; quando nem isso dá certo, o mesmo comando o termina.
 

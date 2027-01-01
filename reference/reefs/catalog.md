@@ -9,6 +9,7 @@ Every command that says what Nereus has: what runs, what is published, and wheth
 - [`nereus catalog list`](../../specs/cli/reefs/catalog.html#workload-list) list searches by type
 - [`nereus catalog delete openbao`](../../specs/cli/reefs/catalog.html#workload-delete) delete never touches what runs
 - [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-in-use) A workload still in use is not deleted, and every one that uses it is named
+- [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-credentials) A workload's readers and writers go with it, once its name is given
 - [`nereus catalog package create nereus`](../../specs/cli/reefs/catalog.html#package-apply) A Package says where it is published
 - [`nereus catalog workload-type list`](../../specs/cli/reefs/catalog.html#workload-type-list) A type is a name plus answers
 - [`nereus catalog check`](../../specs/cli/reefs/catalog.html#check) A contradiction fails, a gap points
@@ -109,6 +110,40 @@ nereus catalog workload delete hello
     nereus build trigger delete <trigger>
     nereus delivery delete <delivery>
   Nothing was changed.
+```
+
+### workload-delete-credentials
+
+How many go is said before the name is asked for.
+
+```bash
+nereus catalog workload delete hello
+```
+
+``` { .text .output title="output" }
+catalog/workloads/hello has 1 reader and 1 writer, which go with it, their credentials revoked:
+  messaging/readers/hello@dev/orders
+  messaging/writers/hello@dev/billing
+Type the workload's name to delete it: hello
+catalog/workloads/hello waits: 1 reader and 1 writer left to revoke
+✓ catalog/workloads/hello deleted, with 1 reader and 1 writer
+  Their credentials are revoked.
+```
+
+With `--wait=false` it exits 1 while one is left: the workload is not being deleted, and the command is run again.
+
+```bash
+nereus catalog workload delete hello \
+  --confirm hello \
+  --wait false
+```
+
+``` { .text .output title="output" }
+✗ catalog/workloads/hello stays until 1 reader and 1 writer are revoked.
+
+Next steps:
+
+  nereus catalog workload delete hello
 ```
 
 ### package-apply

@@ -279,6 +279,53 @@ slides:
 
         **A API responde a lista inteira como dado**, em `usedBy`, e a CLI imprime tudo. Ela nomeia só o que a pessoa pode listar, e conta os outros em `usedByHidden`. Ela dá um comando só quando a pessoa pode apagar ao menos um do kind dele, e a manda a um administrador para os que não pode. Um Reef que não está instalado não usa nada; quando um instalado não pode ser lido, o delete também é recusado.
 
+  - name: workload-delete-credentials
+    act: workload
+    topic: "workload delete, with its readers and writers"
+    status: built
+    issue: 4725
+    message: "A workload's readers and writers go with it, once its name is given"
+    accent: "go with it"
+    terminal:
+      steps:
+        - comment: "How many go is said before the name is asked for"
+          run: "nereus catalog workload delete hello"
+          output: |-
+            catalog/workloads/hello has 1 reader and 1 writer, which go with it, their credentials revoked:
+              messaging/readers/hello@dev/orders
+              messaging/writers/hello@dev/billing
+            Type the workload's name to delete it: hello
+            catalog/workloads/hello waits: 1 reader and 1 writer left to revoke
+            ✓ catalog/workloads/hello deleted, with 1 reader and 1 writer
+              Their credentials are revoked.
+        - comment: "With `--wait=false` it exits 1 while one is left: the workload is not being deleted, and the command is run again"
+          run: "nereus catalog workload delete hello"
+          options: ["--confirm hello", "--wait false"]
+          reference: true
+          output: |-
+            ✗ catalog/workloads/hello stays until 1 reader and 1 writer are revoked.
+
+            Next steps:
+
+              nereus catalog workload delete hello
+    dependsOn: [workload-delete-in-use]
+    notes: |-
+      **A script gives `--confirm hello`;** `--dry-run` says what would go.
+
+      **The workload stays until the last credential is revoked,** so its name is never free while one works. Past `--timeout` the command says what is left and exits 1, as `--wait=false` does at once; run again, it goes on.
+
+      **Taking back a workload you only asked for takes none of them.** One in an Environment you may not see is counted, never named. A secret still holds the workload.
+    pt:
+      topic: "workload delete, com os seus leitores e escritores"
+      message: "Os leitores e os escritores de um workload vão com ele, quando o nome dele é dado"
+      accent: "vão com ele"
+      notes: |-
+        **Um script dá `--confirm hello`;** o `--dry-run` diz o que iria.
+
+        **O workload fica até a última credencial ser revogada,** e o nome dele nunca fica livre enquanto uma funciona. Passado o `--timeout`, o comando diz o que falta e sai com 1, como o `--wait=false` faz na hora; rodado de novo, continua.
+
+        **Retirar um workload que você só pediu não leva nenhum deles.** Um num Environment que você não pode ver é contado, nunca nomeado. Um segredo ainda segura o workload.
+
   - name: package-apply
     act: package
     topic: "package"
