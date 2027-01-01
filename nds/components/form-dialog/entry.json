@@ -1,0 +1,70 @@
+{
+ "name": "form-dialog",
+ "title": "Form dialog",
+ "kind": "component",
+ "line": "A New screen over the list it came from.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\">{icon:close}<span>New <b>Role</b></span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar\"></span></span> <span class=\"nds-row nds-quiet\">Cancel <b>Create</b></span> </span>",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2027-01-01"
+ },
+ "mockup": "docs/specs/portal-pattern/new-screens.html",
+ "modules": [
+  "controllers/nereus-portal/static/form-dialog.js",
+  "controllers/nereus-portal/static/search-list.js",
+  "controllers/nereus-portal/static/actions.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "A real dialog element over most of the window (form-dialog.js's formDialog, in the box of actions.js's modal), or as tall as a short form, and the whole screen on a phone. Its header has the colour of a table's header and names the action with the kind in bold; the form scrolls between it and the way to save. What was saved is told by the list: its row is marked and has the focus, and a snackbar names it with Open. What was not is said over the form, which keeps all that was typed.",
+ "usage": {
+  "when": [
+   "Large: making something whose form is composed (its rules, a text, several groups), over the list it will be in.",
+   "Fit: the same for a short form, of a few fields and no group: it is as tall as what it holds, up to 560 px wide."
+  ],
+  "not-when": [
+   "Changing an item beside what it shows: the side sheet (.nk-sheet), which leaves the item in sight and ends in the outcome that fills it.",
+   "Asking before something is written or deleted: the confirmation (.nk-dialog), a question and two buttons, which ends in the outcome too.",
+   "Reading one thing whole: the dialog (.nk-window)."
+  ],
+  "states": [
+   "large: up to 1040 by 720 px, 32 px from the window's edges.",
+   "fit: up to 560 px wide, as tall as its form.",
+   "refused: how many fields are to be fixed, beside the buttons; each says why under itself, and the first has the focus.",
+   "saving: the form is locked and says so, the button says Creating\u2026, and nothing closes it.",
+   "failed: what was not done, why and what comes next, over the form, with Try again; or Sign in again once the session ended.",
+   "leaving: with something typed, Cancel, Close and Escape ask first, and Keep editing has the focus."
+  ],
+  "content": [
+   "The title: New and the kind, the kind in bold. At its end, the place it is made in, which follows the form's own choice: where the person is, until they pick another.",
+   "The button says what it does: Create, never Save.",
+   "After the save: the new row marked and named new, the focus on it, and a snackbar, Role shipper created, with Open, for 10 seconds."
+  ],
+  "do": [
+   "Give the first field the focus, keep it inside, and give it back to what opened the dialog when nothing was saved.",
+   "Keep the button that goes on pressed at any time; it points at the field that is missing.",
+   "Find one among many with the list one searches, whose options open in the form's own flow; the one that takes them all stands apart, and only a press or the arrows choose it, never Enter after typing.",
+   "Keep the field, its list and the way to save in sight over a phone's keyboard (390 x 480).",
+   "Read the API again before a save whose answer never came is sent again."
+  ],
+  "dont": [
+   "Fill the dialog or the screen with a green once it is saved; the list tells it.",
+   "Close on a press outside while something is typed.",
+   "Draw what a Reef publishes as anything but text."
+  ]
+ },
+ "follows": [
+  "accessibility",
+  "action-feedback",
+  "layout",
+  "messages"
+ ],
+ "components": [
+  "button",
+  "data-table"
+ ],
+ "used-by": [
+  "controllers/nereus-portal/static/role-form.js"
+ ]
+}

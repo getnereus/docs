@@ -4638,6 +4638,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#new-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New screens
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-cards-collapse-and-reorder" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9077,6 +9088,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#new-screens" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        New screens
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-cards-collapse-and-reorder" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9227,6 +9249,14 @@
 <tr>
 <td>Dialog</td>
 <td><code>.nk-window</code> (#4753, the NDS's <code>dialog</code>): one thing whole, centred over the screen, up to 1120 by 780 px or, with <code>data-large</code>, up to 1200 px, and the whole screen under 700 px. <code>dialog.js</code>'s <code>windowIn(box, { lang, close, large, keys })</code> fills the box of <code>modal(anchor, build)</code> and answers its places (<code>title</code>, <code>tools</code>, <code>body</code>, <code>foot</code>) and <code>end()</code>; F changes its size, and <code>keys</code> adds keys, none taken from a field or from the browser. <code>message-window.js</code>'s <code>messageWindow(box, options)</code> is a message in it (#4781): <code>.nk-window-cards</code> holds the text, what its kind says and its delivery, each a <code>foldingCard</code> of <code>card.js</code> with its facts as <code>.nk-fields</code>; the steps (<code>.nk-steps</code>) are at the foot. Where the window has 900 px inside, on a screen of 996 px, the cards stand whole in two columns; under it they fold, a text of more than seven lines is cut with Show more, and the browser keeps what is folded (<code>nereus.cards.room-message</code>). <code>text-size.js</code>'s <code>sizeControl(doc, { target, lang })</code> is the size of the text, in the header of its card, kept in the browser too (<code>nereus.text-size</code>)</td>
+</tr>
+<tr>
+<td>Form dialog</td>
+<td><code>.nk-form-dialog</code> (#4870, the NDS's <code>form-dialog</code>): what a New screen opens in, up to 1040 by 720 px, or as tall as a short form with <code>data-size="fit"</code>, and the whole screen under 600 px: <code>.nk-form-dialog-head</code> (a close, <code>.nk-form-dialog-title</code> with the kind in bold, <code>.nk-form-dialog-scope</code>), <code>.nk-form-dialog-fail</code> (what the API refused, over the form), <code>.nk-form-dialog-body</code> and <code>.nk-form-dialog-foot</code>. Drawn by <code>form-dialog.js</code>'s <code>formDialog(anchor, options)</code>, whose <code>save</code> answers as a sheet's; the screen then marks the new row (<code>data-fresh</code> and a <code>.nk-fresh</code>; a data table's <code>fresh</code> and <code>reveal(id)</code>)</td>
+</tr>
+<tr>
+<td>List one searches</td>
+<td><code>.nk-search-list</code> (#4870): a choice among many in a form, the field and its <code>.nk-search-list-options</code> under it in the form's flow; the option with <code>data-every</code> takes them all. Drawn by <code>search-list.js</code>'s <code>searchList(doc, options)</code></td>
 </tr>
 <tr>
 <td>Popover and picker</td>
@@ -9924,6 +9954,17 @@
 <li><strong>To open:</strong> <code>location.hash = "#/&lt;reef&gt;/&lt;tab&gt;/&lt;item&gt;"</code>, once the list's own address is the one shown.</li>
 <li><strong>To return:</strong> <code>this.trail.up("#/&lt;reef&gt;/&lt;tab&gt;")</code> (<code>back.js</code>, NDS NV2 to NV4). The browser's back walks the same step.</li>
 </ul>
+<h3 id="new-screens">New screens<a class="headerlink" href="#new-screens" title="Permanent link">&para;</a></h3>
+<p>A screen with a New of its own opens it in the form dialog (<code>nds/components/form-dialog</code>, #4870), from <code>element.formKit</code> (<code>form-dialog.js</code>), and finds one among many with <code>element.searchKit</code> (<code>search-list.js</code>):</p>
+<div class="language-js highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">formDialog</span><span class="p">,</span><span class="w"> </span><span class="nx">landed</span><span class="p">,</span><span class="w"> </span><span class="nx">rescope</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">formKit</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">searchList</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">searchKit</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">formDialog</span><span class="p">(</span><span class="nx">button</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"New "</span><span class="p">,</span><span class="w"> </span><span class="s2">"Room"</span><span class="p">],</span><span class="w"> </span><span class="nx">scope</span><span class="p">,</span><span class="w"> </span><span class="nx">size</span><span class="o">:</span><span class="w"> </span><span class="s2">"fit"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="p">,</span><span class="w"> </span><span class="nx">verb</span><span class="o">:</span><span class="w"> </span><span class="s2">"Create"</span><span class="p">,</span><span class="w"> </span><span class="nx">busy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Creating…"</span><span class="p">,</span><span class="w"> </span><span class="nx">touched</span><span class="p">,</span><span class="w"> </span><span class="nx">lost</span><span class="p">,</span><span class="w"> </span><span class="nx">save</span><span class="p">,</span><span class="w"> </span><span class="nx">feedback</span><span class="w"> </span><span class="p">}))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">this</span><span class="p">.</span><span class="nx">fresh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">name</span><span class="p">;</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">landed</span><span class="p">(</span><span class="nx">button</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">said</span><span class="o">:</span><span class="w"> </span><span class="sb">`Room </span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb"> created`</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="s2">"Open"</span><span class="p">,</span><span class="w"> </span><span class="nx">open</span><span class="p">,</span><span class="w"> </span><span class="nx">read</span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">load</span><span class="p">(),</span><span class="w"> </span><span class="nx">row</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">rowOf</span><span class="p">(</span><span class="nx">name</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The screen draws the row of <code>this.fresh</code> with <code>data-fresh</code> and a <code>.nk-fresh</code> beside its name; <code>landed</code> shows the notice and gives that row the focus, unless the person went on to something else.</p>
+<p><code>rescope(body, text)</code> changes the place the header names. A screen given no <code>formKit</code> (an older portal) keeps the form it had.</p>
 <h3 id="the-cards-collapse-and-reorder">The cards: collapse and reorder<a class="headerlink" href="#the-cards-collapse-and-reorder" title="Permanent link">&para;</a></h3>
 <p>A screen of cards takes the NDS card (<code>nds/components/card</code>, #3631) from <code>element.cardKit</code> (<code>card.js</code>). It draws each card with its id, inside a <code>.nk-card-column</code>:</p>
 <div class="language-html highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">section</span> <span class="na">class</span><span class="o">=</span><span class="s">"nk-card"</span> <span class="na">data-card</span><span class="o">=</span><span class="s">"week"</span> <span class="na">data-card-name</span><span class="o">=</span><span class="s">"Week"</span><span class="p">&gt;</span>

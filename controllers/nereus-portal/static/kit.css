@@ -126,6 +126,10 @@
      .nk-window-cards holds .nk-window-line and the cards, .nk-window-card, which fold under 900 px of the window's own width and stand in two columns
      from there (.nk-window-side, the second); .nk-fields is a card's labels over their values, .nk-steps the way to the one before and after, and
      .nk-party one side of a message.
+   - .nk-form-dialog (#4870, the NDS's form-dialog): the dialog of a New screen, form-dialog.js's formDialog: a .nk-form-dialog-head
+     (Close, the .nk-form-dialog-title with the kind in bold, the scope), .nk-form-dialog-fail, .nk-form-dialog-body and
+     .nk-form-dialog-foot. What it made has data-fresh on its row of the list, and a .nk-fresh.
+   - .nk-search-list (#4870): a choice among many in a form, search-list.js's searchList: the field and its .nk-search-list-options under it.
    - .nk-outcome (#4461, the NDS's outcome): what a save, a create or a delete ends in, over the whole .nk-sheet or .nk-dialog, and
      over the window for a .nk-dialog on a phone (#4624): a
      .nk-outcome-wash and a .nk-outcome-fill that grow from the pressed button, data-kind saved or failed, the
@@ -1102,6 +1106,355 @@ button.nk-row {
   margin-top: 0;
   padding-top: 16px;
   border-top: 1px solid var(--nk-outline-variant);
+}
+
+/* The dialog of a New screen (#4870, form-dialog.js, the NDS's form-dialog): over most of the window, or as tall as a short form
+   (data-size="fit"), and the whole screen on a phone. The header has the colour of a table's header; the form scrolls between it and the
+   foot. With a phone's keyboard open (data-keys, actions.js's modal) it is as tall as what is in view. */
+.nk-form-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(1040px, calc(100vw - 64px));
+  max-width: none;
+  height: min(720px, calc(100% - 64px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: var(--nk-large);
+  background: var(--nk-mono-low);
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 24%);
+}
+
+.nk-form-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.nk-form-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.nk-form-dialog[data-size="fit"] {
+  width: min(560px, calc(100vw - 64px));
+  height: fit-content;
+  max-height: calc(100% - 64px);
+  margin-top: 32px;
+}
+
+.nk-form-dialog [hidden] {
+  display: none;
+}
+
+.nk-form-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 0 16px 0 4px;
+  border-bottom: 1px solid var(--nk-mono-outline);
+  background: var(--nereus-table-head, var(--nk-mono-high));
+}
+
+.nk-form-dialog-head .nk-icon-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--nk-mono-text);
+}
+
+.nk-form-dialog-head .nk-icon-action svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.nk-form-dialog-title {
+  flex: none;
+  margin: 0 auto 0 0;
+  font: 400 18px/24px system-ui, sans-serif;
+}
+
+.nk-form-dialog-title b {
+  font-weight: 700;
+}
+
+.nk-form-dialog-scope {
+  overflow: hidden;
+  min-width: 0;
+  margin-inline-start: 12px;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-form-dialog-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+
+.nk-form-dialog-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.nk-form-dialog-body .nk-cli-show {
+  margin-top: 20px;
+}
+
+/* A finger's size at every width: a tablet has the dialog too. */
+.nk-form-dialog .nk-cli-show .nk-cli-button {
+  min-height: 44px;
+}
+
+.nk-form-dialog-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-form-dialog-foot .nk-button {
+  flex: none;
+  min-height: 44px;
+}
+
+.nk-form-dialog-status {
+  min-width: 0;
+  margin: 0 auto 0 0;
+  color: var(--nk-error);
+  font: 500 13px/18px system-ui, sans-serif;
+}
+
+.nk-form-dialog-status[data-calm] {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+/* What the API refused, over the form, which keeps what was typed. */
+.nk-form-dialog-fail {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--nk-mono-line);
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+.nk-form-dialog-fail:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.nk-form-dialog-fail > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-form-dialog-why {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-form-dialog-why p {
+  margin: 0;
+}
+
+.nk-form-dialog-fail .nk-button {
+  min-height: 44px;
+  border-color: currentColor;
+  color: inherit;
+}
+
+@media (min-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .nk-form-dialog[open] {
+    animation: nk-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (max-width: 599px) {
+  .nk-form-dialog,
+  .nk-form-dialog[data-size="fit"] {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .nk-form-dialog-body {
+    padding: 16px;
+  }
+
+  .nk-form-dialog-fail {
+    padding: 12px 16px;
+  }
+
+  .nk-form-dialog-foot {
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+.nk-form-dialog[data-keys],
+.nk-form-dialog[data-keys][data-size="fit"] {
+  top: var(--nk-view-top);
+  bottom: auto;
+  height: var(--nk-view-height);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* The list one searches (#4870, search-list.js): the field, and its options under it in the form's own flow. */
+.nk-search-list {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nk-search-list > .nk-field {
+  position: relative;
+  margin: 0;
+}
+
+.nk-search-list .nk-field-input {
+  padding-left: 44px;
+}
+
+/* On the field's first line, whatever its label's height. */
+.nk-search-list-glyph {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  color: var(--nk-on-surface-variant);
+  pointer-events: none;
+}
+
+.nk-search-list-glyph svg {
+  position: absolute;
+  top: 18px;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-search-list-options {
+  max-height: 244px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--nk-outline);
+  border-radius: 8px;
+  background: var(--nk-container-lowest);
+  list-style: none;
+}
+
+.nk-search-list-options[hidden] {
+  display: none;
+}
+
+.nk-search-list-options li {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 16px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.nk-search-list-options li + li {
+  border-top: 1px solid var(--nk-outline-variant);
+}
+
+.nk-search-list-options b {
+  font-weight: 500;
+}
+
+.nk-search-list-options small {
+  color: var(--nk-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nk-search-list-options :is([aria-selected="true"], li:not(.nk-search-list-none):hover) {
+  background: var(--nk-mono-high);
+}
+
+.nk-search-list-options [aria-selected="true"] {
+  box-shadow: inset 4px 0 0 var(--nk-primary);
+}
+
+.nk-search-list-options [data-every],
+.nk-search-list-options [data-every]:hover {
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-search-list-options [data-every] small {
+  color: inherit;
+}
+
+.nk-search-list-options .nk-search-list-none {
+  color: var(--nk-on-surface-variant);
+  cursor: default;
+}
+
+/* Over a phone's keyboard a few of them, so the field and the way to save stay in sight. */
+@media (max-height: 560px) {
+  .nk-search-list-options {
+    max-height: 148px;
+  }
+}
+
+[data-keys] .nk-search-list-options {
+  max-height: 148px;
+}
+
+/* What was just made, in the list it was made from: the row, and a word on it, since colour alone says nothing. */
+.nk-data-table tbody tr[data-fresh] > td,
+.nk-pane-row[data-fresh] {
+  background: var(--nereus-fresh, var(--nk-mono-high));
+}
+
+.nk-fresh {
+  display: inline-block;
+  flex: none;
+  margin-inline-start: 8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--nereus-success, var(--nk-primary));
+  color: var(--nk-mono-low);
+  font: 600 12px/20px system-ui, sans-serif;
+}
+
+.nk-data-table-name > .nk-fresh {
+  margin-inline-start: 0;
 }
 
 /* The window (#4753, dialog.js, the NDS's dialog): a <dialog> centred over the screen, for one thing whole. Normal, or large with data-large; on a phone

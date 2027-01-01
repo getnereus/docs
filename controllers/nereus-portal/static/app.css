@@ -8219,23 +8219,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
 }
 
 /* In a sheet a rule is removed one by one: its row keeps the button at its end. */
-.role-rule[data-edit] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-}
-
-.role-rule[data-edit] .role-rule-exact {
-  grid-column: 1;
-  justify-self: start;
-}
-
-.role-rule[data-edit] .nk-icon-action {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  width: 44px;
-  height: 44px;
-}
-
 .role-rule-new {
   flex: none;
   margin-left: 8px;
@@ -8246,12 +8229,15 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   font: 500 11px/16px system-ui, sans-serif;
 }
 
-/* The rule's editor: a Reef, its kinds and what may be done, each a chip of the kit, over the sentence they make. In a form
-   the chips wrap, where a toolbar's scroll sideways. */
-.role-form {
+/* The form of a role (#3418, #4870): one column in the sheet of Edit role; in the dialog of New role, beside what it gives from a window
+   where both fit. */
+.role-form,
+.role-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px;
+  min-width: 0;
 }
 
 .role-form :is(.nk-field, .nk-field-label) {
@@ -8268,10 +8254,9 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   display: none;
 }
 
-.role-form > .nk-button {
+.role-form .nk-button {
   display: inline-flex;
   align-items: center;
-  justify-self: start;
   gap: 8px;
   width: auto;
   white-space: nowrap;
@@ -8284,24 +8269,327 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   fill: currentColor;
 }
 
-.role-editor {
+.role-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+@media (min-width: 720px) {
+  .nk-form-dialog .role-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* What it gives, read back as it is written. */
+.role-sum {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--md-sys-color-outline-variant, var(--nk-outline-variant));
-  border-radius: var(--md-sys-shape-corner-medium, 12px);
+  padding: 16px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 12px;
+  background: var(--nk-mono-surface);
+}
+
+.role-sum h3 {
+  margin: 0;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.role-sum ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+}
+
+.role-sum li {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 924px) {
+  .nk-form-dialog .role-form {
+    grid-template-columns: minmax(0, 1fr) 288px;
+    align-items: start;
+    gap: 16px 32px;
+  }
+
+  .nk-form-dialog .role-form > .nk-notice {
+    grid-column: 1 / -1;
+  }
+
+  .role-sum {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* The rules: each one an item, and the one being written a card among them. */
+.role-rules-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nk-mono-line);
+  font: 600 16px/24px system-ui, sans-serif;
+}
+
+.role-rules-title small {
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.role-rules-field > .nk-field-error {
+  margin: 0 0 8px;
+}
+
+.role-rule-items {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 12px;
+  list-style: none;
+}
+
+.role-rule-items > li + li {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.role-rule-item,
+.role-rule-gone {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 4px 8px 16px;
+}
+
+.role-rule-item-text {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role-rule-item b {
+  font-weight: 600;
+}
+
+.role-rule-item .role-rule-words {
+  color: var(--nk-mono-muted);
+}
+
+.role-rule-item[data-tone="warning"] .role-rule-words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nk-mono-text);
+}
+
+.role-rule-item[data-tone="warning"] .role-rule-words svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-warn);
+}
+
+.role-rule-item .nk-icon-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.role-rule-item .nk-icon-action:disabled {
+  opacity: 0.38;
+}
+
+.role-rule-gone {
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+}
+
+.role-rule-gone > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role-rule-more {
+  padding: 4px;
+}
+
+.role-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  background: var(--nk-mono-surface);
+}
+
+.role-editor h4 {
+  margin: 0;
+  font: 600 14px/20px system-ui, sans-serif;
+}
+
+.role-editor h4 small {
+  margin-inline-start: 8px;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.role-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.role-form :is(.role-editor-actions, .role-rule-more, .role-rule-gone) .nk-button {
+  min-height: 44px;
+}
+
+.role-says {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--nk-mono-container);
+  overflow-wrap: anywhere;
+}
+
+.role-says[data-empty] {
+  color: var(--nk-mono-muted);
+}
+
+/* One choice that takes them all, apart from those it replaces. */
+.role-choice {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.role-choice > legend {
+  padding: 0 0 4px;
+}
+
+.role-choice[data-invalid] .role-all,
+.role-choice[data-invalid] .role-ticks {
+  outline: 2px solid var(--nk-error);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.role-all {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--md-sys-color-secondary-container, var(--nk-secondary-container));
+  color: var(--md-sys-color-on-secondary-container, var(--nk-on-secondary-container));
+  cursor: pointer;
+}
+
+.role-all input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.role-all b,
+.role-all small {
+  display: block;
+}
+
+.role-all small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.role-all-track {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+}
+
+.role-all-track::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.role-all input:checked + .role-all-track {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.role-all input:checked + .role-all-track::after {
+  left: 23px;
+  background: var(--md-sys-color-on-primary);
+}
+
+.role-all input:focus-visible + .role-all-track {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.role-all:has(input:disabled) {
+  cursor: default;
+}
+
+.role-all input:disabled + .role-all-track {
+  opacity: 0.5;
+}
+
+.role-tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.role-tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--md-sys-color-primary);
+}
+
+.role-tick:hover {
+  background: var(--nk-mono-high);
 }
 
 .role-chips.nk-chips {
   flex-wrap: wrap;
   overflow: visible;
   padding: 0;
-}
-
-.role-editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .role-hint {

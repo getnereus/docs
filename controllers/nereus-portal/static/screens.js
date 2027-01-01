@@ -372,6 +372,9 @@ export async function open(screen, panel, deps) {
     // The full-screen button (#4484, NDS NV6): the module a screen imports for it (fullButton); it declares full in its heading,
     // and the portal calls its full(on), and step(id) for the step it declares.
     element.fullKit = "/full.js";
+    // A New screen of its own (#4870, NDS form-dialog): the dialog and what the list does after it (formDialog, landed), and the list one searches.
+    element.formKit = "/form-dialog.js";
+    element.searchKit = "/search-list.js";
     // The step of the history a sheet of the screen's own takes, so a phone's back closes it (layer, #4430).
     element.backKit = "/back.js";
     // The way back from an item it opened at an address of its own (#4431, NDS NV2 to NV4): the shell's from-stack.

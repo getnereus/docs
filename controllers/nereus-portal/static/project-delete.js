@@ -300,7 +300,7 @@ export function severalPlan(nodes, words) {
 // question(node) is what can-i is asked at a node, scope(path) what the answers are kept for: the Organization unless given.
 // ask(question) resolves the API's answer, gen() names the load, asking(pending) hears of a question sent or answered,
 // known() is called once every answer is in and one of them changed. may(path), path from the Organization to the Project,
-// each { kind, id }: no until the first answer.
+// each { kind, id }: no until the first answer. unsure(path): whether that no is only a question that failed.
 const FLIGHT = 4;
 
 export function nodeRights({ ask, gen, me, known, asking, question = (node) => deleteQuestion(node), scope = (path) => path[0].id }) {
@@ -397,6 +397,10 @@ export function nodeRights({ ask, gen, me, known, asking, question = (node) => d
         advance(path);
       }
       return path.some((node) => (answers.get(node.id) || {}).value === true);
+    },
+    unsure(path) {
+      const held = path.map((node) => answers.get(node.id) || {});
+      return held.some((each) => each.failed) && !held.some((each) => each.value === true);
     },
   };
 }

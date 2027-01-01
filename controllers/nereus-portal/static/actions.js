@@ -878,6 +878,8 @@ function followKeyboard(box, root) {
 // build's third argument, dismiss(), is the person leaving it, as Escape does. A box in guards (a sheet's leaving, #4755) that
 // holds() what would be lost asks first, once, and the scrim, which is touched by accident, does nothing.
 const guards = new WeakMap();
+// The same for a box another module fills (form-dialog.js): leaving is a sheet's.
+export const guard = (box, leaving) => guards.set(box, leaving);
 
 export function modal(anchor, build) {
   const doc = anchor.ownerDocument;
@@ -957,6 +959,11 @@ export function modal(anchor, build) {
           event.preventDefault();
           event.stopPropagation();
         }
+        return;
+      }
+      const at = root.activeElement || doc.activeElement;
+      if (event.key === "Escape" && at && at.matches('[role="combobox"][aria-expanded="true"]')) {
+        // The list open under a field (search-list.js) closes alone.
         return;
       }
       if (event.key === "Escape") {

@@ -26,6 +26,7 @@
    "Going from one to the next of a list without going back to it."
   ],
   "not-when": [
+   "Making something new: the form dialog (.nk-form-dialog).",
    "Choosing among many, filtering, or filling a form beside what it changes: the side sheet (.nk-sheet), which leaves the screen in sight.",
    "Asking before something is written: the confirmation (.nk-dialog), a question and two buttons.",
    "An item with a life of its own (its actions, its tabs, its address): its own screen."

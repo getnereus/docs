@@ -1,5 +1,4 @@
-"""The writes of the Roles screen end in the outcome animation (#4535), in the real portal on the Roles' stand-in API: New role, Edit
-role, Delete role, New binding and Remove access (on the Roles screen and on a team's Access tab) end green onto what was saved, or
+"""The writes of the Roles screen end in the outcome animation (#4535), in the real portal on the Roles' stand-in API: Edit role, Delete role, New binding and Remove access (on the Roles screen and on a team's Access tab) end green onto what was saved, or
 red with why, the next step and what was typed kept; an answer that never came claims nothing, the API is read before anything is
 sent again, the last choice wins and what somebody else made is never touched; a write an approval holds says that it waits, after a
 retry too; a sign-in that ended leads to signing in. Phone and desktop, English and Portuguese. Skips when there is no browser."""
@@ -7,7 +6,6 @@ import importlib.machinery
 import importlib.util
 import pathlib
 import re
-import threading
 
 import pytest
 
@@ -126,8 +124,9 @@ ACTS = {
     "release-manager removed from payments", "release-manager was not removed from payments", "release-manager may not have been removed from payments",
     "release-manager tirado de payments", "release-manager não foi tirado de payments", "release-manager pode não ter sido tirado de payments")),
 }
-FORMS = ("new", "edit", "give")
-EACH = pytest.mark.parametrize("name", list(ACTS))
+# New role ends in the list, and says a refusal over its form (#4870): test_new_dialog_browser.py.
+FORMS = ("edit", "give")
+EACH = pytest.mark.parametrize("name", [name for name in ACTS if name != "new"])
 BOTH = pytest.mark.parametrize("size", [PHONE, DESK])
 
 
@@ -174,7 +173,7 @@ def asked(opened, stand, name, size=DESK, language="en"):
 
 
 def send(box):
-  box.locator('.nk-dialog-actions [data-act="ok"], .nk-sheet-actions [data-act="ok"]').click()
+  box.locator(':is(.nk-dialog-actions, .nk-sheet-actions, .nk-form-dialog-foot) [data-act="ok"]').click()
 
 
 def sent(stand, name):
@@ -185,8 +184,8 @@ def typed(expect, box, name):
   """What was typed is still there."""
   if name == "give":
     expect(box.locator('input[name="user"]')).to_have_value("eli")
-  elif name in FORMS:
-    expect(box.locator(".role-rules .role-rule-exact").last).to_have_text("build:builds:list,get")
+  elif name in (*FORMS, "new"):
+    expect(box.locator(".role-rule-items .role-rule-exact").last).to_have_text("build:builds:list,get")
   else:
     expect(box).to_have_attribute("data-state", "ready")
   if name == "new":
@@ -225,9 +224,7 @@ def unread(page, name):
 def after(page, expect, name):
   """The screen under the green, once it went: the saved item, or the list without the one deleted."""
   size = DESK if at_a_desk(page) else PHONE
-  if name == "new":
-    expect(roles.allows(page, size)[1]).to_have_text(["build:builds:list,get"])
-  elif name == "edit":
+  if name == "edit":
     expect(roles.allows(page, size)[1]).to_have_count(2)
   elif name == "delete":
     expect(roles.row(page, "auditor")).to_have_count(0)
@@ -352,7 +349,7 @@ def test_a_save_whose_answer_was_lost_is_read_by_itself_and_ends_in_green(still_
   assert len(sent(stand, name)) == 1
 
 
-@pytest.mark.parametrize("name", ["new", "give"])
+@pytest.mark.parametrize("name", ["give"])
 def test_a_create_an_approval_holds_is_told_after_its_answer_was_lost(still_page, name):
   opened, expect = still_page
   stand = the_stand()
@@ -383,24 +380,6 @@ def test_a_write_refused_since_it_is_not_approved_is_neither_green_nor_red(still
   typed(expect, box, name)
 
 
-def test_the_name_chosen_after_a_lost_create_is_made_only_once_the_first_is_told(still_page):
-  opened, expect = still_page
-  stand = the_stand()
-  stand.fails.lost.add(ACTS["new"][2])
-  page, box = asked(opened, stand, "new")
-  readable = unread(page, "new")
-  send(box)
-  red = covered(expect, box, "failed", ACTS["new"][3]["en"][2])
-  red.locator('[data-act="form"]').click()
-  expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text(UNREAD)
-  readable()
-  box.locator('input[name="name"]').fill("packer")
-  send(box)
-  expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text("Role shipper was created by the try before this one. Save again to create this one too.")
-  send(box)
-  covered(expect, box, "saved", "Role packer created")
-
-
 def test_the_rules_chosen_after_a_lost_save_win_even_when_they_are_those_it_opened_with(still_page):
   opened, expect = still_page
   stand = the_stand()
@@ -413,7 +392,7 @@ def test_the_rules_chosen_after_a_lost_save_win_even_when_they_are_those_it_open
   expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text(UNREAD)
   readable()
   stand.fails.lost.clear()
-  box.get_by_role("button", name="Remove the rule: See Builds.").click()
+  box.get_by_role("button", name="Delete the rule: See Builds.").click()
   expect(box.locator('[data-act="ok"]')).to_be_enabled()
   send(box)
   covered(expect, box, "saved", ACTS["edit"][3]["en"][0])
@@ -514,7 +493,7 @@ def test_the_last_administrator_who_stays_is_a_sure_no(still_page):
   expect(red.locator("p").first).to_have_text("The last administrator stays: make somebody else one first.")
 
 
-@pytest.mark.parametrize("name", ["new", "give"])
+@pytest.mark.parametrize("name", ["give"])
 def test_a_held_create_whose_answer_was_lost_is_told_as_waiting_once_another_is_chosen(still_page, name):
   opened, expect = still_page
   stand = the_stand()
@@ -532,40 +511,6 @@ def test_a_held_create_whose_answer_was_lost_is_told_as_waiting_once_another_is_
     "Role shipper was asked for by the try before this one, and waits for approval. Save again to create this one too." if name == "new"
     else "release-manager was asked for eli by the try before this one, and waits for approval. Give again to give this one too.")
   assert len(sent(stand, name)) == 1
-
-
-def test_a_change_refused_over_the_role_a_lost_create_made_never_says_it_was_not_created(still_page):
-  opened, expect = still_page
-  stand = the_stand()
-  stand.fails.lost.add(ACTS["new"][2])
-  page, box = asked(opened, stand, "new")
-  readable = unread(page, "new")
-  send(box)
-  covered(expect, box, "failed", ACTS["new"][3]["en"][2]).locator('[data-act="form"]').click()
-  expect(box.locator(".nk-outcome")).to_have_count(0)
-  readable()
-  stand.fails.answer[ACTS["new"][2]] = roles.refused(403, "Forbidden", roles.MORE)
-  roles.add_rule(page, "release", ["releases"], ["create"])
-  send(box)
-  red = covered(expect, box, "failed", "Role shipper was created, without the last change")
-  red.locator('[data-act="form"]').click()
-  expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text("Role shipper was created by the try before this one, without the last change.")
-
-
-def test_who_left_the_screen_while_it_saved_is_not_brought_back(still_page):
-  opened, expect = still_page
-  stand = the_stand()
-  page, box = asked(opened, stand, "new")
-  gate = stand.gates[ACTS["new"][2]] = threading.Event()
-  with page.expect_request(lambda request: request.method == "PUT"):
-    send(box)
-  page.evaluate("() => { window.location.hash = '#/teams'; }")
-  expect(page.locator("#teams")).to_be_visible()
-  gate.set()
-  covered(expect, box, "saved", "Role shipper created")
-  expect(box).to_have_count(0)
-  page.wait_for_load_state("networkidle")
-  expect(page).to_have_url(re.compile("#/teams"))
 
 
 @pytest.mark.parametrize("status, why", [

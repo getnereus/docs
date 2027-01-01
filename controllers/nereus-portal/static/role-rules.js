@@ -159,7 +159,7 @@ export function ruleWords(rule, lang) {
 
 // A rule's row: its sentence, with the exact rule beside it once the two differ. added: the word on a rule not saved yet;
 // remove: { label, run }.
-export function ruleRow(doc, icon, rule, lang, { added = "", remove = null } = {}) {
+export function ruleRow(doc, icon, rule, lang) {
   const make = (tag, className, text = null) => {
     const node = doc.createElement(tag);
     node.className = className;
@@ -182,19 +182,6 @@ export function ruleRow(doc, icon, rule, lang, { added = "", remove = null } = {
     said.prepend(icon("attention"));
   }
   row.append(make("code", "role-rule-exact", text));
-  if (added) {
-    (words !== text ? said : row).append(make("span", "role-rule-new", added));
-  }
-  if (remove) {
-    row.toggleAttribute("data-edit", true);
-    const button = make("button", "nk-icon-action");
-    button.type = "button";
-    button.setAttribute("aria-label", remove.label(words));
-    button.title = button.getAttribute("aria-label");
-    button.append(icon("close"));
-    button.addEventListener("click", remove.run);
-    row.append(button);
-  }
   return row;
 }
 
@@ -292,6 +279,8 @@ export function rightsOf({ ask, token, gen, me, pathOf, known, asking }) {
   };
   return {
     may: (verb, kinds, owner = null) => of(verb, kinds).may([top, ...(owner ? pathOf(owner) : [])]),
+    // Whether a no of may's is only that can-i did not answer.
+    unsure: (verb, kinds, owner = null) => of(verb, kinds).unsure([top, ...(owner ? pathOf(owner) : [])]),
     refresh: () => kept.forEach((each) => each.refresh()),
   };
 }

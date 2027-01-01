@@ -372,7 +372,7 @@ export function askedOf(group, found, offered) {
 
 // ---- The screen.
 // deps: { doc, section, split, icon(name), lang(), get(path) (the session's), clock() (Settings' { hour12 }), projectName(id), polls(), changed(), trail },
-// and for Arrange { arrange (true: the gear over the groups), whose() (the person and the Organization the arrangement is of), layer(gone)
+// and for Arrange { arrange (true: the gear in the refresh line), whose() (the person and the Organization the arrangement is of), layer(gone)
 // (one step of the history, back.js), retitle() (the bar's title is drawn again) }; with no arrange the cards stay as they are.
 // For the cards of #4854: user() (the User's name, "" for a login with none), admin() (whether the API says an administrator: to
 // anybody else a trail that did not answer is no news), screens() ({ known, items: [{ id, name, icon }], has(id) }, the portal's own)
@@ -466,17 +466,17 @@ export function homeScreen(deps) {
   const groups = h("div", "home-groups");
   const arranger = h("div", "home-arrange");
   arranger.hidden = true;
-  // Arrange's gear (#4852), at the right of the first group's title: out of the bar and with no word, as the owner chose.
-  const stage = h("div", "home-stage");
+  // Arrange's gear (#4852), out of the bar and with no word, as the owner chose. It acts on the whole Home, so it stands in the line
+  // over it, where refresh.js takes it, and not beside one group's title.
   const gear = deps.arrange ? h("button", "nk-icon-action home-gear") : null;
   if (gear) {
     gear.type = "button";
     gear.id = "home-arrange";
     gear.hidden = true;
-    stage.append(gear);
+    gear.dataset.refreshTool = "";
+    body.append(gear);
   }
-  stage.append(groups);
-  body.append(stage, arranger);
+  body.append(groups, arranger);
   pane.append(body);
   frameNode.append(pane);
   section.replaceChildren(frameNode);
@@ -652,8 +652,6 @@ export function homeScreen(deps) {
       return [shell.node];
     });
     shells = kept;
-    // The gear stands on the titles' line; with a group that has none, or no group, it takes a line of its own.
-    stage.toggleAttribute("data-room", !shown.length || [...kept.values()].some((shell) => shell.title.hidden));
     // With an answer on its way nobody knows yet that there is nothing, whoever asks and whatever they placed.
     const waits = !state.sources || !state.sources.audit || !state.sources.notices;
     arrange(groups, shown.length ? shown : [h("p", "home-quiet home-empty", waits ? t().reading : all.some(({ cards }) => cards.length) ? t().away : t().empty)], shown.find((node) => node.contains(attention)));
@@ -690,7 +688,7 @@ export function homeScreen(deps) {
         gear.title = t().arrangeCards;
       }
     }
-    stage.hidden = board.arranging();
+    groups.hidden = board.arranging();
     if (board.arranging()) {
       return;
     }

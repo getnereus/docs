@@ -38,43 +38,10 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
   gap: 24px;
 }
 
-.home-stage {
-  position: relative;
-}
-
-/* Arrange (#4852): a quiet gear on the line of the first titles, 20 px high; its target is larger than what it draws. */
-.home-stage .home-gear {
-  position: absolute;
-  top: -12px;
-  right: -12px;
-  width: 44px;
-  height: 44px;
-  min-height: 0;
-  margin: 0;
-  color: var(--nk-mono-muted);
-}
-
-.home-stage .home-gear[hidden] {
+/* Arrange (#4852): a quiet gear in the refresh line, seen once it is there. */
+.home-body > .home-gear,
+.nk-refresh .home-gear[hidden] {
   display: none;
-}
-
-.home-gear svg {
-  width: 20px;
-  height: 20px;
-  fill: currentColor;
-}
-
-.home-gear:hover {
-  color: var(--nk-mono-text);
-}
-
-.home-stage[data-room] .home-gear:not([hidden]) + .home-groups {
-  padding-top: 36px;
-}
-
-/* A long title never runs under the gear. */
-.home-stage .home-group-title {
-  padding-right: 32px;
 }
 
 .home-group {

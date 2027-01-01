@@ -37,6 +37,8 @@ CAN_I = "/v1/authorization/can-i"
 OFFERED = [{"reef": reef, "kind": plural[:-1].capitalize(), "plural": plural} for reef, plural in (("build", "builds"), ("environment", "environments"), ("release", "releases"), ("teams", "teams"), ("teams", "members"))]
 refused = users.refused
 YES = (200, {"allowed": True})
+# users.FINGERS, where the target of a box to tick is its whole line.
+FINGERS = users.FINGERS.replace("input, a)", "input:not([type=checkbox]), label:has([type=checkbox]), a)")
 # The API's own words (api/giving.py, api/last_administrator.py).
 MORE = ("authorization/bindings/x: user ana does not hold release:releases:delete at project/payments, so role x cannot be given there: a person never gives more than they have. "
         "To see what ana may do, run:\n  nereus authorization can-i delete release/releases --owner project/payments\n  Nothing was changed.")
@@ -49,6 +51,14 @@ def green(page, expect, said):
   """The outcome told it over the form or the question, which then went (#4535; test_roles_outcome_browser.py has the rest), and no snack does."""
   expect(page.locator(".nk-outcome-said[role=status]")).to_have_text(said)
   expect(page.locator(".nk-snack")).to_have_count(0)
+
+
+def made(page, expect, name):
+  """New role's end (#4870): the dialog gone, the new row marked and with the focus, and a notice that names it."""
+  expect(page.locator("dialog")).to_have_count(0)
+  expect(page.locator(".nk-snack-text")).to_have_text(f"Role {name} created")
+  expect(page.locator("#roles-rows [data-fresh]")).to_have_count(1)
+  expect(row(page, name)).to_be_focused()
 
 
 def red_of(page, expect, title, *lines):
@@ -1156,7 +1166,8 @@ def test_the_screen_speaks_portuguese(still_page):
 
 
 # ---- New role, Edit role and Delete.
-SHEET = ".nk-sheet"
+# The form of a role: New role is a dialog (#4870), Edit role and New binding the sheet.
+SHEET = "dialog:is(.nk-sheet, .nk-form-dialog)"
 
 
 def new_role(page, alone=False):
@@ -1172,12 +1183,26 @@ def new_role(page, alone=False):
 
 
 def chip(page, group, name):
+  """A choice of the rule being written: a kind (kinds) or an action (verbs), * being the one that takes them all."""
   return page.locator(f'{SHEET} [data-chips="{group}"] [data-id="{name}"]')
 
 
+def write_rule(page):
+  """The card of a new rule: a role with none has it open, once the instance said what it offers."""
+  page.locator(f'{SHEET} :is([data-act="add-rule"], .role-editor input[name="reef"])').first.wait_for()
+  if not page.locator(f'{SHEET} .role-editor').count():
+    page.locator(f'{SHEET} [data-act="add-rule"]').click()
+  page.locator(f'{SHEET} .role-editor input[name="reef"]').wait_for()
+
+
+def choose_reef(page, name):
+  page.locator(f'{SHEET} .role-editor input[name="reef"]').click()
+  page.locator(f'{SHEET} .nk-search-list-options [data-id="{name}"]').click()
+
+
 def add_rule(page, reef, kinds, verbs):
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
-  chip(page, "reef", reef).click()
+  write_rule(page)
+  choose_reef(page, reef)
   for kind in kinds:
     chip(page, "kinds", kind).click()
   for verb in verbs:
@@ -1203,7 +1228,7 @@ def in_view(page, expect, selector):
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
+def test_a_role_is_made_of_what_the_instance_offers_and_marked_in_the_list(still_page, size):
   opened, expect = still_page
   stand = roles_stand()
   page = opened_on(opened, stand, size)
@@ -1213,23 +1238,22 @@ def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
   page.locator(f'{SHEET} [data-act="ok"]').click()
   expect(page.locator(f"{SHEET} .nk-field-error:not([hidden])")).to_have_text(["Name is required.", "A role needs one rule at least."])
   page.locator(f'{SHEET} input[name="name"]').fill("shipper")
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
-  chip(page, "reef", "release").wait_for()
-  reefs = page.locator(f'{SHEET} [data-chips="reef"] button')
+  write_rule(page)
+  page.locator(f'{SHEET} .role-editor input[name="reef"]').click()
+  reefs = page.locator(f"{SHEET} .nk-search-list-options li")
   expect(reefs).to_have_count(5)
   for at, name in enumerate(["*", "build", "environment", "release", "teams"]):
     expect(reefs.nth(at)).to_have_attribute("data-id", name)
-  expect(page.locator(f'{SHEET} [data-act="rule-add"]')).to_be_disabled()
   # Connect is offered where it means something: on Environments (#3440).
   expect(chip(page, "verbs", "connect")).to_have_count(0)
-  chip(page, "reef", "environment").click()
+  choose_reef(page, "environment")
   chip(page, "kinds", "environments").click()
   expect(chip(page, "verbs", "connect")).to_have_count(1)
   chip(page, "verbs", "see").click()
-  expect(page.locator(f"{SHEET} .role-editor .role-rule-words")).to_have_text("See Environments.")
+  expect(page.locator(f"{SHEET} .role-says")).to_have_text("This rule: See Environments.")
   baseline.assert_no_overflow(page)
   if size != DESK:
-    page.wait_for_function(users.FINGERS, arg=SHEET, timeout=5000)
+    page.wait_for_function(FINGERS, arg=SHEET, timeout=5000)
   users.shot(page, "role-new", size)
   page.locator(f'{SHEET} [data-act="rule-add"]').click()
   add_rule(page, "release", ["releases"], ["see", "create"])
@@ -1239,10 +1263,10 @@ def test_a_role_is_made_of_what_the_instance_offers_and_opens(still_page, size):
     expect(told).to_contain_text(part)
   page.keyboard.press("Escape")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  expect(page.locator(SHEET)).to_have_count(0)
-  green(page, expect, "Role shipper created")
+  made(page, expect, "shipper")
+  row(page, "shipper").click()
   expect(allows(page, size)[1]).to_have_text(["environment:environments:list,get", "release:releases:list,get,create"][::-1 if size == DESK else 1])
-  assert users.writes(stand) == [("PUT", f"{ROLES}/shipper", {"spec": {"rules": rules("environment:environments:list,get", "release:releases:list,get,create")}, "mustNotExist": True})]
+  assert users.writes(stand) == [("PUT", f"{ROLES}/shipper", {"spec": {"owner": {"kind": "Organization", "id": org.ORG}, "rules": rules("environment:environments:list,get", "release:releases:list,get,create")}, "mustNotExist": True})]
 
 
 def test_a_new_role_sits_where_the_person_says_and_only_where_they_may(still_page):
@@ -1275,7 +1299,7 @@ def test_edit_says_how_many_bindings_a_change_reaches_and_marks_what_is_new(stil
   expect(gives).to_have_text("It changes at once for the 3 Bindings of this role.")
   ok = page.locator(f'{SHEET} [data-act="ok"]')
   expect(ok).to_be_disabled()
-  page.get_by_role("button", name="Remove the rule: See and deploy Deliveries.").click()
+  page.get_by_role("button", name="Delete the rule: See and deploy Deliveries.").click()
   add_rule(page, "*", [], ["*"])
   expect(page.locator(f"{SHEET} .role-rule-new")).to_have_text(["new"])
   expect(gives).to_have_attribute("data-tone", "warning")
@@ -1324,9 +1348,8 @@ def test_a_refused_role_says_why_in_one_sentence_and_keeps_the_form(still_page, 
   page.locator(f'{SHEET} input[name="name"]').fill("shipper")
   add_rule(page, "build", ["builds"], ["see"])
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  red = red_of(page, expect, "Role shipper was not created", said, COPY if status == 401 else KEPT)
-  red.locator('[data-act="form"]').click()
-  expect(red).to_have_count(0)
+  fail = page.locator(f"{SHEET} .nk-form-dialog-fail")
+  expect(fail.locator("b, p")).to_have_text(["Role shipper was not created", said, COPY if status == 401 else KEPT])
   expect(page.locator(f"{SHEET} .role-rule-exact")).to_have_text("build:builds:list,get")
 
 
@@ -1339,10 +1362,10 @@ def test_a_rule_still_in_the_editor_stops_the_save(still_page, size):
   new_role(page)
   page.locator(f'{SHEET} input[name="name"]').fill("shipper")
   add_rule(page, "build", ["builds"], ["see"])
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
-  chip(page, "reef", "release").click()
+  write_rule(page)
+  choose_reef(page, "release")
   chip(page, "kinds", "releases").click()
-  save, error = page.locator(f'{SHEET} [data-act="ok"]'), page.locator(f"{SHEET} .role-form > .nk-field-error")
+  save, error = page.locator(f'{SHEET} [data-act="ok"]'), page.locator(f"{SHEET} .role-editor > .nk-field-error")
   save.click()
   expect(error).to_have_text("Add this rule first, or cancel it.")
   expect(error).to_be_in_viewport()
@@ -1355,10 +1378,9 @@ def test_a_rule_still_in_the_editor_stops_the_save(still_page, size):
   expect(page.locator(f'{SHEET} [data-act="rule-add"]')).to_be_focused()
   page.locator(f'{SHEET} [data-act="rule-add"]').click()
   # An editor opened with nothing chosen holds nothing back.
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
-  chip(page, "reef", "release").wait_for()
+  write_rule(page)
   save.click()
-  green(page, expect, "Role shipper created")
+  made(page, expect, "shipper")
   assert users.writes(stand)[0][2]["spec"]["rules"] == rules("build:builds:list,get", "release:releases:create")
 
 
@@ -1368,12 +1390,12 @@ def test_a_connect_chosen_leaves_with_its_chip(still_page):
   stand.reads[KINDS] = (200, {"items": [*OFFERED, {"reef": "environment", "kind": "Class", "plural": "classes"}]})
   page = opened_on(opened, stand, DESK)
   new_role(page)
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
-  chip(page, "reef", "environment").click()
+  write_rule(page)
+  choose_reef(page, "environment")
   for group, name in (("kinds", "environments"), ("verbs", "connect"), ("verbs", "see"), ("kinds", "classes"), ("kinds", "environments")):
     chip(page, group, name).click()
   expect(chip(page, "verbs", "connect")).to_have_count(0)
-  expect(page.locator(f"{SHEET} .role-editor .role-rule-exact")).to_have_text("environment:classes:list,get")
+  expect(page.locator(f"{SHEET} .role-says")).to_have_text("This rule: See Classes.")
 
 
 def asks(gate="payments"):
@@ -1411,7 +1433,9 @@ def test_a_role_a_gate_holds_is_offered_and_says_that_it_waits(still_page, size)
   expect(gives).to_contain_text("It waits for approval first.")
   page.locator(f'{SHEET} [data-act="ok"]').click()
   expect(page.locator(".nk-snack")).to_contain_text("Role shipper waits for approval")
-  state = page.locator("#roles-fields .nk-state-chip" if size == DESK else "#roles-head .nk-state-chip")
+  # In the list, marked, with the focus on it.
+  expect(row(page, "shipper")).to_be_focused()
+  state = page.locator("#roles-rows [data-fresh] .nk-state-chip")
   expect(state).to_have_text("Waits for approval")
   expect(state).to_be_visible()
 
@@ -1437,9 +1461,10 @@ def test_a_place_where_the_person_may_create_says_nothing_of_approval(still_page
   page = opened_on(opened, stand, DESK)
   new_role(page, alone=True)
   gives = page.locator(f"{SHEET} .role-gives")
+  expect(gives).to_have_text("Nobody gets anything until you give this role.")
+  chosen(page, "owner", "The whole installation")
   expect(gives).to_contain_text("It waits for approval first.")
-  page.locator(f'{SHEET} [data-pick="owner"]').click()
-  page.locator('.nk-menu [role="menuitemradio"]', has_text="Organization example").click()
+  chosen(page, "owner", "Organization example")
   expect(gives).to_have_text("Nobody gets anything until you give this role.")
 
 
@@ -1459,11 +1484,11 @@ def test_what_the_instance_offers_not_read_is_said_and_read_again(still_page):
   stand.reads[KINDS] = (503, {"error": {"code": "Unavailable", "message": "x"}})
   page = opened_on(opened, stand, PHONE)
   new_role(page)
-  page.locator(f'{SHEET} [data-act="add-rule"]').click()
   expect(page.locator(f"{SHEET} .role-hint")).to_have_text("What this instance offers could not be read.")
   stand.publish()
   page.locator(f'{SHEET} [data-act="kinds-again"]').click()
-  expect(chip(page, "reef", "release")).to_be_visible()
+  choose_reef(page, "release")
+  expect(chip(page, "kinds", "releases")).to_be_visible()
 
 
 @pytest.mark.parametrize("size", SIZES)

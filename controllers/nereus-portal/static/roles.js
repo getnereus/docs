@@ -11,6 +11,7 @@
 // there is: the screen says "nobody has it" only to who may list every Binding. Every text through textContent.
 
 import { dataTable } from "./data-table.js";
+import { landed } from "./form-dialog.js";
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
 import { CHECK_FOR, asked, sayHeld } from "./onboard.js";
@@ -47,7 +48,7 @@ const TEXTS = {
     factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", factState: "State", fields: "Fields", command: "Command", anywhere: "Anywhere",
     colAllows: "In words", colRule: "Rule", colWho: "Who", colWhere: "Where", oneByOne: "remove access from one at a time", mayNotRemove: "you cannot remove it here",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
-    bindingsUnread: "Who has it could not be read.", newRole: "New role", more: "More", edit: "Edit", remove: "Delete",
+    bindingsUnread: "Who has it could not be read.", newRole: "New role", fresh: "new", openIt: "Open", mayNot: { what: "You cannot create a role here", why: "You may not create roles in this place.", next: "Ask an administrator." }, notKnown: { what: "New role did not open", why: "Whether you may create a role here could not be checked." }, tryAgain: "Try again", more: "More", edit: "Edit", remove: "Delete",
     lockedHint: "To give less than this, make a role of your own.",
     readOnly: "You may see the roles, not change them: ask an administrator.",
     noneTitle: (org) => (org ? `You may not see the roles of ${org}` : "You may not see the roles"), noneLine: "Ask an administrator for the right to see them.",
@@ -66,7 +67,7 @@ const TEXTS = {
     factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", factState: "Estado", fields: "Campos", command: "Comando", anywhere: "Em qualquer lugar",
     colAllows: "Em palavras", colRule: "Regra", colWho: "Quem", colWhere: "Onde", oneByOne: "tire o acesso de um por vez", mayNotRemove: "você não pode tirá-lo aqui",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
-    bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", more: "Mais", edit: "Editar", remove: "Apagar",
+    bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", fresh: "novo", openIt: "Abrir", mayNot: { what: "Você não pode criar um papel aqui", why: "Você não pode criar papéis neste lugar.", next: "Peça a um administrador." }, notKnown: { what: "Novo papel não abriu", why: "Não foi possível verificar se você pode criar um papel aqui." }, tryAgain: "Tentar de novo", more: "Mais", edit: "Editar", remove: "Apagar",
     lockedHint: "Para dar menos do que isto, crie um papel seu.",
     readOnly: "Você pode ver os papéis, não mudar: peça a um administrador.",
     noneTitle: (org) => (org ? `Você não pode ver os papéis de ${org}` : "Você não pode ver os papéis"), noneLine: "Peça a um administrador o direito de vê-los.",
@@ -77,8 +78,8 @@ const TEXTS = {
 export const textOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
 
 export function routeOf(hash) {
-  const found = /^#\/roles(?:\/([^/]*))?\/?$/.exec(typeof hash === "string" ? hash : "");
-  return found && { role: found[1] && NAME.test(found[1]) ? found[1] : null };
+  const found = /^#\/roles(?:\/([^/]*?))?\/?(\?new)?$/.exec(typeof hash === "string" ? hash : "");
+  return found && { role: found[1] && NAME.test(found[1]) ? found[1] : null, ...(found[2] && !found[1] ? { making: true } : {}) };
 }
 export const hashOf = (role) => (role ? `#/roles/${role}` : "#/roles");
 export const getCommand = (role) => `nereus authorization role get ${shellWord(role)}`;
@@ -137,7 +138,7 @@ export function rolesScreen(deps) {
     return node;
   };
   const state = {
-    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false,
+    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false, fresh: null, making: false,
     live: { updated: null, reading: false, failed: false },
   };
   let pick = null;
@@ -182,7 +183,7 @@ export function rolesScreen(deps) {
     act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : id === "role" ? newRole(from) : newBinding(null, from)),
     things: (n) => t().things(n), select: { acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
-      { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
+      { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(state.fresh === role.name ? [freshChip()] : []), ...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
       { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn), choose: (role) => (role.platform ? "platform" : "own") },
       { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length), find: (role) => ruleTexts(role, deps.lang()).join("\n") },
       { id: "bindings", label: () => t().colBindings, value: (role) => (state.bindings ? givenBy(role) : null), text: (role) => holdersWords(role, t()) },
@@ -292,10 +293,11 @@ export function rolesScreen(deps) {
     return Boolean(found.ok && found.body && found.body.allowed !== true && found.body.ask);
   };
   // Where something new may be made, of the installation, the bar's Organization and its Project; the widest first.
-  const startsFor = (kinds) => {
+  const placesHere = () => {
     const [organization, project] = [deps.organization(), deps.active()];
-    return [null, ...(organization ? [{ kind: "Organization", id: organization }] : []), ...(project ? [{ kind: "Project", id: project }] : [])].filter((node) => may("create", kinds, node));
+    return [null, ...(organization ? [{ kind: "Organization", id: organization }] : []), ...(project ? [{ kind: "Project", id: project }] : [])];
   };
+  const startsFor = (kinds) => placesHere().filter((node) => may("create", kinds, node));
 
   // A team by its name, with where it is when another has the same; by its id when it was not listed.
   const teamName = (id) => {
@@ -363,16 +365,60 @@ export function rolesScreen(deps) {
     };
   };
   const newRole = (from) => writing(from, async () => {
-    const [start = null] = startsFor("roles");
-    const { landed, after } = opening();
-    const made = await roleSheet(ui, from, { start, landed });
+    // Where the person is, when they may there; a wider place is theirs to pick.
+    const start = startsFor("roles").at(-1) || null;
+    state.fresh = null;
+    const made = await roleSheet(ui, from, { start });
     if (made) {
-      await after(made.name);
-      if (made.held) {
-        sayHeld(kit, anchor(null), { hold: made.held, name: made.name, waits: formWords(deps.lang()).waits(made.name), lang: deps.lang() });
-      }
+      await told(made);
     }
   });
+  // What was made is told where it is (#4870): its row marked and with the focus, and a notice that leads to it (form-dialog.js's landed).
+  const told = async (made) => {
+    const left = view.location.hash;
+    state.fresh = made.name;
+    if (pick && !section.hidden) {
+      closeItem();
+    }
+    await landed(anchor(null), {
+      said: made.held ? "" : formWords(deps.lang()).ends.create(made.name).saved.join(""), action: t().openIt, open: () => opened(made.name), read: load(),
+      stays: () => !section.hidden && !pick && [left, hashOf(null)].includes(view.location.hash) && Boolean(roleOf(made.name)),
+      row: () => {
+        if (frame.table()) {
+          table.reveal(made.name);
+        } else if (!matches(roleOf(made.name), state.query, deps.lang())) {
+          state.query = filter.value = "";
+          draw();
+        }
+        return rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(made.name)}"]`);
+      },
+    });
+    if (made.held) {
+      sayHeld(kit, anchor(null), { hold: made.held, name: made.name, waits: formWords(deps.lang()).waits(made.name), lang: deps.lang() });
+    }
+  };
+  // The address of New role (#/roles?new), once what the person may do is known; it opens it once, never again on a reload.
+  const making = () => {
+    if (!state.making || !state.loaded || section.hidden) {
+      return;
+    }
+    const may = startsFor("roles").length > 0;
+    if (!may && state.asking) {
+      return;
+    }
+    state.making = false;
+    if (may) {
+      newRole(null);
+    } else if (placesHere().some((node) => rights.unsure("create", "roles", node))) {
+      // Asked again, its answer draws the screen, which comes back here.
+      kit.refused(anchor(null), { ...t().notKnown, next: { label: t().tryAgain, run: () => {
+        state.making = true;
+        rights.refresh();
+      } } });
+    } else {
+      kit.refused(anchor(null), t().mayNot);
+    }
+  };
   const editRole = (role, from) => writing(from, async () => {
     let reading = null;
     const saved = await roleSheet(ui, from, { role, landed: () => {
@@ -388,12 +434,12 @@ export function rolesScreen(deps) {
   const shownNames = () => (frame.table() ? table.ids() : groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name));
   // Whether the person may delete a role from the list, asked of can-i as it is ticked: null until the first answer, which then holds while
   // it is asked again. The platform's own are never deleted here; what the API refuses is told once it did.
-  const told = new Map();
+  const answers = new Map();
   const answered = (key, yes) => {
     if (yes || !state.asking) {
-      told.set(key, yes);
+      answers.set(key, yes);
     }
-    return told.get(key) ?? null;
+    return answers.get(key) ?? null;
   };
   const mayDelete = (role) => (role.platform ? false : answered(`role ${role.name}`, may("delete", "roles", role.owner)));
   // What the strip over who has the role offers: the access of one, taken away as from its row on a phone.
@@ -601,6 +647,7 @@ export function rolesScreen(deps) {
 
   // ---- Drawing.
   const roleIcon = (role) => deps.icon(role.locked ? "lock" : role.platform ? "verified-user" : "key");
+  const freshChip = () => h("span", "nk-fresh", t().fresh);
   const heldChip = (words) => stateChip(doc, "waiting", words.waits);
   // On a ticked role whose delete failed: why is in the strip, and in the chip's tooltip.
   const missedChip = (why) => {
@@ -618,7 +665,8 @@ export function rolesScreen(deps) {
     tile.setAttribute("aria-hidden", "true");
     tile.append(roleIcon(role));
     const name = h("span", "nk-pane-row-name", role.name);
-    name.append(...(role.held ? [heldChip(words)] : []));
+    row.toggleAttribute("data-fresh", state.fresh === role.name);
+    name.append(...(state.fresh === role.name ? [freshChip()] : []), ...(role.held ? [heldChip(words)] : []));
     const count = state.bindings ? givenBy(role) : null;
     const waiting = heldBy(role).length - (count || 0);
     const meta = [
@@ -647,7 +695,7 @@ export function rolesScreen(deps) {
     const roles = state.roles || [];
     const lacks = [...(roles.some((each) => !each.platform) ? [] : [words.noOwn]), ...(roles.some((each) => each.platform) ? [] : [words.platformHidden])].join(" ");
     table.draw({
-      items: roles, current: pick && pick.name, loading: !state.loaded, label: words.roles,
+      items: roles, fresh: state.fresh, current: pick && pick.name, loading: !state.loaded, label: words.roles,
       actions: makes(), note: roles.length ? lacks : "", empty: lacks,
     });
     if (table.node.parentNode !== rows) {
@@ -893,6 +941,7 @@ export function rolesScreen(deps) {
       }
       // The shell draws the role's name, its way back and its buttons, and takes them away.
       changed();
+      view.queueMicrotask(making);
       // Opened from the table, which is gone with the name that had the focus: on the way back to it.
       if (!left && pick && frame.table() && listed) {
         deps.arrow().focus({ preventScroll: true });
@@ -959,6 +1008,13 @@ export function rolesScreen(deps) {
     refresh: () => (state.live.reading ? Promise.resolve() : load({ person: true })),
     open(route) {
       state.role = route.role;
+      if (route.role) {
+        state.fresh = null;
+      }
+      if (route.making) {
+        state.making = true;
+        view.history.replaceState(view.history.state, "", hashOf(null));
+      }
       bringTable();
       if (!state.loaded && !state.live.reading) {
         load({ skeleton: true });

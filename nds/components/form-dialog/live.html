@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form dialog · Nereus Design System</title>
+  <!-- The NDS's form dialog (#4870): the portal's own stylesheets and modules (form-dialog.js, search-list.js), never a copy. Opened with
+       ?theme=<id> it is the live page: a button per state, each opening the dialog in it, with no request; with no theme it shows
+       it once per theme of the portal's list, at 390 px and on a desktop. -->
+  <script src="../../../controllers/nereus-portal/static/theme.js"></script>
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
+  <link rel="stylesheet" href="../../../controllers/nereus-portal/static/kit.css">
+  <link rel="stylesheet" href="../../nds.css">
+  <style>
+    .nds-gallery iframe { height: 760px; }
+    .nds-demo { display: grid; gap: 16px; padding: 16px; }
+    .nds-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  </style>
+</head>
+<body>
+  <main id="nds"></main>
+  <script type="module">
+    import { about, framedTheme, gallery } from "../../nds.js";
+    import { field, mark } from "../../../controllers/nereus-portal/static/actions.js";
+    import { formDialog } from "../../../controllers/nereus-portal/static/form-dialog.js";
+    import { searchList } from "../../../controllers/nereus-portal/static/search-list.js";
+
+    const doc = document;
+    const main = doc.getElementById("nds");
+    const theme = framedTheme();
+    const h = (tag, cls = "", text = "") => {
+      const node = doc.createElement(tag);
+      if (cls) node.className = cls;
+      if (text) node.textContent = text;
+      return node;
+    };
+    const head = h("header", "nds-head");
+    head.append(h("h1", "", "Form dialog"), h("p", "", "Component · Alpha · 0.1.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+
+    const REEFS = [{ id: "*", title: "Every Reef", sub: "All of them, also those installed later.", every: true }, { id: "build", sub: "1 kind: Builds" }, { id: "release", sub: "2 kinds: Channels, Releases" }, { id: "teams", sub: "2 kinds: Members, Teams" }];
+    const open = (from, state) => {
+      const named = field(doc, { name: "name", label: "Name", required: true, help: "Lowercase letters, digits and '-', starting with a letter.", value: ["saving", "failed", "leaving"].includes(state) ? "deploy-reader" : "" });
+      const input = named.querySelector("input");
+      const reef = searchList(doc, { name: "reef", label: "Reef", placeholder: "Search the Reefs", items: () => REEFS, none: (typed) => `No Reef matches "${typed}".`, pick: () => {} });
+      const body = h("div");
+      body.append(named, reef.node);
+      let tries = 0;
+      return formDialog(from, {
+        title: ["New ", "Role"], scope: "in Project storefront", size: state === "fit" ? "fit" : "large", body, verb: "Create", busy: "Creating…",
+        touched: () => Boolean(input.value), lost: "The role is not created, and its rules are lost.",
+        save: () => {
+          mark(named, input.value.trim() ? "" : "Name is required.");
+          if (!input.value.trim()) {
+            input.focus();
+            return false;
+          }
+          tries += 1;
+          return new Promise((done) => {
+            if (state !== "saving") {
+              setTimeout(() => done(state === "failed" && tries === 1 ? { why: "It allows more than you have there: ask an administrator.", next: "What you typed is still in the form." } : true), 300);
+            }
+          });
+        },
+        feedback: () => ({ failed: ["Role ", input.value, " was not created"], unknown: ["Role ", input.value, " may not have been created"] }),
+      });
+    };
+
+    if (!theme) {
+      main.append(head, await about(doc), gallery(doc));
+    } else {
+      const demo = h("div", "nds-demo");
+      const row = h("div", "nds-row");
+      const button = (label, press = "") => {
+        const node = h("button", "nk-button", label);
+        node.type = "button";
+        node.addEventListener("click", () => {
+          open(node, node.dataset.ndsState);
+          if (press) {
+            doc.querySelector(`.nk-form-dialog [data-act="${press}"]`).click();
+          }
+        });
+        row.append(node);
+        return node;
+      };
+      button("Large").dataset.ndsState = "large";
+      button("Fits its form").dataset.ndsState = "fit";
+      button("A field to fix", "ok").dataset.ndsState = "refused";
+      button("While it saves", "ok").dataset.ndsState = "saving";
+      button("Not saved", "ok").dataset.ndsState = "failed";
+      button("Left with something typed", "cancel").dataset.ndsState = "leaving";
+      demo.append(h("p", "", "Each button opens the dialog in one of its states; nothing is sent."), row);
+      main.append(head, demo);
+    }
+  </script>
+</body>
+</html>

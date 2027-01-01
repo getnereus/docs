@@ -12,10 +12,10 @@
   "AF6": "0.2.0"
  },
  "maturity": "Alpha",
- "version": "0.3.0",
+ "version": "0.4.0",
  "approved": {
   "by": "owner",
-  "date": "2026-12-28"
+  "date": "2026-12-31"
  },
  "summary": "A control that sends a write (create, change, delete, bind) answers the press at once, holds still while the write runs, comes back when it ends and says what happened. The kit's busy button (actions.js's busy and busyClick) does the first three; the kit's outcome (outcome.js) or a snack says the last.",
  "rules": [
@@ -41,7 +41,7 @@
   },
   {
    "id": "AF5",
-   "rule": "The outcome is said where the person looks: a create, an edit or a delete fills its form with the outcome, green or red, from the pressed button; a question asked in a dialog ends over the whole screen on a phone, and in the dialog on a computer; a small or repeated action says it in a snack, and its refusal in the refusal's words.",
+   "rule": "The outcome is said where the person looks: a create, an edit or a delete fills its form with the outcome, green or red, from the pressed button; a question asked in a dialog ends over the whole screen on a phone, and in the dialog on a computer; the dialog of a New screen closes, and the list marks the new row and a snack names it; a small or repeated action says it in a snack, and its refusal in the refusal's words.",
    "judgement": "whether the words say what happened is read by a person; no check reads their meaning"
   },
   {

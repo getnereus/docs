@@ -183,6 +183,12 @@ export function drawRefresh(frame, live, context, run) {
   if (body && !frame.contains(lines[1].node)) {
     body.before(lines[1].node);
   }
+  // A screen alone in its frame gives the line the one control that acts on the whole screen (#4852, the Home's Arrange): before the
+  // refresh, which stays where it is on every screen.
+  const tool = body && body.querySelector(":scope > [data-refresh-tool]");
+  if (tool) {
+    lines[1].node.querySelector('[data-act="refresh"]').before(tool);
+  }
   for (const line of lines) {
     line.draw(live, context);
   }
@@ -192,7 +198,7 @@ export function drawRefresh(frame, live, context, run) {
 
 // ---- A redraw that keeps the focus.
 const KEYS = ["id", "role", "act", "kind", "team", "person", "project"];
-const signature = (node) => {
+export const signature = (node) => {
   const row = node.closest("[data-key]");
   return JSON.stringify([node.tagName, node.id, row ? row.dataset.key : null, ...KEYS.map((key) => node.dataset[key] ?? null)]);
 };

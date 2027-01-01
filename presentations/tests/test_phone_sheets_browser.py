@@ -190,14 +190,14 @@ def org_delete(still_page):
 def role_new(still_page):
   page = roles.opened_on(still_page[0], roles.roles_stand(), PHONE)
   roles.new_role(page)
-  return page, page.locator(".nk-sheet")
+  return page, page.locator("dialog.nk-form-dialog")
 
 
 def role_rule(still_page):
-  """The rule's editor open in the form, its chips and its two buttons over the sheet's own."""
+  """A rule being written in the form, its choices and its button over the dialog's own."""
   page, sheet = role_new(still_page)
-  sheet.locator('[data-act="add-rule"]').click()
-  roles.chip(page, "reef", "build").click()
+  roles.write_rule(page)
+  roles.choose_reef(page, "build")
   roles.chip(page, "kinds", "builds").click()
   still_page[1](roles.chip(page, "verbs", "see")).to_be_visible()
   return page, sheet
@@ -293,14 +293,14 @@ IN_VIEW = """() => {
     if (rect.top < top - 0.5 || rect.bottom > bottom + 0.5) found.push(`PS3: ${named} is at ${Math.round(rect.top)} to ${Math.round(rect.bottom)}, in view is ${top} to ${bottom}`);
     return rect;
   };
-  const buttons = [...box.querySelectorAll(".nk-sheet-actions button, .env-wiz-foot button, .nk-cli-actions button, .nk-dialog-actions button, .nk-picker-done")].filter((each) => each.getClientRects().length);
+  const buttons = [...box.querySelectorAll(".nk-sheet-actions button, .nk-form-dialog-foot button, .env-wiz-foot button, .nk-cli-actions button, .nk-dialog-actions button, .nk-picker-done")].filter((each) => each.getClientRects().length);
   if (!buttons.length) found.push("the sheet has no action");
   for (const button of buttons) {
     const rect = inside(button, `"${button.textContent}"`);
     const at = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
     if (rect.bottom <= bottom && !button.contains(at)) found.push(`PS3: "${button.textContent}" is covered by ${at && at.className}`);
   }
-  const head = box.querySelector(".nk-sheet-head, .env-wiz-head, .nk-cli-head");
+  const head = box.querySelector(".nk-sheet-head, .nk-form-dialog-head, .env-wiz-head, .nk-cli-head");
   if (head) inside(head, "the title");
   const active = document.activeElement;
   if (box.contains(active) && active.matches("input")) {
@@ -315,7 +315,7 @@ IN_VIEW = """() => {
 # The body scrolled to its end: its last control keeps a little room from the footer's divider.
 ROOM = """() => {
   const box = [...document.querySelectorAll("dialog[open]")].pop();
-  const body = box.querySelector(".nk-sheet-body"), foot = box.querySelector(".nk-sheet-actions");
+  const body = box.querySelector(".nk-sheet-body, .nk-form-dialog-body"), foot = box.querySelector(".nk-sheet-actions, .nk-form-dialog-foot");
   if (!body || !foot) return [];
   body.scrollTop = 1e6;
   const last = Math.max(...[...body.querySelectorAll("button, input, p, li")].filter((each) => each.getClientRects().length).map((each) => each.getBoundingClientRect().bottom));
@@ -341,6 +341,8 @@ def test_a_sheet_holds_together_on_a_phone_and_keeps_its_actions_over_the_keyboa
   settled(page, baseline.sheet_offenders)
   shot(page, f"{name}-keyboard")
   settled(page, lambda page: page.evaluate(ROOM))
+  # Back from the end of the form to the field being typed in, as the browser goes at the next letter.
+  page.evaluate("() => document.activeElement.scrollIntoView({ block: 'nearest' })")
   # Safari moves the visual viewport down to show the field: the sheet goes with it.
   keyboard(page, top=120)
   settled(page, in_view)
@@ -357,7 +359,7 @@ def test_the_portal_has_no_sheet_this_file_does_not_open():
   test_workload_secrets_browser.py, the MCP tools' in test_reef_installation_screen_tools_browser.py."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "delete-several.js", "env-create.js", "home-shortcuts.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "reef-tools.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
+  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "delete-several.js", "env-create.js", "form-dialog.js", "home-shortcuts.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "reef-tools.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

@@ -1,38 +1,34 @@
-// The Roles screen's writes (#3418): New role and Edit role, whose rules are added and removed one by one from what the instance
-// serves (GET /v1/core/kinds), and Delete. What the button does is said over it, in the sheet's foot, before it is pressed.
+// The Roles screen's writes (#3418): New role and Edit role, whose rules are rule-editor.js's, and Delete. What the
+// button does is said before it is pressed: beside New role's form, and over the buttons of Edit's sheet.
 //
 // Each sends what the CLI sends (PUT and DELETE /v1/authorization/roles/{name}), and the command and the YAML shown do the same.
 // The API decides: a refusal is one short sentence of this module, never the API's own message. Every text through textContent.
 
 import { deletion, mark, replacement } from "./actions.js";
+import { formDialog, rescope } from "./form-dialog.js";
 import { ACT_FOR, CHECK_FOR, sure, whyUnsure } from "./onboard.js";
 import { readRequest } from "./organizations.js";
+import { givesOf, rulesEditor } from "./rule-editor.js";
 import { deleteSeveral } from "./delete-several.js";
 import { deleteDialog } from "./project-delete.js";
-import { BINDINGS, KINDS, NAME, ROLES, VERBS, bindingsOf, cap, exact, HELD, kindName, madeOf, reachOf, ruleRow, sameNode, whoOf } from "./role-rules.js";
+import { BINDINGS, NAME, ROLES, bindingsOf, cap, exact, HELD, madeOf, reachOf, sameNode, whoOf } from "./role-rules.js";
 import { lockField } from "./team-form.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
 import { scalar, yamlLines } from "./yaml.js";
 
 export const API_VERSION = "authorization.getnereus.dev/v1alpha1";
-// The API's limits on a Role (reefs/authorization/roles.yaml).
-const RULES_MOST = 64;
 
 const TEXTS = {
   en: {
     lang: "en",
     cancel: "Cancel", close: "Close", save: "Save",
-    newRole: "New role", editRole: (name) => `Edit role ${name}`,
+    newRole: "New role", title: ["New ", "Role"], inPlace: (place) => `in ${place}`, create: "Create", creating: "Creating…", discards: "The role is not created, and its rules are lost.", editRole: (name) => `Edit role ${name}`,
     name: "Name", nameHelp: "Lowercase letters, digits and '-', starting with a letter.", nameKept: "A role keeps its name.",
     nameInvalid: "A name takes lowercase letters, digits and '-', starting with a letter, at most 63.", nameTaken: "Another role has this name: choose another.",
     required: (label) => `${label} is required.`,
     given: "Where it can be given", givenHelp: "There and in everything under it.", givenKept: "A role stays where it was created.",
     whole: "The whole installation", aProject: "Another Project…", chooseProject: "Choose the Project",
-    rules: "Rules", addRule: "Add a rule", removeRule: (words) => `Remove the rule: ${words}`, added: "new", needsRule: "A role needs one rule at least.", mostRules: `A role takes ${RULES_MOST} rules at most.`,
-    reef: "Reef", everyReef: "Every Reef", kindsOf: "What", allKinds: "All of them", may: "May", allVerbs: "Everything",
-    chips: { see: "See", create: "Create", apply: "Change", delete: "Delete", deploy: "Deploy", connect: "Connect" },
-    chooseRule: "Choose what, and what it may do.", add: "Add rule", hasRule: "The role has this rule already.", pending: "Add this rule first, or cancel it.",
-    kindsReading: "Reading what this instance offers…", kindsUnread: "What this instance offers could not be read.", again: "Try again",
+    gives: "What it gives", noRule: "No rule yet: a role needs one at least.",
     newReach: "Nobody gets anything until you give this role.", waitsFirst: "It waits for approval first.", everythingReach: { all: "This role gives everything to whoever has it.", allButConnect: "Whoever has it may do everything, but not connect to an Environment." },
     editReach: (n) => `It changes at once for the ${n} ${n === 1 ? "Binding" : "Bindings"} of this role.`, editReachSeen: (n) => `It changes at once for whoever has it, ${n} ${n === 1 ? "Binding" : "Bindings"} you can see.`,
     editNobody: "Nobody has this role yet.", editUnseen: "It changes at once for whoever has it.",
@@ -52,7 +48,7 @@ const TEXTS = {
     madeWaits: (name) => `Role ${name} was asked for by the try before this one, and waits for approval. Save again to create this one too.`,
     waitsAsIs: (name) => `Role ${name} was asked for by the try before this one, and waits for approval as it was: it takes no change until then.`,
     notChanged: (name) => `Role ${name} was created by the try before this one, without the last change.`,
-    after: { check: "Check the list before you try again.", kept: "What you typed is still in the form.", signin: "What you typed is still in the form: copy it, then sign in again.", again: "Try again in a moment." },
+    after: { check: "Check the list before you try again.", kept: "What you typed is still in the form.", reads: "What you typed is still in the form. Try again checks first whether it was created.", signin: "What you typed is still in the form: copy it, then sign in again.", again: "Try again in a moment." },
     deletion: {
       remove: "Delete", cancel: "Cancel", close: "Close", again: "Try again", checking: "Checking who has it…", list: "Who has it", goesList: "",
       title: (name) => `Delete ${name}?`, heldTitle: (name) => `${name} is still in use`, failedTitle: (name) => `${name} was not deleted`,
@@ -72,17 +68,13 @@ const TEXTS = {
   "pt-BR": {
     lang: "pt-BR",
     cancel: "Cancelar", close: "Fechar", save: "Salvar",
-    newRole: "Novo papel", editRole: (name) => `Editar o papel ${name}`,
+    newRole: "Novo papel", title: ["Novo ", "papel"], inPlace: (place) => `em ${place}`, create: "Criar", creating: "Criando…", discards: "O papel não é criado, e as regras dele se perdem.", editRole: (name) => `Editar o papel ${name}`,
     name: "Nome", nameHelp: "Letras minúsculas, dígitos e '-', começando por uma letra.", nameKept: "Um papel mantém o nome.",
     nameInvalid: "Um nome leva letras minúsculas, dígitos e '-', começando por uma letra, até 63.", nameTaken: "Outro papel tem este nome: escolha outro.",
     required: (label) => `${label} é obrigatório.`,
     given: "Onde pode ser dado", givenHelp: "Ali e em tudo abaixo.", givenKept: "Um papel fica onde foi criado.",
     whole: "A instalação inteira", aProject: "Outro Projeto…", chooseProject: "Escolha o Projeto",
-    rules: "Regras", addRule: "Adicionar uma regra", removeRule: (words) => `Tirar a regra: ${words}`, added: "nova", needsRule: "Um papel precisa de uma regra, pelo menos.", mostRules: `Um papel leva no máximo ${RULES_MOST} regras.`,
-    reef: "Reef", everyReef: "Todos os Reefs", kindsOf: "O quê", allKinds: "Todos", may: "Pode", allVerbs: "Tudo",
-    chips: { see: "Ver", create: "Criar", apply: "Alterar", delete: "Apagar", deploy: "Fazer deploy", connect: "Conectar" },
-    chooseRule: "Escolha o quê, e o que pode fazer.", add: "Adicionar", hasRule: "O papel já tem esta regra.", pending: "Adicione antes esta regra, ou cancele-a.",
-    kindsReading: "Lendo o que esta instância oferece…", kindsUnread: "Não foi possível ler o que esta instância oferece.", again: "Tentar de novo",
+    gives: "O que ele dá", noRule: "Nenhuma regra ainda: um papel precisa de ao menos uma.",
     newReach: "Ninguém recebe nada até você dar este papel.", waitsFirst: "Antes, espera aprovação.", everythingReach: { all: "Este papel dá tudo a quem o tiver.", allButConnect: "Quem o tiver pode tudo, menos conectar a um Environment." },
     editReach: (n) => `Muda na hora para ${n === 1 ? "o 1 Binding" : `os ${n} Bindings`} deste papel.`, editReachSeen: (n) => `Muda na hora para quem o tem, ${n} ${n === 1 ? "Binding" : "Bindings"} que você pode ver.`,
     editNobody: "Ninguém tem este papel ainda.", editUnseen: "Muda na hora para quem o tem.",
@@ -100,7 +92,7 @@ const TEXTS = {
     madeWaits: (name) => `O papel ${name} foi pedido pela tentativa anterior, e espera aprovação. Salve de novo para criar este também.`,
     waitsAsIs: (name) => `O papel ${name} foi pedido pela tentativa anterior, e espera aprovação como estava: até lá, não muda.`,
     notChanged: (name) => `O papel ${name} foi criado pela tentativa anterior, sem a última mudança.`,
-    after: { check: "Confira a lista antes de tentar de novo.", kept: "O que você digitou continua no formulário.", signin: "O que você digitou continua no formulário: copie e entre de novo.", again: "Tente de novo daqui a pouco." },
+    after: { check: "Confira a lista antes de tentar de novo.", kept: "O que você digitou continua no formulário.", reads: "O que você digitou continua no formulário. Tentar de novo verifica antes se foi criado.", signin: "O que você digitou continua no formulário: copie e entre de novo.", again: "Tente de novo daqui a pouco." },
     deletion: {
       remove: "Apagar", cancel: "Cancelar", close: "Fechar", again: "Tentar de novo", checking: "Vendo quem o tem…", list: "Quem tem", goesList: "",
       title: (name) => `Apagar ${name}?`, heldTitle: (name) => `${name} ainda está em uso`, failedTitle: (name) => `${name} não foi apagado`,
@@ -162,27 +154,6 @@ export function reasonOf(found, reasons) {
     return byStatus[found.status];
   }
   return !found.status ? reasons.silent : found.status < 500 ? reasons.invalid : reasons.down;
-}
-
-// ---- The editor's pure part.
-// What GET /v1/core/kinds answers, by Reef: [[reef, [plural, ...]], ...], in the alphabet's order.
-export function offeredOf(items) {
-  const reefs = new Map();
-  for (const { reef, plural } of Array.isArray(items) ? items : []) {
-    if (reef && plural) {
-      reefs.set(reef, [...(reefs.get(reef) || []), plural].sort());
-    }
-  }
-  return [...reefs].sort(([one], [other]) => (one < other ? -1 : 1));
-}
-
-// The verbs after a chip is pressed: "see" is list and get, "*" is all of them, and connect stays beside it, which "*" never gives (#3440).
-export function pressed(verbs, id) {
-  const has = (each) => verbs.includes(each);
-  const all = (each) => each === "*" || each === "connect";
-  const next = id === "see" ? (has("list") && has("get") ? verbs.filter((each) => each !== "list" && each !== "get") : [...verbs.filter((each) => each !== "*"), "list", "get"])
-    : has(id) ? verbs.filter((each) => each !== id) : id === "*" ? [...verbs.filter(all), "*"] : [...(id === "connect" ? verbs : verbs.filter((each) => each !== "*")), id];
-  return [...(next.includes("*") ? ["*"] : []), ...VERBS.filter((verb) => next.includes(verb))];
 }
 
 // ---- The pieces of a form. ui: the screen's own (roles.js): doc, kit, deps, h, button, ask, may, state, placed, heldBy, anchor, load.
@@ -271,11 +242,15 @@ export function refusalLine(ui) {
   };
 }
 
-// What the button does, over the buttons, while the form scrolls under it.
-export function foot(ui, form) {
+// What the button does: over the buttons, while the form scrolls under it, or in the place given.
+export function foot(ui, form, place = null) {
   const node = ui.h("p", "nk-notice role-gives");
   node.setAttribute("role", "status");
-  form.closest(".nk-sheet").querySelector(".nk-sheet-actions").before(node);
+  if (place) {
+    place.append(node);
+  } else {
+    form.closest(".nk-sheet").querySelector(".nk-sheet-actions").before(node);
+  }
   return (text, { small = "", warning = false } = {}) => {
     node.toggleAttribute("data-tone", false);
     if (warning) {
@@ -434,15 +409,14 @@ export function deletes(ui, { url, made, request, words, whyOf }) {
   };
 }
 
-// ---- New role and Edit role, which end in the outcome that fills the form (#4535). landed(name) is called as soon as it is saved, under
-// the green. Resolves { name, held }, held the answer's field, or true, when a Gate holds it until it is approved, or null.
+// ---- New role, in the dialog of a New screen (#4870): what it made is told by the list. And Edit role, which ends in the outcome that
+// fills its sheet (#4535), landed(name) called as soon as it is saved, under the green. Resolves { name, held }, held the answer's field, or true, when a Gate holds it until it is approved, or null.
 export async function roleSheet(ui, from, { role = null, start = null, landed = () => {} } = {}) {
   const { h, kit, deps, doc, state } = ui;
   const lang = deps.lang();
   const words = textOf(lang);
   const cli = teamWords(lang).cli;
   const before = role ? role.rules.map(exact) : [];
-  let rules = role ? [...role.rules] : [];
   let owner = role ? role.owner : start;
   const form = h("div", "team-form role-form");
   const refusal = refusalLine(ui);
@@ -453,22 +427,28 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
     lockField(doc, deps, nameBox);
   }
   const place = h("div");
-  const list = h("ul", "role-rules");
-  const rulesError = h("p", "nk-field-error");
-  rulesError.setAttribute("role", "alert");
-  rulesError.hidden = true;
-  const add = ui.button("nk-button", null, { act: "add-rule" });
-  add.append(deps.icon("add"), h("span", "", words.addRule));
-  const editor = h("div", "role-editor");
-  editor.hidden = true;
-  form.append(refusal.node, nameBox, place, h("p", "nk-field-label", words.rules), list, rulesError, add, editor);
+  const editor = rulesEditor(ui, { rules: role ? role.rules : [], isNew: (rule) => Boolean(role) && !before.includes(exact(rule)), changed: () => tell() });
+  // New role has the room to read back what it gives, beside the form as it is written.
+  const sum = h("aside", "role-sum");
+  const lines = h("ul");
+  if (role) {
+    form.append(refusal.node, nameBox, place, editor.node);
+  } else {
+    const pair = h("div", "role-pair");
+    pair.append(nameBox, place);
+    const main = h("div", "role-main");
+    main.append(pair, editor.node);
+    sum.setAttribute("aria-label", words.gives);
+    sum.append(h("h3", "", words.gives), lines);
+    form.append(refusal.node, main, sum);
+  }
   let say = () => {};
   let save = null;
   // The rules of an edit whose answer never came.
   const lost = [];
 
   const differs = () => {
-    const now = rules.map(exact);
+    const now = editor.rules().map(exact);
     return { added: now.filter((each) => !before.includes(each)).length, removed: before.filter((each) => !now.includes(each)).length };
   };
   // How many a change reaches: a Binding that waits for its approval gives nothing yet, and a list may be a part of what there is.
@@ -479,6 +459,9 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
   };
   const waits = holdOf(ui, "roles", () => tell());
   const tell = () => {
+    const rules = editor.rules();
+    const gives = givesOf(rules, lang);
+    lines.replaceChildren(...(gives.length ? gives : [words.noRule]).map((line) => h("li", "", line)));
     const { added, removed } = differs();
     const changed = role && (added || removed) ? cap(words.changes(added, removed)) : "";
     const first = !role && waits(owner) ? words.waitsFirst : "";
@@ -492,7 +475,11 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
       save.disabled = !added && !removed && !lost.length;
     }
   };
+  const scope = () => (owner ? words.inPlace(ui.placed(owner).title) : ui.placed(null).inPlace);
   const paint = () => {
+    if (!role) {
+      rescope(form, scope());
+    }
     place.replaceChildren(placeField(ui, {
       name: "owner", label: words.given, value: owner, locked: Boolean(role), help: role ? words.givenKept : words.givenHelp, allowed: (node) => ui.may("create", "roles", node), pick: (node) => {
         owner = node;
@@ -500,119 +487,16 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
         place.querySelector("button").focus();
       },
     }));
-    list.replaceChildren(...rules.map((rule, index) => ruleRow(doc, deps.icon, rule, lang, {
-      added: role && !before.includes(exact(rule)) ? words.added : "",
-      remove: { label: words.removeRule, run: () => {
-        rules = rules.filter((each) => each !== rule);
-        paint();
-        // The next rule's button takes the focus of the one that went.
-        const rest = list.querySelectorAll("button");
-        (rest[Math.min(index, rest.length - 1)] || add).focus();
-      } },
-    })));
-    list.hidden = !rules.length;
-    rulesError.hidden = rulesError.hidden || rules.length > 0;
     tell();
   };
 
-  // The rule's editor: a Reef, what of it and what may be done, each a chip; nothing is typed.
-  let pending = false;
-  const shut = () => {
-    pending = false;
-    rulesError.hidden = true;
-    editor.hidden = true;
-    editor.replaceChildren();
-    add.hidden = false;
-    add.focus();
-  };
-  async function edit() {
-    if (rules.length >= RULES_MOST) {
-      rulesError.textContent = words.mostRules;
-      rulesError.hidden = false;
-      return;
-    }
-    rulesError.hidden = true;
-    add.hidden = true;
-    editor.hidden = false;
-    const cancel = ui.button("nk-button", words.cancel, { variant: "text", act: "rule-cancel" });
-    cancel.addEventListener("click", shut);
-    const actions = (...more) => {
-      const row = h("div", "role-editor-actions");
-      row.append(cancel, ...more);
-      return row;
-    };
-    if (!state.kinds) {
-      const reading = h("p", "role-hint", words.kindsReading);
-      reading.setAttribute("role", "status");
-      editor.replaceChildren(reading, actions());
-      cancel.focus();
-      const found = await ui.ask(readRequest(KINDS, deps.token()), CHECK_FOR);
-      if (editor.hidden || !editor.isConnected) {
-        return;
-      }
-      if (!found.ok) {
-        const again = ui.button("nk-button", words.again, { act: "kinds-again" });
-        again.addEventListener("click", edit);
-        editor.replaceChildren(h("p", "role-hint", words.kindsUnread), actions(again));
-        again.focus();
-        return;
-      }
-      state.kinds = offeredOf(found.body.items);
-    }
-    const draft = { reef: state.kinds.length ? state.kinds[0][0] : "*", kinds: state.kinds.length ? [] : ["*"], verbs: [] };
-    const ok = ui.button("nk-button", words.add, { act: "rule-add" });
-    ok.addEventListener("click", () => {
-      rules = [...rules, { reef: draft.reef, kinds: [...draft.kinds], verbs: [...draft.verbs] }];
-      shut();
-      paint();
-    });
-    const chosen = () => {
-      pending = true;
-      rulesError.hidden = true;
-      drawEditor();
-    };
-    const drawEditor = () => {
-      const had = editor.contains(doc.activeElement) ? doc.activeElement.closest("[data-chips]") && [doc.activeElement.closest("[data-chips]").dataset.chips, doc.activeElement.dataset.id] : null;
-      const kinds = (state.kinds.find(([reef]) => reef === draft.reef) || [null, []])[1];
-      const sees = draft.verbs.includes("list") && draft.verbs.includes("get");
-      const connects = draft.reef === "environment" && (draft.kinds.includes("*") || draft.kinds.includes("environments"));
-      if (!connects) {
-        draft.verbs = draft.verbs.filter((verb) => verb !== "connect");
-      }
-      const ready = draft.kinds.length > 0 && draft.verbs.length > 0;
-      const twice = ready && rules.some((each) => exact(each) === exact(draft));
-      ok.disabled = !ready || twice;
-      const preview = h("ul", "role-rules");
-      preview.append(...(ready && !twice ? [ruleRow(doc, deps.icon, draft, lang)] : []));
-      const label = (text) => h("p", "nk-field-label", text);
-      editor.replaceChildren(
-        label(words.reef), chipsOf(ui, { name: "reef", label: words.reef, options: [{ id: "*", label: words.everyReef }, ...state.kinds.map(([reef]) => ({ id: reef, label: reef }))], on: (id) => draft.reef === id, press: (id) => {
-          Object.assign(draft, { reef: id, kinds: id === "*" ? ["*"] : [], verbs: draft.verbs });
-          chosen();
-        } }),
-        ...(draft.reef === "*" ? [] : [label(words.kindsOf), chipsOf(ui, { name: "kinds", label: words.kindsOf, options: [...kinds.map((kind) => ({ id: kind, label: kindName(kind, lang) })), { id: "*", label: words.allKinds }], on: (id) => draft.kinds.includes(id), press: (id) => {
-          draft.kinds = draft.kinds.includes(id) ? draft.kinds.filter((each) => each !== id) : id === "*" ? ["*"] : [...draft.kinds.filter((each) => each !== "*"), id];
-          chosen();
-        } })]),
-        label(words.may), chipsOf(ui, { name: "verbs", label: words.may, options: [...Object.entries(words.chips).filter(([id]) => id !== "connect" || connects).map(([id, said]) => ({ id, label: said })), { id: "*", label: words.allVerbs }], on: (id) => (id === "see" ? sees : draft.verbs.includes(id)), press: (id) => {
-          draft.verbs = pressed(draft.verbs, id);
-          chosen();
-        } }),
-        ready && !twice ? preview : h("p", "role-hint", twice ? words.hasRule : words.chooseRule), actions(ok),
-      );
-      const [group, id] = had || ["reef", draft.reef];
-      const chip = editor.querySelector(`[data-chips="${group}"] [data-id="${CSS.escape(id)}"]`);
-      if (chip) {
-        chip.focus({ preventScroll: Boolean(had) });
-      }
-    };
-    drawEditor();
-  }
-  add.addEventListener("click", () => edit());
-
+  // The names there were when it opened: one made by a lost try of this form is not taken.
+  const taken = new Set((state.roles || []).map((each) => each.name));
+  const misnamed = () => (role ? "" : !typed() ? words.required(words.name) : !NAME.test(typed()) ? words.nameInvalid : taken.has(typed()) ? words.nameTaken : "");
+  input.addEventListener("blur", () => !role && typed() && mark(nameBox, misnamed()));
   const typed = () => (role ? role.name : input.value.trim());
   // What the spec has besides its rules stays as it was.
-  const spec = () => ({ ...(role ? role.spec : owner ? { owner: { kind: owner.kind, id: owner.id } } : {}), rules });
+  const spec = () => ({ ...(role ? role.spec : owner ? { owner: { kind: owner.kind, id: owner.id } } : {}), rules: editor.rules() });
   let done = null;
   const took = (name, held) => {
     done = { name, held };
@@ -632,12 +516,10 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
   // Whether the try before made the role, whose last change is what this one's end tells.
   let part = false;
   const failed = (found, check) => (found.code === "Held" ? () => refusal.say(reasonOf(found, words.reasons)) : { ...failureOf(found, words), check });
+  // A create whose end nobody knows: its next try reads the API before it sends anything (creates).
+  const unsure = (said) => (said.known === false && !said.signin ? { ...said, next: words.after.reads } : said);
 
   const create = async (wanted) => {
-    const check = async () => {
-      const now = await tries.settle(wanted);
-      return now.done ? took(wanted.name, now.held) : told(now);
-    };
     const { done: made, held, other, unread, mine, found } = await tries.send(wanted);
     part = Boolean(mine);
     if (made) {
@@ -651,7 +533,7 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
       return told({ mine, held });
     }
     if (unread) {
-      return { ...unreadOf(unread, words), check };
+      return unsure(unreadOf(unread, words));
     }
     if (found.code === "AlreadyExists") {
       return () => {
@@ -659,7 +541,8 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
         input.focus();
       };
     }
-    return failed(found, tries.unsure() ? check : null);
+    const said = failed(found);
+    return typeof said === "function" ? said : unsure(said);
   };
 
   const change = async ({ name, spec: wanted }) => {
@@ -712,32 +595,32 @@ export async function roleSheet(ui, from, { role = null, start = null, landed = 
       form.inert = false;
     }
   };
-  const closed = kit.sheet(ui.anchor(from), {
-    title: role ? words.editRole(role.name) : words.newRole, body: form, verb: words.save, words: { ...cli, cancel: words.cancel, close: words.close },
-    command: () => (role ? `nereus authorization role apply --from-file ${role.name}.yaml` : createCommand(typed(), rules, owner)),
+  const options = {
+    ...(role ? { title: words.editRole(role.name), verb: words.save } : {
+      title: words.title, scope: scope(), verb: words.create, busy: words.creating, lost: words.discards, touched: () => Boolean(input.value || editor.rules().length || editor.touched()),
+    }),
+    body: form, words: { ...cli, cancel: words.cancel, close: words.close },
+    command: () => (role ? `nereus authorization role apply --from-file ${role.name}.yaml` : createCommand(typed(), editor.rules(), owner)),
     yaml: () => ({ name: typed() || words.newRole, file: `${typed() || "role"}.yaml`, text: yamlOf("Role", typed(), spec()) }),
     feedback: () => words.ends[role ? "save" : part ? "part" : "create"](typed()),
     save: () => {
       refusal.say("");
-      const wrong = role ? "" : !typed() ? words.required(words.name) : !NAME.test(typed()) ? words.nameInvalid : "";
+      const wrong = misnamed();
       mark(nameBox, wrong);
-      // A rule still in the editor is part of what the person means: nothing goes without it.
-      rulesError.textContent = pending ? words.pending : words.needsRule;
-      rulesError.hidden = !pending && rules.length > 0;
-      if (!wrong && pending) {
-        (editor.querySelector('[data-act="rule-add"]:not(:disabled)') || editor.querySelector("button")).focus();
-        rulesError.scrollIntoView({ block: "nearest" });
-        return false;
+      // A rule still being written is part of what the person means: nothing goes without it.
+      const whole = editor.check(Boolean(wrong));
+      if (wrong) {
+        input.focus();
       }
-      if (wrong || !rules.length) {
-        (wrong ? input : add.hidden ? editor.querySelector("button") : add).focus();
+      if (wrong || !whole) {
         return false;
       }
       return send();
     },
-  });
-  say = foot(ui, form);
-  save = form.closest(".nk-sheet").querySelector('[data-act="ok"]');
+  };
+  const closed = role ? kit.sheet(ui.anchor(from), options) : formDialog(ui.anchor(from), options);
+  say = foot(ui, form, role ? null : sum);
+  save = form.closest("dialog").querySelector('[data-act="ok"]');
   paint();
   await closed;
   if (!done && (lost.length || tries.unsure())) {

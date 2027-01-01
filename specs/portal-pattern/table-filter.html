@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The table: its header, its filter, its columns: a mockup</title>
+<!--
+  A mockup of point 4 of the owner's decision on #4696 (2026-12-31), drawn on the Roles list: the header as one strip, a
+  filter that pushes nothing down, what Esc does, columns resized by dragging and by keyboard, the table on an upright
+  tablet, the first rows above the on-screen keyboard, "failed" beside the name with Details, and the focus ring of a
+  name. It continues desktop-table.html (the approved table) and column-filters.html (today's filter), in the shell of
+  item-screen.html. Invented data only, no network, nothing built. Resizing, filtering, ordering, Esc and the keys work.
+
+  The strip at the very top is the mockup's own. Every state has an address:
+    ?option=a|b                  a, chosen by the owner on 2027-01-01 (#4696): one search field above the table; b: a filter in each column's header
+    &frame=desktop|side|tablet|phone   1280 x 800, 1024 x 768 (a tablet on its side), 768 x 1024, 390 x 844. A window too
+                                 small for the frame is filled instead, and its width chooses the layout: under 600 px the
+                                 phone's rows, under 840 the compact shell with the table, else the desktop
+    &kb=1|space                  the on-screen keyboard: drawn (350 px on a tablet on its side, 300 elsewhere), or only its
+                                 space taken (a window already made shorter). A real one is followed by the visual viewport
+    &filter=<text>               the filter to start with, in a's words: "from:platform rule"
+    &open=ask|done  &details=1   the delete of several: the question, or what became of each, the reason open
+    &theme=light|dark            (left out: the system's)
+    &widths=default              forget the widths kept on this device
+    &notes=1  &bare=1            the notes open; no strip, the frame alone at the window's size
+  The icons are the portal's own (static/icons.js: Material Symbols, Apache 2.0).
+-->
+<style>
+:root {
+  --sans: "Noto Sans", Ubuntu, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Ubuntu Mono", "Roboto Mono", Menlo, monospace;
+  /* The portal's tokens (static/app.css), copied. */
+  --nereus-surface: #fafafa; --nereus-surface-container-low: #fff; --nereus-outline-variant: #e5e5e5;
+  --nereus-on-surface: #0a0a0a; --nereus-on-surface-variant: #525252;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-error-container: #f9dedc; --nereus-on-error-container: #410e0b;
+  --nereus-success-text: #1d7337;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #fff;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --shadow: 0 12px 40px rgba(0, 0, 0, .22);
+  --ground: var(--nereus-surface-container); --panel: var(--nereus-surface-container-low);
+  --line: #d6d6d6; --keys: #d3d6dc; --key: #fff;
+  /* The table's own four (kit.css, .nk-data-table). */
+  --edge: var(--nereus-surface-container); --head: var(--nereus-surface-container-highest); --stripe: #f6f6f6; --rule: #cfcfcf;
+}
+[data-theme="dark"] {
+  --nereus-surface: #000; --nereus-surface-container-low: #0c0c0c; --nereus-outline-variant: #262626;
+  --nereus-on-surface: #f5f5f5; --nereus-on-surface-variant: #a3a3a3;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-error-container: #5c1512; --nereus-on-error-container: #f9dedc;
+  --nereus-success-text: #5cc27e;
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --shadow: 0 12px 40px #000;
+  --ground: var(--nereus-surface); --panel: var(--nereus-surface-container-low);
+  --line: #3a3a3a; --keys: #1c1c1e; --key: #4a4a4e;
+  --edge: var(--nereus-surface-container); --head: var(--nereus-surface-container-highest); --stripe: #141414; --rule: #3d3d3d;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font: 14px/20px var(--sans); color: var(--nereus-on-surface); background: var(--nereus-surface-container-highest); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-weight: inherit; font-size: inherit; } ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.mono { font-family: var(--mono); font-size: .93em; }
+.muted { color: var(--nereus-on-surface-variant); }
+.push { flex: 1 1 0; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+kbd { font: 11px/16px var(--mono); padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+
+/* ---- The mockup's own strip: not the portal. */
+.mock { background: #1b1b3a; color: #f4f4ff; font: 12px/18px var(--mono); position: relative; z-index: 20; }
+.mock .mrow { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px 12px; }
+.mock .mg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mock .mg > b { font-weight: 400; color: #b9b9e6; margin-right: 2px; }
+.mock button.mb { border: 1px solid #6c6cb4; border-radius: 4px; padding: 3px 8px; min-height: 26px; }
+.mock button.mb[aria-pressed="true"] { background: #f4f4ff; color: #1b1b3a; }
+.mock :focus-visible { outline-color: #fff; }
+.mock .slim { display: flex; align-items: center; gap: 6px; padding: 2px 8px; height: 48px; }
+.mock .slim button.mb { min-width: 44px; min-height: 44px; font: 700 14px/20px var(--sans); }
+.mock .slim .push { font: 13px/18px var(--sans); color: #dcdcf5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.mock .rest { max-height: 62vh; overflow: auto; }
+.mock .notes { padding: 2px 12px 12px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); font: 13px/19px var(--sans); }
+.mock .notes div { border: 1px solid #45458a; border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.mock .notes h2 { font-weight: 700; color: #fff; margin-bottom: 4px; } .mock .notes i { font-style: normal; color: #ffd98a; }
+.mock .notes b { color: #fff; } .mock .notes p + p { margin-top: 4px; } .mock kbd { border-color: #6c6cb4; color: #f4f4ff; }
+@media (max-width: 599px) { .mock .mrow button.mb { min-height: 40px; padding: 6px 12px; } .mock .rest { position: absolute; left: 0; right: 0; top: 48px; background: #1b1b3a; box-shadow: 0 12px 24px rgba(0, 0, 0, .5); max-height: calc(100dvh - 48px); } }
+body.bare { grid-template-rows: minmax(0, 1fr); } body.bare .mock { display: none; }
+
+/* ---- The stage and the frame. */
+.stage { overflow: auto; padding: 20px; display: grid; place-items: start center; }
+.frame { position: relative; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; background: var(--ground); border: 1px solid var(--nereus-outline-variant); border-radius: 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, .12); display: grid; grid-template-columns: minmax(0, 1fr); }
+.frame.desk { grid-template-columns: 232px minmax(0, 1fr); }
+.stage.real { padding: 0; overflow: hidden; place-items: stretch; } .stage.real .frame { border: 0; border-radius: 0; box-shadow: none; width: 100% !important; height: 100% !important; }
+
+/* ---- The shell. */
+.menu { border-right: 1px solid var(--nereus-outline-variant); padding: 12px; overflow: hidden; }
+.menu .brand { display: flex; align-items: center; gap: 10px; font: 700 16px/24px var(--sans); padding: 6px 10px 14px; }
+.menu .brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--md-sys-color-secondary-container); }
+.menu h3 { font: 500 12px/16px var(--sans); color: var(--nereus-on-surface-variant); padding: 14px 12px 6px; }
+.menu a { display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; color: inherit; text-decoration: none; }
+.menu a[aria-current] { background: var(--nereus-secondary-container); font-weight: 700; }
+.main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; position: relative; }
+.top { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 16px; min-width: 0; }
+.desk .top { padding: 0 20px 0 24px; }
+.top h1 { font: 700 18px/24px var(--sans); } .top .at { font-size: 12px; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.ib { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: var(--nereus-on-surface); position: relative; }
+.ib:hover { background: var(--nereus-surface-container-highest); }
+.ib[aria-expanded="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.sep { width: 1px; height: 24px; background: var(--line); margin: 0 6px; flex: none; }
+.status { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 24px; font-size: 12px; color: var(--nereus-on-surface-variant); }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--nereus-success-text); flex: none; }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; border-top: 1px solid var(--nereus-outline-variant); background: var(--ground); }
+.nav span { display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.nav span[aria-current] { color: var(--nereus-on-surface); font-weight: 700; }
+.fab { position: absolute; right: 16px; bottom: 80px; width: 56px; height: 56px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); z-index: 3; }
+.fab svg { width: 24px; height: 24px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--nereus-outline); font-weight: 500; white-space: nowrap; flex: none; }
+.btn svg { width: 18px; height: 18px; margin-left: -4px; }
+.btn.fill { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.btn.danger { border-color: var(--nereus-error); color: var(--nereus-error); }
+.btn.fill.danger { background: var(--nereus-error); color: var(--panel); }
+.touch .btn { height: 44px; border-radius: 22px; }
+.lnk { color: var(--md-sys-color-primary); font-weight: 700; padding: 6px 8px; border-radius: 6px; white-space: nowrap; flex: none; }
+.touch .lnk { min-height: 44px; }
+/* While the on-screen keyboard is open, what is under the list gives its room to the rows. */
+.typing :is(.status, .nav, .fab, .tfoot) { display: none; }
+.kb { grid-column: 1 / -1; background: var(--keys); padding: 8px 6px 10px; display: flex; flex-direction: column; gap: 7px; position: relative; border-top: 1px solid var(--line); }
+.kb div { flex: 1 1 0; display: flex; gap: 5px; justify-content: center; } .kb i { flex: 1 1 0; max-width: 90px; border-radius: 6px; background: var(--key); opacity: .75; } .kb i.w { flex-grow: 5; max-width: none; }
+.kb b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 14px; background: var(--keys); font: 500 12px/18px var(--sans); color: var(--nereus-on-surface-variant); white-space: nowrap; }
+
+/* ---- The list as a table (kit.css, .nk-data-table, as approved in desktop-table.html). */
+.content { min-height: 0; min-width: 0; padding: 0 20px 12px 24px; display: flex; flex-direction: column; }
+.tab .content { padding: 0 12px 12px; } .phone .content { padding: 0; }
+.tbl { display: flex; flex-direction: column; min-height: 0; max-height: 100%; overflow: hidden; border: 1px solid var(--nereus-outline-variant); border-radius: 12px; background: var(--panel); position: relative; }
+.tstrip { display: flex; flex: none; align-items: center; gap: 4px 12px; min-height: 48px; padding: 4px 12px 4px 16px; background: var(--edge); min-width: 0; }
+.touch .tstrip { min-height: 56px; }
+.tstrip[data-ticks] { background: var(--nereus-secondary-container); }
+.said { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.tools { display: flex; gap: 8px; margin-left: auto; flex: none; }
+.tstrip .btn { height: 32px; padding: 0 12px; } .touch .tstrip .btn { height: 44px; padding: 0 14px; }
+/* Option a: the one field, in the strip that is always there, so it pushes nothing. */
+.find { display: flex; align-items: center; gap: 6px; flex: 0 1 340px; min-width: 150px; height: 36px; padding: 0 4px 0 10px; border: 1px solid var(--nereus-outline); border-radius: 18px; background: var(--panel); cursor: text; }
+.find:focus-within { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; border-color: transparent; }
+.find svg { width: 18px; height: 18px; color: var(--nereus-on-surface-variant); }
+.find input { flex: 1 1 0; min-width: 0; width: 0; height: 100%; border: 0; background: none; outline: 0; padding: 0; }
+.find input::placeholder, .hf::placeholder, .pedit input::placeholder { color: var(--nereus-on-surface-variant); opacity: 1; }
+.find .x, .hx { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--nereus-on-surface-variant); }
+.find .x:hover, .hx:hover { background: var(--nereus-surface-container-highest); color: var(--nereus-on-surface); }
+.find kbd { margin-right: 2px; } .touch .find kbd, .phone .find kbd { display: none; }
+.touch .find, .phone .find { height: 44px; border-radius: 22px; } .touch .find .x, .phone .find .x { width: 40px; height: 40px; }
+.tscroll { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.tbl table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+/* The header: one strip. No cell is a button of its own: a column under the pointer is lit from edge to edge, as a
+   spreadsheet's, and only then shows its two small icons. */
+.tbl th { position: sticky; z-index: 1; top: 0; height: 40px; padding: 0; border-bottom: 1px solid var(--rule); background: var(--head); color: var(--nereus-on-surface-variant); font-size: 12px; font-weight: 500; text-align: left; }
+.touch .tbl th { height: 44px; }
+.tbl th[data-col]:hover, .tbl th[data-col]:focus-within { background: var(--nereus-secondary-container); color: var(--nereus-on-surface); }
+.tbl th.on, .tbl th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--nereus-on-surface); font-weight: 700; }
+.hd { display: flex; align-items: center; height: 100%; min-width: 0; padding-right: 8px; overflow: hidden; }
+.hd :focus-visible { outline-offset: -2px; }
+.touch .hd { padding-right: 6px; }
+.sort { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 12px; text-align: left; font-weight: inherit; }
+.sort > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort svg, .fun svg, .hx svg { width: 16px; height: 16px; }
+.fun { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; flex: none; }
+.touch .fun { width: 32px; height: 44px; } .touch .hx { width: 28px; height: 44px; border-radius: 6px; }
+.fun:hover { background: var(--head); }
+th.on .fun svg { width: 24px; height: 24px; padding: 4px; border-radius: 6px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+th.on .fun:hover { background: none; }
+/* What hover shows, a finger and the keyboard get another way: a touch screen shows the icons always, quiet; the keyboard
+   shows a column's when the focus is in it. A column that filters or orders keeps its mark whatever the pointer does. */
+.ar.idle { display: none; } th:hover .ar.idle, th:focus-within .ar.idle { display: inline; }
+.fun { opacity: 0; }
+th:hover :is(.ar, .fun), th:focus-within :is(.ar, .fun), th.on .fun, .touch .fun { opacity: 1; }
+.touch .ar.idle { display: none; } .touch th:not(.on) .fun { color: var(--nereus-on-surface-variant); }
+@media (hover: none) { .fun { opacity: 1; } .ar.idle { display: none; } }
+.tbl th[data-tick] { width: 48px; } .tbl td[data-tick] { padding: 0; }
+.tick { display: grid; place-items: center; height: 40px; cursor: pointer; } .tick:empty { cursor: auto; }
+.tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); cursor: inherit; }
+/* Option b: the column's own field, inside its header cell: it covers nothing and pushes nothing. */
+.hf, .hx { display: none; }
+th.open .hf { display: block; flex: 1 1 40px; min-width: 30px; width: 0; height: 28px; margin-right: 2px; padding: 0 6px; border: 0; border-bottom: 2px solid var(--md-sys-color-primary); border-radius: 4px 4px 0 0; background: var(--panel); color: var(--nereus-on-surface); font-size: 13px; font-weight: 400; }
+.touch th.open .hf { height: 44px; font-size: 16px; }
+th.open .hx { display: grid; } th.open .fun, th.open .ar.idle { display: none; } th.open .sort { flex: 0 1 auto; min-width: 48px; padding-right: 4px; }
+/* The border between two headers: a hair always, the handle under the pointer, a rule down the table while it moves. */
+.grip { position: absolute; z-index: 2; top: 0; bottom: 0; left: -6px; width: 11px; cursor: col-resize; touch-action: none; }
+.touch .grip { left: -10px; width: 20px; }
+.grip::after { content: ""; position: absolute; left: 50%; top: 10px; bottom: 10px; width: 1px; margin-left: -.5px; background: var(--nereus-outline); opacity: .5; }
+.grip:hover::after, .grip.drag::after, th.sizing .grip::after { top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--md-sys-color-primary); opacity: 1; }
+.grip.drag::after, th.sizing .grip::after { bottom: -2000px; }
+.tbl.dragging, .tbl.dragging * { cursor: col-resize !important; user-select: none; }
+.tbl td { height: 40px; padding: 0 12px; overflow: hidden; border-bottom: 1px solid var(--nereus-outline-variant); color: var(--nereus-on-surface-variant); text-overflow: ellipsis; white-space: nowrap; }
+.touch .tbl td, .touch .tick { height: 44px; } .touch .nm { padding: 12px 6px; margin: -12px -6px; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl tbody tr:hover { background: var(--nereus-surface-container); }
+.tbl tbody tr[data-ticked] { background: var(--nereus-secondary-container); }
+.tbl tbody tr[data-ticked] > td:first-child { box-shadow: inset 4px 0 0 var(--md-sys-color-primary); }
+.tbl tbody tr[data-ticked] > td { color: var(--nereus-on-surface); } .tbl tbody tr[data-ticked] .nm { font-weight: 800; }
+[data-zebra="on"] tbody tr:nth-child(even):not([data-ticked]) { background: var(--stripe); }
+[data-zebra="on"] tbody tr:not([data-ticked]):hover { background: var(--nereus-surface-container-high); }
+[data-zebra="on"] tbody tr:hover > td { color: var(--nereus-on-surface); box-shadow: inset 0 1px 0 var(--nereus-on-surface), inset 0 -1px 0 var(--nereus-on-surface); }
+[data-zebra="on"] tbody tr[data-ticked]:hover > td:first-child { box-shadow: inset 4px 0 0 var(--md-sys-color-primary), inset 0 1px 0 var(--nereus-on-surface), inset 0 -1px 0 var(--nereus-on-surface); }
+.namec { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* A name and its focus ring: the ring stands off the letters, 6 px at each side and 4 px above and below, and moves no text. */
+.nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nereus-on-surface); font-weight: 600; text-decoration: underline; text-decoration-color: var(--nereus-outline); text-underline-offset: 3px; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; text-align: left; }
+.nm:hover { text-decoration-color: currentColor; }
+.nm:focus-visible, .nm.ring { outline: 2px solid var(--nereus-on-surface); outline-offset: -2px; }
+mark { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-radius: 2px; }
+.flag { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--nereus-error); font-weight: 600; font-size: 13px; } .flag svg { width: 16px; height: 16px; }
+.none { padding: 28px 16px; text-align: center; color: var(--nereus-on-surface-variant); }
+.tfoot { display: flex; flex: none; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px 0 16px; background: var(--edge); border-top: 1px solid var(--nereus-outline-variant); font-size: 13px; color: var(--nereus-on-surface-variant); min-width: 0; }
+.hint { visibility: hidden; display: flex; gap: 4px 12px; flex-wrap: wrap; min-width: 0; overflow: hidden; max-height: 40px; font-size: 12px; }
+.tbl:has(:focus-visible) .hint { visibility: visible; }
+.pop { position: absolute; right: 8px; bottom: 52px; z-index: 5; width: 300px; max-width: calc(100% - 16px); padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); display: grid; gap: 2px; }
+.pop > * { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 8px; text-align: left; width: 100%; } .pop button:hover { background: var(--nereus-surface-container-highest); }
+.pop small { display: block; color: var(--nereus-on-surface-variant); font-size: 12px; line-height: 16px; } .pop .sw { margin-left: auto; font-weight: 700; }
+
+/* ---- A phone: the approved rows, and the same filter. */
+.plist { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.pfil { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; min-width: 0; }
+.pfil .find { flex: 1 1 auto; }
+.psaid { flex: none; padding: 0 16px 6px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); display: flex; gap: 8px; align-items: center; min-height: 22px; }
+.plist.b .psaid { min-height: 44px; padding-bottom: 0; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; min-width: 0; padding: 6px 0; align-items: center; } .chips::-webkit-scrollbar { display: none; }
+.chips > span { flex: none; font-size: 12px; color: var(--nereus-on-surface-variant); }
+.pchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--nereus-outline); border-radius: 22px; white-space: nowrap; }
+.pchip svg { width: 16px; height: 16px; }
+.pchip.on { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; font-weight: 700; }
+.pedit { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 2px 0 2px; border: 1px solid var(--nereus-outline); border-radius: 22px; background: var(--panel); }
+.pedit:focus-within { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; border-color: transparent; }
+.pedit b { flex: none; font-size: 13px; } .pedit input { flex: 1 1 0; min-width: 0; width: 0; height: 100%; border: 0; background: none; outline: 0; padding: 0 4px; font-size: 16px; }
+.pedit .ib { width: 40px; height: 40px; } .phone .find input { font-size: 16px; }
+.prows { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-top: 1px solid var(--nereus-outline-variant); background: var(--panel); }
+.prow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 64px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--nereus-outline-variant); text-align: left; }
+.prow > span { flex: 1 1 0; min-width: 0; display: grid; } .prow b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow small { font-size: 13px; line-height: 18px; color: var(--nereus-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow svg { color: var(--nereus-on-surface-variant); } .prow:focus-visible { outline-offset: -3px; }
+
+/* ---- The delete of several (delete-several.js, .nk-several): what became of each, at the right of its name. */
+.scrim { position: absolute; inset: 0; z-index: 10; background: rgba(0, 0, 0, .5); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 16px; }
+.dlg { width: 520px; max-width: 100%; max-height: 100%; overflow: auto; padding: 24px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; gap: 12px; }
+.phone .dlg { padding: 20px 16px; }
+.dlg h2 { font: 700 20px/28px var(--sans); } .dlg > p { color: var(--nereus-on-surface-variant); }
+.ends { border: 1px solid var(--nereus-outline-variant); border-radius: 12px; padding: 0 12px; }
+.ends > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 48px; padding: 4px 0; }
+.ends > li + li { border-top: 1px solid var(--nereus-outline-variant); }
+.en { font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 0; }
+.ds { flex: none; width: 92px; text-align: right; }
+.phone .ends { padding: 0 8px; } .phone .ends > li { gap: 0 8px; } .phone .el { width: 74px; gap: 4px; } .phone .ds { width: 72px; } .phone .det { padding: 0; }
+.el { display: inline-flex; align-items: center; gap: 6px; flex: none; width: 88px; font-weight: 600; color: var(--nereus-on-surface-variant); } .el svg { width: 18px; height: 18px; }
+li[data-end="deleted"] .el { color: var(--nereus-success-text); } li[data-end="failed"] .el { color: var(--nereus-error); }
+.det { min-height: 40px; padding: 0 0 0 6px; border-radius: 8px; display: inline-flex; align-items: center; gap: 2px; color: var(--nereus-on-surface); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.touch .det, .phone .det { min-height: 44px; } .det svg { transition: transform .15s; } .det[aria-expanded="true"] svg { transform: rotate(180deg); }
+.why { flex: 1 0 100%; margin: 0 0 12px; padding: 12px; border-radius: 10px; background: var(--nereus-surface-container); border-left: 4px solid var(--nereus-error); display: grid; gap: 8px; }
+.why b { font-weight: 700; } .why small { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); overflow-wrap: anywhere; } .why .btn { justify-self: start; }
+.dacts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.snack { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 12; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 8px; background: var(--nereus-on-surface); color: var(--nereus-surface); box-shadow: var(--shadow); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="mock" id="mock"></div>
+<main class="stage" id="stage"></main>
+<script>
+// The portal's own icons (static/icons.js): Material Symbols, Apache 2.0.
+const ICON = {
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  filter: "M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z",
+  down: "M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8z",
+  up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8z",
+  both: "M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15z",
+  refresh: "M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z",
+  terminal: "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16zm-2-1h-6v-2h6zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z",
+  personAdd: "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+  menu: "M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z",
+  home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+  person: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+  tune: "M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z",
+  check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  error: "M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z",
+  more: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  right: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z",
+  bin: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z",
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const esc = (x) => String(x).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+
+// ---- The Roles of an invented organization. A role of the platform is never deleted, so it has no checkbox.
+const COLS = [
+  { id: "name", label: "Name", w: 30, keys: ["name"] }, { id: "from", label: "From", w: 16, keys: ["from"] },
+  { id: "gives", label: "Gives", w: 17, keys: ["gives"] }, { id: "bindings", label: "Bindings", w: 15, keys: ["bindings"] },
+  { id: "place", label: "Can be given", w: 22, keys: ["given", "place", "can"] },
+];
+let ROWS = [
+  ["administrator", 1, 99, 6, ""], ["developer", 1, 7, 10, ""], ["environment-deployer", 1, 1, 3, ""], ["team-lead", 1, 9, 9, ""],
+  ["data-records-sender", 0, 1, 1, "shop"], ["queue-reader", 0, 1, 4, "billing"], ["release-manager", 0, 4, 2, "shop"], ["requester", 0, 2, 1, "billing"],
+  ["room-moderator", 0, 2, 5, ""], ["shop-auditor", 0, 2, 0, "shop"], ["team-observer", 0, 3, 0, ""], ["usage-reporter", 0, 1, 3, ""],
+].map(([name, platform, rules, bindings, project]) => ({ name, platform, rules, bindings, project }));
+const ALL = ROWS.length;
+const txt = (r, c) => ({ name: r.name, from: r.platform ? "The platform" : "Created here", gives: r.rules === 99 ? "Everything but connect" : `${r.rules} rule${r.rules === 1 ? "" : "s"}`, bindings: String(r.bindings), place: r.project ? `In Project ${r.project} and under it` : "Anywhere" }[c]);
+const val = (r, c) => (c === "gives" ? r.rules : c === "bindings" ? r.bindings : txt(r, c).toLowerCase());
+const holders = (n) => (n === 1 ? "1 person" : `the Team web-shop and ${n - 1} ${n === 2 ? "person" : "people"}`);
+
+// ---- The state, from the address.
+const q = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(q.get(k)) ? q.get(k) : d);
+const FR = { desktop: [1280, 800, "Desktop"], side: [1024, 768, "Tablet on its side"], tablet: [768, 1024, "Tablet upright"], phone: [390, 844, "Phone"] };
+const KEEP = "nereus-mock-4696-table-widths";
+const kept = () => { try { return q.get("widths") === "default" ? null : JSON.parse(localStorage.getItem(KEEP)); } catch (e) { return null; } };
+const S = {
+  option: pick("option", ["a", "b"], "a"), frame: pick("frame", Object.keys(FR), "desktop"), kb: pick("kb", ["1", "space"], ""),
+  theme: pick("theme", ["light", "dark"], matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+  notes: q.get("notes") === "1", opts: false, open: pick("open", ["ask", "done"], ""), det: new Set(),
+  q: "", f: {}, edit: "", pedit: "", sort: { col: "name", dir: 1 }, ticks: new Set(), ends: null, failed: new Set(), zebra: true, disp: false,
+  w: Object.assign(Object.fromEntries(COLS.map((c) => [c.id, c.w])), kept() || {}), sized: !!kept(), hk: "s-name", rk: "", snack: "", vv: false,
+};
+document.body.classList.toggle("bare", q.get("bare") === "1");
+const stage = document.getElementById("stage"), mock = document.getElementById("mock");
+const bare = () => document.body.classList.contains("bare");
+const fits = () => !bare() && innerWidth >= FR[S.frame][0] + 40;
+const width = () => (fits() ? FR[S.frame][0] : innerWidth);
+const lay = () => (width() < 600 ? "phone" : width() < 840 ? "tab" : "desk");
+const touch = () => S.frame !== "desktop" || lay() === "phone" || matchMedia("(hover: none)").matches;
+const slim = () => innerWidth < 600;
+const typing = () => !!S.kb || S.vv;
+const kbH = () => (S.kb === "1" && touch() ? (lay() === "desk" ? 350 : 300) : 0);
+const cols = () => (lay() === "desk" ? COLS : COLS.filter((c) => c.id !== "place" && (width() >= 680 || c.id !== "from")));
+
+// ---- The filter. Both options ask the same of a row: every condition holds. A condition is a word, in one column or in any.
+function parse(text) {
+  return text.toLowerCase().split(/\s+/).filter(Boolean).map((t) => {
+    const m = t.match(/^([a-z]+):(.*)$/), c = m && COLS.find((x) => x.keys.includes(m[1]));
+    return c ? { col: c.id, word: m[2] } : { col: null, word: t };
+  });
+}
+const conds = () => (S.option === "a" ? parse(S.q) : Object.entries(S.f).flatMap(([col, t]) => t.toLowerCase().split(/\s+/).filter(Boolean).map((word) => ({ col, word })))).filter((c) => c.word);
+const holds = (r, list) => list.every((c) => (c.col ? txt(r, c.col).toLowerCase().includes(c.word) : COLS.some((x) => txt(r, x.id).toLowerCase().includes(c.word))));
+const filtering = () => (S.option === "a" ? S.q.trim() !== "" : Object.values(S.f).some((t) => t.trim()));
+const onCols = () => new Set(S.option === "a" ? parse(S.q).filter((c) => c.col).map((c) => c.col) : Object.keys(S.f).filter((k) => S.f[k].trim()));
+function shown() {
+  const list = conds(), { col, dir } = S.sort;
+  return ROWS.filter((r) => holds(r, list)).sort((a, b) => { const x = val(a, col), y = val(b, col); return (x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : 1) * dir; });
+}
+function lit(text, col, list) {
+  const words = list.filter((c) => !c.col || c.col === col).map((c) => c.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return words.length ? esc(text).replace(new RegExp(words.join("|"), "gi"), (m) => `<mark>${m}</mark>`) : esc(text);
+}
+// Changing the option keeps what is filtered: a word with no column is the Name's in b.
+function carry(to) {
+  if (to === "b") { S.f = {}; parse(S.q).filter((c) => c.word).forEach((c) => { const k = c.col || "name"; S.f[k] = `${S.f[k] ? `${S.f[k]} ` : ""}${c.word}`; }); }
+  else { S.q = Object.entries(S.f).flatMap(([k, t]) => t.split(/\s+/).filter(Boolean).map((w) => `${COLS.find((c) => c.id === k).keys[0]}:${w}`)).join(" "); }
+  S.edit = S.pedit = "";
+}
+function clearAll() { S.q = ""; S.f = {}; S.edit = ""; }
+if (q.get("filter")) { S.q = q.get("filter").slice(0, 80); if (S.option === "b") { carry("b"); } }
+if (S.open) { S.ticks = new Set(["release-manager", "shop-auditor"]); }
+if (S.open === "done") { S.ends = { "release-manager": "failed", "shop-auditor": "deleted" }; if (q.get("details") === "1") { S.det.add("release-manager"); } }
+
+// ---- The frame.
+const MENU = [["Work", ["Organizations", "Projects", "Teams", "Roles"]], ["Data", ["Messaging"]], ["Operations", ["Rooms"]]];
+const PLACE = { a: "Filter roles", b: "contains" };
+function findHtml() {
+  return `<label class="find">${svg("search")}<input id="q" data-fk="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Filter roles" aria-label="Filter roles, in every column" aria-keyshortcuts="/" value="${esc(S.q)}"><kbd hidden>Esc</kbd><button class="x" data-a="clear" data-fk="qx" aria-label="Clear the filter" title="Clear the filter (Esc)" hidden>${svg("close")}</button></label>`;
+}
+function thHtml(c, i, list) {
+  // The border's handle is drawn by the column at its right, so that no header covers it.
+  const grip = i ? `<span class="grip" data-grip="${list[i - 1].id}" title="Drag to resize · double click: the width it came with"></span>` : "";
+  return `<th data-col="${c.id}" scope="col" aria-label="${c.label}"><div class="hd"><button class="sort" data-a="sort" data-v="${c.id}" data-hk="s-${c.id}" data-fk="s-${c.id}" aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"><span>${c.label}</span><i class="ar"></i></button>${S.option === "b" ? `<input class="hf" data-col="${c.id}" data-fk="f-${c.id}" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="contains" aria-label="${c.label} contains" value="${esc(S.f[c.id] || "")}"><button class="hx" data-a="hx" data-v="${c.id}" data-hk="x-${c.id}" data-fk="x-${c.id}" aria-label="Clear the ${c.label} filter" title="Clear (Esc)">${svg("close")}</button>` : ""}<button class="fun" data-a="funnel" data-v="${c.id}" data-hk="u-${c.id}" data-fk="u-${c.id}" aria-label="Filter by ${c.label}" title="Filter by ${c.label}">${svg("filter")}</button></div>${grip}</th>`;
+}
+function tableHtml() {
+  const list = cols();
+  return `<section class="tbl" data-zebra="${S.zebra ? "on" : "off"}" aria-label="Roles">
+    <div class="tstrip">${S.option === "a" ? findHtml() : ""}<span class="said" role="status"></span><button class="lnk" data-a="clear" data-fk="clear" hidden>Clear filters</button><span class="tools"></span></div>
+    <div class="tscroll"><table><colgroup><col style="width:48px">${list.map((c) => `<col data-col="${c.id}">`).join("")}</colgroup>
+      <thead><tr><th data-tick><label class="tick"><input type="checkbox" data-a="all" data-hk="all" data-fk="all" aria-label="Tick every role that can be deleted"></label></th>${list.map(thHtml).join("")}</tr></thead><tbody></tbody></table></div>
+    <div class="tfoot"><span class="hint"><span><kbd>←</kbd> <kbd>→</kbd> columns</span><span><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> width</span><span><kbd>↑</kbd> <kbd>↓</kbd> rows</span><span><kbd>Space</kbd> tick</span><span><kbd>/</kbd> filter</span><span><kbd>Esc</kbd> clears it</span></span><span class="push"></span><span class="count"></span>
+      <button class="ib" data-a="disp" data-fk="disp" aria-label="Display options" title="Display options" aria-haspopup="menu" aria-expanded="${S.disp}">${svg("tune")}</button></div>
+    ${S.disp ? `<div class="pop" role="menu"><button role="menuitemcheckbox" aria-checked="${S.zebra}" data-a="zebra" data-fk="zebra"><span>Zebra rows<small>On until turned off here</small></span><span class="sw">${S.zebra ? "On" : "Off"}</span></button><button role="menuitem" data-a="widths" data-fk="widths"${S.sized ? "" : " disabled"}><span>Reset the column widths<small>${S.sized ? "Yours are kept on this device" : "They are the ones the table came with"}</small></span></button></div>` : ""}
+  </section>`;
+}
+function pfilHtml() {
+  if (S.option === "a") { return findHtml(); }
+  if (S.pedit) {
+    const c = COLS.find((x) => x.id === S.pedit);
+    return `<div class="pedit"><button class="ib" data-a="pback" data-fk="pback" aria-label="Back to the columns">${svg("back")}</button><b>${c.label}</b><input class="pf" data-col="${c.id}" data-fk="pf" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="contains" aria-label="${c.label} contains" value="${esc(S.f[c.id] || "")}"><button class="ib" data-a="hx" data-v="${c.id}" data-fk="px" aria-label="Clear the ${c.label} filter">${svg("close")}</button></div>`;
+  }
+  return `<div class="chips" tabindex="-1">${svg("filter")}${COLS.map((c) => { const v = (S.f[c.id] || "").trim(); return `<button class="pchip${v ? " on" : ""}" data-a="pchip" data-v="${c.id}" data-fk="c-${c.id}" aria-label="Filter by ${c.label}${v ? `: ${esc(v)}` : ""}">${c.label}${v ? `: ${esc(v)}` : ""}</button>`; }).join("")}</div>`;
+}
+function listHtml() { return `<div class="plist ${S.option}"><div class="pfil">${pfilHtml()}</div><p class="psaid"><span class="said" role="status"></span><button class="lnk" data-a="clear" data-fk="clear" hidden>Clear filters</button></p><div class="prows"></div></div>`; }
+function dialogHtml() {
+  if (!S.open) { return ""; }
+  const names = [...S.ticks].sort(), ends = S.ends || {}, done = S.open === "done", sending = S.open === "sending";
+  const gone = names.filter((n) => ends[n] === "deleted").length;
+  const title = done ? `${gone} of ${names.length} deleted` : names.length === 1 ? `Delete the role ${names[0]}?` : `Delete ${names.length} roles?`;
+  const text = done ? (gone < names.length ? `The ${names.length - gone === 1 ? "one" : "ones"} not deleted ${names.length - gone === 1 ? "is" : "are"} still ticked.` : "") : sending ? "Deleting…" : "They are deleted for everyone. This cannot be undone.";
+  const line = (n) => {
+    const e = ends[n], r = ROWS.find((x) => x.name === n), open = S.det.has(n);
+    const el = e === "deleted" ? `<span class="el">${svg("check")}deleted</span><span class="ds"></span>` : e === "failed" ? `<span class="el">${svg("error")}failed</span><span class="ds"><button class="det" data-a="det" data-v="${n}" data-fk="det-${n}" aria-expanded="${open}" aria-controls="why-${n}" aria-label="Details: why ${n} was not deleted">Details${svg("more")}</button></span>` : e === "sending" ? `<span class="el">Deleting…</span><span class="ds"></span>` : "";
+    const why = e === "failed" && open ? `<div class="why" id="why-${n}"><p><b>${n} is still given to ${r.bindings === 1 ? "someone" : `${r.bindings}`}.</b> ${holders(r.bindings)[0].toUpperCase()}${holders(r.bindings).slice(1)} ${r.bindings === 1 ? "has" : "have"} it${r.project ? ` in Project ${r.project}` : ""}. A role is deleted only when nobody holds it.</p><p>Remove ${r.bindings === 1 ? "that binding" : "those bindings"}, then delete it again.</p><button class="btn" data-a="stub" data-v="Opens ${n} on its Bindings tab">Show its bindings</button><small>For support: <span class="mono">role-in-use</span>, binding <span class="mono">${n}-web-shop</span></small></div>` : "";
+    return `<li data-end="${e || ""}"><span class="en">${n}</span>${el}${why}</li>`;
+  };
+  const acts = done ? `<button class="btn fill" data-a="dclose" data-fk="dclose">Close</button>` : `<button class="btn" data-a="dclose" data-fk="dcancel"${sending ? " disabled" : ""}>Cancel</button><button class="btn fill danger" data-a="dgo" data-fk="dgo"${sending ? " disabled" : ""}>${svg("bin")}Delete</button>`;
+  return `<div class="scrim"><section class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${title}</h2>${text ? `<p>${text}</p>` : ""}<ul class="ends" aria-label="${done ? "What became of each" : "What will be deleted"}">${names.map(line).join("")}</ul><div class="dacts">${acts}</div></section></div>`;
+}
+function kbHtml() {
+  const h = kbH();
+  return h ? `<div class="kb" style="height:${h}px" aria-hidden="true">${[11, 10, 9].map((n) => `<div>${"<i></i>".repeat(n)}</div>`).join("")}<div><i></i><i></i><i class="w"></i><i></i><i></i></div><b>On-screen keyboard · ${h} px</b></div>` : "";
+}
+function frameHtml() {
+  const L = lay(), ph = L === "phone", desk = L === "desk";
+  const top = `<header class="top">${desk ? "" : `<button class="ib" data-a="stub" data-v="Opens the menu" aria-label="Menu" style="margin-left:-12px">${svg("menu")}</button>`}<h1>Roles</h1><span class="push"></span>${ph ? `<span class="at">3:50 PM</span>` : `<button class="ib" data-a="stub" data-v="Opens the search" aria-label="Search" title="Search">${svg("search")}</button><span class="sep"></span>`}<button class="ib" data-a="stub" data-v="Roles read again" aria-label="Refresh" title="Refresh · updated 3:50 PM">${svg("refresh")}</button>${ph ? "" : `<button class="ib" data-a="stub" data-v="Opens Commands" aria-label="Commands" title="Commands">${svg("terminal")}</button>`}</header>`;
+  const foot = desk ? `<footer class="status" role="status"><i></i>Updated 3:50 PM</footer>` : `<nav class="nav" aria-label="Main">${[["home", "Home"], ["menu", "Menu"], ["search", "Search"], ["person", "You"]].map((n, i) => `<span${i === 1 ? ` aria-current="page"` : ""}>${svg(n[0])}${n[1]}</span>`).join("")}</nav>`;
+  const side = desk ? `<nav class="menu" aria-label="Menu"><div class="brand"><i></i>Nereus</div>${MENU.map((g) => `<h3>${g[0]}</h3>${g[1].map((m) => `<a href="#"${m === "Roles" ? ` aria-current="page"` : ""} data-a="stub" data-v="Opens ${m}" tabindex="-1">${m}</a>`).join("")}`).join("")}</nav>` : "";
+  const size = fits() ? ` style="width:${FR[S.frame][0]}px;height:${FR[S.frame][1]}px"` : "";
+  return `<div class="frame ${L}${touch() ? " touch" : ""}${typing() ? " typing" : ""}"${size}>${side}<div class="main">${top}<div class="content">${ph ? listHtml() : tableHtml()}</div>${foot}${ph ? `<button class="fab" data-a="stub" data-v="Offers New binding and New role" aria-label="New">${svg("add")}</button>` : ""}${dialogHtml()}${S.snack ? `<div class="snack" role="status">${esc(S.snack)}</div>` : ""}</div>${kbHtml()}</div>`;
+}
+
+// ---- The mockup's own strip.
+const LOOK = { a: "One search field above the table", b: "A filter in each column's header" };
+function mockHtml() {
+  const g = (label, key, opts) => `<span class="mg"><b>${label}</b>${opts.map((o) => `<button class="mb" data-a="set" data-k="${key}" data-v="${o[0]}" aria-pressed="${S[key] === o[0]}">${o[1]}</button>`).join("")}</span>`;
+  const look = g("filter", "option", [["a", "A"], ["b", "B"]]);
+  const rest = `${slim() ? "" : g("frame", "frame", Object.keys(FR).map((k) => [k, FR[k][2]]))}<span class="mg"><b>on-screen keyboard</b><button class="mb" data-a="kb" aria-pressed="${S.kb === "1"}">Open</button></span><span class="mg"><b>delete of several</b><button class="mb" data-a="demo" data-v="ask" aria-pressed="${S.open === "ask"}">The question</button><button class="mb" data-a="demo" data-v="done" aria-pressed="${S.open === "done"}">One refused</button></span>${g("theme", "theme", [["light", "Light"], ["dark", "Dark"]])}<span class="mg"><button class="mb" data-a="notes" aria-pressed="${S.notes}">Notes</button></span>`;
+  const notes = S.notes ? `<div class="notes">
+    <div><h2>Where the filter lives</h2><p><b>A, one search field above the table.</b> It lives in the table's strip, which is always there. Gives: the field everybody knows, one place for the eyes and for Esc, the same on a phone, and the words found are marked in the rows. Costs: a condition on one column alone is typed (<span class="mono">from:platform</span>; a column's funnel writes it).</p><p><b>B, a filter in each column's header.</b> The funnel turns the header cell into the field. Gives: each condition sits over its column. Costs: a narrow column leaves a few letters to type in, the filters on are spread over the strip, and a phone has no header, so there it becomes a row of chips: the same system, another shape.</p><p><i>Chosen by the owner: A.</i> It is what the owner expected to find, and the only one that is one same thing on the three devices.</p></div>
+    <div><h2>Esc, clearing, two conditions</h2><p><b>Esc.</b> A: in the field, the first press clears it and the focus stays; the second, on the empty field, goes back to the rows. B: in a column's field, the first clears that column; the second closes the field, focus on its funnel. On a row or a header, in both, Esc clears every filter and the focus stays where it is.</p><p><b>Clearing.</b> A: the × in the field. B: the × in each header and Clear filters in the strip. The strip always counts: "3 of 12 roles".</p><p><b>Two conditions.</b> Every one must hold. A: words separated by a space, each in any column, or <span class="mono">column:word</span>. B: one text per column, all together.</p></div>
+    <div><h2>The keyboard</h2><p><kbd>/</kbd> goes to the filter from anywhere in the table. From the field, <kbd>↓</kbd> or <kbd>Enter</kbd> goes to the first row; <kbd>↑</kbd> on the first row goes back. <kbd>Enter</kbd> on a name opens it, <kbd>Space</kbd> ticks it.</p><p>The header is one stop of Tab, and the rows another: <kbd>←</kbd> <kbd>→</kbd> walk the header, <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> change the column's width by 16 px. The table's foot shows these keys while the focus is in it.</p><p><b>On-screen keyboard.</b> The shell takes the height the keyboard leaves; the status line, the table's foot, the phone's bar and its + give their room to the rows. On a tablet on its side, 350 px taken: the field and five rows stay in sight, in A and in B.</p></div>
+    <div><h2>The header, one strip</h2><p>No cell is a button of its own. A column under the pointer is lit from edge to edge and shows its order arrow and its funnel; a press anywhere on the name orders it.</p><p><b>No hover.</b> A touch screen shows the icons always, quiet. The keyboard shows a column's when the focus is in it.</p><p><b>A filter on always says so:</b> the funnel is filled and the name is bold, whatever the pointer does; in B the text itself stays in the header.</p></div>
+    <div><h2>Widths</h2><p>Drag the border between two headers: one column takes from the next, so the table never scrolls sideways. No column goes under 72 px. Double click gives back the widths the table came with.</p><p><i>Accepted by the owner: the width is kept,</i> for this table, this account and this device, as its page, order and filter already are; Display options has Reset the column widths.</p></div>
+    <div><h2>An upright tablet</h2><p><i>Accepted by the owner: the table from 600 px,</i> in place of 840, with the columns that fit: at 768 px Can be given goes (it is on the role's own screen); under 680, From too. The shell stays the compact one. Under 600 px, the phone's rows as approved.</p></div>
+    <div><h2>Delete of several, one refused</h2><p>"failed" stands at the right of the name, where "deleted" stands, in the same weight, each with its icon and never by colour alone. Details opens the reason in a person's words: who still has the role, what to do, a way there; the code is one quiet line for support.</p><p>Back on the table the role is still ticked and carries the same "failed".</p></div>
+    <div><h2>The focus ring of a name</h2><p>6 px of air at each side of the text and 4 px above and below, rounded, inside the row's height: it moves no text and is never cut by the cell.</p></div></div>` : "";
+  if (slim()) { return `<div class="slim">${[["a", "A"], ["b", "B"]].map((o) => `<button class="mb" data-a="set" data-k="option" data-v="${o[0]}" aria-pressed="${S.option === o[0]}" aria-label="${o[1]}: ${LOOK[o[0]]}">${o[1]}</button>`).join("")}<span class="push">${LOOK[S.option]}</span><button class="mb" data-a="opts" aria-expanded="${S.opts}" aria-label="More options">···</button></div>${S.opts ? `<div class="rest"><div class="mrow">${rest}</div>${notes}</div>` : ""}`; }
+  return `<div class="rest"><div class="mrow">${look}${rest}<span class="mg" style="color:#dcdcf5;font:13px/18px var(--sans)">${S.option.toUpperCase()}: ${LOOK[S.option]}${S.option === "a" ? " (chosen)" : ""}</span></div>${notes}</div>`;
+}
+
+// ---- Drawing. draw() builds the frame; rows() brings what a filter, an order or a tick changes, and never touches a field.
+const $ = (s) => stage.querySelector(s), $$ = (s) => [...stage.querySelectorAll(s)];
+function draw(want) {
+  const key = want || (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : "");
+  document.documentElement.dataset.theme = S.theme;
+  mock.innerHTML = mockHtml();
+  stage.classList.toggle("real", !fits());
+  stage.innerHTML = frameHtml();
+  if (S.vv && window.visualViewport) { document.body.style.height = `${visualViewport.height}px`; } else { document.body.style.height = ""; }
+  sizes(); rows();
+  const el = key && stage.querySelector(`[data-fk="${key}"]`);
+  if (el && !el.disabled) { el.focus(); }
+}
+function px() {
+  const box = $(".tscroll"), list = cols(), room = box.clientWidth - 48, sum = list.reduce((n, c) => n + S.w[c.id], 0);
+  return { list, room, sum, of: Object.fromEntries(list.map((c) => [c.id, room * S.w[c.id] / sum])) };
+}
+function sizes() {
+  if (!$(".tscroll")) { return; }
+  const p = px();
+  p.list.forEach((c) => { $(`col[data-col="${c.id}"]`).style.width = `${p.of[c.id].toFixed(2)}px`; });
+}
+// One column takes from the next one, so the table keeps its width; the last takes from the one before it.
+function resize(id, by, base) {
+  const p = base || px(), i = p.list.findIndex((c) => c.id === id), last = i === p.list.length - 1;
+  const a = p.list[last ? i - 1 : i].id, b = p.list[last ? i : i + 1].id, d = Math.max(72 - p.of[a], Math.min(p.of[b] - 72, last ? -by : by));
+  const k = p.sum / p.room;
+  S.w[a] = (p.of[a] + d) * k; S.w[b] = (p.of[b] - d) * k; S.sized = true;
+  sizes();
+}
+function keep() { try { localStorage.setItem(KEEP, JSON.stringify(S.w)); } catch (e) { /* a page opened from disk may have no storage */ } }
+function rows() {
+  const list = shown(), cs = conds(), on = onCols(), ph = lay() === "phone", fil = filtering(), n = list.length;
+  const said = n === 0 ? "No role matches" : fil ? `${n} of ${ROWS.length} roles` : `${ROWS.length} roles`;
+  const qx = $(".find .x"), qi = $("#q");
+  if (qx) { qx.hidden = !S.q; $(".find kbd").hidden = !S.q || document.activeElement !== qi; }
+  $$(".lnk[data-a=clear]").forEach((b) => { b.hidden = !(fil && S.option === "b"); });
+  if (ph) {
+    $(".said").textContent = said;
+    $(".prows").innerHTML = n ? list.map((r) => `<button class="prow nm-row" data-a="openrow" data-v="${r.name}" data-rk="${r.name}" data-fk="r-${r.name}"><span><b>${lit(r.name, "name", cs)}</b><small>${lit(txt(r, "from"), "from", cs)} · ${lit(txt(r, "gives"), "gives", cs)} · ${r.bindings} binding${r.bindings === 1 ? "" : "s"}</small></span>${svg("right")}</button>`).join("") : `<p class="none">No role matches.<br><button class="lnk" data-a="clear">Clear the filter</button></p>`;
+    return;
+  }
+  if (!list.some((r) => r.name === S.rk)) { S.rk = n ? list[0].name : ""; }
+  const vis = cols(), able = [...S.ticks].filter((t) => ROWS.some((r) => r.name === t)), strip = $(".tstrip");
+  $(".said").textContent = able.length ? `${able.length} ticked${fil ? ` · ${said}` : ""}` : said;
+  if (able.length) { strip.dataset.ticks = "1"; } else { delete strip.dataset.ticks; }
+  $(".tools").innerHTML = able.length ? `<button class="btn" data-a="untick" data-fk="untick">Clear</button><button class="btn danger" data-a="del" data-fk="del">${svg("bin")}Delete${able.length > 1 ? ` ${able.length}` : ""}</button>` : `<button class="btn" data-a="stub" data-v="Opens New binding" data-fk="nb">${svg("personAdd")}New binding</button><button class="btn fill" data-a="stub" data-v="Opens New role" data-fk="nr">${svg("add")}New role</button>`;
+  $("tbody").innerHTML = n ? list.map((r) => `<tr${S.ticks.has(r.name) ? " data-ticked" : ""}><td data-tick><label class="tick">${r.platform ? "" : `<input type="checkbox" tabindex="-1" data-a="tick" data-v="${r.name}"${S.ticks.has(r.name) ? " checked" : ""} aria-label="Tick ${r.name}">`}</label></td>${vis.map((c) => (c.id === "name" ? `<td><span class="namec"><button class="nm" data-a="openrow" data-v="${r.name}" data-rk="${r.name}" data-fk="r-${r.name}" tabindex="${r.name === S.rk ? 0 : -1}">${lit(r.name, "name", cs)}</button>${S.failed.has(r.name) ? `<button class="flag" data-a="again" data-fk="flag-${r.name}" tabindex="-1" title="Not deleted: open the reason">${svg("error")}failed</button>` : ""}</span></td>` : `<td>${lit(txt(r, c.id), c.id, cs)}</td>`)).join("")}</tr>`).join("") : `<tr><td colspan="${vis.length + 1}" class="none" style="height:120px;white-space:normal">No role matches. <button class="lnk" data-a="clear">Clear the filter</button></td></tr>`;
+  $(".count").textContent = n ? `Showing 1 to ${n} of ${n}` : "";
+  const can = list.filter((r) => !r.platform), all = $("[data-a=all]");
+  all.checked = can.length > 0 && can.every((r) => S.ticks.has(r.name)); all.indeterminate = !all.checked && can.some((r) => S.ticks.has(r.name));
+  $$("th[data-col]").forEach((th) => {
+    const id = th.dataset.col, sorted = S.sort.col === id, f = (S.f[id] || "").trim(), c = COLS.find((x) => x.id === id);
+    th.setAttribute("aria-sort", sorted ? (S.sort.dir > 0 ? "ascending" : "descending") : "none");
+    th.querySelector(".ar").className = `ar${sorted ? "" : " idle"}`; th.querySelector(".ar").innerHTML = svg(sorted ? (S.sort.dir > 0 ? "up" : "down") : "both");
+    th.classList.toggle("on", on.has(id)); th.classList.toggle("open", S.option === "b" && (S.edit === id || !!f));
+    th.querySelector(".fun").setAttribute("aria-label", `Filter by ${c.label}${on.has(id) ? ", a filter is on" : ""}`);
+    th.querySelector(".fun").setAttribute("aria-pressed", on.has(id));
+    const x = th.querySelector(".hx"); if (x) { x.setAttribute("aria-label", f ? `Clear the ${c.label} filter` : `Close the ${c.label} filter`); }
+  });
+  const hk = $$("thead [data-hk]").filter((b) => b.offsetParent);
+  if (!hk.some((b) => b.dataset.hk === S.hk)) { S.hk = "s-name"; }
+  $$("thead [data-hk]").forEach((b) => { b.tabIndex = b.dataset.hk === S.hk ? 0 : -1; });
+}
+const firstRow = () => $(".nm") || $(".prow");
+const field = () => (S.option === "a" ? $("#q") : null);
+function say(text) { S.snack = text; draw(); clearTimeout(say.t); say.t = setTimeout(() => { S.snack = ""; const s = $(".snack"); if (s) { s.remove(); } }, 2200); }
+function toFilter(col) {
+  if (S.option === "a") {
+    const i = $("#q"), key = COLS.find((c) => c.id === (col || "")), cur = key && S.q.match(new RegExp(`(^|\\s)(${key.keys.join("|")}):(\\S*)`, "i"));
+    if (key && !cur) { S.q = `${S.q.trim() ? `${S.q.trim()} ` : ""}${key.keys[0]}:`; i.value = S.q; rows(); }
+    i.focus();
+    if (cur) { const at = cur.index + cur[0].length; i.setSelectionRange(at - cur[3].length, at); } else { i.setSelectionRange(i.value.length, i.value.length); }
+    return;
+  }
+  if (lay() === "phone") { S.pedit = col || "name"; $(".pfil").innerHTML = pfilHtml(); $(".pf").focus(); return; }
+  S.edit = col || "name"; rows(); const f = $(`.hf[data-col="${S.edit}"]`); f.focus(); f.select();
+}
+function closeEdit(id, focus) {
+  if (S.edit === id) { S.edit = ""; }
+  rows();
+  if (focus) { S.hk = `u-${id}`; rows(); const b = $(`[data-hk="u-${id}"]`); if (b) { b.focus(); } }
+}
+function runDelete() {
+  const names = [...S.ticks].sort(); S.open = "sending"; S.ends = {}; let at = 0;
+  const step = () => {
+    if (at > 0) { const p = names[at - 1], r = ROWS.find((x) => x.name === p); S.ends[p] = r.bindings ? "failed" : "deleted"; }
+    if (at < names.length) { S.ends[names[at]] = "sending"; at += 1; draw(); setTimeout(step, 550); return; }
+    S.open = "done"; draw("dclose");
+  };
+  step();
+}
+function closeDialog() {
+  const done = S.open === "done";
+  if (done) {
+    Object.entries(S.ends).forEach(([n, e]) => { if (e === "deleted") { ROWS = ROWS.filter((r) => r.name !== n); S.ticks.delete(n); S.failed.delete(n); } else { S.failed.add(n); } });
+  }
+  S.open = ""; S.det.clear(); draw(lay() === "phone" ? "" : S.ticks.size ? "del" : `r-${S.rk}`);
+}
+
+// ---- Pointer and touch.
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-a]"); if (!el) { if (S.disp && !ev.target.closest(".pop")) { S.disp = false; draw("disp"); } return; }
+  const a = el.dataset.a, v = el.dataset.v;
+  if (a === "set") { if (el.dataset.k === "option" && v !== S.option) { carry(v); } S[el.dataset.k] = v; S.opts = false; draw(); }
+  else if (a === "kb") { S.kb = S.kb === "1" ? "" : "1"; S.opts = false; draw(); }
+  else if (a === "notes") { S.notes = !S.notes; draw(); }
+  else if (a === "opts") { S.opts = !S.opts; draw(); }
+  else if (a === "demo") { S.open = S.open === v ? "" : v; S.opts = false; if (S.open) { ["release-manager", "shop-auditor"].forEach((n) => { if (!ROWS.some((r) => r.name === n)) { ROWS.push({ name: n, platform: 0, rules: 2, bindings: n === "release-manager" ? 2 : 0, project: "shop" }); } }); S.ticks = new Set(["release-manager", "shop-auditor"]); S.ends = v === "done" ? { "release-manager": "failed", "shop-auditor": "deleted" } : null; S.det.clear(); } draw(S.open === "done" ? "dclose" : "dcancel"); }
+  else if (a === "sort") { S.sort = { col: v, dir: S.sort.col === v ? -S.sort.dir : 1 }; rows(); }
+  else if (a === "funnel") { toFilter(v); }
+  else if (a === "hx") { const had = (S.f[v] || "").trim(); delete S.f[v]; if (lay() === "phone") { S.pedit = ""; $(".pfil").innerHTML = pfilHtml(); rows(); const c = $(`[data-fk="c-${v}"]`); if (c) { c.focus(); } return; } const f = $(`.hf[data-col="${v}"]`); f.value = ""; if (had && document.activeElement === f) { rows(); } else { closeEdit(v, true); } }
+  else if (a === "clear") { clearAll(); const back = S.option === "a" && el.closest(".find"); draw(back ? "q" : ""); if (!back) { const r = firstRow(); if (r && lay() !== "phone") { r.focus(); } } }
+  else if (a === "pchip") { toFilter(v); }
+  else if (a === "pback") { const c = S.pedit; S.pedit = ""; $(".pfil").innerHTML = pfilHtml(); rows(); $(`[data-fk="c-${c}"]`).focus(); }
+  else if (a === "tick") { if (S.ticks.has(v)) { S.ticks.delete(v); } else { S.ticks.add(v); } rows(); }
+  else if (a === "all") { const can = shown().filter((r) => !r.platform), every = can.every((r) => S.ticks.has(r.name)); can.forEach((r) => (every ? S.ticks.delete(r.name) : S.ticks.add(r.name))); rows(); }
+  else if (a === "untick") { S.ticks.clear(); rows(); const r = firstRow(); if (r) { r.focus(); } }
+  else if (a === "del") { S.open = "ask"; S.ends = null; draw("dcancel"); }
+  else if (a === "dgo") { runDelete(); }
+  else if (a === "dclose") { closeDialog(); }
+  else if (a === "det") { if (S.det.has(v)) { S.det.delete(v); } else { S.det.add(v); } draw(`det-${v}`); }
+  else if (a === "again") { S.open = "done"; S.ends = Object.fromEntries([...S.failed].map((n) => [n, "failed"])); S.ticks = new Set(S.failed); S.det = new Set(S.failed); draw("dclose"); }
+  else if (a === "disp") { S.disp = !S.disp; draw(S.disp ? "zebra" : "disp"); }
+  else if (a === "zebra") { S.zebra = !S.zebra; draw("zebra"); }
+  else if (a === "widths") { COLS.forEach((c) => { S.w[c.id] = c.w; }); S.sized = false; try { localStorage.removeItem(KEEP); } catch (e) { /* no storage */ } S.disp = false; draw("disp"); }
+  else if (a === "openrow") { say(`Opens the role ${v}; Back returns here with the filter, the order and the ticks`); }
+  else if (a === "stub") { ev.preventDefault(); say(v || "Not drawn here"); }
+});
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t.id === "q") { S.q = t.value; rows(); }
+  else if (t.matches(".hf, .pf")) { S.f[t.dataset.col] = t.value; if (!t.value.trim()) { delete S.f[t.dataset.col]; } rows(); }
+});
+// The × of a header's field keeps the field's focus, so that a press on it is not lost to the field closing first.
+document.addEventListener("mousedown", (ev) => { if (ev.target.closest(".hx, .find .x")) { ev.preventDefault(); } });
+document.addEventListener("focusin", (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.hk && t.closest("thead")) { S.hk = t.dataset.hk; $$("thead [data-hk]").forEach((b) => { b.tabIndex = b === t ? 0 : -1; }); }
+  if (t.dataset && t.dataset.rk && t.classList.contains("nm")) { S.rk = t.dataset.rk; $$(".nm").forEach((b) => { b.tabIndex = b === t ? 0 : -1; }); }
+  if (t.id === "q") { $(".find kbd").hidden = !S.q; }
+  if (t.matches && t.matches("#q, .hf, .pf") && touch()) { t.scrollIntoView({ block: "nearest" }); }
+});
+document.addEventListener("focusout", (ev) => {
+  const t = ev.target;
+  if (t.id === "q" && $(".find kbd")) { $(".find kbd").hidden = true; }
+  if (t.matches && t.matches(".hf") && !t.value.trim() && S.edit === t.dataset.col) { setTimeout(() => { if (document.activeElement !== t && S.edit === t.dataset.col) { S.edit = ""; rows(); } }, 0); }
+});
+// The border between two headers: dragged with a mouse, a finger or a pen.
+let drag = null;
+document.addEventListener("pointerdown", (ev) => {
+  const g = ev.target.closest(".grip"); if (!g) { return; }
+  ev.preventDefault(); g.setPointerCapture(ev.pointerId);
+  drag = { id: g.dataset.grip, x: ev.clientX, base: px(), g }; g.classList.add("drag"); $(".tbl").classList.add("dragging");
+});
+document.addEventListener("pointermove", (ev) => { if (drag) { resize(drag.id, ev.clientX - drag.x, drag.base); } });
+const drop = () => { if (drag) { drag.g.classList.remove("drag"); $(".tbl").classList.remove("dragging"); drag = null; keep(); } };
+document.addEventListener("pointerup", drop); document.addEventListener("pointercancel", drop);
+document.addEventListener("dblclick", (ev) => { if (ev.target.closest(".grip")) { COLS.forEach((c) => { S.w[c.id] = c.w; }); S.sized = false; try { localStorage.removeItem(KEEP); } catch (e) { /* no storage */ } sizes(); } });
+
+// ---- The keyboard.
+document.addEventListener("keydown", (ev) => {
+  const t = ev.target, k = ev.key;
+  if (S.open) {
+    if (k === "Escape" && S.open !== "sending") { ev.preventDefault(); closeDialog(); }
+    if (k === "Tab") { const f = $$(".dlg button:not([disabled])"); if (!f.length) { return; } const i = f.indexOf(document.activeElement); ev.preventDefault(); f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+    return;
+  }
+  if (S.disp && k === "Escape") { S.disp = false; draw("disp"); return; }
+  if (S.opts && k === "Escape") { S.opts = false; draw(); return; }
+  if (!t.closest || !t.closest(".frame")) { return; }
+  const isField = t.matches("#q, .hf, .pf");
+  if (isField) {
+    if (k === "Escape") {
+      ev.preventDefault();
+      if (t.value) { t.value = ""; if (t.id === "q") { S.q = ""; } else { delete S.f[t.dataset.col]; } rows(); return; }
+      if (t.id === "q") { const r = firstRow(); if (r) { r.focus(); } else { t.blur(); } }
+      else if (t.matches(".pf")) { $("[data-a=pback]").click(); }
+      else { closeEdit(t.dataset.col, true); }
+    } else if (k === "ArrowDown" || k === "Enter") {
+      const r = firstRow(); if (r) { ev.preventDefault(); r.focus(); }
+    }
+    return;
+  }
+  if (k === "/" && t.closest(".tbl, .plist")) { ev.preventDefault(); toFilter(t.closest("th") ? t.closest("th").dataset.col : ""); return; }
+  if (k === "Escape" && filtering() && t.closest(".tbl, .plist")) {
+    ev.preventDefault(); const key = t.dataset.fk; clearAll();
+    if (lay() === "phone") { draw(key); } else { $$(".hf").forEach((f) => { f.value = ""; }); if ($("#q")) { $("#q").value = ""; } rows(); const el = key && $(`[data-fk="${key}"]`); (el && el.offsetParent ? el : $(`[data-hk="${S.hk}"]`) || firstRow()).focus(); }
+    return;
+  }
+  if (t.closest("thead") && t.dataset.hk) {
+    const th = t.closest("th"), list = $$("thead [data-hk]").filter((b) => b.offsetParent), i = list.indexOf(t);
+    if ((k === "ArrowLeft" || k === "ArrowRight") && ev.shiftKey && th.dataset.col) {
+      ev.preventDefault(); resize(th.dataset.col, k === "ArrowRight" ? 16 : -16); keep();
+      const edge = th.nextElementSibling || th; edge.classList.add("sizing"); clearTimeout(edge.t); edge.t = setTimeout(() => edge.classList.remove("sizing"), 700);
+    } else if (k === "ArrowLeft" || k === "ArrowRight") { ev.preventDefault(); const n = list[i + (k === "ArrowRight" ? 1 : -1)]; if (n) { n.focus(); } }
+    else if (k === "ArrowDown") { const r = firstRow(); if (r) { ev.preventDefault(); r.focus(); } }
+    return;
+  }
+  if (t.matches(".nm, .prow")) {
+    const list = $$(".nm, .prow"), i = list.indexOf(t);
+    if (k === "ArrowDown") { ev.preventDefault(); if (list[i + 1]) { list[i + 1].focus(); } }
+    else if (k === "ArrowUp") { ev.preventDefault(); if (i > 0) { list[i - 1].focus(); } else { (field() || $(".pf") || $(`[data-hk="${S.hk}"]`) || $(".pchip")).focus(); } }
+    else if (k === " " && t.matches(".nm")) { ev.preventDefault(); const box = t.closest("tr").querySelector("[data-a=tick]"); if (box) { const v = t.dataset.rk; if (S.ticks.has(v)) { S.ticks.delete(v); } else { S.ticks.add(v); } rows(); $(`[data-fk="r-${v}"]`).focus(); } }
+  }
+});
+
+// ---- The window: its size chooses the layout, and a real on-screen keyboard is followed by the visual viewport.
+let was = `${lay()}|${fits()}|${slim()}`;
+addEventListener("resize", () => { const now = `${lay()}|${fits()}|${slim()}`; if (now !== was) { was = now; draw(); } else { sizes(); } });
+if (window.visualViewport) {
+  let tall = visualViewport.height;
+  visualViewport.addEventListener("resize", () => {
+    tall = Math.max(tall, visualViewport.height);
+    const vv = visualViewport.height < tall - 150 && matchMedia("(hover: none)").matches;
+    if (vv !== S.vv) { S.vv = vv; document.body.style.height = vv ? `${visualViewport.height}px` : ""; const f = $(".frame"); if (f) { f.classList.toggle("typing", typing()); } scrollTo(0, 0); }
+    else if (vv) { document.body.style.height = `${visualViewport.height}px`; }
+  });
+}
+draw();
+</script>
+</body>
+</html>

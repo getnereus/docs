@@ -54,7 +54,7 @@ def test_the_guideline_page_draws_its_rules_and_a_component_its_usage(site):
     expect(rules).to_have_count(6)
     expect(page.locator('.nds-rules [data-nds-rule="AF1"]')).to_contain_text("A control that sends a write goes through the kit's busy button.")
     expect(page.locator('.nds-rules [data-nds-rule="AF1"] .nds-rule-check')).to_have_text("Check: action-ratchet raw-write")
-    expect(page.locator(".nds-head")).to_contain_text("0.3.0 · approved by the owner on 2026-12-28")
+    expect(page.locator(".nds-head")).to_contain_text("0.4.0 · approved by the owner on 2026-12-31")
     page.goto(f"{site}components/serves-deployers/live.html")
     expect(page.locator(".nds-usage h3")).to_have_text(["When", "When not", "States", "Content", "Do", "Don't"])
     expect(page.locator(".nds-usage .nds-follows a").first).to_have_attribute("href", "../../guidelines/action-feedback/")

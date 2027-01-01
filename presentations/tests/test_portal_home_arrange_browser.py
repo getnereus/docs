@@ -462,32 +462,22 @@ def test_the_controls_of_a_group_follow_its_title(portal_page):
 
 
 @pytest.mark.parametrize("size", home.SIZES)
-def test_the_gear_stands_over_the_cards_in_the_content_and_never_on_one(portal_page, size):
+def test_the_gear_stands_in_the_line_of_the_whole_home_beside_the_refresh(portal_page, size):
+  """It arranges every group, so it is beside no group's title (#4852), and the refresh stays the line's last control."""
   opened, expect = portal_page
   page = home.opened_home(opened, home.BUSY, size, person=PERSON)
-  gear = page.locator("#home .home-stage > #home-arrange")
-  expect(gear).to_have_attribute("aria-label", gear.get_attribute("title"))
-  expect(page.locator("#app-bar #home-arrange")).to_have_count(0)
-
-  def clear():
-    return page.evaluate("""() => {
-      const at = document.getElementById("home-arrange").getBoundingClientRect(), middle = at.top + at.height / 2;
-      const over = [...document.querySelectorAll(".home-cards > *")].some((card) => {
-        const box = card.getBoundingClientRect();
-        return box.top < middle + 10 && box.right > at.left;
-      });
-      return { over, middle, title: (({ top, height }) => top + height / 2)(document.querySelector(".home-group-title").getBoundingClientRect()) };
-    }""")
-
-  titled = clear()
-  assert not titled["over"] and abs(titled["middle"] - titled["title"]) <= 2, titled
-  # With no title on the first group, the gear has a line of its own.
-  gear.click()
-  page.locator(".nk-group-name").fill("")
-  page.locator(".nk-group-name").press("Enter")
-  page.get_by_role("button", name="Done", exact=True).click()
+  gear = page.locator("#home .nk-refresh > #home-arrange")
   expect(gear).to_be_visible()
-  assert not clear()["over"]
+  expect(gear).to_have_attribute("aria-label", gear.get_attribute("title"))
+  expect(page.locator("#app-bar #home-arrange, .home-group #home-arrange")).to_have_count(0)
+  expect(page.locator("#home-arrange + [data-act=refresh]:last-child")).to_be_visible()
+  at, again, line = (page.locator(each).bounding_box() for each in ("#home-arrange", "#home-arrange + [data-act=refresh]", "#home .nk-refresh:visible"))
+  assert abs(at["y"] - again["y"]) < 1 and at["x"] + at["width"] <= again["x"] + 1 and at["y"] >= line["y"] - 1 and at["y"] + at["height"] <= line["y"] + line["height"] + 1, (at, again, line)
+  # The mode hides it with its line, and gives it the focus back.
+  gear.click()
+  expect(gear).to_be_hidden()
+  page.get_by_role("button", name="Done", exact=True).click()
+  expect(gear).to_be_focused()
 
 
 def test_a_read_that_ends_under_a_pressed_arrange_never_takes_its_click(portal_page):

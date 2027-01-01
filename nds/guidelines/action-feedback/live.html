@@ -39,7 +39,7 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.3.0 · approved by the owner on 2026-12-28"));
+    head.append(h("h1", "", "Action feedback"), h("p", "", "Guideline · Alpha · 0.4.0 · approved by the owner on 2026-12-31"));
 
     // A write that answers after a while (no request leaves the page): ok or refused.
     const write = (ok = true) => new Promise((done, refused) => setTimeout(() => (ok ? done() : refused(new Error("refused"))), 700));

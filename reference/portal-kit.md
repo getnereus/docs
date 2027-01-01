@@ -30,6 +30,8 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Dialog | `.nk-dialog` (#3153): the delete confirmation, a modal `<dialog role="alertdialog">`: `.nk-dialog-icon`, `.nk-dialog-title`, `.nk-dialog-text`, the command behind a "Show CLI command" button (`commandButton`, which opens the `.nk-cli` modal over the dialog, #3528), and `.nk-dialog-actions` with Cancel beside `.nk-button[data-variant="filled"][data-tone="error"]` (with `spec.tone: "primary"` the filled button has no tone and the dialog's `data-tone="primary"` colours the icon, which `spec.icon` names, #3527). Drawn by `confirm(anchor, spec)` of `actions.js` |
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Dialog | `.nk-window` (#4753, the NDS's `dialog`): one thing whole, centred over the screen, up to 1120 by 780 px or, with `data-large`, up to 1200 px, and the whole screen under 700 px. `dialog.js`'s `windowIn(box, { lang, close, large, keys })` fills the box of `modal(anchor, build)` and answers its places (`title`, `tools`, `body`, `foot`) and `end()`; F changes its size, and `keys` adds keys, none taken from a field or from the browser. `message-window.js`'s `messageWindow(box, options)` is a message in it (#4781): `.nk-window-cards` holds the text, what its kind says and its delivery, each a `foldingCard` of `card.js` with its facts as `.nk-fields`; the steps (`.nk-steps`) are at the foot. Where the window has 900 px inside, on a screen of 996 px, the cards stand whole in two columns; under it they fold, a text of more than seven lines is cut with Show more, and the browser keeps what is folded (`nereus.cards.room-message`). `text-size.js`'s `sizeControl(doc, { target, lang })` is the size of the text, in the header of its card, kept in the browser too (`nereus.text-size`) |
+| Form dialog | `.nk-form-dialog` (#4870, the NDS's `form-dialog`): what a New screen opens in, up to 1040 by 720 px, or as tall as a short form with `data-size="fit"`, and the whole screen under 600 px: `.nk-form-dialog-head` (a close, `.nk-form-dialog-title` with the kind in bold, `.nk-form-dialog-scope`), `.nk-form-dialog-fail` (what the API refused, over the form), `.nk-form-dialog-body` and `.nk-form-dialog-foot`. Drawn by `form-dialog.js`'s `formDialog(anchor, options)`, whose `save` answers as a sheet's; the screen then marks the new row (`data-fresh` and a `.nk-fresh`; a data table's `fresh` and `reveal(id)`) |
+| List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. Drawn by `search-list.js`'s `searchList(doc, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
 | Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). In a `.nk-dialog` (#4470) too, with Back in the place of Back to the form, over the whole window under 600 px (#4624). Drawn by `sheet(anchor, options)` and `confirm(anchor, spec)` when given `feedback`, and by `settle()` in a box of the screen's own |
@@ -573,6 +575,23 @@ A screen that opens an item in its place (one journey, #4431) gives it an addres
 
 - **To open:** `location.hash = "#/<reef>/<tab>/<item>"`, once the list's own address is the one shown.
 - **To return:** `this.trail.up("#/<reef>/<tab>")` (`back.js`, NDS NV2 to NV4). The browser's back walks the same step.
+
+### New screens
+
+A screen with a New of its own opens it in the form dialog (`nds/components/form-dialog`, #4870), from `element.formKit` (`form-dialog.js`), and finds one among many with `element.searchKit` (`search-list.js`):
+
+```js
+const { formDialog, landed, rescope } = await import(this.formKit);
+const { searchList } = await import(this.searchKit);
+if (await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body, verb: "Create", busy: "Creating…", touched, lost, save, feedback })) {
+  this.fresh = name;
+  await landed(button, { said: `Room ${name} created`, action: "Open", open, read: this.load(), row: () => this.rowOf(name) });
+}
+```
+
+The screen draws the row of `this.fresh` with `data-fresh` and a `.nk-fresh` beside its name; `landed` shows the notice and gives that row the focus, unless the person went on to something else.
+
+`rescope(body, text)` changes the place the header names. A screen given no `formKit` (an older portal) keeps the form it had.
 
 ### The cards: collapse and reorder
 

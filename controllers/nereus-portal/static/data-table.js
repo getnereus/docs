@@ -623,6 +623,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
 
   function rowOf(item) {
     const row = h("tr");
+    row.toggleAttribute("data-fresh", Boolean(state.what.fresh) && state.what.fresh === idOf(item));
     row.append(...(state.selects !== false ? [tickCell(item)] : []));
     for (const [at, column] of columns.entries()) {
       const cell = h("td");
@@ -777,7 +778,7 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     again();
   }
 
-  // what: { items, every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), current, actions, label, note, empty,
+  // what: { items, fresh (the id of what was just made, whose row is marked; reveal(id) brings it into the page), every (all that exist, when items are a part of them, #4695: a tick on one left out is then not said gone), current, actions, label, note, empty,
   // loading }. empty is the sentence of a table with no item.
   function draw(what) {
     const words = wordsOf(lang());
@@ -844,6 +845,13 @@ export function dataTable(doc, { columns, idOf, hrefOf = null, kind, lang, act, 
     },
     state: () => ({ sort: state.sort, page: state.page, per: state.per, filters: savedOf(state.filters), ticked: [...state.ticked] }),
     clearFilters, rest,
+    reveal: (id) => {
+      if (!state.view.ids.includes(id)) {
+        clearFilters();
+      }
+      state.page = Math.floor(Math.max(0, state.view.ids.indexOf(id)) / state.per) + 1;
+      again();
+    },
     restore: (saved) => {
       Object.assign(state, keptOf(saved, columns));
       heads.forEach(({ filter }) => filter.close());
