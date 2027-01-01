@@ -134,11 +134,11 @@ class Stand:
           body = {**body, "range": self.path.partition("range=")[2]}
         self.secure(code, "application/json", json.dumps(body).encode())
 
-      def secure(self, code, kind, data):
+      def secure(self, code, kind, data, more=None):
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
-        for key, value in portal.headers("https://auth.example.com").items():
+        for key, value in {**portal.headers("https://auth.example.com"), **(more or {})}.items():
           self.send_header(key, value)
         self.end_headers()
         self.wfile.write(data)
@@ -164,8 +164,12 @@ class Stand:
           stand.asked.append(path)
           time.sleep(stand.delays.get(path, 0))
           # An answer of its own for one query (?mine=true and ?decidable=true, #4851), else the path's.
-          code, body = stand.api[self.path if self.path in stand.api else path]
-          self.secure(code, "application/json", json.dumps(body).encode())
+          found = stand.api[self.path if self.path in stand.api else path]
+          if callable(found):
+            # A route whose answer follows its query, with headers of its own (the trail's entries, #4854): (code, type, bytes, headers).
+            self.secure(*found(self.path))
+          else:
+            self.secure(found[0], "application/json", json.dumps(found[1]).encode())
         elif path == "/v1/screens":
           # A slow API (#2943): what the page shows while it waits is what a person sees on load.
           time.sleep(slow)

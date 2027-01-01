@@ -15,12 +15,13 @@
   "windowed": "0.4.0",
   "grouped": "0.5.0",
   "lifted": "0.5.0",
+  "rows": "0.6.0",
   "plain": "0.2.0",
   "pair": "0.2.0"
  },
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><b>Now</b>{icon:expand-more}</span> </span> <span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><b>Steps</b>{icon:expand-more}</span> </span>",
  "maturity": "Alpha",
- "version": "0.5.0",
+ "version": "0.6.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-31"
@@ -56,6 +57,7 @@
    "pair: two plain cards stacked, and side by side with the same edges where the element around them has 500 px.",
    "grouped: Arrange for cards in groups: each group and each card is one row, with its handle, Move up, Move down and a menu for the size or the width, the group, and Remove or Merge.",
    "lifted: a group or a card under the pointer is a raised copy; its place stays as an outlined gap and the others slide around it.",
+   "rows: in Arrange, a card of things the person chose lists them under its name, each with Move up, Move down and Remove, and the bar has the button that adds one; one that leads nowhere now is dimmed and says why.",
    "windowed: a card of a window, with no board and no order to change: folded to its name and one line where the window is narrow, whole where it has 900 px."
   ],
   "content": [

@@ -7365,6 +7365,50 @@ button.nk-tree-fold:active:not(:disabled) {
   display: inline;
 }
 
+/* On a narrow screen what ends the mode has a line of its own, Done at its end (#4854). */
+[data-width]:not([data-width~="600"]) .nk-arrange-space {
+  flex-basis: 100%;
+}
+
+[data-width]:not([data-width~="600"]) .nk-arrange-bar [data-act="done"] {
+  margin-left: auto;
+}
+
+/* The rows a card holds of its own (#4854, the Home's Shortcuts): .nk-group-inner of .nk-group-row, each led by its
+   .nk-group-mark; data-dim is one that leads nowhere now. */
+.nk-group-inner {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-group-inner > .nk-group-row {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-group-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  color: var(--nk-mono-muted);
+}
+
+.nk-group-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+[data-dim] > .nk-group-mark {
+  opacity: 0.5;
+}
+
+[data-dim] > .nk-group-words b {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
 /* Dragged, its place stays as an outlined gap and a lifted copy follows the pointer. */
 :is(.nk-group, .nk-card.nk-group-card)[data-gap] {
   border-color: transparent;

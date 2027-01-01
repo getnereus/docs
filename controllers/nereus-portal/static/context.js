@@ -1074,6 +1074,8 @@ export function contextPanel(deps) {
       }
     },
     tree: () => state.tree,
+    // The tree of the Organization that is the current one now, null while the one read is another's.
+    treeNow: () => (state.org === (organization() || { id: null }).id ? state.tree : null),
     chooseMany,
     chooseOne,
   };

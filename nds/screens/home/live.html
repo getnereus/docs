@@ -25,7 +25,7 @@
     import { about, framedTheme, gallery } from "../../nds.js";
     import * as icons from "../../../controllers/nereus-portal/static/icons.js";
     import * as split from "../../../controllers/nereus-portal/static/split.js";
-    import { PATHS, homeScreen } from "../../../controllers/nereus-portal/static/home.js";
+    import { PATHS, homeScreen, noticesPath } from "../../../controllers/nereus-portal/static/home.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.1.0 · approved by the owner on 2026-12-31"));
+    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.2.0 · approved by the owner on 2026-12-31"));
 
     // Made-up answers, their times counted back from now.
     const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().replace(/\.\d+Z$/, "Z");
@@ -49,22 +49,54 @@
       [PATHS.nereids]: [{ reef: "environment", nereid: "vcluster", status: "NotReady", reason: "its chart did not install" }],
       [PATHS.environments]: [{ metadata: { name: "staging-eu" }, spec: { owner: { kind: "Project", name: "shop" } }, status: { phase: "Failed", conditions: [{ type: "Ready", lastTransitionTime: ago(55) }] } }],
     };
-    const QUIET = Object.fromEntries(Object.values(PATHS).map((path) => [path, []]));
+    const QUIET = Object.fromEntries([...Object.values(PATHS), noticesPath("ana")].map((path) => [path, []]));
     const answer = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+
+    // The trail's entries, as its route answers them: one a line, the last one's number in a header.
+    const TRAIL = "/v1/audit/trails/default/entries";
+    const change = (kind, verb, name, minutes) => {
+      const [reef, one] = kind.split("/");
+      const line = JSON.stringify({ type: `dev.getnereus.${reef}.${one}.${verb}.v1`, time: ago(minutes), actor: "user:ana", data: { name, outcome: "written", actor: {} } });
+      return { type: "dev.getnereus.audit.trail.carried.v1", time: ago(minutes), data: { line, event: { subject: `queues.audit.~api.${reef}.${one}` } } };
+    };
+    const entries = (path, { last, lines }) => {
+      const query = new URLSearchParams(path.split("?")[1]), from = Number(query.get("after"));
+      const sent = Array.from({ length: Math.max(0, Math.min(last - from, Number(query.get("limit")))) }, (_, at) => ({ ...(lines[last - from - at - 1] || change("environment/environment", "created", "x", 1500)), sequence: from + at + 1 }));
+      return Promise.resolve(new Response(sent.map((each) => `${JSON.stringify(each)}\n`).join(""), { headers: { "X-Nereus-Trail-Sequence": String(last) } }));
+    };
+    const keep = (key, value) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // no storage: the Home as it ships, with no shortcut
+      }
+    };
+    const ANA = { user: () => "ana", admin: () => true, projects: () => [{ id: "prj-shop", name: "shop", line: "" }] };
+    const ENVIRONMENTS = [{ metadata: { name: "prod-eu" }, spec: { owner: { kind: "Project", name: "shop" } }, status: { phase: "Ready" } }];
+    const INFORMED = {
+      ...QUIET, [PATHS.environments]: ENVIRONMENTS,
+      [noticesPath("ana")]: [
+        { metadata: { name: "n-1", creationTimestamp: ago(29) }, spec: { to: "user/ana", title: "Environment preview-412 is Ready", text: "Project shop", url: `${location.origin}/#/environments/preview-412` } },
+        { metadata: { name: "n-2", creationTimestamp: ago(80) }, spec: { to: "user/ana", title: "Pull request 412 was merged", url: "https://git.example.com/acme/shop/pulls/412" } },
+      ],
+      [TRAIL]: { last: 3, lines: [change("authorization/binding", "created", "checkout-admins", 62), change("core/mandate", "configured", "nats", 108), change("environment/environment", "deleted", "legacy-eu", 1500)] },
+    };
+    const PLACES = [{ place: "environment/prod-eu", name: "prod-eu" }, { place: "project/prj-shop", name: "shop" }, { place: "screen/status", name: "Status" }];
 
     if (!framedTheme()) {
       main.append(head, await about(doc), gallery(doc));
     } else {
       const demo = h("div", "nds-demo");
       main.append(head, demo);
-      const shown = (title, lists, whose) => {
+      const shown = (title, lists, whose, more = {}) => {
         const part = h("section"), box = h("div", "nds-box"), section = h("section");
         box.append(section);
         part.append(h("h2", "", title), box);
         demo.append(part);
         homeScreen({
           doc, section, split, icon: (name) => icons.icon(doc, name), lang: () => "en", clock: () => ({}), projectName: () => "", polls: () => false, changed: () => {}, whose: () => whose || `nds.${demo.children.length}`, trail: { link: () => {} },
-          get: (path) => (lists[path] ? answer(200, { items: lists[path] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
+          ...more,
+          get: (path) => (path.startsWith(TRAIL) && lists[TRAIL] ? entries(path, lists[TRAIL]) : lists[path] ? answer(200, { items: lists[path] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
         }).open();
         return part;
       };
@@ -72,15 +104,16 @@
       shown("Quiet: nothing needs the person", QUIET).dataset.ndsState = "quiet";
       shown("Unread: the approvals did not come", { ...QUIET, [PATHS.approvals]: null }).dataset.ndsState = "unread";
       // An arrangement as the browser keeps one, for a made-up person.
-      try {
-        localStorage.setItem("nereus.home.nds.arranged", JSON.stringify({ groups: [
-          { name: "First", width: "one-third", cards: [{ card: "authorization/approvals", size: "M" }] },
-          { name: "Platform", width: "two-thirds", cards: [{ card: "core/not-ready", size: "L" }, { card: "authorization/requests", size: "M" }] },
-        ] }));
-      } catch {
-        // no storage: the arrangement the Home ships
-      }
+      keep("nereus.home.nds.arranged", { groups: [
+        { name: "First", width: "one-third", cards: [{ card: "authorization/approvals", size: "M" }] },
+        { name: "Platform", width: "two-thirds", cards: [{ card: "core/not-ready", size: "L" }, { card: "authorization/requests", size: "M" }] },
+      ] });
       shown("Arranged: the person's own groups", BUSY, "nds.arranged").dataset.ndsState = "arranged";
+      keep("nereus.shortcuts.nds.informed", PLACES);
+      shown("Informed: the person's board, with what asks nothing", INFORMED, "nds.informed", ANA).dataset.ndsState = "informed";
+      keep("nereus.shortcuts.nds.gone", [...PLACES, { place: "environment/load-test", name: "load-test" }]);
+      shown("Gone: a shortcut whose target is no more", { ...QUIET, [PATHS.environments]: ENVIRONMENTS }, "nds.gone", ANA).dataset.ndsState = "gone";
+      shown("Partial: the trail read from its end to a bound", { ...QUIET, [TRAIL]: { last: 9000, lines: INFORMED[TRAIL].lines.slice(0, 1) } }, "nds.partial", ANA).dataset.ndsState = "partial";
       const folded = shown("Folded: a card is its count and its first item", BUSY);
       folded.dataset.ndsState = "folded";
       // Once the cards are drawn.

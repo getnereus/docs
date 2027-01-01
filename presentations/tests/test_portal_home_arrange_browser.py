@@ -101,7 +101,8 @@ def test_arrange_shows_the_groups_and_their_cards_and_done_returns(portal_page, 
   assert shape(page) == [FIRST]
   expect(page.locator('.nk-arrange-bar [data-act="done"]')).to_be_focused()
   expect(page.locator('.nk-arrange-bar [data-act="undo"]')).to_be_disabled()
-  expect(page.locator('.nk-arrange-bar [data-act="add"]')).to_be_disabled()
+  # Every card is placed but Shortcuts, which the Home ships once there is one (#4854).
+  expect(page.locator('.nk-arrange-bar [data-act="add"]')).to_be_enabled()
   home.fits(page)
   navigation.shot(page, f"home-arrange-{home.SIZES[size][0]}-{scheme}")
   page.get_by_role("button", name="Done", exact=True).click()

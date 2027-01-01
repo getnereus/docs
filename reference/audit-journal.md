@@ -333,6 +333,8 @@ The outcome's `data.outcome` is `written`, `held`, `refused`, `errored`, or `unc
 
 A request that left its own object as it was and wrote another beside it has the type `….unchanged.v1`, the outcome `written` and `data.beside` set to `true`.
 
+An approval's `….approval.approved.v1`, with the outcome `written`, names in `data.target` the object that stands from then on, by its `reef`, `kind` and `name` ([#4854](https://github.com/getnereus/nereus/issues/4854)). That object's own create said `held`.
+
 An `unchanged` or `kept` type with the outcome `written` and no `beside` is an event published before #3764: a `kept` one wrote nothing, an `unchanged` one may have written beside its object.
 
 The API also writes the status of the core Nereid, `nereids/core`, with no request behind it. That write emits the same two events, with the actor `nereid:core` and `data.subresource` set to `status` ([#2672](https://github.com/getnereus/nereus/issues/2672)).

@@ -8,6 +8,9 @@
 // own layout whole, in this browser; with none, the screen's own shows, also one a later version changes. Beside it, later: the
 // cards of the screen's own that were not offered when it was kept, which come when they are.
 //
+// A card may hold rows of its own (#4854, the Home's Shortcuts): inner draws them in the card's row, each moved and taken off there,
+// and a button of the bar adds to them; what they hold goes with the layout through Undo.
+//
 // The rules above groupBoard are pure, so node runs them (test_card_groups.mjs): each gives the layout after the change, or the
 // same one when nothing changed.
 import { closeMenu, menu } from "./actions.js";
@@ -206,7 +209,9 @@ let boards = 0;
 // Draws the mode in a box. deps: lang(); cards(), every card offered now; about(card) gives { name, line, sizes }, or null for one
 // that is not offered; shipped(), the screen's own layout; starts(), the layouts to start from, [{ id, label, layout }];
 // now(), { layout, own } (own: whether it is the person's); change({ layout, own }), which holds and keeps it; done(), which
-// leaves the mode. Gives back start(), stop(), redraw() and arranging().
+// leaves the mode. Gives back start(), stop(), redraw() and arranging(). inner, for a card with rows of its own: card, its id;
+// words(), { add, addShort, empty, set(n) }; rows(), [{ id, name, line, icon() (its glyph), dim }]; step(id, by), remove(id) and the promise of
+// add(anchor), each what now() gives after it, or null for no change. now() and change() carry what the rows are too.
 export function groupBoard(box, deps) {
   const doc = box.ownerDocument;
   const view = doc.defaultView;
@@ -264,13 +269,31 @@ export function groupBoard(box, deps) {
     const more = control("more", item, "more", t.moreFor(name), t.more);
     more.setAttribute("aria-haspopup", "menu");
     more.setAttribute("aria-expanded", "false");
-    return [handle, control("up", item, "arrow-upward", t.moveUp(name), t.up, first), control("down", item, "arrow-downward", t.moveDown(name), t.down, last), more];
+    return [handle, ...steps(item, name, { first, last }), more];
+  }
+  const steps = (item, name, { first, last }) => {
+    const t = words();
+    return [control("up", item, "arrow-upward", t.moveUp(name), t.up, first), control("down", item, "arrow-downward", t.moveDown(name), t.down, last)];
+  };
+  // The rows a card holds of its own, an item each: s:<id>.
+  function innerRows() {
+    const t = words();
+    const all = deps.inner.rows();
+    return all.length ? h("ul", "nk-group-inner", ...all.map(({ id, name, line, icon: glyph, dim }, at) => {
+      const item = `s:${id}`;
+      const mark = h("span", "nk-group-mark", glyph());
+      const node = h("li", "nk-group-row", mark, h("span", "nk-group-words", h("b", "", name), h("span", "nk-group-line", line)),
+        ...steps(item, name, { first: at === 0, last: at === all.length - 1 }), control("take", item, "delete", `${t.remove} ${name}`, t.remove));
+      node.dataset.item = item;
+      node.toggleAttribute("data-dim", Boolean(dim));
+      return node;
+    })) : h("p", "nk-group-hint", deps.inner.words().empty);
   }
   function cardRow({ card, size }, edges) {
     const { name, line, sizes } = aboutOf(card);
     const [handle, ...rest] = tools(`w:${card}`, name, edges);
     const text = h("span", "nk-group-words", h("b", "", name), h("span", "nk-group-line", sizes.length ? `${line} · ${words().sizes[size]}` : line));
-    const node = h("li", "nk-card nk-group-card", h("div", "nk-group-row", handle, text, ...rest));
+    const node = h("li", "nk-card nk-group-card", h("div", "nk-group-row", handle, text, ...rest), ...(deps.inner && deps.inner.card === card ? [innerRows()] : []));
     Object.assign(node.dataset, { item: `w:${card}`, span: size });
     return node;
   }
@@ -309,7 +332,8 @@ export function groupBoard(box, deps) {
       return node;
     };
     const node = h("div", "nk-arrange-bar",
-      button("add", t.add, { short: t.addShort, glyph: "add", variant: "outlined", off: !missing().length, opens: true }), button("group", t.newGroup, { short: t.groupShort, glyph: "add", variant: "outlined", off: layout().groups.length >= MOST_GROUPS }),
+      button("add", t.add, { short: t.addShort, glyph: "add", variant: "outlined", off: !missing().length, opens: true }),
+      ...(deps.inner ? [button("inner", deps.inner.words().add, { short: deps.inner.words().addShort, glyph: "add", variant: "outlined" })] : []), button("group", t.newGroup, { short: t.groupShort, glyph: "add", variant: "outlined", off: layout().groups.length >= MOST_GROUPS }),
       button("start", t.start, { opens: true }), h("span", "nk-arrange-space"), button("undo", t.undo, { off: !undo.length }), button("reset", t.reset, { short: t.resetShort }), button("done", t.done, { variant: "filled" }));
     node.setAttribute("role", "toolbar");
     node.setAttribute("aria-label", t.bar);
@@ -374,9 +398,10 @@ export function groupBoard(box, deps) {
   };
 
   // ---- The changes. Every one is a step of Undo and is kept at once.
-  function change(next, key, text, own = true) {
+  const change = (next, key, text, own = true) => apply({ ...deps.now(), layout: next, own }, key, text);
+  function apply(next, key, text) {
     undo.push(deps.now());
-    deps.change({ layout: next, own });
+    deps.change(next);
     slide(() => render(key));
     speak(text);
   }
@@ -410,6 +435,40 @@ export function groupBoard(box, deps) {
       return;
     }
     change((isGroup(item) ? widen : resize)(layout(), idOf(item), next), `${act} ${item}`, t.resized(nameOf(item), (isGroup(item) ? t.widths : t.sizes)[next]));
+  }
+  // A row a card holds of its own. Its button at the edge is off: the focus goes to the one that still moves it.
+  const isInner = (item) => item.startsWith("s:");
+  function stepInner(item, by) {
+    const next = deps.inner.step(idOf(item), by);
+    if (next) {
+      const name = innerName(item);
+      apply(next, `${by < 0 ? "up" : "down"} ${item}`, "");
+      const all = deps.inner.rows();
+      const at = all.findIndex(({ id }) => id === idOf(item));
+      if (all.length > 1 && (at === 0 || at === all.length - 1)) {
+        focus(`${at ? "up" : "down"} ${item}`);
+      }
+      speak(words().moved(name, at + 1, all.length));
+    }
+  }
+  const innerName = (item) => (deps.inner.rows().find(({ id }) => id === idOf(item)) || { name: "" }).name;
+  function takeInner(item) {
+    const at = deps.inner.rows().findIndex(({ id }) => id === idOf(item));
+    const name = innerName(item);
+    const next = deps.inner.remove(idOf(item));
+    if (next) {
+      apply(next, "", words().removed(name));
+      const left = deps.inner.rows();
+      focus(left.length ? `take s:${left[Math.min(at, left.length - 1)].id}` : `handle w:${deps.inner.card}`);
+    }
+  }
+  async function addInner(anchor) {
+    const now = layout();
+    const next = await deps.inner.add(anchor);
+    if (next && on && layout() === now) {
+      apply(next, "inner", "");
+      speak(deps.inner.words().set(deps.inner.rows().length));
+    }
   }
   function takeOff(item) {
     const from = whereIs(layout(), idOf(item));
@@ -490,8 +549,10 @@ export function groupBoard(box, deps) {
   }
 
   const ACTS = {
-    up: (node) => step(node.dataset.of, -1, "up"),
-    down: (node) => step(node.dataset.of, 1, "down"),
+    up: (node) => (isInner(node.dataset.of) ? stepInner(node.dataset.of, -1) : step(node.dataset.of, -1, "up")),
+    down: (node) => (isInner(node.dataset.of) ? stepInner(node.dataset.of, 1) : step(node.dataset.of, 1, "down")),
+    take: (node) => takeInner(node.dataset.of),
+    inner: addInner,
     more: (node) => more(node, node.dataset.of),
     add, start,
     group: () => {
@@ -520,7 +581,7 @@ export function groupBoard(box, deps) {
     event.target.value = name;
     if (name !== layout().groups[at].name) {
       undo.push(deps.now());
-      deps.change({ layout: next, own: true });
+      deps.change({ ...deps.now(), layout: next, own: true });
       find("undo").disabled = false;
       // The names of the group's controls follow it, each in its place: the one being reached stays.
       const said = groupName(next.groups[at]);
@@ -720,7 +781,7 @@ export function groupBoard(box, deps) {
     const moved = !same(next, now);
     if (moved) {
       undo.push(deps.now());
-      deps.change({ layout: next, own: true });
+      deps.change({ ...deps.now(), layout: next, own: true });
     }
     render(`handle ${item}`);
     play(was, item);

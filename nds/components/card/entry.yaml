@@ -3,7 +3,8 @@
 # of an opened item (#4012), approved by the owner (2026-12-25). 0.3.0 (#4429): the cards of an opened item may fold
 # and reorder too, as docs/specs/board-journeys/journeys.html draws them; approved by the owner (2026-12-26). 0.4.0 (#4781): a card
 # folds in a window too, with no board, as docs/specs/portal-pattern/message-cards.html draws it; chosen by the owner (2026-12-31). 0.5.0 (#4852): cards in groups
-# the person places, as docs/specs/portal-pattern/home.html draws them, approved by the owner (2026-12-31, #4850).
+# the person places, as docs/specs/portal-pattern/home.html draws them, approved by the owner (2026-12-31, #4850). 0.6.0 (#4854): a card in a group
+# may hold rows of its own, the shortcuts of the same mockup.
 name: card
 title: Card
 kind: component
@@ -20,6 +21,7 @@ since:
   windowed: 0.4.0
   grouped: 0.5.0
   lifted: 0.5.0
+  rows: 0.6.0
   plain: 0.2.0
   pair: 0.2.0
 drawing: >-
@@ -30,7 +32,7 @@ drawing: >-
   <span class="nds-row"><b>Steps</b>{icon:expand-more}</span>
   </span>
 maturity: Alpha
-version: 0.5.0
+version: 0.6.0
 approved:
   by: owner
   date: 2026-12-31
@@ -74,6 +76,7 @@ usage:
     - "pair: two plain cards stacked, and side by side with the same edges where the element around them has 500 px."
     - "grouped: Arrange for cards in groups: each group and each card is one row, with its handle, Move up, Move down and a menu for the size or the width, the group, and Remove or Merge."
     - "lifted: a group or a card under the pointer is a raised copy; its place stays as an outlined gap and the others slide around it."
+    - "rows: in Arrange, a card of things the person chose lists them under its name, each with Move up, Move down and Remove, and the bar has the button that adds one; one that leads nowhere now is dimmed and says why."
     - "windowed: a card of a window, with no board and no order to change: folded to its name and one line where the window is narrow, whole where it has 900 px."
   content:
     - "In a window, one inset for all a card says: the name, the line, the text and the labels start 16 px from its edge, and the last glyph of the header ends 16 px from the other."

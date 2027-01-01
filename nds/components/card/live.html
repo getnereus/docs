@@ -32,6 +32,7 @@
     import { about, framedTheme, gallery } from "../../nds.js";
     import { cardBoard, foldingCard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
     import { groupBoard } from "../../../controllers/nereus-portal/static/card-groups.js";
+    import * as icons from "../../../controllers/nereus-portal/static/icons.js";
     import { measure } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
@@ -46,8 +47,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.5.0 · approved by the owner on 2026-12-31"),
-      h("p", "", "New in 0.5.0: cards live in groups the person places, sizes and names (grouped, lifted)."));
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.6.0 · approved by the owner on 2026-12-31"),
+      h("p", "", "New in 0.6.0: in Arrange, a card of things the person chose lists them (rows)."));
 
     const CARDS = [
       { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
@@ -182,16 +183,16 @@
         { key: "g1", name: "Needs you", width: "whole", cards: [{ card: "attention", size: "L" }, { card: "approvals", size: "M" }, { card: "requests", size: "M" }] },
         { key: "g2", name: "Usage", width: "two-thirds", cards: [{ card: "week", size: "M" }, { card: "today", size: "S" }] },
       ] });
-      const grouped = (title, words) => {
+      const grouped = (title, words, more = () => ({}), start = shipped) => {
         const part = h("figure"), around = h("div"), box = h("div");
         around.append(box);
         part.append(h("h2", "", title), h("figcaption", "", words), around);
         demo.append(part);
         measure(around);
-        let now = { layout: shipped(), own: false };
+        let now = { layout: start(), own: false };
         const board = groupBoard(box, {
           lang: () => "en", cards: () => Object.keys(ABOUT), about: (card) => ({ name: ABOUT[card][0], line: "A Reef", sizes: ABOUT[card][1] }), shipped,
-          starts: () => [{ id: "usual", label: "The usual", layout: shipped() }], now: () => now, change: (next) => { now = next; }, done: () => {},
+          starts: () => [{ id: "usual", label: "The usual", layout: shipped() }], now: () => now, change: (next) => { now = next; }, done: () => {}, ...more(() => now),
         });
         // Drawn with the page: the focus stays with who reads it.
         const held = doc.activeElement;
@@ -200,6 +201,24 @@
         return part;
       };
       grouped("Arrange, for cards in groups", "Drag a handle, or press the arrows on it; + and - change a size or a width. The menu has the rest.").dataset.ndsState = "grouped";
+      // A card with rows of its own (#4854), a stand-in of the Home's Shortcuts.
+      const mark = (name) => () => icons.icon(doc, name);
+      let places = [{ id: "prod-eu", name: "prod-eu", line: "Environment", icon: mark("cloud") }, { id: "status", name: "Status", line: "Screen", icon: mark("status") }, { id: "load-test", name: "load-test", line: "Environment · Deleted", icon: mark("cloud"), dim: true }];
+      const SPARE = { id: "shop", name: "shop", line: "Project", icon: mark("account-tree") };
+      const put = (now, next) => { places = next; return { ...now(), places }; };
+      grouped("Rows of a card's own", "What the card lists is moved and taken off here, and the bar adds one.", (now) => ({
+        inner: {
+          card: "attention", words: () => ({ add: "Add shortcut", addShort: "Shortcut", empty: "No shortcut yet.", set: (n) => `${n} shortcuts.` }), rows: () => places,
+          step: (id, by) => {
+            const at = places.findIndex((each) => each.id === id), next = [...places];
+            if (!next[at + by]) return null;
+            [next[at], next[at + by]] = [next[at + by], next[at]];
+            return put(now, next);
+          },
+          remove: (id) => put(now, places.filter((each) => each.id !== id)),
+          add: async () => (places.includes(SPARE) ? null : put(now, [...places, SPARE])),
+        },
+      }), () => ({ groups: [{ key: "g1", name: "Your board", width: "whole", cards: [{ card: "attention", size: "L" }] }] })).dataset.ndsState = "rows";
       // A picture of a card half way: its copy raised, its place a gap.
       const lifted = grouped("Lifted", "The copy follows the pointer and the others slide around the gap. Escape takes it back.");
       lifted.dataset.ndsState = "lifted";

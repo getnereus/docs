@@ -315,6 +315,132 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
   margin-top: 12px;
 }
 
+/* The Shortcuts (#4854): tiles that share the card's width, two in a row on a phone. */
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#home-split[data-width~="600"] .home-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+}
+
+.home-tile {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 12px;
+  color: var(--nk-mono-text);
+  text-decoration: none;
+}
+
+a.home-tile:hover {
+  background: var(--nk-mono-container);
+}
+
+a.home-tile:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.home-tile-icon {
+  display: grid;
+  flex: none;
+  color: var(--nk-mono-muted);
+}
+
+.home-tile-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.home-tile-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.home-tile-text b {
+  font-weight: 600;
+}
+
+/* Gone: dimmed by its look, its words as readable as any. */
+.home-tile[data-gone] {
+  border-style: dashed;
+}
+
+.home-tile[data-gone] .home-tile-icon {
+  opacity: 0.5;
+}
+
+.home-tile[data-gone] b {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+}
+
+/* Where the places are chosen: the list scrolls, its actions stay. */
+.home-places[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-places > * {
+  flex: none;
+}
+
+.home-places .home-places-list {
+  flex: 1 1 auto;
+  min-height: 88px;
+  margin: 12px -8px 0;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+
+.home-places h3 {
+  margin: 12px 0 4px;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+}
+
+.home-places ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-places li label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.home-places input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  accent-color: var(--nk-primary);
+}
+
+.home-places .nk-dialog-actions {
+  margin-top: 16px;
+}
+
 @media (pointer: coarse) {
   .home-card .nk-button {
     min-height: 44px;

@@ -9,10 +9,13 @@
   "quiet": "1.0.0",
   "unread": "1.0.0",
   "folded": "1.0.0",
-  "arranged": "1.1.0"
+  "arranged": "1.1.0",
+  "informed": "1.2.0",
+  "gone": "1.2.0",
+  "partial": "1.2.0"
  },
  "maturity": "Stable",
- "version": "1.1.0",
+ "version": "1.2.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-31"
@@ -20,6 +23,8 @@
  "mockup": "docs/specs/portal-pattern/home.html",
  "modules": [
   "controllers/nereus-portal/static/home.js",
+  "controllers/nereus-portal/static/home-audit.js",
+  "controllers/nereus-portal/static/home-shortcuts.js",
   "controllers/nereus-portal/static/home.css",
   "controllers/nereus-portal/static/card.js",
   "controllers/nereus-portal/static/card-groups.js",
@@ -27,7 +32,7 @@
   "controllers/nereus-portal/static/state.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "The screen the portal opens on: the group Needs you, with Attention, which sums what needs the person and leads to each card, and the cards Approvals, Your requests and Not ready, each a count, its first rows and one way to the whole list. It opens an item on its own screen and decides nothing. Arrange, a gear with no word on the line of the first titles (the owner, 2027-01-01, an exception to M5), lets the person place the cards in groups of their own (the card's grouped state), kept in this browser for each person and Organization.",
+ "summary": "The screen the portal opens on: the group Needs you, with Attention, which sums what needs the person and leads to each card, and the cards Approvals, Your requests and Not ready, each a count, its first rows and one way to the whole list; and the group Your board, with what asks nothing: Shortcuts (the places the person chose), Notices (their own, of the last 7 days) and Audit (the last three changes of who may do what, of a Mandate, or deletions, for who may read the trail). It opens an item on its own screen and decides nothing. Arrange, a gear with no word on the line of the first titles (the owner, 2027-01-01, an exception to M5), lets the person place the cards in groups of their own (the card's grouped state), kept in this browser for each person and Organization.",
  "usage": {
   "when": [
    "What waits for the person across the platform, read with their own rights."
@@ -41,21 +46,30 @@
    "quiet: no card, and Attention says that nothing needs the person.",
    "unread: the card and Attention name what was not read, and nothing claims to be well.",
    "folded: a card is its count and its first item.",
-   "arranged: the person's own groups, side by side where the window has room; a group with no Attention says in its title what its cards ask."
+   "arranged: the person's own groups, side by side where the window has room; a group with no Attention says in its title what its cards ask.",
+   "informed: the group Your board, with Shortcuts, Notices and Audit; none of them is in Attention's sum.",
+   "gone: a shortcut whose target was deleted, or is no longer the person's to see, stays dimmed, says why and opens nothing; Arrange removes it.",
+   "partial: Audit stopped at its bound before it found three changes, and says since when it read."
   ],
   "content": [
    "Attention: the sum and its parts, each a way to its card.",
    "A card: its count, up to five rows, and the way to the whole list.",
-   "A row: what it is, who and where, since when, and one button that opens it."
+   "A row: what it is, who and where, since when, and one button that opens it.",
+   "A notice: its title, or its text, and its age; Open for a screen of this portal, the named host for another site, nothing for any other address.",
+   "A shortcut: the icon of its kind, its name now, its kind, and the state chip of an Environment."
   ],
   "do": [
    "Leave out a card with nothing in it, and one the person may not read, with no word of it.",
    "Keep what was read before when a read fails, with its time, and out of the sum.",
-   "Lead from Attention to the screen of a card the person took off."
+   "Lead from Attention to the screen of a card the person took off.",
+   "Draw without waiting for the trail, read every 5 minutes at most; Audit says its own time when it is older than the Home's, and that an entry could not be read.",
+   "Leave Audit out of Arrange and of Add widget too for who may not read the trail, and draw no skeleton for it.",
+   "Tell a shortcut that is gone from a list that was not read."
   ],
   "dont": [
    "Decide, delete or write anything from here.",
-   "Say that nothing needs the person while a source was not read."
+   "Say that nothing needs the person while a source was not read.",
+   "Call a notice new or unread; nothing keeps what was read (#2629)."
   ]
  },
  "follows": [
