@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home widgets mockup</title>
+<!--
+  A mockup of three things on the portal's Home, approved by the owner (2027-01-01). It continues the approved Home
+  (home.html) and the large dialog of new-screens.html, with the same tokens. It is a drawing with invented data: no
+  network, no real person, Project or id. Nothing here is built.
+
+  1. The Home on a wide screen (#4913): each group is a row whose cards share its whole width and have one height; a
+     quiet "Nothing needs you" is a line, and what needs the person is the one loud block; refresh and Arrange at the
+     top right, "Updated" in the footer.
+  2. The Add widget gallery (#4912): only the widgets that are not on the Home, on a shelf, each drawn as the card it
+     will be, at a chosen size. A second option, a list with one large preview, was drawn and left out (the notes say why).
+  3. The Shortcuts card's three forms (#4905): details, icon and name, icon alone, chosen in Arrange. A phone opens
+     with icon and name, a wider window with details.
+
+  The strip at the very top is the mockup's own. Every state has an address:
+    ?screen=home|gallery|shortcuts|notes
+    &state=   home:      five (the five widgets of the owner's pictures) | full (twelve, a quiet day) | needs (twelve,
+                         three things need the person) | before (today's Home, redrawn) | arrange
+              gallery:   few (five missing) | one | many (30 from 12 Reefs) | found (a search) | nomatch | none |
+                         added (two added, the dialog still open) | noread (a reading refused, a Reef silent) |
+                         arrange (the dialog closed) | landed (after Done: where they went)
+              shortcuts: read | tip (a name shown) | arrange | menu (the card's menu, where the form is chosen)
+    &form=details|name|icon      (the Shortcuts' form; left out: the one kept in this browser, and at first icon and
+                                  name on a phone, details on a wider window)
+    &frame=phone|tablet|desktop  (left out: the window's own width; under 600 px it is always the phone)
+    &theme=light|dark            (left out: the system's)
+    &bare=1                      (hides the mockup's strip, for screenshots)
+  Keys: Tab and Shift+Tab everywhere; the arrows choose a size; / goes to the gallery's search; Esc closes a dialog or
+  a menu and gives the focus back to what opened it; Ctrl+Z undoes the last add or removal. A shortcut's name shows on
+  hover, on focus and on a long press. The icons are the portal's own (static/icons.js: Material Symbols, Apache 2.0).
+-->
+<style>
+:root {
+  --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  --nereus-surface: #fafafa; --nereus-surface-container-low: #fff; --nereus-outline-variant: #e5e5e5;
+  --nereus-on-surface: #0a0a0a; --nereus-on-surface-variant: #525252;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-error-container: #f9dedc; --nereus-on-error-container: #410e0b;
+  --nereus-success: #1f7a3a; --nereus-success-text: #1d7337; --nereus-warning: #b06a0f; --nereus-warning-text: #8f560b;
+  --nereus-info: #00639b;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #fff;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --ok-bg: #e2f1e6; --warn-bg: #f6ead8; --info-bg: #dcecf7;
+  --scrim: rgba(0, 0, 0, .45); --shadow: 0 8px 28px rgba(0, 0, 0, .16);
+  --md-sys-motion-duration-short4: 200ms; --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-theme="dark"] {
+  --nereus-surface: #000; --nereus-surface-container-low: #0c0c0c; --nereus-outline-variant: #262626;
+  --nereus-on-surface: #f5f5f5; --nereus-on-surface-variant: #a3a3a3;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-error-container: #8c1d18; --nereus-on-error-container: #f9dedc;
+  --nereus-success: #5cc27e; --nereus-success-text: #5cc27e; --nereus-warning: #e09a3a; --nereus-warning-text: #e09a3a;
+  --nereus-info: #5ec4ff;
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --ok-bg: #12301c; --warn-bg: #33240e; --info-bg: #0f2a3a;
+  --scrim: rgba(0, 0, 0, .7); --shadow: 0 8px 28px rgba(0, 0, 0, .7);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; font-family: var(--sans); font-size: 14px; line-height: 20px; color: var(--nereus-on-surface); background: var(--nereus-surface-container-highest); }
+h1, h2, h3, p, ul, ol, dl, dd, fieldset, legend { margin: 0; padding: 0; border: 0; min-width: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* The mockup's own strip. Under 600 px it is one line of 44 px: the Shortcuts' forms, what is shown, and a button for the rest. */
+.mock { flex: none; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 6px 12px; background: #15173a; color: #fff; font: 12px/16px var(--mono); border-bottom: 2px dashed #8f93d8; position: relative; z-index: 20; }
+.mock b { letter-spacing: .08em; }
+.mock form { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.mock label { display: inline-flex; align-items: center; gap: 6px; }
+.mock select { background: #262a5c; color: #fff; border: 1px solid #8f93d8; border-radius: 6px; min-height: 30px; padding: 0 6px; }
+.mock .q { display: inline-flex; gap: 4px; }
+.mock .q button { min-width: 32px; height: 30px; padding: 0 8px; border: 1px solid #8f93d8; border-radius: 6px; color: #fff; }
+.mock .q button[aria-pressed="true"] { background: #fff; color: #15173a; font-weight: 700; }
+.mock #now { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mock #more { display: none; height: 30px; padding: 0 10px; border: 1px solid #8f93d8; border-radius: 6px; color: #fff; }
+.mock :focus-visible { outline-color: #fff; }
+@media (max-width: 599px) {
+  .mock { flex-wrap: nowrap; height: 44px; padding: 0 8px; gap: 8px; }
+  .mock > b { display: none; }
+  .mock #more { display: block; flex: none; }
+  .mock form { position: absolute; left: 0; right: 0; top: 44px; background: #15173a; padding: 10px 12px 14px; border-bottom: 2px dashed #8f93d8; flex-direction: column; align-items: stretch; }
+  .mock form label { justify-content: space-between; }
+  .mock select { min-height: 40px; min-width: 60%; }
+  .mock .q button { height: 34px; }
+}
+@media (min-width: 600px) { .mock form[hidden] { display: flex !important; } }
+[data-bare] .mock { display: none; }
+
+/* The stage and its frames. */
+#stage { flex: 1; min-height: 0; display: flex; justify-content: center; }
+.screen { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--nereus-surface); }
+#stage[data-framed] { padding: 16px; align-items: flex-start; overflow: auto; }
+#stage[data-framed] .screen { flex: none; border-radius: 12px; outline: 1px solid var(--nereus-outline); box-shadow: var(--shadow); }
+#stage[data-framed="phone"] .screen { width: 390px; height: 760px; }
+#stage[data-framed="tablet"] .screen { width: 768px; height: 900px; }
+#stage[data-framed="desktop"] .screen { width: 1280px; height: 800px; }
+
+/* The shell: the menu at the left on a desktop, the bar at the top, the page, the footer. */
+.shell { flex: 1; min-height: 0; display: flex; }
+.side { display: none; }
+[data-size="desktop"] .side { display: flex; flex-direction: column; gap: 2px; width: 232px; flex: none; padding: 12px; border-right: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface-container-low); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; font-weight: 700; font-size: 16px; }
+.brand .i { width: 28px; height: 28px; }
+.side span.it { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 20px; }
+.side span.it[data-on] { background: var(--nereus-secondary-container); font-weight: 600; }
+.side small { padding: 12px 12px 4px; font-size: 12px; color: var(--nereus-on-surface-variant); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.top { flex: none; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface); }
+[data-size="desktop"] .top { padding: 0 16px 0 24px; }
+.crumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.crumb b { color: var(--nereus-on-surface); }
+.top h1 { font-size: 18px; line-height: 24px; font-weight: 600; margin-right: auto; padding-left: 12px; border-left: 1px solid var(--nereus-outline-variant); }
+[data-size="phone"] .crumb { display: none; }
+[data-size="phone"] .top h1 { border: 0; padding: 0; font-size: 20px; }
+.find { display: none; }
+[data-size="desktop"] .find { display: flex; align-items: center; gap: 8px; width: 260px; height: 36px; padding: 0 12px; border: 1px solid var(--nereus-outline-variant); border-radius: 18px; color: var(--nereus-on-surface-variant); margin-right: 8px; }
+.scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--nereus-outline) transparent; }
+.page { padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+[data-size="desktop"] .page { padding: 24px 32px 32px; }
+[data-size="tablet"] .page { padding: 20px 24px 32px; }
+.pfoot { flex: none; display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: space-between; padding: 6px 24px; border-top: 1px solid var(--nereus-outline-variant); font-size: 12px; line-height: 20px; color: var(--nereus-on-surface-variant); background: var(--nereus-surface); }
+[data-size="phone"] .pfoot { padding: 6px 16px; }
+
+/* Buttons: one filled button leads, a tonal one adds, the others are outlined; 44 px where a finger is used. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--nereus-outline); border-radius: 20px; font-weight: 600; text-decoration: none; white-space: nowrap; background: var(--nereus-surface-container-low); }
+.btn:hover { background: var(--nereus-surface-container-high); }
+.btn.fill { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.btn.text { border-color: transparent; background: none; color: var(--md-sys-color-primary); padding: 0 8px; }
+.btn[disabled], .ib[disabled] { opacity: .38; cursor: default; }
+.btn .i { width: 18px; height: 18px; }
+.btn .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--nereus-on-surface); color: var(--nereus-surface); font-size: 12px; }
+.ib { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.ib:hover { background: var(--nereus-surface-container-high); }
+[data-size="phone"] .btn, [data-size="tablet"] .btn { min-height: 44px; }
+[data-size="phone"] .ib, [data-size="tablet"] .ib { width: 44px; height: 44px; }
+
+/* Cards and chips, as the Home has them. */
+.card { background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); border-radius: 16px; padding: 16px; min-width: 0; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 600; background: var(--nereus-surface-container-high); color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip[data-tone="ok"] { background: var(--ok-bg); color: var(--nereus-success-text); }
+.chip[data-tone="warn"] { background: var(--warn-bg); color: var(--nereus-warning-text); }
+.chip[data-tone="err"] { background: var(--nereus-error-container); color: var(--nereus-on-error-container); }
+.chip[data-tone="new"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.tone-ok { color: var(--nereus-success); } .tone-warn { color: var(--nereus-warning); } .tone-err { color: var(--nereus-error); }
+
+/* The Home: rows of cards. A row holds as many columns as the window gives (192 px each at least), a card asks for one,
+   two or three, and the cards of a row share its whole width in that proportion: every row ends at the same right edge,
+   and its cards are of one height, the spare room inside the shorter card, under its content. */
+.groups { display: flex; flex-direction: column; gap: 24px; }
+.prow { display: flex; gap: 16px; align-items: stretch; min-width: 0; }
+.grp { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: var(--need, 1) 1 0; }
+.gbody { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.gt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 24px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--nereus-on-surface-variant); }
+.gcalm { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: var(--nereus-on-surface); }
+.gcalm .i { width: 18px; height: 18px; }
+.glist { flex: 1; display: flex; gap: 16px; align-items: stretch; }
+.w { flex: var(--span, 1) 1 0; display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
+.w > .bar, .w > .spark { max-width: 440px; }
+[data-size="phone"] .groups { gap: 16px; }
+[data-size="phone"] .gbody { gap: 12px; }
+@container (max-width: 236px) {
+  .wh:has(> .chip):not(:has(> .n)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .wh:has(> .chip):not(:has(> .n)) > .chip { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
+}
+.wh { display: flex; align-items: flex-start; gap: 8px; }
+.wh h3 { flex: 1; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.wh h3 a { text-decoration: none; }
+.wh h3 a:hover { text-decoration: underline; }
+.from { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+.from .i { width: 14px; height: 14px; }
+.wh .fold { margin: -8px -8px -8px 0; }
+.wh .n { font-size: 28px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fig { font-size: 32px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fig .unit { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--nereus-on-surface-variant); }
+.wl { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); overflow-wrap: anywhere; }
+.bar { display: flex; gap: 2px; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: var(--nereus-surface-container-highest); }
+.bar i { display: block; height: 100%; background: var(--nereus-on-surface); }
+.bar i[data-tone="ok"] { background: var(--nereus-success); } .bar i[data-tone="warn"] { background: var(--nereus-warning); }
+.bar i[data-tone="err"] { background: var(--nereus-error); } .bar i[data-tone="off"] { background: var(--nereus-outline); }
+.lg { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.lg b { color: var(--nereus-on-surface); }
+.spark { display: block; width: 100%; height: 44px; color: var(--nereus-on-surface); }
+.w[data-span="L"] .spark { height: 72px; }
+.rows li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--nereus-outline-variant); }
+.rt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rt b { display: block; font-weight: 600; }
+.rt span { display: block; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.cf { border-top: 1px solid var(--nereus-outline-variant); padding-top: 4px; margin: auto 0 -10px -8px; }
+/* What needs the person: the one loud block of the Home. */
+.w.att { background: var(--nereus-on-surface); color: var(--nereus-surface); border-color: transparent; justify-content: center; gap: 4px; }
+.att .at { font-size: 18px; line-height: 24px; font-weight: 600; }
+.att .an { display: block; font-size: 56px; line-height: 60px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.att .ap { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
+.att .ap a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 3px; }
+.att :focus-visible { outline-color: var(--nereus-surface); }
+/* Today's Home, redrawn: the band, and every card a whole row. */
+.band { flex: none; display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 24px; border-bottom: 1px solid var(--nereus-outline-variant); font-size: 12px; color: var(--nereus-on-surface-variant); }
+.band::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--nereus-success); }
+.band span { flex: 1; }
+[data-before] .w > .bar { max-width: none; }
+.calmcard { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 28px; font-weight: 600; flex: 1 1 100%; }
+
+/* The Shortcuts' three forms. One mark per place in all three: a screen's own icon, or the first letters of an object's
+   name with its kind in the corner. */
+.tiles { display: grid; gap: 8px; }
+.tiles[data-form="details"] { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+[data-size="phone"] .tiles[data-form="details"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tiles[data-form="name"] { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 4px; }
+[data-size="phone"] .tiles[data-form="name"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 0; }
+[data-size="phone"] [data-form="name"] .tile { padding: 6px 0; }
+.tiles[data-form="icon"] { grid-template-columns: repeat(auto-fill, 48px); gap: 8px; justify-content: start; }
+.tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--nereus-outline-variant); border-radius: 12px; text-decoration: none; min-width: 0; -webkit-touch-callout: none; user-select: none; }
+a.tile:hover { background: var(--nereus-surface-container); }
+.mk { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--nereus-surface-container-high); flex: none; font-size: 12px; line-height: 1; font-weight: 700; letter-spacing: .02em; }
+.mk .i { width: 20px; height: 20px; }
+.mk .kd { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); }
+.mk .kd .i { width: 10px; height: 10px; }
+.mk .st { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--nereus-warning); border: 2px solid var(--nereus-surface-container-low); }
+.tx { min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.tx b { font-weight: 600; }
+.tx span { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.tx .warn { color: var(--nereus-warning-text); font-weight: 600; }
+[data-form="name"] .tile { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 6px 2px; border-color: transparent; min-height: 84px; text-align: center; }
+[data-form="name"] .mk, [data-form="icon"] .mk { width: 48px; height: 48px; border-radius: 14px; font-size: 16px; }
+[data-form="name"] .mk .i, [data-form="icon"] .mk .i { width: 24px; height: 24px; }
+[data-form="name"] .mk .kd, [data-form="icon"] .mk .kd { width: 20px; height: 20px; }
+[data-form="name"] .mk .kd .i, [data-form="icon"] .mk .kd .i { width: 12px; height: 12px; }
+[data-form="name"] .tx b { font-size: 12px; line-height: 16px; font-weight: 500; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-form="name"] .tx span { display: none; }
+[data-form="icon"] .tile { padding: 0; border: 0; min-height: 48px; width: 48px; border-radius: 14px; }
+[data-form="icon"] .tx { display: none; }
+[data-size="phone"] .card.w { padding: 12px; }
+[data-size="phone"] [data-form="details"] .tile { padding: 8px; gap: 8px; }
+[data-size="phone"] [data-form="details"] .mk { width: 28px; height: 28px; }
+[data-size="phone"] [data-form="details"] .tx b { font-size: 13px; line-height: 18px; }
+[data-size="phone"] [data-form="name"] .tx b { font-size: 11px; overflow-wrap: break-word; }
+[data-size="phone"] .wh h3 a, [data-size="tablet"] .wh h3 a { display: inline-block; padding: 12px 12px 12px 0; margin: -12px 0; min-width: 44px; }
+.tile[data-gone] { border-style: dashed; cursor: default; }
+.tile[data-gone] .mk { background: none; border: 1px dashed var(--nereus-outline); color: var(--nereus-on-surface-variant); }
+.tile[data-gone] b { font-weight: 400; color: var(--nereus-on-surface-variant); text-decoration: line-through; }
+.tip { position: absolute; z-index: 15; max-width: 240px; padding: 6px 10px; border-radius: 6px; background: var(--nereus-on-surface); color: var(--nereus-surface); font-size: 12px; line-height: 16px; pointer-events: none; box-shadow: var(--shadow); }
+.tip b { display: block; }
+
+/* Arrange: every row is a handle, a name, Move up, Move down and one menu. */
+.abar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.abar .sp { flex: 1; }
+.agroups { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.agroups > .ga { flex: 1 1 400px; min-width: 0; }
+.ga { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--nereus-outline-variant); border-radius: 16px; background: var(--nereus-surface-container); }
+.ar { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 52px; }
+.ar.c { padding: 2px 4px; border-radius: 12px; background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); }
+.ar.c[data-new] { border-color: var(--md-sys-color-primary); box-shadow: 0 0 0 1px var(--md-sys-color-primary); }
+.ar .hd { color: var(--nereus-on-surface-variant); cursor: grab; }
+.ar .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ar .nm b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.ar .nm span { display: block; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.ar.g .nm b { font-size: 16px; }
+.menu { position: absolute; z-index: 12; min-width: 248px; padding: 8px; border-radius: 12px; background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); box-shadow: var(--shadow); }
+.menu h3 { padding: 8px 12px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--nereus-on-surface-variant); }
+.menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; text-align: left; }
+.menu button:hover { background: var(--nereus-surface-container-high); }
+.menu button small { margin-left: auto; font-size: 12px; color: var(--nereus-on-surface-variant); }
+.menu button[aria-checked="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
+.menu button[aria-checked="true"] small { color: inherit; }
+.menu hr { border: 0; border-top: 1px solid var(--nereus-outline-variant); margin: 8px 0; }
+.menu[data-sheet] { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; border-width: 1px 0 0; padding: 12px 12px 20px; }
+.pic { display: inline-grid; gap: 2px; width: 28px; flex: none; }
+.pic[data-form="details"] { grid-template-columns: 8px 1fr; } .pic[data-form="details"] i { height: 8px; }
+.pic[data-form="name"] { grid-template-columns: repeat(3, 1fr); } .pic[data-form="name"] i { height: 8px; } .pic[data-form="name"] i:nth-child(n+4) { height: 2px; }
+.pic[data-form="icon"] { grid-template-columns: repeat(3, 1fr); } .pic[data-form="icon"] i { height: 8px; }
+.pic i { display: block; border-radius: 2px; background: currentColor; opacity: .75; }
+
+/* The large dialog every "New" screen shares: a header that names the action, the body, a foot. The whole screen on a phone. */
+.layer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--scrim); }
+.layer.clear { background: transparent; }
+.modal { display: flex; flex-direction: column; width: min(1280px, calc(100% - 96px)); height: min(900px, calc(100% - 96px)); background: var(--nereus-surface); border: 1px solid var(--nereus-outline-variant); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; animation: pop var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+.modal[data-fit] { width: min(520px, calc(100% - 64px)); height: auto; max-height: calc(100% - 64px); }
+[data-size="tablet"] .modal { width: calc(100% - 32px); height: calc(100% - 32px); }
+[data-size="tablet"] .modal[data-fit] { width: min(520px, calc(100% - 32px)); height: auto; }
+[data-size="phone"] .modal, [data-size="phone"] .modal[data-fit] { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .modal, .snack { animation: none !important; } .item, .w { transition: none !important; } }
+.mh { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 0 16px 0 6px; background: var(--nereus-surface-container-high); border-bottom: 1px solid var(--nereus-outline); flex: none; }
+.mh .ib { width: 44px; height: 44px; }
+.mt { flex: 1; font-size: 18px; line-height: 24px; font-weight: 400; }
+.mt b { font-weight: 700; }
+.mt:focus { outline: none; }
+.scope { font-size: 12px; color: var(--nereus-on-surface-variant); }
+.tb { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 24px; border-bottom: 1px solid var(--nereus-outline-variant); }
+[data-size="phone"] .tb { padding: 8px 16px; gap: 8px; }
+.tb .say { flex: 1 1 120px; min-width: 0; color: var(--nereus-on-surface-variant); }
+.tb .say b { color: var(--nereus-on-surface); }
+.fld { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--nereus-outline); border-radius: 20px; background: var(--nereus-surface-container-low); flex: 1 1 220px; max-width: 320px; }
+.fld:focus-within { outline: 2px solid var(--md-sys-color-primary); outline-offset: 1px; }
+.fld input { flex: 1; min-width: 0; border: 0; background: none; outline: none; height: 100%; }
+[data-size="phone"] .fld { height: 44px; max-width: none; flex-basis: 100%; }
+.to { display: inline-flex; align-items: center; gap: 8px; color: var(--nereus-on-surface-variant); white-space: nowrap; }
+.to select { height: 40px; padding: 0 8px; border: 1px solid var(--nereus-outline); border-radius: 8px; background: var(--nereus-surface-container-low); color: var(--nereus-on-surface); font-weight: 600; }
+[data-size="phone"] .to select, [data-size="tablet"] .to select { height: 44px; }
+.reefs { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+[data-size="phone"] .reefs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+.reefs button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--nereus-outline); border-radius: 8px; font-weight: 600; font-size: 13px; }
+.reefs button small { font-weight: 400; color: var(--nereus-on-surface-variant); }
+.reefs button[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.reefs button[aria-pressed="true"] small { color: inherit; }
+[data-size="phone"] .reefs button, [data-size="tablet"] .reefs button { height: 44px; }
+.mb { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 24px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--nereus-outline) transparent; scrollbar-gutter: stable; }
+[data-size="phone"] .mb { padding: 16px; scrollbar-gutter: auto; }
+.mf { display: flex; align-items: center; gap: 8px 12px; padding: 12px 24px; border-top: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface-container-low); flex: none; }
+[data-size="phone"] .mf { padding: 8px 16px; }
+.mf .st { flex: 1; min-width: 0; color: var(--nereus-on-surface-variant); }
+.mf .st b { color: var(--nereus-on-surface); }
+
+/* The shelf: each widget is the card it will be, with its words and its two controls under it. */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(288px, 1fr)); gap: 28px 20px; align-items: stretch; }
+[data-size="phone"] .shelf { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.item { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 10px; min-width: 0; }
+.pv { display: flex; max-height: 232px; overflow: hidden; border-radius: 16px; }
+.pv[data-cut] { -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
+.modal[data-fit] .pv { max-height: none; }
+.pv .w { flex: 1 1 auto; }
+.item .what { color: var(--nereus-on-surface-variant); padding: 0 4px; }
+.ctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 4px; }
+.seg { display: inline-flex; border: 1px solid var(--nereus-outline); border-radius: 18px; overflow: hidden; }
+.seg label { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.seg label + label { border-left: 1px solid var(--nereus-outline); }
+.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--md-sys-color-primary); outline-offset: -3px; border-radius: 16px; }
+[data-size="phone"] .seg label, [data-size="tablet"] .seg label { height: 44px; padding: 0 14px; }
+.fp { display: inline-grid; grid-template-columns: repeat(3, 5px); gap: 1px; }
+.fp i { height: 10px; border-radius: 1px; border: 1px solid currentColor; opacity: .7; }
+.fp i[data-on] { background: currentColor; opacity: 1; }
+.onesize { font-size: 12px; color: var(--nereus-on-surface-variant); display: inline-flex; align-items: center; gap: 6px; }
+.item[data-added] .pv { opacity: .45; }
+.receipt { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+.receipt .i { color: var(--nereus-success); }
+.refused { display: flex; flex-direction: column; gap: 8px; flex: 1; border-style: dashed; }
+.empty { display: grid; justify-items: start; gap: 8px; padding: 8px 4px; max-width: 56ch; }
+.empty h3 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.empty p { color: var(--nereus-on-surface-variant); }
+.hint { margin-top: 24px; padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+
+/* The snackbar: what was done, where, and Undo. */
+.snack { position: absolute; z-index: 14; left: 0; right: 0; bottom: 48px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; min-height: 52px; border-radius: 8px; background: var(--nereus-on-surface); color: var(--nereus-surface); box-shadow: var(--shadow); animation: pop var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+.snack p { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px 8px 6px 0; }
+.snack button { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; display: inline-grid; place-items: center; }
+.snack button:hover { background: rgba(128, 128, 128, .3); }
+.snack :focus-visible { outline-color: var(--nereus-surface); outline-offset: -2px; }
+
+/* The notes: what is wrong today, the choice, and the single answers. */
+.doc { padding: 24px 16px 48px; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.doc h1 { font-size: 24px; line-height: 32px; font-weight: 600; }
+.doc h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.doc .card { display: flex; flex-direction: column; gap: 8px; }
+.doc .lead { color: var(--nereus-on-surface-variant); max-width: 72ch; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.doc li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--nereus-outline-variant); overflow-wrap: anywhere; }
+.doc li b { font-weight: 600; }
+.doc li.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 599px) { .doc li { grid-template-columns: minmax(0, 1fr); } }
+.doc a { color: var(--md-sys-color-primary); }
+.adr { font: 12px/18px var(--mono); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="mock">
+  <b>MOCKUP</b>
+  <span class="q" id="quick"></span>
+  <span id="now"></span>
+  <button type="button" id="more" aria-expanded="false" aria-controls="ctl">More</button>
+  <form id="ctl" aria-label="Mockup controls" hidden></form>
+</header>
+<div id="stage"></div>
+<script>
+"use strict";
+const IC = {"waves":"M17 16.99c-1.35 0-2.2.42-2.95.8-.65.33-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.95c1.35 0 2.2-.42 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.42 2.95-.8c.65-.33 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm0-4.45c-1.35 0-2.2.43-2.95.8-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.32-1.17.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm2.95-8.08c-.75-.38-1.58-.8-2.95-.8s-2.2.42-2.95.8c-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.37-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.93c1.35 0 2.2-.43 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V5.04c-.9 0-1.4-.25-2.05-.58zM17 8.09c-1.35 0-2.2.43-2.95.8-.65.35-1.15.6-2.05.6s-1.4-.25-2.05-.6c-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.35-1.15.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.32 1.18-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V9.49c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8z","gauge":"M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z","home":"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z","status":"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z","refresh":"M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z","ready":"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z","attention":"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z","hexagon":"M17.2 3H6.8l-5.2 9 5.2 9h10.4l5.2-9-5.2-9zm-1.15 16h-8.1l-4.04-7 4.04-7h8.09l4.04 7-4.03 7z","notifications":"M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z","search":"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z","add":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","close":"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z","delete":"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z","settings":"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z","menu":"M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z","list":"M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z","back":"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z","chevron-right":"M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z","arrow-upward":"M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z","arrow-downward":"M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z","drag-indicator":"M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z","expand-more":"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z","fingerprint":"M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2a.506.506 0 0 1 .2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67a.49.49 0 0 1-.44.28zM3.5 9.72a.499.499 0 0 1-.41-.79c.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25a.5.5 0 0 1-.12.7c-.23.16-.54.11-.7-.12a9.388 9.388 0 0 0-3.39-2.94c-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07a.47.47 0 0 1-.35-.15c-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1a7.297 7.297 0 0 1-2.17-5.22c0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29a11.14 11.14 0 0 1-.73-3.96c0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z","verified-user":"M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z","storage":"M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z","check":"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z","more":"M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z","workspaces":"M6 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6-10C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm6 10c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z","show-chart":"m3.5 18.49 6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z","web":"M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 14H4v-4h11v4zm0-5H4V9h11v4zm5 5h-4V9h4v9z","rocket-launch":"M9.19 6.35c-2.04 2.29-3.44 5.58-3.57 5.89L2 10.69l4.05-4.05c.47-.47 1.15-.68 1.81-.55l1.33.26zM11.17 17s3.74-1.55 5.89-3.7c5.4-5.4 4.5-9.62 4.21-10.57-.95-.3-5.17-1.19-10.57 4.21C8.55 9.09 7 12.83 7 12.83L11.17 17zm6.48-2.19c-2.29 2.04-5.58 3.44-5.89 3.57L13.31 22l4.05-4.05c.47-.47.68-1.15.55-1.81l-.26-1.33zM9 18c0 .83-.34 1.58-.88 2.12C6.94 21.3 2 22 2 22s.7-4.94 1.88-6.12A2.996 2.996 0 0 1 9 18zm4-9c0-1.1.9-2 2-2s2 .9 2 2-.9 2-2 2-2-.9-2-2z","forum":"M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z","account-tree":"M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z","lock":"M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z","science":"M19.8 18.4 14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6z","cloud":"M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z","groups":"M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z"};
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const key in attrs || {}) {
+    const value = attrs[key];
+    if (value == null || value === false) continue;
+    if (key === "cls") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...kids.flat(Infinity).filter((kid) => kid != null && kid !== false));
+  return node;
+}
+function icon(name, cls) {
+  const svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "i" + (cls ? " " + cls : "")); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", IC[name] || IC.default); svg.append(path);
+  return svg;
+}
+const chip = (tone, word) => el("span", { cls: "chip", "data-tone": tone }, word);
+
+/* The address. */
+const STATES = {
+  home: ["five", "full", "needs", "before", "arrange"],
+  gallery: ["few", "one", "many", "found", "nomatch", "none", "added", "noread", "arrange", "landed"],
+  shortcuts: ["read", "tip", "arrange", "menu"],
+  notes: ["all"],
+};
+const FORMS = { details: "Details", name: "Icon and name", icon: "Icon alone" };
+const SIZES = { S: "Small", M: "Medium", L: "Large" }, COLS = { S: "one column", M: "two columns", L: "three columns" };
+let S, G, L, undo, snack, menuOf, tipOf, focusKey;
+function read() {
+  const q = new URLSearchParams(location.search), pick = (key, list, first) => (list.includes(q.get(key)) ? q.get(key) : first);
+  const screen = pick("screen", Object.keys(STATES), "home");
+  let kept = null; try { kept = localStorage.getItem("home-widgets-form"); } catch (error) { /* a convenience only */ }
+  S = { screen, state: pick("state", STATES[screen], STATES[screen][0]), form: pick("form", Object.keys(FORMS), FORMS[kept] ? kept : window.innerWidth < 600 || q.get("frame") === "phone" ? "name" : "details"),
+    frame: pick("frame", ["phone", "tablet", "desktop"], ""), theme: pick("theme", ["light", "dark"], ""), bare: q.get("bare") === "1", formSaid: q.has("form") };
+}
+function address(change) {
+  const next = Object.assign({}, S, change), q = new URLSearchParams();
+  if (next.screen !== "home") q.set("screen", next.screen);
+  if (next.state !== STATES[next.screen][0]) q.set("state", next.state);
+  if (next.screen === "shortcuts" && next.formSaid) q.set("form", next.form);
+  if (next.frame) q.set("frame", next.frame);
+  if (next.theme) q.set("theme", next.theme);
+  if (next.bare) q.set("bare", "1");
+  const text = q.toString();
+  return location.pathname + (text ? "?" + text : "");
+}
+function go(change) {
+  if (change.screen && change.screen !== S.screen && !change.state) change.state = STATES[change.screen][0];
+  Object.assign(S, change);
+  history.pushState(null, "", address({}));
+  reset(); render();
+}
+const sizeNow = () => { const w = window.innerWidth; return w < 600 ? "phone" : S.frame || (w < 1024 ? "tablet" : "desktop"); };
+
+/* The widgets the Reefs declare (ADR 0050): a name, a Reef, a shape, its sizes and what it says. */
+const REEFS = { usage: ["Usage", "gauge"], core: ["Core", "hexagon"], environment: ["Environments", "cloud"], rooms: ["Rooms", "forum"], authorization: ["Authorization", "verified-user"],
+  audit: ["Audit", "fingerprint"], notifications: ["Notifications", "notifications"], portal: ["Portal", "web"], data: ["Data", "storage"], metrics: ["Metrics", "show-chart"],
+  checks: ["Checks", "science"], ship: ["Ship", "rocket-launch"] };
+const W = {};
+const def = (id, n, d, z, w, x) => { W[id] = Object.assign({ id, n, r: id.split("/")[0], d, z: z.split(""), w }, x); };
+def("portal/attention", "Attention", "attention", "SM", "One sum of what waits for you, with a link to each.", {});
+def("portal/shortcuts", "Shortcuts", "shortcuts", "ML", "The places you open most.", {});
+def("portal/recent", "Recent", "list", "ML", "The places you opened last.", { n2: 6, sub: "opened today", rows: [["prod-eu", "Environment, 09:58"], ["shop", "Project, 09:41"], ["design", "Room, 09:12"], ["Checks", "Screen, 08:50"]] });
+def("authorization/approvals", "Approvals", "list", "SML", "The approvals that wait for you.", { asks: true, n2: 2, sub: "wait for you", go: "Open", rows: [["Deploy shop to prod-eu", "asked by a member of shop, 2 h ago"], ["Role editor on billing", "asked by a member of billing, yesterday"]] });
+def("authorization/requests", "Your requests", "list", "SML", "The answers to what you asked for.", { n2: 1, sub: "answered in the last 7 days", rows: [["Role viewer on staging", "approved yesterday"]] });
+def("authorization/bindings", "Bindings", "stat", "S", "How many Roles are given in this Organization.", { fig: "48", unit: "Bindings", line: "3 given this week" });
+def("authorization/roles", "Roles", "stat", "SM", "The Roles of this Organization.", { fig: "12", unit: "Roles", line: "2 of your own", spark: [9, 9, 10, 10, 11, 12, 12] });
+def("core/not-ready", "Not ready", "list", "SML", "The Nereids and the Environments that are not ready.", { asks: true, n2: 1, sub: "Nereids and Environments", go: "Open", rows: [["staging", "Environment, not ready for 12 min"]] });
+def("core/nereids", "Nereids", "states", "SM", "The Nereids of this instance, by state.", { fig: "9", unit: "Nereids", parts: [["Ready", 8, "ok"], ["Not ready", 1, "warn"]] });
+def("core/installations", "Installations", "stat", "SM", "The Reefs installed here.", { fig: "12", unit: "Reefs installed", line: "Last one 3 days ago", spark: [8, 9, 9, 10, 11, 11, 12] });
+def("usage/week", "Week", "stat", "SML", "How much of the week's allowance is used, and where it is heading.", { fig: "65%", unit: "used", chip: ["ok", "Steady"], line: "Forecast 86%", spark: [6, 15, 24, 31, 42, 55, 65] });
+def("usage/today", "Today", "meter", "SM", "Today's use against today's share of the week.", { fig: "+15", unit: "of +24", chip: ["ok", "Under limit"], line: "9 left for today", meter: [15, 24] });
+def("usage/month", "Month", "stat", "SM", "The weeks of this month, side by side.", { fig: "4", unit: "weeks read", line: "Highest 91%", spark: [70, 91, 62, 65] });
+def("environment/states", "Environments", "states", "SML", "Your Environments, by state.", { fig: "7", unit: "Environments", parts: [["Ready", 5, "ok"], ["Not ready", 1, "warn"], ["Expired", 1, "off"]] });
+def("environment/expiring", "Expiring", "list", "ML", "The Environments that end in the next 7 days.", { n2: 2, sub: "end in the next 7 days", rows: [["preview-cart", "ends tomorrow"], ["preview-search", "ends in 4 days"]] });
+def("environment/cost", "Cost", "stat", "SM", "What the Environments cost this month.", { fig: "412", unit: "this month", line: "Forecast 560", spark: [40, 110, 190, 260, 330, 412] });
+def("rooms/unread", "Unread", "list", "ML", "The Rooms with messages you did not read.", { n2: 3, sub: "Rooms with new messages", rows: [["design", "4 new, the last 10 min ago"], ["launch", "1 new, 1 h ago"], ["support", "2 new, yesterday"]] });
+def("rooms/rooms", "Rooms", "stat", "S", "How many Rooms you are in.", { fig: "6", unit: "Rooms", line: "2 with agents" });
+def("rooms/agents", "Agents", "states", "SM", "The agents in your Rooms, by state.", { fig: "5", unit: "agents", parts: [["Working", 3, "ok"], ["Idle", 2, "off"]] });
+def("audit/audit", "Audit", "list", "ML", "What changed last, from the audit trail.", { n2: 14, sub: "changes today", rows: [["Binding created on shop", "10:52"], ["Environment staging updated", "10:47"], ["Role viewer changed", "10:31"], ["Room design created", "09:58"]] });
+def("audit/sign-ins", "Sign-ins", "stat", "SM", "The sign-ins to this Organization today.", { fig: "23", unit: "sign-ins today", line: "1 refused", spark: [2, 5, 9, 14, 19, 23] });
+def("audit/changes", "Changes", "states", "SM", "Today's changes, by verb.", { fig: "14", unit: "changes", parts: [["Created", 6, "ok"], ["Updated", 7, "off"], ["Deleted", 1, "err"]] });
+def("notifications/notices", "Notices", "list", "ML", "What was sent to you in the last days.", { n2: 2, sub: "in the last 7 days", rows: [["Maintenance on Sunday", "sent 2 days ago"], ["The usage week resets on Monday", "sent 5 days ago"]] });
+def("notifications/unread", "Unread notices", "stat", "S", "How many notices you did not open.", { fig: "1", unit: "not opened", line: "The last 2 days ago" });
+def("data/queries", "Queries", "list", "ML", "The queries run last.", { n2: 5, sub: "run today", rows: [["orders by day", "ran 10:40, 1.2 s"], ["slow checkouts", "ran 09:15, 4.8 s"]] });
+def("data/rows", "Rows read", "stat", "SM", "How many rows were read today.", { fig: "1.8 M", unit: "rows today", line: "Half of yesterday", spark: [3, 5, 4, 8, 6, 4] });
+def("data/products", "Products", "states", "SM", "The data products, by state.", { fig: "8", unit: "products", parts: [["Fresh", 6, "ok"], ["Late", 2, "warn"]] });
+def("metrics/errors", "Error rate", "stat", "SML", "The share of requests that failed.", { fig: "0.4%", unit: "failed, last hour", chip: ["ok", "Normal"], line: "Highest 1.1% at 08:10", spark: [4, 3, 11, 5, 4, 3, 4] });
+def("metrics/latency", "Latency", "meter", "SM", "The slowest tenth of requests against the goal.", { fig: "310", unit: "of 400 ms", chip: ["ok", "Within goal"], line: "90 ms to spare", meter: [310, 400] });
+def("checks/states", "Checks", "states", "SML", "The last run's checks, by result.", { fig: "42", unit: "checks", parts: [["Passed", 39, "ok"], ["Failed", 2, "err"], ["Skipped", 1, "off"]] });
+def("checks/failed", "Failed checks", "list", "ML", "The checks that failed in the last run.", { n2: 2, sub: "failed in the last run", rows: [["portal: the Home at 360", "failed 10:12"], ["cli: reef apply", "failed 10:09"]] });
+def("ship/deliveries", "Deliveries", "list", "ML", "What was delivered last.", { n2: 4, sub: "delivered today", rows: [["shop 1.14.0 to prod-eu", "10:20"], ["billing 2.3.1 to staging", "09:02"]] });
+def("ship/queue", "Queue", "meter", "SM", "How full the merge queue is.", { fig: "3", unit: "of 8 places", line: "About 25 min to the last", meter: [3, 8] });
+def("ship/lead", "Lead time", "stat", "SM", "From a merge to its delivery.", { fig: "38", unit: "min, this week", line: "Down from 51", spark: [51, 49, 44, 46, 40, 38] });
+const BASE = ["portal/attention", "portal/shortcuts", "authorization/approvals", "authorization/requests", "core/not-ready", "notifications/notices", "audit/audit", "usage/week", "usage/today", "environment/states", "rooms/unread", "audit/sign-ins"];
+
+/* The places of the Shortcuts card. A screen has its own icon; an object has a kind. */
+const KINDS = { project: ["Project", "account-tree"], environment: ["Environment", "cloud"], room: ["Room", "forum"] };
+const P = { rooms: ["Rooms", "screen", "forum"], environments: ["Environments", "screen", "workspaces"], checks: ["Checks", "screen", "science"], usage: ["Usage", "screen", "gauge"], approvals: ["Approvals", "screen", "verified-user"],
+  shop: ["shop", "project"], billing: ["billing", "project"], "prod-eu": ["prod-eu", "environment"], staging: ["staging", "environment", null, "Not ready"], design: ["design", "room"], launch: ["launch", "room"], "shop-old": ["shop-old", "project", null, null, true] };
+const PLACES = { five: ["design", "usage", "environments", "checks", "shop"], all: ["rooms", "environments", "checks", "usage", "approvals", "shop", "billing", "prod-eu", "staging", "design", "launch", "shop-old"] };
+/* Two letters: the first of the name's first two parts, or its first two letters; when two would match, the second
+   letter is the next one that is free. */
+function marks(ids) {
+  const taken = new Set(), out = {};
+  for (const id of ids) {
+    if (P[id][1] === "screen") continue;
+    const name = P[id][0], parts = name.split(/[-.]/);
+    let mark = (parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2)).toUpperCase();
+    for (let at = 2; taken.has(mark) && at < name.length; at += 1) if (/[a-z0-9]/.test(name[at])) mark = (name[0] + name[at]).toUpperCase();
+    taken.add(mark); out[id] = mark;
+  }
+  return out;
+}
+
+/* The arrangement each state starts from. */
+const card = (id, size) => ({ id, size });
+function reset() {
+  const st = S.state, sc = S.screen, grp = (name, ...cards) => ({ name, cards });
+  undo = []; snack = null; menuOf = null; tipOf = null;
+  G = { open: false, to: 1, sizes: {}, added: [], q: "", reef: "", offered: BASE, quiet: true, view: "home", places: PLACES.five, refused: {}, silent: {}, fresh: [] };
+  if (sc === "home") {
+    G.view = st === "arrange" ? "arrange" : "home"; G.quiet = st !== "needs";
+    if (st === "five" || st === "before") L = [grp("Needs you", card("portal/attention", "S"), card("usage/today", "S"), card("usage/week", "S")), grp("Your board", card("portal/shortcuts", "M"), card("audit/audit", "M"))];
+    else L = [grp("Needs you", card("portal/attention", "S"), card("authorization/approvals", "M"), card("authorization/requests", "S"), card("core/not-ready", "M")), grp("Usage", card("usage/today", "S"), card("usage/week", "S")),
+      grp("Platform", card("environment/states", "S"), card("checks/states", "S"), card("rooms/unread", "M")), grp("Your board", card("portal/shortcuts", "M"), card("notifications/notices", "M"), card("audit/audit", "M"))];
+    if (st === "arrange") G.offered = BASE.concat(["checks/states"]);
+  } else if (sc === "shortcuts") {
+    G.view = st === "arrange" || st === "menu" ? "arrange" : "home"; G.places = PLACES.all;
+    L = [grp("Your board", card("portal/shortcuts", "L")), grp("Usage", card("usage/today", "S"), card("usage/week", "S")), grp("Platform", card("environment/states", "S"))];
+    if (st === "menu") menuOf = "portal/shortcuts";
+    if (st === "tip") tipOf = S.form === "details" ? "shop-old" : "staging";
+  } else {
+    const many = ["many", "found", "nomatch"].includes(st);
+    G.view = "arrange"; G.open = !["arrange", "landed"].includes(st);
+    G.offered = many ? Object.keys(W) : BASE;
+    const on = many ? ["portal/attention", "portal/shortcuts", "authorization/approvals", "notifications/notices"] : BASE.slice(0, 7);
+    if (st === "one") on.push("usage/week", "environment/states", "rooms/unread", "audit/sign-ins");
+    if (st === "none") on.push(...BASE.slice(7));
+    L = [grp("Needs you", ...on.filter((id) => W[id].asks || id === "portal/attention" || id === "authorization/requests").map((id) => card(id, id === "portal/attention" ? "S" : "M"))),
+      grp("Your board", ...on.filter((id) => !(W[id].asks || id === "portal/attention" || id === "authorization/requests")).map((id) => card(id, "M")))];
+    if (st === "found") G.q = "read"; if (st === "nomatch") G.q = "weather";
+    if (st === "added" || st === "landed") { undo.push(copy()); addNow("usage/week", "S"); addNow("usage/today", "S"); }
+    if (st === "landed") { G.fresh = G.added.map((one) => one.id); G.added = []; snack = { text: "Week and Today added to Your board.", undo: true }; focusKey = "row:usage/week"; }
+    if (st === "noread") { G.refused["rooms/unread"] = true; G.silent["environment/states"] = true; }
+  }
+}
+const onHome = (id) => L.some((group) => group.cards.some((one) => one.id === id));
+const missing = () => G.offered.filter((id) => !onHome(id) || G.added.some((one) => one.id === id));
+const sizeOf = (id) => G.sizes[id] || W[id].z[0];
+function addNow(id, size) { L[G.to].cards.push(card(id, size)); G.added.push({ id, size, to: G.to }); }
+const copy = () => JSON.parse(JSON.stringify({ L, added: G.added, fresh: G.fresh, form: S.form }));
+function change(what) { undo.push(copy()); what(); }
+function undoLast() {
+  const was = undo.pop(); if (!was) return false;
+  L = was.L; G.added = was.added; G.fresh = was.fresh; S.form = was.form; snack = { text: "Undone." }; menuOf = null; render(); return true;
+}
+
+/* A widget as the Home draws it, at a size. The gallery draws the same card. */
+const fromLine = (reef) => el("span", { cls: "from" }, icon(REEFS[reef][1]), REEFS[reef][0]);
+function spark(points) {
+  const svg = document.createElementNS(NS, "svg"), top = Math.max(...points), step = 100 / (points.length - 1);
+  const line = points.map((value, at) => (at * step).toFixed(1) + "," + (38 - (value / top) * 34).toFixed(1)).join(" ");
+  svg.setAttribute("viewBox", "0 0 100 40"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "spark"); svg.setAttribute("aria-hidden", "true");
+  const area = document.createElementNS(NS, "polygon"), path = document.createElementNS(NS, "polyline");
+  area.setAttribute("points", "0,40 " + line + " 100,40"); area.setAttribute("fill", "currentColor"); area.setAttribute("opacity", ".08");
+  path.setAttribute("points", line); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2"); path.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(area, path); return svg;
+}
+function tilesNode(ids, form) {
+  const letters = marks(ids);
+  return el("ul", { cls: "tiles", "data-form": form }, ids.map((id) => {
+    const [name, kind, ic, state, gone] = P[id], kindWord = kind === "screen" ? "Screen" : KINDS[kind][0];
+    const mark = el("span", { cls: "mk", "aria-hidden": "true" }, kind === "screen" ? icon(ic) : [letters[id], el("span", { cls: "kd" }, icon(KINDS[kind][1]))], state && el("span", { cls: "st" }));
+    const text = el("span", { cls: "tx" }, el("b", null, name), el("span", null, gone ? "Deleted, or no longer yours" : [kindWord, state && [", ", el("span", { cls: "warn" }, state)]]));
+    const label = name + ", " + kindWord + (state ? ", " + state : "") + (gone ? ". Deleted, or no longer yours to see. Arrange removes it." : "");
+    const attrs = { cls: "tile", "data-key": "t:" + id, "data-tip": id, "aria-label": label };
+    return el("li", null, gone ? el("div", Object.assign(attrs, { "data-gone": true, tabindex: "0", role: "img" }), mark, text)
+      : el("a", Object.assign(attrs, { href: "#", onclick: (event) => { event.preventDefault(); if (!pressed) say("Opens " + name + "."); pressed = false; } }), mark, text));
+  }));
+}
+function widget(id, size, how) {
+  const d = W[id], preview = how === "preview", quiet = G.quiet && !preview, tag = how === "div" || preview ? "div" : "li";
+  const fold = el("button", { cls: "ib fold", type: "button", "aria-label": "Fold " + d.n, "data-key": "fold:" + id, onclick: () => say("Folds " + d.n + ", as on the approved Home.") }, icon("expand-more"));
+  const head = (lead, sub, state) => el("div", { cls: "wh" }, lead, el("h3", null, preview ? d.n : el("a", { href: "#", onclick: stub("Opens " + d.n + ".") }, d.n), sub ? el("span", { cls: "from" }, sub) : fromLine(d.r)), state, fold);
+  const attrs = { cls: "card w", "data-span": size, "data-id": id };
+  if (d.d === "attention") {
+    const asking = L.flatMap((group) => group.cards).filter((one) => W[one.id].asks), sum = preview ? 3 : asking.reduce((total, one) => total + W[one.id].n2, 0);
+    const parts = preview ? [["Approvals", 2], ["Not ready", 1]] : asking.map((one) => [W[one.id].n, W[one.id].n2]);
+    return el(tag, Object.assign(attrs, { cls: "card w att" }), el("p", { cls: "at" }, el("span", { cls: "an" }, String(sum)), sum === 1 ? "needs you" : "need you"),
+      el("p", { cls: "ap" }, parts.map(([name, n]) => el("a", { href: "#", onclick: stub("Goes to " + name + ".") }, name + " " + n))), preview && el("span", { cls: "from" }, icon("web"), "Portal"));
+  }
+  if (d.d === "shortcuts") return el(tag, attrs, head(), tilesNode(preview ? PLACES.five.slice(0, size === "L" ? 5 : 4) : G.places, preview ? "details" : S.form));
+  if (d.d === "list") {
+    const n = quiet && d.asks ? 0 : d.n2, rows = d.rows.slice(0, size === "S" ? 1 : size === "M" ? 3 : 5), partial = id === "audit/audit" && !preview && S.screen === "home";
+    return el(tag, attrs, head(el("span", { cls: "n" }, String(n)), null, partial && chip("warn", "Partly read")), el("p", { cls: "wl" }, fromLineText(d), d.sub),
+      partial && el("p", { cls: "wl" }, "Only the trail's entries since 10:47 were read."),
+      el("ul", { cls: "rows" }, rows.map(([what, who]) => el("li", null, el("div", { cls: "rt" }, el("b", null, what), el("span", null, who)),
+        d.go && size !== "S" && el("a", { cls: "btn", href: "#", "aria-label": d.go + ": " + what, onclick: stub("Opens " + what + ".") }, d.go)))),
+      size !== "S" && el("div", { cls: "cf" }, el("a", { cls: "btn text", href: "#", onclick: stub("Opens " + d.n + ".") }, "All " + d.n2)));
+  }
+  const body = [el("p", { cls: "fig" }, d.fig, el("span", { cls: "unit" }, " " + d.unit))];
+  if (d.d === "meter") body.push(el("span", { cls: "bar" }, el("i", { "data-tone": "ok", style: "width:" + Math.round((d.meter[0] / d.meter[1]) * 100) + "%" })));
+  if (d.d === "states") {
+    body.push(el("span", { cls: "bar" }, d.parts.map(([, n, tone]) => el("i", { "data-tone": tone, style: "flex:" + n }))));
+    body.push(el("p", { cls: "lg" }, d.parts.slice(0, size === "S" ? 2 : 9).map(([word, n]) => el("span", null, el("b", null, String(n)), " " + word))));
+  }
+  if (d.line) body.push(el("p", { cls: "wl" }, d.line));
+  if (d.spark && size !== "S") body.push(spark(d.spark));
+  return el(tag, attrs, head(null, null, d.chip && chip(d.chip[0], d.chip[1])), body);
+}
+const fromLineText = (d) => el("span", { cls: "sr" }, "From " + REEFS[d.r][0] + ". ");
+const stub = (text) => (event) => { event.preventDefault(); say(text); };
+function say(text, withUndo) { snack = { text, undo: withUndo }; render(); }
+
+/* The Home as read. A group is as wide as its cards need, and groups sit side by side while they fit. */
+const NEED = { S: 1, M: 2, L: 3 };
+/* The page's width, and how many columns it gives at most: its width over 192 px; one on a phone, and on today's Home redrawn. */
+const TOO_WIDE = 840;
+function pageWidth() {
+  const size = sizeNow(), wide = stage.dataset.framed ? { phone: 390, tablet: 768, desktop: 1280 }[S.frame] : window.innerWidth;
+  return wide - (size === "desktop" ? 232 + 64 : size === "tablet" ? 48 : 32);
+}
+function columns() {
+  if (sizeNow() === "phone" || (S.screen === "home" && S.state === "before")) return 1;
+  return Math.max(1, Math.floor((pageWidth() + 16) / 208));
+}
+/* A group is a row of its own. The next group joins it only while a column of the row would be wider than 840 px, where a
+   small card reads badly, and while the columns of both fit. */
+function pageRows(groups, lone, most) {
+  const rows = [], wide = pageWidth(); let row = [], sum = 0;
+  for (const it of groups) {
+    const n = lone(it);
+    if (row.length && !(n <= most && sum + n <= most && wide / sum > TOO_WIDE)) { rows.push(row); row = []; sum = 0; }
+    row.push(it); sum += n;
+    if (n > most) { rows.push(row); row = []; sum = 0; }
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+/* Fills rows in order: an item joins the row while its columns fit, else it starts the next one. */
+function rowsOf(items, need, most) {
+  const rows = []; let row = [], sum = 0;
+  for (const item of items) { const n = Math.min(most, need(item)); if (row.length && sum + n > most) { rows.push(row); row = []; sum = 0; } row.push(item); sum += n; }
+  if (row.length) rows.push(row);
+  return rows;
+}
+function homePage() {
+  const before = S.state === "before" && S.screen === "home", most = columns();
+  const groups = L.map((group) => {
+    const asking = group.cards.filter((one) => W[one.id].asks), att = group.cards.some((one) => one.id === "portal/attention");
+    const shown = group.cards.filter((one) => !(G.quiet && (W[one.id].asks || one.id === "portal/attention")));
+    const calm = G.quiet && (att || asking.length) ? el("span", { cls: "gcalm" }, icon("ready", "tone-ok"), "Nothing needs you") : null;
+    return { group, shown, calm, need: shown.reduce((sum, one) => sum + NEED[one.size], 0) };
+  }).filter((it) => it.shown.length || it.calm);
+  const lone = (it) => (!it.shown.length || (before && it.calm) ? most + 1 : it.need);
+  return el("div", { cls: "page", "data-before": before }, el("ul", { cls: "groups" }, pageRows(groups, lone, most).map((row) => el("li", { cls: "prow" }, row.map((it) => {
+    const lines = rowsOf(it.shown, (one) => NEED[one.size], most).map((cards) => el("ul", { cls: "glist" }, cards.map((one) => { const node = widget(one.id, one.size); node.style.setProperty("--span", Math.min(most, NEED[one.size])); return node; })));
+    if (before && it.calm) lines.unshift(el("ul", { cls: "glist" }, el("li", { cls: "card calmcard" }, icon("ready", "tone-ok"), "Nothing needs you")));
+    return el("section", { cls: "grp", style: "--need:" + Math.max(1, Math.min(most, it.need)), "aria-label": it.group.name }, el("h2", { cls: "gt" }, it.group.name, !before && it.calm), lines.length ? el("div", { cls: "gbody" }, lines) : null);
+  })))));
+}
+
+/* Arrange: the order and the sizes. A card's menu holds its size, the Shortcuts' form, and Remove. */
+function arrangePage() {
+  const left = G.offered.filter((id) => !onHome(id)).length, phone = sizeNow() === "phone";
+  const mv = (label, ic, off, run, key) => el("button", { cls: "ib", type: "button", "aria-label": label, disabled: off, "data-key": key, onclick: run }, icon(ic));
+  const swap = (list, at, by) => () => { change(() => { const [one] = list.splice(at, 1); list.splice(at + by, 0, one); }); render(); };
+  return el("div", { cls: "page" },
+    el("div", { cls: "abar" },
+      el("button", { cls: "btn", type: "button", "data-key": "addw", "aria-label": "Add widget, " + (left ? left + " not on your Home" : "none left to add"), onclick: openGallery }, icon("add"), phone ? "Widget" : "Add widget", left ? el("span", { cls: "cnt" }, String(left)) : null),
+      el("button", { cls: "btn", type: "button", onclick: stub("Chooses the places, as built.") }, icon("add"), phone ? "Shortcut" : "Add shortcut"),
+      el("button", { cls: "btn", type: "button", onclick: stub("Makes a group, as on the approved Home.") }, icon("add"), phone ? "Group" : "New group"),
+      el("span", { cls: "sp" }),
+      el("button", { cls: "btn text", type: "button", disabled: !undo.length, "data-key": "undo", onclick: undoLast }, "Undo"),
+      el("button", { cls: "btn fill", type: "button", "data-key": "adone", onclick: () => { G.view = "home"; G.fresh = []; snack = null; render(); } }, "Done")),
+    el("ul", { cls: "agroups" }, L.map((group, gi) => el("li", { cls: "ga" },
+      el("div", { cls: "ar g" }, el("span", { cls: "ib hd", "aria-hidden": "true" }, icon("drag-indicator")), el("div", { cls: "nm" }, el("b", null, group.name), el("span", null, group.cards.length === 1 ? "1 card" : group.cards.length + " cards")),
+        mv("Move " + group.name + " up", "arrow-upward", gi === 0, swap(L, gi, -1), "gu:" + group.name), mv("Move " + group.name + " down", "arrow-downward", gi === L.length - 1, swap(L, gi, 1), "gd:" + group.name)),
+      group.cards.map((one, ci) => {
+        const d = W[one.id], fresh = G.fresh.includes(one.id);
+        return el("div", { cls: "ar c", "data-new": fresh, "data-row": one.id, tabindex: fresh ? "-1" : null },
+          el("span", { cls: "ib hd", "aria-hidden": "true" }, icon("drag-indicator")),
+          el("div", { cls: "nm" }, el("b", null, d.n, fresh && chip("new", "New")), el("span", null, REEFS[d.r][0] + ", " + SIZES[one.size] + (one.id === "portal/shortcuts" ? ", " + FORMS[S.form] : ""))),
+          mv("Move " + d.n + " up", "arrow-upward", ci === 0, swap(group.cards, ci, -1), "u:" + one.id), mv("Move " + d.n + " down", "arrow-downward", ci === group.cards.length - 1, swap(group.cards, ci, 1), "d:" + one.id),
+          el("button", { cls: "ib", type: "button", "aria-label": "Size" + (one.id === "portal/shortcuts" ? ", form" : "") + " and Remove: " + d.n, "aria-haspopup": "menu", "aria-expanded": String(menuOf === one.id), "data-key": "m:" + one.id, onclick: () => { menuOf = one.id; focusKey = "mi:first"; render(); } }, icon("more")));
+      })))));
+}
+function menuNode() {
+  const one = L.flatMap((group) => group.cards).find((it) => it.id === menuOf), d = W[one.id], sheet = sizeNow() === "phone";
+  const close = () => { const key = "m:" + menuOf; menuOf = null; focusKey = key; render(); };
+  const radio = (label, on, run, extra, small, first) => el("button", { type: "button", role: "menuitemradio", "aria-checked": String(on), "data-key": first ? "mi:first" : null, onclick: run }, extra, label, small && el("small", null, small));
+  const items = [el("h3", { id: "menu-t" }, d.n + ": size"), d.z.map((z, at) => radio(SIZES[z], one.size === z, () => { change(() => { one.size = z; }); snack = { text: d.n + " is " + SIZES[z].toLowerCase() + ", " + COLS[z] + ".", undo: true }; close(); }, null, COLS[z], at === 0))];
+  if (one.id === "portal/shortcuts") items.push(el("hr"), el("h3", null, "Show its places as"), Object.keys(FORMS).map((form) => radio(FORMS[form], S.form === form, () => {
+    change(() => { S.form = form; }); try { localStorage.setItem("home-widgets-form", form); } catch (error) { /* a convenience only */ }
+    snack = { text: "Shortcuts shown as " + FORMS[form].toLowerCase() + ".", undo: true }; close(); }, el("span", { cls: "pic", "data-form": form, "aria-hidden": "true" }, Array.from({ length: form === "details" ? 4 : 6 }, () => el("i"))))));
+  items.push(el("hr"), el("button", { type: "button", role: "menuitem", onclick: () => { change(() => { for (const group of L) group.cards = group.cards.filter((it) => it.id !== one.id); }); menuOf = null; focusKey = "addw"; snack = { text: d.n + " removed. Add widget has it again.", undo: true }; render(); } }, icon("delete"), "Remove from the Home"));
+  const menu = el("div", { cls: "menu", role: "menu", "aria-labelledby": "menu-t", "data-sheet": sheet, onkeydown: (event) => {
+    const all = [...menu.querySelectorAll("button")], at = all.indexOf(document.activeElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); all[(at + (event.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+    if (event.key === "Tab") { event.preventDefault(); close(); } } }, items);
+  return el("div", { cls: "layer" + (sheet ? "" : " clear"), onmousedown: (event) => { if (event.target.classList.contains("layer")) close(); } }, menu);
+}
+
+/* The gallery, in the large dialog's header and foot. */
+function openGallery() { G.open = true; G.added = []; G.fresh = []; snack = null; focusKey = "mt"; render(); }
+function closeGallery() {
+  G.open = false; G.fresh = G.added.map((one) => one.id);
+  if (G.added.length) { const names = G.added.map((one) => W[one.id].n); snack = { text: (names.length > 2 ? names.length + " widgets" : names.join(" and ")) + " added to " + L[G.added[0].to].name + ".", undo: true }; }
+  G.added = []; focusKey = G.fresh.length ? "row:" + G.fresh[0] : "addw"; render();
+}
+function add(id) {
+  change(() => addNow(id, sizeOf(id))); focusKey = "x:" + id;
+  render();
+}
+function unAdd(id) {
+  change(() => { for (const group of L) group.cards = group.cards.filter((one) => one.id !== id); G.added = G.added.filter((one) => one.id !== id); }); focusKey = "x:" + id; render();
+}
+const matches = (id) => { const d = W[id], text = (d.n + " " + REEFS[d.r][0] + " " + d.w).toLowerCase(); return (!G.reef || d.r === G.reef) && G.q.toLowerCase().split(/\s+/).every((word) => text.includes(word)); };
+function sizePick(id) {
+  const d = W[id], now = sizeOf(id), done = G.added.some((one) => one.id === id);
+  const fp = (z) => el("span", { cls: "fp", "aria-hidden": "true" }, [0, 1, 2].map((at) => el("i", { "data-on": at < NEED[z] })));
+  if (d.z.length === 1) return el("span", { cls: "onesize" }, fp(d.z[0]), "One size, " + SIZES[d.z[0]].toLowerCase());
+  return el("fieldset", { cls: "seg", disabled: done }, el("legend", { cls: "sr" }, "Size of " + d.n),
+    d.z.map((z) => el("label", { title: SIZES[z] + ", " + COLS[z] }, el("input", { type: "radio", name: "size:" + id, value: z, checked: z === now, "aria-label": SIZES[z] + ", " + COLS[z], "data-key": "z:" + id + ":" + z,
+      onchange: () => { G.sizes[id] = z; focusKey = "z:" + id + ":" + z; render(); } }), fp(z), z)));
+}
+function addButton(id) {
+  const d = W[id], done = G.added.find((one) => one.id === id);
+  if (G.refused[id]) return null;
+  return done ? el("button", { cls: "btn", type: "button", "data-key": "x:" + id, "aria-label": "Undo: take " + d.n + " off the Home", onclick: () => unAdd(id) }, "Undo")
+    : el("button", { cls: "btn tonal", type: "button", "data-key": "x:" + id, "aria-label": "Add " + d.n + ", " + SIZES[sizeOf(id)].toLowerCase() + ", to " + L[G.to].name, onclick: () => add(id) }, icon("add"), "Add");
+}
+function previewOf(id, size) {
+  const d = W[id];
+  if (G.refused[id]) return el("div", { cls: "card refused" }, el("div", { cls: "wh" }, icon("lock"), el("h3", null, d.n, fromLine(d.r))), el("p", null, "You may not read this now."), el("p", { cls: "wl" }, "The " + REEFS[d.r][0] + " Reef refused the reading, so it cannot be added. It leaves this list when the dialog closes."));
+  if (G.silent[id]) return el("div", { cls: "card refused" }, el("div", { cls: "wh" }, icon("attention", "tone-err"), el("h3", null, d.n, fromLine(d.r)), chip("err", "Not read")), el("p", null, "The " + REEFS[d.r][0] + " Reef did not answer."), el("p", { cls: "wl" }, "Last tried 10:42. It can be added, and reads when the Reef answers."),
+    el("div", null, el("button", { cls: "btn", type: "button", "data-key": "again:" + id, onclick: () => { delete G.silent[id]; focusKey = "x:" + id; snack = { text: d.n + " was read." }; render(); } }, icon("refresh"), "Try again")));
+  const node = widget(id, size, "preview"); node.inert = true; node.setAttribute("aria-hidden", "true");
+  return node;
+}
+const toSelect = () => el("label", { cls: "to" }, "Add to", el("select", { "data-key": "to", "aria-label": "The group a widget is added to", onchange: (event) => { G.to = Number(event.target.value); focusKey = "to"; render(); } },
+  L.map((group, at) => el("option", { value: at, selected: at === G.to }, group.name))));
+const searchField = () => el("label", { cls: "fld" }, icon("search"), el("span", { cls: "sr" }, "Search the widgets"), el("input", { type: "search", placeholder: "Search widgets and Reefs", value: G.q, "data-key": "search", autocomplete: "off",
+  oninput: (event) => { G.q = event.target.value; focusKey = "search"; render(); } }));
+function gallery() {
+  const all = missing(), left = all.filter((id) => !G.added.some((one) => one.id === id)), shown = all.filter(matches), big = all.length > 8, reefs = [...new Set(all.map((id) => W[id].r))];
+  const fit = all.length <= 1, phone = sizeNow() === "phone";
+  const x = el("button", { cls: "ib", type: "button", "aria-label": "Close", "data-key": "mx", onclick: closeGallery }, icon("close"));
+  const head = el("header", { cls: "mh" }, x, el("h2", { cls: "mt", id: "mt", tabindex: "-1", "data-key": "mt" }, "Add ", el("b", null, "widget")), el("span", { cls: "scope" }, "Home"));
+  const status = el("p", { cls: "st", role: "status" }, G.added.length ? [el("b", null, G.added.map((one) => W[one.id].n).join(", ")), " added to " + L[G.added[G.added.length - 1].to].name + ". Done shows where."] : all.length ? "Nothing is added until you press Add." : "");
+  const foot = el("footer", { cls: "mf" }, status, el("button", { cls: "btn fill", type: "button", "data-key": "gdone", onclick: closeGallery }, "Done"));
+  const none = el("div", { cls: "empty" }, icon("ready", "tone-ok"), el("h3", null, "Every widget is on your Home"), el("p", null, "All " + G.offered.length + " widgets the installed Reefs offer you are there already. A new Reef brings its widgets here."),
+    el("p", null, "To take one off, open its menu in Arrange and choose Remove: it comes back to this list."));
+  const nomatch = el("div", { cls: "empty" }, el("h3", null, "No widget has “" + G.q + "”"), el("p", null, "The search reads a widget's name, its Reef and what it shows. " + left.length + " widgets are not on your Home."),
+    el("button", { cls: "btn", type: "button", "data-key": "clear", onclick: () => { G.q = ""; G.reef = ""; focusKey = "search"; render(); } }, "Clear the search"));
+  const say2 = el("p", { cls: "say" }, el("b", null, shown.length === all.length ? String(left.length) : shown.length + " of " + all.length), phone ? " not on your Home" : [left.length === 1 && shown.length === all.length ? " widget is not on your Home" : " widgets are not on your Home", reefs.length > 1 ? ", from " + reefs.length + " Reefs." : "."]);
+  const chips = big && reefs.length > 2 && el("div", { cls: "reefs", role: "group", "aria-label": "Show one Reef's widgets" }, [["", "All", all.length]].concat(reefs.map((reef) => [reef, REEFS[reef][0], all.filter((id) => W[id].r === reef).length])).map(([reef, name, n]) =>
+    el("button", { type: "button", "aria-pressed": String(G.reef === reef), "data-key": "reef:" + reef, onclick: () => { G.reef = reef; focusKey = "reef:" + reef; render(); } }, reef && icon(REEFS[reef][1]), name, el("small", null, String(n)))));
+    const items = shown.map((id) => {
+      const d = W[id], done = G.added.find((one) => one.id === id), size = done ? done.size : sizeOf(id);
+      return el("li", { cls: "item", "data-added": !!done, "data-item": id }, el("h3", { cls: "sr" }, d.n + ", from " + REEFS[d.r][0]), el("div", { cls: "pv" }, previewOf(id, size)), el("p", { cls: "what" }, d.w),
+        el("div", { cls: "ctl" }, done ? el("span", { cls: "receipt" }, icon("ready"), "In " + L[done.to].name + ", " + SIZES[done.size].toLowerCase()) : G.refused[id] ? el("span", { cls: "onesize" }, icon("lock"), "Not yours to add") : sizePick(id), addButton(id)));
+    });
+  const body = el("div", { cls: "mb", "data-scroll": "mb" }, !all.length ? none : !shown.length ? nomatch : [el("ul", { cls: "shelf", style: fit ? "grid-template-columns:minmax(0,1fr)" : null }, items),
+    !fit && el("p", { cls: "hint" }, "Each card is drawn from what it reads now, as it will be on your Home. A widget you may not read is not listed.")]);
+  const tools = all.length > 0 && el("div", { cls: "tb" }, big && searchField(), say2, toSelect(), chips);
+  const modal = el("div", { cls: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "mt", "data-fit": fit }, head, tools, body, foot);
+  return el("div", { cls: "layer", onmousedown: (event) => { if (event.target.classList.contains("layer")) closeGallery(); } }, modal);
+}
+
+/* The shell around the page. */
+function shell(page) {
+  const size = sizeNow(), home = G.view === "home", before = S.screen === "home" && S.state === "before";
+  const refresh = () => el("button", { cls: "ib", type: "button", "aria-label": "Refresh", title: "Refresh, updated 1:15 PM", "data-key": "refresh", onclick: () => say("Read again at 1:15 PM.") }, icon("refresh"));
+  const gear = () => el("button", { cls: "ib", type: "button", "aria-label": "Arrange the Home", title: "Arrange", "data-key": "gear", onclick: () => { G.view = "arrange"; focusKey = "addw"; snack = null; render(); } }, icon("settings"));
+  const side = el("nav", { cls: "side", "aria-label": "Main menu, not part of this drawing", inert: true }, el("div", { cls: "brand" }, icon("waves"), "Nereus"),
+    [["home", "Home", true], ["status", "Status"], ["workspaces", "Environments"], ["gauge", "Usage"]].map(([ic, name, on]) => el("span", { cls: "it", "data-on": on }, icon(ic), name)), el("small", null, "Rooms"),
+    [["forum", "Rooms"], ["groups", "Peers"]].map(([ic, name]) => el("span", { cls: "it" }, icon(ic), name)), el("small", null, "Other Reefs"), [["storage", "Data"], ["show-chart", "Metrics"], ["science", "Checks"]].map(([ic, name]) => el("span", { cls: "it" }, icon(ic), name)));
+  const top = el("header", { cls: "top" }, size !== "desktop" && el("button", { cls: "ib", type: "button", "aria-label": "Menu", onclick: stub("Opens the menu.") }, icon("menu")),
+    el("span", { cls: "crumb" }, "tailwind", " / ", el("b", null, "shop")), el("h1", null, home ? "Home" : "Arrange the Home"),
+    el("span", { cls: "find", "aria-hidden": "true" }, icon("search"), "Search or jump to…"), home && !before && [refresh(), gear()]);
+  const band = before && el("div", { cls: "band" }, el("span", null, "Live, every 30 s, updated 01:15 PM"), gear(), refresh());
+  const foot = el("footer", { cls: "pfoot" }, el("span", null, before ? "" : home ? (size === "phone" ? "Updated 1:15 PM, and every 30 s" : "Updated 1:15 PM, and every 30 s while this page is open") : "Nothing is read while you arrange"), size !== "phone" && el("span", null, "shop, English"));
+  return el("div", { cls: "shell" }, side, el("div", { cls: "main" }, top, band, el("div", { cls: "scroll", "data-scroll": "page" }, page), foot));
+}
+
+/* The notes: what is wrong today by the heuristics and the laws, the choice, and the single answers. */
+function notes() {
+  const list = (rows) => el("ul", null, rows.map(([head, text]) => (text ? el("li", null, el("b", null, head), el("span", null, text)) : el("li", { cls: "one" }, head))));
+  const card2 = (title, rows, lead) => el("section", { cls: "card" }, el("h2", null, title), lead && el("p", { cls: "lead" }, lead), list(rows));
+  return el("div", { cls: "scroll" }, el("div", { cls: "doc" },
+    el("div", null, el("h1", null, "Notes"), el("p", { cls: "lead" }, "What is wrong on today's screens, and the answer drawn for each thing, as the owner approved it (2027-01-01).")),
+    el("div", { cls: "cols" },
+      card2("The gallery today, by Nielsen's ten", [
+        ["1 Status", "“Week added to the group Your board” is a line at the top that scrolls away; nothing shows where the card landed."],
+        ["2 Real world", "The preview is a dashed box with a count, the same for every widget, and “5 5 places” says its number twice."],
+        ["3 Control", "An add has no Undo: taking it back means finding the same card again and pressing Remove."],
+        ["4 Consistency", "A centred title and no close, unlike every large dialog; two Done buttons on screen; a scroll bar in a white band."],
+        ["5 Prevention", "A widget lands at a size nobody chose, in a group nobody named; both are found afterwards."],
+        ["6 Recognition", "To find the few widgets that are missing, every card's “On your Home” has to be read."],
+        ["7 Efficiency", "No search and no filter: thirty widgets are one scroll, and the keyboard passes every Remove."],
+        ["8 Minimalism", "Cards that cannot be added outnumber those that can; a Reef with one widget takes a row; “Sizes M L” has no picture."],
+        ["9 Recovery", "A Reef that did not answer leaves “Not everything was checked.” in a preview: no cause, no Try again."],
+        ["10 Help", "With a full Home nothing says there is nothing to add, nor where a widget comes from or goes back to."]]),
+      card2("And by the laws that apply", [
+        ["Jakob", "Every phone's widget gallery shows the widget itself, at a size, then Add. People arrive expecting that."],
+        ["Hick", "Time to choose grows with what is shown: only the missing ones show, with a search past eight."],
+        ["Fitts", "Add was a text link in a card's far corner, under 44 px on touch. It is a button beside the size."],
+        ["Proximity", "A row per Reef separated cards more than it grouped them. The Reef is a line on each card, and a filter."],
+        ["Von Restorff", "The one card that could be added looked like the eleven that could not."],
+        ["Doherty", "The answer to an add has to come within 400 ms where the eye is: on the card itself."]])),
+    el("div", { cls: "cols" },
+      card2("The gallery: one answer each", [
+        ["Only the widgets that are not on the Home show, and the Add widget button says how many."],
+        ["A shelf: every missing widget is seen at once as the card it will be. A second option, a list of names with one large preview at its true width, was drawn and left out: each widget needed a press to be seen, and a second screen on a phone."],
+        ["The preview is the Home's own card, read with the person's data by the request the Home makes. No sample figures: a Reef declares none (ADR 0050, a Reef declares its widgets as data)."],
+        ["The size is chosen on the card, S M L with a picture of one, two or three columns; the preview changes with it."],
+        ["The shelf is a grid: in a row, the cards are of one height, and the sentences, the size buttons and Add are each on one line."],
+        ["“Add to” names the group before the add. It starts at the last group."],
+        ["After Add the card stays where it is, dimmed, and says “In Your board, small”; Add becomes Undo under the same finger. The dialog stays open for the next one."],
+        ["Done closes it: Arrange marks the new cards, the focus goes to the first, and a snackbar names them with Undo. Ctrl+Z undoes too."],
+        ["One missing widget: the small dialog, the card at full width. None missing: the small dialog says so, and where to remove."],
+        ["A widget the person may not read is not listed: the API leaves it out. A reading refused while the dialog is open says so and cannot be added; a Reef that did not answer says “Not read” with Try again, and can be added."],
+        ["The list scrolls between a fixed header and foot, on the dialog's own colour, with a thin bar and a kept gutter: no white band."],
+        ["Removing is in Arrange, in the card's own menu. The widget is in the gallery again."]]),
+      card2("The Shortcuts: one answer each", [
+        ["Today", "On a 360 px phone the tiles miss two columns by 3 px, so four places fill the screen; two Projects, or two Rooms, carry the same icon."],
+        ["Three forms", "Details, in two columns on a phone; icon and name, four columns; icon alone, as many tiles of 48 px as fit."],
+        ["Where", "In Arrange, in the Shortcuts card's menu, under its size. The card's line says it: “Portal, Large, Icon alone”. Kept in this browser. A phone opens with icon and name, a wider window with details."],
+        ["One mark", "A screen keeps its icon. An object shows two letters of its name, with its kind's icon in the corner; when two would match, the second letter moves on. The same mark in all three forms, so a place is learnt once."],
+        ["Not ready", "A dot on the mark, and the words in Details, in the name shown and in the accessible name."],
+        ["Gone", "A dashed mark and a name struck through; it opens nothing, and its name says “Arrange removes it”."],
+        ["The name", "Shown on hover, on focus and on a long press (half a second; letting go does not open the place)."]])),
+    card2("The Home on a wide screen: one answer", [
+      ["Today", "Every widget is a whole row: a number and a line of text in 1,590 px, and Audit under the fold."],
+      ["Rows", "Each group is a row of its own, and its cards share the row's whole width in the proportion of their sizes: two small cards are half each, a small and a medium a third and two thirds. So every row ends at the same right edge. A group with more cards than fit at 192 px a column goes on in a second row, filled the same way."],
+      ["More columns", "Only when a card would read badly for its width: while a row's column would pass 840 px (a small card alone on 1,600 px, two on 2,560 px), the next group sits beside it on the same row."],
+      ["One height", "The cards of a row have one height: the spare room is inside the shorter card, under its content. What a card says stays at its top, and its last link (All 14) sits on its bottom edge, the same in every card."],
+      ["Not too wide", "A card may grow wider than its size asks, so a row is never ragged; its bar or chart stops at 440 px, and the rest of the card is room, never a stretched figure."],
+      ["No arranging", "A widget starts at the smallest size its Reef declares, so a new Home is dense before anyone opens Arrange."],
+      ["Nothing needs you", "A quiet line beside its group's name, never a card. When something does, Attention is the one dark block of the page, with its count and a link to each."],
+      ["The band", "“Live, every 30 s” goes. Refresh and Arrange are at the top right, as on an item; “Updated” is in the footer."],
+      ["Limited width", "The setting keeps lines of text readable on lists and items. The Home is a board: it takes the whole window whatever the setting, since its cards already limit their own width."],
+      ["Phones", "One column at 360 and 390, in the same order."],
+      ["Arrange", "Order and sizes, as approved. A group no longer has a width of its own: it follows its cards."]]),
+    el("section", { cls: "card" }, el("h2", null, "Addresses"), el("p", { cls: "adr" }, Object.keys(STATES).filter((screen) => screen !== "notes").map((screen) => STATES[screen].map((state) =>
+      [el("a", { href: address({ screen, state }), onclick: (event) => { event.preventDefault(); go({ screen, state }); } }, "?screen=" + screen + "&state=" + state), " "]))))));
+}
+
+/* Drawing, and what is kept across a redraw: the focus and each scroll. */
+const stage = document.getElementById("stage");
+let pressed = false, pressTimer = 0;
+function render() {
+  const size = sizeNow(), active = document.activeElement, key = focusKey || (active && active.dataset && active.dataset.key);
+  const scrolls = {}; for (const node of stage.querySelectorAll("[data-scroll]")) scrolls[node.dataset.scroll] = node.scrollTop;
+  document.documentElement.dataset.theme = S.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  if (S.bare) document.body.dataset.bare = ""; else delete document.body.dataset.bare;
+  stage.dataset.size = size;
+  if (S.frame && window.innerWidth >= 600 && window.innerWidth > { phone: 420, tablet: 800, desktop: 1312 }[S.frame]) stage.dataset.framed = S.frame; else delete stage.dataset.framed;
+  const screen = el("div", { cls: "screen" });
+  if (S.screen === "notes") screen.append(notes());
+  else {
+    const base = shell(G.view === "arrange" ? arrangePage() : homePage());
+    base.inert = G.open || !!menuOf;
+    screen.append(...[base, G.open && gallery(), menuOf && menuNode(),
+      snack && el("div", { cls: "snack", role: "status" }, el("p", null, snack.text), snack.undo && undo.length ? el("button", { type: "button", "data-key": "sundo", onclick: undoLast }, "Undo") : null,
+        el("button", { type: "button", "aria-label": "Close this message", style: "text-decoration:none", onclick: () => { snack = null; render(); } }, icon("close")))].filter(Boolean));
+  }
+  stage.replaceChildren(screen);
+  for (const node of stage.querySelectorAll("[data-scroll]")) if (scrolls[node.dataset.scroll]) node.scrollTop = scrolls[node.dataset.scroll];
+  for (const pv of stage.querySelectorAll(".pv")) if (pv.scrollHeight > pv.clientHeight + 1) pv.dataset.cut = "";
+  if (menuOf && sizeNow() !== "phone") placeMenu();
+  if (tipOf) showTip(stage.querySelector('[data-tip="' + tipOf + '"]'));
+  focusKey = null;
+  if (key) {
+    const node = key.startsWith("row:") && !G.open ? stage.querySelector('[data-row="' + key.slice(4) + '"]') : stage.querySelector('[data-key="' + key + '"]');
+    if (node) { node.focus({ preventScroll: key === "search" || key.startsWith("z:") }); if (key === "search") node.setSelectionRange(node.value.length, node.value.length); if (key.startsWith("row:") && !G.open) node.scrollIntoView({ block: "center" }); }
+  }
+  controls();
+}
+function placeMenu() {
+  const menu = stage.querySelector(".menu"), anchor = stage.querySelector('[data-key="m:' + menuOf + '"]'), box = stage.querySelector(".screen").getBoundingClientRect();
+  if (!anchor) return;
+  const at = anchor.getBoundingClientRect(), left = Math.max(8, Math.min(at.right - box.left - menu.offsetWidth, box.width - menu.offsetWidth - 8));
+  let topAt = at.bottom - box.top + 4; if (topAt + menu.offsetHeight > box.height - 8) topAt = Math.max(8, box.height - menu.offsetHeight - 8);
+  menu.style.left = left + "px"; menu.style.top = topAt + "px";
+}
+function showTip(tile) {
+  hideTip(); if (!tile) return;
+  const [name, kind, , state, gone] = P[tile.dataset.tip], screen = stage.querySelector(".screen"), box = screen.getBoundingClientRect(), at = tile.getBoundingClientRect();
+  const tip = el("div", { cls: "tip", role: "tooltip" }, el("b", null, name), (kind === "screen" ? "Screen" : KINDS[kind][0]) + (state ? ", " + state : "") + (gone ? ". Deleted, or no longer yours to see. Arrange removes it." : ""));
+  screen.append(tip);
+  const left = Math.max(8, Math.min(at.left - box.left + at.width / 2 - tip.offsetWidth / 2, box.width - tip.offsetWidth - 8));
+  let topAt = at.top - box.top - tip.offsetHeight - 6; if (topAt < 8) topAt = at.bottom - box.top + 6;
+  tip.style.left = left + "px"; tip.style.top = topAt + "px";
+}
+function hideTip() { for (const tip of stage.querySelectorAll(".tip")) tip.remove(); }
+const tileOf = (event) => (event.target.closest ? event.target.closest("[data-tip]") : null);
+stage.addEventListener("mouseover", (event) => { const tile = tileOf(event); if (tile && matchMedia("(hover: hover)").matches) showTip(tile); });
+stage.addEventListener("mouseout", (event) => { if (tileOf(event) && !tipOf) hideTip(); });
+stage.addEventListener("focusin", (event) => { const tile = tileOf(event); if (tile && tile.matches(":focus-visible")) showTip(tile); });
+stage.addEventListener("focusout", (event) => { if (tileOf(event) && !tipOf) hideTip(); });
+stage.addEventListener("pointerdown", (event) => { const tile = tileOf(event); tipOf = null; if (!tile || event.pointerType === "mouse") return; pressed = false; clearTimeout(pressTimer); pressTimer = setTimeout(() => { pressed = true; showTip(tile); }, 500); });
+for (const name of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(name, () => { clearTimeout(pressTimer); if (pressed) setTimeout(hideTip, 1500); }, true);
+stage.addEventListener("contextmenu", (event) => { if (tileOf(event)) event.preventDefault(); });
+stage.addEventListener("scroll", () => { clearTimeout(pressTimer); }, true);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") { if (menuOf) { const key = "m:" + menuOf; menuOf = null; focusKey = key; render(); } else if (G.open) closeGallery(); else hideTip(); return; }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !event.target.matches("input")) { if (undoLast()) event.preventDefault(); return; }
+  if (event.key === "/" && G.open && !event.target.matches("input, select")) { const field = stage.querySelector('[data-key="search"]'); if (field) { event.preventDefault(); field.focus(); } }
+  if (event.key === "Tab" && G.open) {
+    const all = [...stage.querySelectorAll(".modal button:not([disabled]), .modal input:not([disabled]), .modal select, .modal a[href]")].filter((node) => !node.closest("[inert]") && node.offsetParent), first = all[0], last = all[all.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !stage.querySelector(".modal").contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
+
+/* The mockup's own controls. */
+const LABEL = { five: "five widgets", full: "twelve, a quiet day", needs: "twelve, three need you", before: "today's, redrawn", arrange: "Arrange", few: "five missing", one: "one missing", many: "30 from 12 Reefs", found: "a search", nomatch: "a search with no match",
+  none: "none missing", added: "two added", noread: "refused, and not read", landed: "after Done", read: "as read", tip: "a name shown", menu: "the card's menu", all: "all" };
+function controls() {
+  const ctl = document.getElementById("ctl"), quick = document.getElementById("quick");
+  const select = (label, key, options) => el("label", null, label, el("select", { onchange: (event) => go({ [key]: event.target.value, formSaid: key === "form" ? true : S.formSaid }) }, options.map(([value, text]) => el("option", { value, selected: S[key] === value }, text))));
+  ctl.replaceChildren(select("Screen", "screen", [["home", "Home"], ["gallery", "Add widget"], ["shortcuts", "Shortcuts"], ["notes", "Notes"]]),
+    S.screen !== "notes" ? select("State", "state", STATES[S.screen].map((state) => [state, LABEL[state]])) : "",
+    S.screen === "shortcuts" ? select("Show as", "form", Object.entries(FORMS)) : "",
+    select("Frame", "frame", [["", "The window"], ["phone", "Phone"], ["tablet", "Tablet"], ["desktop", "Desktop"]]), select("Theme", "theme", [["", "The system's"], ["light", "Light"], ["dark", "Dark"]]));
+  const press = (label, on, run, title) => el("button", { type: "button", "aria-pressed": String(on), title, onclick: run }, label);
+  quick.replaceChildren(...(S.screen === "shortcuts" ? Object.keys(FORMS).map((form) => press({ details: "Details", name: "Name", icon: "Icon" }[form], S.form === form, () => go({ form, formSaid: true }), FORMS[form])) : []));
+  document.getElementById("now").textContent = { home: "Home", gallery: "Add widget", shortcuts: "Shortcuts", notes: "Notes" }[S.screen] + (S.screen === "notes" ? "" : ": " + LABEL[S.state]);
+}
+const more = document.getElementById("more");
+more.addEventListener("click", () => { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", String(open)); document.getElementById("ctl").hidden = !open; });
+window.addEventListener("popstate", () => { read(); reset(); render(); });
+window.addEventListener("resize", () => render());
+read(); reset(); render();
+</script>
+</body>
+</html>
