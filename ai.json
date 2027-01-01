@@ -250,6 +250,16 @@
       "md": "adr/0049-orders-by-voice.md",
       "title": "Orders by voice"
     },
+    "adr/0050-reef-widgets/": {
+      "goal": "Status: Accepted (owner, 2027-01-01)",
+      "md": "adr/0050-reef-widgets.md",
+      "title": "Reef widgets"
+    },
+    "adr/0051-portal-home-kind/": {
+      "goal": "Status: Accepted (owner, 2027-01-01)",
+      "md": "adr/0051-portal-home-kind.md",
+      "title": "The portal Home kind"
+    },
     "agent/": {
       "goal": "One page per topic, read on demand.",
       "md": "agent/index.md",

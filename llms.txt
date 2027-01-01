@@ -178,6 +178,8 @@
 - [The feedback Reef](https://docs.getnereus.dev/adr/0047-feedback-reef.md): Status: Proposed (2026-12-25)
 - [The portal follows WCAG 2.2 AA](https://docs.getnereus.dev/adr/0048-the-portal-follows-wcag-2-2-aa.md): Status: Accepted (owner, 2026-12-28).
 - [Orders by voice](https://docs.getnereus.dev/adr/0049-orders-by-voice.md): Status: Accepted (owner, 2026-12-28)
+- [Reef widgets](https://docs.getnereus.dev/adr/0050-reef-widgets.md): Status: Accepted (owner, 2027-01-01)
+- [The portal Home kind](https://docs.getnereus.dev/adr/0051-portal-home-kind.md): Status: Accepted (owner, 2027-01-01)
 - [Specs](https://docs.getnereus.dev/project/specs.md): Find the spec that settles a slice or a design, with its status
 - [First slice](https://docs.getnereus.dev/specs/0001-first-slice.md): Status: Done (2026-10-17)
 - [Reef at runtime](https://docs.getnereus.dev/specs/0002-reef-at-runtime.md): Status: Done (2026-10-17)
