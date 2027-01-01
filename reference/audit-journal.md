@@ -396,6 +396,37 @@ It is switched by the toggle `nereid-applied-events`, off by default. A publish 
 
 A change made outside the API, a `kubectl edit`, has no correlation id ([#2543](https://github.com/getnereus/nereus/issues/2543)). The object keeps the last request's annotation, so the Nereid reads its `managedFields`: the id counts only when the API's write (`nereus-api`) made the spec.
 
+Only the API can write under that name ([#4033](https://github.com/getnereus/nereus/issues/4033)). On every object of the platform's own groups, the admission policy `core-field-manager` refuses it to anybody else, the cluster's administrators included:
+
+```text
+$ kubectl patch environment env-1 --type merge --patch "$CHANGE" \
+    --field-manager nereus-api
+... denied request: Only the Nereus API writes as the field manager
+nereus-api, the name that says a change went through it (#4033): ...
+```
+
+| Who else writes | What the policy does |
+|---|---|
+| Declares `nereus-api`, on a status or a dry run too | Refuses |
+| Declares no name, and its User-Agent is `nereus-api` | Refuses |
+| Adds a `nereus-api` entry to `managedFields`, or changes one | Refuses |
+| Takes a field the API wrote, under its own name | Passes: the API's entry loses that field |
+| Deletes the object, or writes one of Kubernetes' own kinds | Passes: not in the policy |
+
+What the name proves: the API made that write, for an entry written since the policy is in force and with no `subresource`. An entry from before an upgrade stays as it was, whoever wrote it.
+
+What it does not prove: that the spec is still what the API wrote. Whoever may write the object without the API can change it, or the correlation id on it, and leave the API's entry the newest.
+
+The correlation id is then a lead, not evidence: the Kubernetes audit log is the record. An administrator of the cluster can also lift the policy.
+
+The scale of an object (`/scale`) is outside the guarantee: Kubernetes shows a policy no `managedFields` there. Such an entry carries `subresource: scale`, and nothing in Nereus counts it.
+
+No kind of the platform has a scale today.
+
+A restored object keeps no entry of the API's: its next `applied` has no correlation id until the API writes it again.
+
+Take `managedFields` out of the copy first. A restore that sends the saved entries, or puts them back later, can be refused.
+
 euagore follows the same rule for the status transitions it publishes on `events-<reef>` ([#2546](https://github.com/getnereus/nereus/issues/2546)): the `ready` of a generation a `kubectl edit` made carries no correlation id.
 
 A `deleted` never carries one, since the API stamps nothing on a delete and the annotation names the last write, not the request that deleted.

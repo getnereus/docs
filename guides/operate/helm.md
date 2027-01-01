@@ -79,9 +79,15 @@ To change what the profile installs, write it under `installation.profile.nereid
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, from 10s to 60s, before thetis creates its Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)).
 
-If Helm stops with `core-cluster-roles` or `core-crds` `in the cluster is not the one this chart installs`, an object took the name of a policy that limits the Nereus API ([ADR 0044](../../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.
+If Helm stops with `core-cluster-roles`, `core-crds` or `core-field-manager` `in the cluster is not the one this chart installs`, an object took the name of a policy that guards the Nereus API ([ADR 0044](../../adr/0044-the-api-never-lifts-its-own-guards.md#what-each-cut-brings), the API never lifts its own guards). See who made it, run the line's two commands, then install again.
 
-The line may name only a mark, such as `kubectl.kubernetes.io/last-applied-configuration` or `app.kubernetes.io/instance`. If you know which tool left it, remove it and install again: `kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-`.
+When the line names only a mark you know, such as `kubectl.kubernetes.io/last-applied-configuration` or `app.kubernetes.io/instance`, remove it and install again: `kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-`.
+
+If `core-field-manager` refuses a write you need, delete its binding. The next upgrade restores it:
+
+```bash
+kubectl delete validatingadmissionpolicybinding core-field-manager
+```
 
 If `nereus reef apply tenancy` or `nereus reef apply installation` answers `belongs to the chart nereus-reefs`, the kinds in your contract are not the chart's. Upgrade that chart: the Nereus API never writes them.
 

@@ -108,8 +108,28 @@ def opened_at(opened, size, start="#/scm/mirrors/billing", may=True, screen=None
 ITEM_BAR = "nereus-reef-screen:visible .nk-split:not([data-list='table']) .nk-item-bar, #shell-commands:visible"
 
 
+ITEM_MORE = "nereus-reef-screen:visible .nk-itab-head [data-act='more']"
+
+
+def acts(page):
+  """What the header of an item in tabs offers: Edit when it is there, then its more menu."""
+  page.locator(ITEM_MORE).click()
+  menu = page.get_by_role("menuitem")
+  menu.first.wait_for()
+  found = ["Edit"] * page.locator("nereus-reef-screen:visible .nk-itab-head [data-act='edit']").count() + menu.all_inner_texts()
+  page.keyboard.press("Escape")
+  menu.first.wait_for(state="detached")
+  return found
+
+
 def press(page):
-  """Presses the item's Delete, from its bar, the shell's over a table, or, when it left the bar, from its More."""
+  """Presses the item's Delete, from its bar, the shell's over a table, or, when it left the bar, from its More. An item in tabs (#4867) has it
+  in the more menu of its own header."""
+  page.locator(f"{ITEM_BAR}, {ITEM_MORE}").locator("visible=true").first.wait_for()
+  if page.locator(ITEM_MORE).count():
+    page.locator(ITEM_MORE).click()
+    page.get_by_role("menuitem", name=re.compile("^(Delete|Apagar)$")).click()
+    return
   bar = page.locator(ITEM_BAR)
   button = bar.locator('[data-act="delete"]')
   button.wait_for(state="attached")

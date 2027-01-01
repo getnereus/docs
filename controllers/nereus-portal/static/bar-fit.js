@@ -20,7 +20,7 @@ export function fitted(fits, steps = STEPS) {
 }
 
 // Keeps the bar fitted: on a change of its width or of what it says, and as the search opens its field. titles: the path, the name and the stepper; last: the bar's
-// last piece; wide: the MediaQueryList of the one row. An observer hears a change before the next frame, so nothing is seen moving.
+// last pieces, the first in sight is measured; wide: the MediaQueryList of the one row. An observer hears a change before the next frame, so nothing is seen moving.
 export function followBar(bar, { titles, last, wide }) {
   const view = bar.ownerDocument.defaultView;
   const right = (node) => node.getBoundingClientRect().right;
@@ -33,7 +33,7 @@ export function followBar(bar, { titles, last, wide }) {
     const taken = fitted((steps) => {
       bar.dataset.short = steps.join(" ");
       // A row's overflow counts neither its own padding nor a box that shrank under its words.
-      return right(last) <= right(bar) - parseFloat(view.getComputedStyle(bar).paddingRight) + 0.5 && titles.scrollWidth <= titles.clientWidth + 1;
+      return right([last].flat().find((each) => each.getClientRects().length) ?? titles) <= right(bar) - parseFloat(view.getComputedStyle(bar).paddingRight) + 0.5 && titles.scrollWidth <= titles.clientWidth + 1;
     }).join(" ");
     if (before !== taken) {
       bar.dataset.short = taken;

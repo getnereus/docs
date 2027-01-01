@@ -132,7 +132,7 @@ class Room:
     page.on("request", lambda request: self.sent.append(request.url))
 
   def watch(self, events=(), agents=FEW):
-    self.page.locator(rooms.WATCH).click()
+    rooms.watch(self.page)
     self.page.wait_for_function("() => window.__room.control")
     self.say(here(*agents), *events, {"event": "caught-up", "sequence": last(events)})
     self.is_("live")
@@ -220,7 +220,7 @@ def denied_room(lists_page, size, scheme, lang):
   page.evaluate("() => { location.hash = '#/rooms/rooms/ops'; }")
   if lang == "pt-BR":
     rooms.in_portuguese(page)
-  expect(page.locator(f"{rooms.SCREEN_AT} .nk-room-card")).to_contain_text(DENIED[lang][0])
+  expect(page.locator(f'{rooms.SCREEN_AT} [data-panel="messages"]')).to_contain_text(DENIED[lang][0])
   return Room(page, expect)
 
 
@@ -309,13 +309,17 @@ def whole(page, where, wait=5000):
 def test_each_state_of_the_mockup_is_drawn_whole(lists_page, state, size, lang):
   room = in_state(lists_page, state, size, lang=lang)
   page, expect = room.page, room.expect
-  card = room.screen.locator(".nk-room-card > :not(h3)")
+  card = room.screen.locator('[data-panel="messages"]')
+  if state in ("room", "denied"):
+    # The panels beside the open one are out of sight, so what the tab says is measured in it.
+    room.screen.locator(".nk-itab-list").get_by_role("tab", name=re.compile("^(Messages|Mensagens)")).click()
+    expect(card).not_to_have_attribute("inert", "")
   if state == "denied":
     expect(card).to_have_text(" ".join(DENIED[lang]))
     expect(room.page.locator(rooms.WATCH)).to_have_count(0)
   elif lang == "en" and state == "room":
-    expect(card).to_have_text(re.compile("Watch live shows each message as it arrives.$"))
-    expect(room.screen.locator(".nk-level-state")).to_contain_text("2 agents here now")
+    expect(card).to_contain_text("Watch live shows each message as it arrives.")
+    expect(room.screen.locator('[data-panel="overview"]')).to_contain_text("2 agents here now")
   elif lang == "en":
     expect(room.said).to_have_text(SAID.get(state, "Live"))
     waits = room.screen.locator(".nk-stream-wait:visible")
@@ -726,20 +730,20 @@ def test_older_messages_that_were_not_read_wait_for_a_touch(lists_page):
 def test_leaving_live_gives_the_room_back_and_closes_the_stream(lists_page, size):
   room = opened_room(lists_page, size).watch(HISTORY)
   page, expect = room.page, room.expect
-  expect(room.screen.locator(".nk-level-rest")).to_be_hidden()
+  expect(room.screen.locator(".nk-itab-pairs")).to_be_hidden()
   if size == PHONE:
     expect(page.locator("#reef-tabs")).to_be_hidden()
     page.locator("#app-back").click()
   else:
     room.bar.get_by_role("button", name="Leave Live").click()
-  expect(room.screen.locator(".nk-level-rest")).to_be_visible()
+  expect(room.screen.locator(".nk-itab-pairs")).to_be_visible()
   expect(room.screen.locator(".nk-room-live")).to_have_count(0)
   assert room.focused("act") == "live"
   page.wait_for_timeout(1500)
   assert len(room.asked()) == 1
   page.wait_for_function("() => window.__room.closed === 1")
   # Another screen ends it too.
-  room.page.locator(rooms.WATCH).click()
+  rooms.watch(room.page)
   expect(room.screen.locator(".nk-room-live")).to_have_count(1)
   page.evaluate("() => { location.hash = '#/status'; }")
   expect(page.locator(".nk-room-live")).to_have_count(0)

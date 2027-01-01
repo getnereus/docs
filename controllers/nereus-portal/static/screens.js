@@ -128,8 +128,10 @@ export function destinations(items) {
 // and none, #/<reef>, opens its first kind; any address of a Reef with no screen is its page. Past the plural comes an object's name alone, after its Environment for a kind in one (#4584). The item, or null for any other hash.
 export const tabSlug = (tab) => String(tab).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-export function screenRoute(hash, items) {
-  const found = /^#\/([a-z0-9-]+)(?:\/?$|\/([a-z0-9-]+)(?:\/|$))/.exec(typeof hash === "string" ? hash : "");
+export function screenRoute(address, items) {
+  // What follows a ? is asked of the screen, as the tab of an item (#4867), and is no part of the place.
+  const [hash] = (typeof address === "string" ? address : "").split("?");
+  const found = /^#\/([a-z0-9-]+)(?:\/?$|\/([a-z0-9-]+)(?:\/|$))/.exec(hash);
   const kindOf = ({ kinds }) => !found[2] || !kinds.length || kinds.some((kind) => kind.plural === found[2] && (kind.scoped ? /^(\/|(\/[^/]+){1,2}\/?)?$/ : /^(\/|\/[^/]+\/?)?$/).test(hash.slice(`#/${found[1]}/${found[2]}`.length)));
   const names = (item) => (item.declared ? kindOf(item.declared) : tabSlug(item.tab) === found[2]);
   return (found && (Array.isArray(items) ? items : []).find((item) => item.reef === found[1] && names(item))) || null;
@@ -137,8 +139,9 @@ export function screenRoute(hash, items) {
 
 // Whether a hash is an address the portal does not have (#3786; owner, 2026-12-24): a Reef that is not installed, or a kind
 // its screen does not have. An address under a Reef whose Nereid serves the screen is that screen's to read.
-export function unknownRoute(hash, items) {
-  const found = /^#\/([^/]+)(\/.*)?$/.exec(typeof hash === "string" ? hash : "");
+export function unknownRoute(address, items) {
+  const [hash] = (typeof address === "string" ? address : "").split("?");
+  const found = /^#\/([^/]+)(\/.*)?$/.exec(hash);
   if (!found || CORE_ROUTES.includes(found[1])) {
     return false;
   }
@@ -474,6 +477,13 @@ function commandsOf(value) {
   return commands;
 }
 
+// An opened item that has its name and its buttons in a header of its own (#4867, item-tabs.js): { kind, commands }, the kind's name, which the
+// bar says beside the way back, and whether it has Commands, which act("commands", from) opens; null for one the bar names.
+function itemOf(value) {
+  const kind = value && typeof value === "object" ? text(value.kind, TITLE_MOST) : "";
+  return kind ? { kind, commands: value.commands === true } : null;
+}
+
 // What a section of the profile says of its row in the hub (#4373): { text }, or { state } while it is reading or its read failed.
 function summaryOf(value) {
   const said = value && typeof value === "object" ? value : {};
@@ -524,6 +534,7 @@ export function declared(before, detail) {
   const stepper = has("stepper") ? stepperOf(sent.stepper) : had.stepper;
   const commands = has("commands") ? commandsOf(sent.commands) : had.commands || [];
   const list = has("list") ? sent.list : had.list;
+  const item = has("item") ? itemOf(sent.item) : had.item;
   const find = has("find") ? text(sent.find, TITLE_MOST) : had.find;
   return {
     title: has("title") ? text(sent.title, TITLE_MOST) : had.title,
@@ -542,6 +553,7 @@ export function declared(before, detail) {
     ...(stepper ? { stepper } : {}),
     ...(list === "table" ? { list } : {}),
     ...(commands.length ? { commands } : {}),
+    ...(item ? { item } : {}),
   };
 }
 

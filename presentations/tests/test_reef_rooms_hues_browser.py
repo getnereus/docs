@@ -61,12 +61,12 @@ class Hues:
     facts.kept, facts.agents = SAID, [sheets.agent(ref, "13:40", "14:34") for ref in (OLD, SAME, LIKE)]
     self.page.route("**/v1/rooms/peers", self.answer)
     live.rooms.read_again(self.page)
-    self.expect(self.room.screen.locator(".nk-room-card > :not(h3)")).to_have_text(re.compile("Watch live shows each message as it arrives.$"))
+    self.expect(self.room.screen.locator('[data-panel="messages"]')).to_contain_text("Watch live shows each message as it arrives.")
     if status == 200:
-      self.expect(self.room.screen.locator(".nk-level-state")).to_contain_text("3 agents here now")
+      self.expect(self.room.screen.locator('[data-panel="overview"]')).to_contain_text("3 agents here now")
     else:
       # Not read, so nothing is said of who is here: neither some nor none.
-      self.expect(self.room.screen.locator(".nk-level-state")).not_to_contain_text(re.compile("agents? here now", re.IGNORECASE))
+      self.expect(self.room.screen.locator('[data-panel="overview"]')).not_to_contain_text(re.compile("agents? here now", re.IGNORECASE))
     if status == 200:
       self.room.watch(said, here)
       return

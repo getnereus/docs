@@ -82,7 +82,6 @@ def ready(page):
 def give(page, language):
   bar_act(page, "bind")
   box = page.locator(SHEET)
-  box.locator('[data-id="user"]').click()
   box.locator('input[name="user"]').fill("eli")
   return box
 
@@ -124,9 +123,11 @@ ACTS = {
     "release-manager removed from payments", "release-manager was not removed from payments", "release-manager may not have been removed from payments",
     "release-manager tirado de payments", "release-manager não foi tirado de payments", "release-manager pode não ter sido tirado de payments")),
 }
-# New role ends in the list, and says a refusal over its form (#4870): test_new_dialog_browser.py.
-FORMS = ("edit", "give")
-EACH = pytest.mark.parametrize("name", [name for name in ACTS if name != "new"])
+# New role and New binding end in the list, and say a refusal over their form (#4870, #4871): test_new_dialog_browser.py and
+# test_new_binding_browser.py.
+DIALOGS = ("new", "give")
+FORMS = ("edit",)
+EACH = pytest.mark.parametrize("name", [name for name in ACTS if name not in DIALOGS])
 BOTH = pytest.mark.parametrize("size", [PHONE, DESK])
 
 
@@ -230,7 +231,7 @@ def after(page, expect, name):
     expect(roles.row(page, "auditor")).to_have_count(0)
     expect(roles.row(page, "release-manager")).to_be_visible()
   else:
-    expect(roles.holders(page, size)).to_have_count(5 if name == "give" else 3)
+    expect(roles.holders(page, size)).to_have_count(3)
 
 
 @EACH
@@ -309,7 +310,7 @@ def test_an_answer_that_never_came_claims_nothing_and_the_api_is_read_before_the
   expect(box.locator(".nk-outcome")).to_have_count(0)
   typed(expect, box, name)
   if name in FORMS:
-    expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text("It is not given yet." if name == "give" else "It is not saved yet.")
+    expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text("It is not saved yet.")
   online()
   send(box)
   covered(expect, box, "saved", ACTS[name][3]["en"][0])
@@ -346,25 +347,6 @@ def test_a_save_whose_answer_was_lost_is_read_by_itself_and_ends_in_green(still_
   page, box = asked(opened, stand, name)
   send(box)
   covered(expect, box, "saved", ACTS[name][3]["en"][0])
-  assert len(sent(stand, name)) == 1
-
-
-@pytest.mark.parametrize("name", ["give"])
-def test_a_create_an_approval_holds_is_told_after_its_answer_was_lost(still_page, name):
-  opened, expect = still_page
-  stand = the_stand()
-  kind, items = (ROLES, stand.roles) if name == "new" else (BINDINGS, stand.bindings)
-  roles.held_by_gate(stand, kind, items)
-  page, box = asked(opened, stand, name)
-  readable = unread(page, name)
-  stand.after = lambda method, path: stand.dropped.add((method, path)) if Fails.is_of(ACTS[name][2], method, path) else None
-  send(box)
-  red = covered(expect, box, "failed", ACTS[name][3]["en"][2])
-  readable()
-  red.locator('[data-act="again"]').click()
-  expect(page.locator(".nk-snack")).to_contain_text("Role shipper waits for approval" if name == "new" else "release-manager waits for approval: eli")
-  expect(box).to_have_count(0)
-  expect(page.locator(".nk-outcome")).to_have_count(0)
   assert len(sent(stand, name)) == 1
 
 
@@ -491,26 +473,6 @@ def test_the_last_administrator_who_stays_is_a_sure_no(still_page):
   send(box)
   red = covered(expect, box, "failed", ACTS["unbind"][3]["en"][1])
   expect(red.locator("p").first).to_have_text("The last administrator stays: make somebody else one first.")
-
-
-@pytest.mark.parametrize("name", ["give"])
-def test_a_held_create_whose_answer_was_lost_is_told_as_waiting_once_another_is_chosen(still_page, name):
-  opened, expect = still_page
-  stand = the_stand()
-  roles.held_by_gate(stand, *((ROLES, stand.roles) if name == "new" else (BINDINGS, stand.bindings)))
-  page, box = asked(opened, stand, name)
-  readable = unread(page, name)
-  stand.after = lambda method, path: stand.dropped.add((method, path)) if Fails.is_of(ACTS[name][2], method, path) else None
-  send(box)
-  covered(expect, box, "failed", ACTS[name][3]["en"][2]).locator('[data-act="form"]').click()
-  expect(box.locator(".nk-outcome")).to_have_count(0)
-  readable()
-  box.locator(f'input[name="{"name" if name == "new" else "user"}"]').fill("ana")
-  send(box)
-  expect(box.locator('.role-form > .nk-notice[role="alert"]')).to_have_text(
-    "Role shipper was asked for by the try before this one, and waits for approval. Save again to create this one too." if name == "new"
-    else "release-manager was asked for eli by the try before this one, and waits for approval. Give again to give this one too.")
-  assert len(sent(stand, name)) == 1
 
 
 @pytest.mark.parametrize("status, why", [

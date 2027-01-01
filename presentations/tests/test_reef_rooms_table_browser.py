@@ -47,10 +47,6 @@ def heads(page):
   return page.locator(f"{AT} .nk-data-table th [data-act=sort]")
 
 
-def command(page, name):
-  return page.locator(f'#shell-commands [data-act="{name}"]')
-
-
 def names_are(page, expect, names):
   expect(page.locator(f"{AT} .nk-data-table a[data-kind]")).to_have_text(names)
 
@@ -240,22 +236,24 @@ def test_a_name_opens_the_room_on_its_own_screen_and_back_finds_it_in_the_table(
   link(page, "payments").click()
   expect(page).to_have_url(re.compile("#/rooms/rooms/payments$"))
   screen = page.locator(AT)
-  expect(page.locator("#app-title")).to_have_text("payments")
+  # The item's own header says its name (#4867): the shell keeps the way back, and says the kind beside it.
+  expect(page.locator("#app-title")).to_be_hidden()
   expect(page.get_by_role("heading", level=1)).to_have_text("payments")
   expect(page.locator('#menu-panel-platform [data-kind="rooms"]')).to_have_attribute("aria-current", "page")
   expect(page.locator("#app-back")).to_have_attribute("aria-label", "All Rooms")
   expect(page.locator("#app-back")).to_be_focused()
   expect(screen.locator(".nk-pane-list")).to_be_hidden()
-  # The shell says its name and has its buttons; the item says neither again, and the kinds' tabs are the list's.
+  # The header of an item beside its list is drawn nowhere, and the kinds' tabs are the list's.
   expect(screen.locator(".nk-item-head")).to_be_hidden()
   expect(screen.locator(".nk-item-bar")).to_be_hidden()
   expect(page.locator("#reef-tabs [data-own]:visible")).to_have_count(0)
   known(page)
-  expect(page.locator("#shell-commands [data-act]:visible")).to_have_text(["Watch live", "Edit", "Delete", "Show YAML", "Command"])
-  # Its state and why it is not Ready are over its cards (#4755), and its facts are in the rest.
-  expect(screen.locator(".nk-level-state .nk-state-chip")).to_have_text("Opening")
-  expect(screen.locator(".nk-level-why")).to_have_text(rooms.OPENS)
-  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(page.locator("#shell-commands")).to_be_hidden()
+  assert deletes.acts(page) == ["Edit", "Show YAML", "Delete"]
+  # Its state is beside its name, why it is not Ready in Overview, and its facts are in Details.
+  expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Opening")
+  expect(screen.locator(".nk-itab-notice").first).to_contain_text(rooms.OPENS)
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
   deletes.shot(page, "room", DESKTOP)
   page.locator("#app-back").click()
   expect(page).to_have_url(re.compile("#/rooms/rooms$"))
@@ -267,20 +265,22 @@ def test_a_name_opens_the_room_on_its_own_screen_and_back_finds_it_in_the_table(
 def test_the_item_s_buttons_do_what_they_did_beside_the_list(lists_page):
   opened, expect = lists_page
   page, stand = rooms.opened_at(opened, DESKTOP, "rooms/ops", may="get apply delete")
-  command(page, "yaml").click()
+  more = page.locator(deletes.ITEM_MORE)
+  more.click()
+  page.get_by_role("menuitem", name="Show YAML").click()
   expect(page.get_by_role("dialog").locator("pre")).to_contain_text("kind: Room")
   page.keyboard.press("Escape")
-  expect(command(page, "yaml")).to_be_focused()
-  command(page, "command").click()
-  expect(page.get_by_role("dialog").locator("pre")).to_contain_text("nereus rooms get ops")
+  expect(more).to_be_focused()
+  page.locator("#app-item").get_by_role("button", name="Commands").click()
+  expect(page.get_by_role("dialog", name="Commands")).to_contain_text("nereus rooms get ops")
   page.keyboard.press("Escape")
-  command(page, "edit").click()
+  page.locator(f'{AT} .nk-itab-head [data-act="edit"]').click()
   sheet = page.locator("dialog[open]")
   sheet.locator('[name="description"]').fill("Ours")
   rooms.forms.save(sheet)
-  expect(page.locator(f"{AT} .nk-level-sentence")).to_contain_text("Ours")
+  expect(page.locator(f"{AT} .nk-itab-lead")).to_contain_text("Ours")
   assert [body["spec"]["description"] for _, body in stand.put] == ["Ours"]
-  command(page, "delete").click()
+  deletes.press(page)
   deletes.confirm(page, "ops")
   names_are(page, expect, [each for each in NAMES if each != "ops"])
   expect(page).to_have_url(re.compile("#/rooms/rooms$"))
@@ -460,8 +460,8 @@ def test_who_only_reads_gets_no_tick_no_strip_and_no_delete(lists_page, may):
   # Asked once per owner, not per Room.
   assert sorted(each["owner"]["id"] for each in stand.asked if each["verb"] == "delete" and each["reef"] == "rooms") == sorted(each["id"] for each in (rooms.ORG, rooms.SHOP, rooms.BILLING))
   link(page, "ops").click()
-  expect(page.locator("#app-title")).to_have_text("ops")
-  expect(command(page, "delete")).to_have_count(0)
+  expect(page.locator(f"{AT} .nk-itab-name")).to_have_text("ops")
+  assert "Delete" not in deletes.acts(page)
 
 
 def test_only_a_room_the_person_may_delete_has_a_checkbox(lists_page):
@@ -572,7 +572,7 @@ def test_a_reef_beside_its_item_and_one_on_the_table_are_each_drawn_right_with_n
     expect(page.locator(f"{AT} > .nk-split")).to_have_attribute("data-list", "table")
     expect(page.locator(f"{AT} .nk-pane-item")).to_be_hidden()
     link(page, "ops").click()
-    expect(command(page, "edit")).to_be_visible()
+    expect(page.locator(f'{AT} .nk-itab-head [data-act="edit"]')).to_be_visible()
     page.evaluate("() => { location.hash = '#/scm/mirrors'; }")
     expect(scm.locator(".nk-pane-row-name")).to_have_text(["billing", "legacy", "reports", "storefront"])
     expect(scm.locator("> .nk-split")).to_have_attribute("data-panes", "two")
@@ -615,7 +615,7 @@ def test_a_room_deleted_elsewhere_gives_its_place_to_the_table(lists_page):
 def test_watch_live_takes_the_room_s_screen_and_gives_it_back(lists_page):
   room = live.opened_room(lists_page, DESKTOP)
   page, expect = room.page, room.expect
-  command(page, "live").click()
+  rooms.watch(page)
   view = page.locator(f"{AT} .nk-room-live")
   expect(view).to_be_visible()
   # It has the whole pane: the room's cards, its buttons, its neighbours and the kinds' tabs step aside.
@@ -635,8 +635,8 @@ def test_watch_live_takes_the_room_s_screen_and_gives_it_back(lists_page):
   expect(view).to_be_visible()
   page.go_back()
   expect(view).to_have_count(0)
-  expect(command(page, "live")).to_be_visible()
-  expect(page).to_have_url(re.compile("#/rooms/rooms/ops$"))
+  expect(page.locator(rooms.WATCH)).to_be_visible()
+  expect(page).to_have_url(re.compile(r"#/rooms/rooms/ops\?tab=messages$"))
 
 
 def test_the_table_speaks_portuguese(lists_page):

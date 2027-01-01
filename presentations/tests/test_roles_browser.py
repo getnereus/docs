@@ -110,6 +110,9 @@ def roles_stand(me=users.ADMIN, own=OWN, platform=PLATFORM):
   """users_stand with the roles and the Bindings, as api/authorization_routes.py lists them: release-manager is a team's, a
   position's and a person's, and one Binding of it waits for its approval."""
   stand = users.users_stand(me=me)
+  if me.get("administrator"):
+    # New binding asks it of everybody (#4871), and the API says yes to an administrator.
+    stand.can[("users", None)] = YES
   stand.reads = Reads(stand.reads)
   stand.roles = copy.deepcopy([*own, *platform])
   stand.bindings = [
@@ -1166,7 +1169,7 @@ def test_the_screen_speaks_portuguese(still_page):
 
 
 # ---- New role, Edit role and Delete.
-# The form of a role: New role is a dialog (#4870), Edit role and New binding the sheet.
+# The form of a role: New role and New binding are a dialog (#4870, #4871), Edit role the sheet.
 SHEET = "dialog:is(.nk-sheet, .nk-form-dialog)"
 
 
@@ -1576,11 +1579,12 @@ def test_a_role_is_given_to_a_team_and_the_foot_says_it_before_the_button(still_
   expect(page.locator(f"{SHEET} .role-form")).to_contain_text("This role can only be given in Project payments and under it.")
   # A project's role starts at its own place, whatever the bar holds.
   expect(page.locator(f'{SHEET} [data-pick="where"]')).to_contain_text("Project payments")
+  page.locator(f'{SHEET} [data-id="team"]').click()
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  expect(page.locator(f"{SHEET} .role-form > .nk-notice")).to_have_text("Team is required.")
+  expect(page.locator(f"{SHEET} .nk-field-error:visible")).to_have_text(["Choose a team."])
   chosen(page, "team", "payments-oncall")
   expect(gives).to_have_text("Every member of payments-oncall will have release-manager in Project payments and everything under it.")
-  in_view(page, expect, f"{SHEET} .nk-sheet-actions button")
+  in_view(page, expect, f"{SHEET} .nk-form-dialog-foot button")
   baseline.assert_no_overflow(page)
   if size != DESK:
     page.wait_for_function(users.FINGERS, arg=SHEET, timeout=5000)
@@ -1591,7 +1595,10 @@ def test_a_role_is_given_to_a_team_and_the_foot_says_it_before_the_button(still_
     expect(told).to_contain_text(part)
   page.keyboard.press("Escape")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  green(page, expect, "release-manager given to payments-oncall")
+  expect(page.locator(".nk-snack-text")).to_have_text("release-manager given to payments-oncall")
+  if size != DESK:
+    # Given from the list, where the person stays (#4871): test_new_binding_browser.py.
+    row(page, "release-manager").click()
   expect(holders(page, size)).to_have_count(5)
   [(method, path, body)] = users.writes(stand)
   assert method == "PUT" and path.startswith(f"{BINDINGS}/payments-oncall-release-manager-")
@@ -1615,7 +1622,7 @@ def test_a_role_that_gives_everything_warns_and_a_position_or_a_person_may_have_
   page.locator(f'{SHEET} input[name="user"]').fill("eli")
   expect(gives).to_have_text("eli will have administrator in the whole installation.")
   page.locator(f'{SHEET} [data-act="ok"]').click()
-  green(page, expect, "administrator given to eli")
+  expect(page.locator(".nk-snack-text")).to_have_text("administrator given to eli")
   assert users.writes(stand)[0][2]["spec"] == {"role": "administrator", "user": "eli"}
 
 
@@ -1630,28 +1637,9 @@ def test_the_same_access_given_twice_is_said_by_the_api(still_page):
     page.locator(f'{SHEET} [data-act="ok"]').click()
     if not time:
       expect(page.locator(SHEET)).to_have_count(0)
-      page.locator("#app-back").click()
   # The API says it, from what it holds: the screen's own list may be old.
-  red_of(page, expect, "release-manager was not given to eli", "They have this role there already.", KEPT)
+  expect(page.locator(f"{SHEET} .nk-form-dialog-fail p")).to_have_text(["They have this role there already.", KEPT])
   assert len(users.writes(stand)) == 2
-
-
-@pytest.mark.parametrize("status, code, message, said", [
-  (403, "Forbidden", MORE, "It allows more than you have in Project payments: choose another role, or ask an administrator."), (422, "SubjectNotFound", "core/users/zoe does not exist", "Nobody has this handle."),
-  (403, "Forbidden", "only an administrator may", "You may not do this: ask an administrator."), (401, "Unauthorized", "the token expired", "Your session ended: sign in again."),
-  (409, "Conflict", "another change of who may do what is being written: run it again. Nothing was changed.", "Another change was being written: try again."),
-])
-def test_what_the_api_refuses_to_give_is_said_in_the_screen_s_words(still_page, status, code, message, said):
-  opened, expect = still_page
-  stand = roles_stand()
-  wrote = stand.wrote
-  stand.wrote = lambda method, path, body: refused(status, code, message) if method == "PUT" and path.startswith(BINDINGS) else wrote(method, path, body)
-  page = opened_on(opened, stand, SHORT)
-  bind_from(page, "release-manager", SHORT)
-  page.locator(f'{SHEET} [data-id="user"]').click()
-  page.locator(f'{SHEET} input[name="user"]').fill("zoe")
-  page.locator(f'{SHEET} [data-act="ok"]').click()
-  red_of(page, expect, "release-manager was not given to zoe", said, COPY if status == 401 else KEPT)
 
 
 def test_a_held_binding_says_that_it_waits(still_page):
@@ -1662,10 +1650,12 @@ def test_a_held_binding_says_that_it_waits(still_page):
   held_by_gate(stand, BINDINGS, stand.bindings)
   page = opened_on(opened, stand, PHONE)
   bind_from(page, "release-manager", PHONE)
+  page.locator(f'{SHEET} [data-id="team"]').click()
   chosen(page, "team", "payments-oncall")
   expect(page.locator(f"{SHEET} .role-gives")).to_have_text("Every member of payments-oncall will have release-manager in Project payments and everything under it. It waits for approval first.")
   page.locator(f'{SHEET} [data-act="ok"]').click()
   expect(page.locator(".nk-snack")).to_contain_text("release-manager waits for approval: payments-oncall")
+  row(page, "release-manager").click()
   expect(page.locator("#roles-holders .nk-state-chip")).to_have_count(2)
 
 
@@ -1756,8 +1746,7 @@ def test_new_binding_shows_only_on_a_role_the_person_may_give(still_page):
   # The table still gives another role, and offers none that has no place here.
   page.locator("#app-back").click()
   page.locator(".nk-data-table-tools button", has_text="New binding").click()
-  page.locator(f'{SHEET} [data-pick="role"]').click()
-  offered = page.locator('.nk-menu [role="menuitemradio"]')
+  offered = page.locator(f"{SHEET} [role=option] b")
   expect(offered.filter(has_text="ours")).to_have_count(1)
   expect(offered.filter(has_text="theirs")).to_have_count(0)
 

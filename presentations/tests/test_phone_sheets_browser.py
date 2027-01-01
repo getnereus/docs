@@ -213,13 +213,12 @@ def role_edit(still_page):
 def role_give(still_page):
   page = roles.opened_on(still_page[0], roles.roles_stand(), PHONE)
   roles.bind_from(page, "release-manager", PHONE)
-  return page, page.locator(".nk-sheet")
+  return page, page.locator("dialog.nk-form-dialog")
 
 
 def role_give_person(still_page):
   """The role given to a person: the handle is typed, so the keyboard is there."""
   page, sheet = role_give(still_page)
-  sheet.locator('[data-id="user"]').click()
   field = sheet.locator('input[name="user"]')
   field.fill("eli")
   still_page[1](sheet.locator(".role-gives")).to_contain_text("eli will have release-manager")
@@ -355,11 +354,11 @@ def test_a_sheet_holds_together_on_a_phone_and_keeps_its_actions_over_the_keyboa
 def test_the_portal_has_no_sheet_this_file_does_not_open():
   """A module that opens a sheet (the kit's sheet, or a dialog of its own through modal) is one whose sheets SHEETS opens; those of a
   Reef's form are opened and measured the same way in test_reef_screen_form_browser.py, a document's in test_reef_data_screen_form_browser.py, a Delivery's deploy in test_reef_delivery_deploy_browser.py, the logs' in test_logs_browser.py, the Home's shortcuts in
-  test_portal_home_cards_browser.py, the Users' in test_users_browser.py, a secret's given to a Workload in
+  test_portal_home_cards_browser.py, its gallery in test_portal_home_widgets_browser.py, the Users' in test_users_browser.py, a secret's given to a Workload in
   test_workload_secrets_browser.py, the MCP tools' in test_reef_installation_screen_tools_browser.py."""
   static = HERE.parents[2] / "controllers" / "nereus-portal" / "static"
   opens = {path.name for path in static.glob("*.js") if any(call in path.read_text() for call in ("kit.sheet(", "await sheet(", "modal(anchor", "kit.modal("))}
-  assert opens == {"actions.js", "app.js", "binding-form.js", "context.js", "delete-several.js", "env-create.js", "form-dialog.js", "home-shortcuts.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "reef-tools.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
+  assert opens == {"actions.js", "app.js", "context.js", "delete-several.js", "env-create.js", "form-dialog.js", "home-gallery.js", "home-shortcuts.js", "logs.js", "node-edit.js", "project-delete.js", "project-form.js", "reef-deploy.js", "reef-document.js", "reef-form.js", "reef-secrets.js", "reef-tools.js", "role-form.js", "team-form.js", "teams.js", "users.js"}
 
 
 def test_the_matches_of_a_search_sit_right_under_its_field(still_page):

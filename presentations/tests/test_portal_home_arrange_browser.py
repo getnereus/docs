@@ -81,6 +81,14 @@ def pick(page, name, entry):
   page.locator(".nk-menu").get_by_text(entry, exact=True).click()
 
 
+def added(page, name):
+  """A card added in the gallery, which Done closes."""
+  gallery = page.locator("dialog.home-gallery")
+  gallery.get_by_role("button", name=re.compile(f"^Add {name}, ")).click()
+  gallery.get_by_role("button", name="Done", exact=True).click()
+  gallery.wait_for(state="detached")
+
+
 def two_groups(page):
   """A second group with Not ready in it, under the first."""
   pick(page, "Not ready", "Move to a new group")
@@ -231,7 +239,7 @@ def test_a_card_taken_off_comes_back_by_undo_and_by_add_and_attention_still_lead
   expect(page.locator("a.home-part")).to_have_attribute("href", "#/status")
   page.locator("#home-arrange").click()
   page.get_by_role("button", name="Add widget").click()
-  page.locator(".nk-menu").get_by_text("Not ready", exact=True).click()
+  added(page, "Not ready")
   assert shape(page) == [FIRST]
 
 
@@ -321,7 +329,8 @@ def test_the_arrangement_stays_after_a_reload_and_is_kept_by_person_and_organiza
 
 def test_a_kept_card_the_person_may_not_have_now_is_named_in_arrange_and_drawn_nowhere(portal_page):
   opened, expect = portal_page
-  page = arranging(opened)
+  # The list of widgets was read, and holds none the person may have (#4853).
+  page = arranging(opened, state={**home.BUSY, "api": {**home.BUSY["api"], "/v1/portal/widgets": (200, {"items": []})}})
   handle(page, "Not ready").focus()
   page.keyboard.press("ArrowUp")
   (key, value), = kept(page).items()

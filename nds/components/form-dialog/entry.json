@@ -5,7 +5,7 @@
  "line": "A New screen over the list it came from.",
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\">{icon:close}<span>New <b>Role</b></span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar\"></span></span> <span class=\"nds-row nds-quiet\">Cancel <b>Create</b></span> </span>",
  "maturity": "Alpha",
- "version": "0.1.0",
+ "version": "0.2.0",
  "proposed": {
   "by": "ellie",
   "date": "2027-01-01"
@@ -34,6 +34,10 @@
    "refused: how many fields are to be fixed, beside the buttons; each says why under itself, and the first has the focus.",
    "saving: the form is locked and says so, the button says Creating\u2026, and nothing closes it.",
    "failed: what was not done, why and what comes next, over the form, with Try again; or Sign in again once the session ended.",
+   "found: in a list one searches, the one chosen is confirmed under its field, with a check at the field's end; typed again, it is confirmed no more.",
+   "many: at most 50 options are drawn, the one named whole among them; when more match, one quiet line under the list says to type more.",
+   "looking: who matches shows from the first letter; while the list is on its way it says so, and one that failed says so with Try again, never that nobody matches.",
+   "locked: who may not list has a plain field with a lock, and one line that says no name is suggested; it is the same whatever is typed.",
    "leaving: with something typed, Cancel, Close and Escape ask first, and Keep editing has the focus."
   ],
   "content": [
@@ -45,6 +49,7 @@
    "Give the first field the focus, keep it inside, and give it back to what opened the dialog when nothing was saved.",
    "Keep the button that goes on pressed at any time; it points at the field that is missing.",
    "Find one among many with the list one searches, whose options open in the form's own flow; the one that takes them all stands apart, and only a press or the arrows choose it, never Enter after typing.",
+   "Confirm only the one chosen, or the one typed whole; anything else is sent as it was typed, for the API to judge.",
    "Keep the field, its list and the way to save in sight over a phone's keyboard (390 x 480).",
    "Read the API again before a save whose answer never came is sent again."
   ],
@@ -65,6 +70,7 @@
   "data-table"
  ],
  "used-by": [
-  "controllers/nereus-portal/static/role-form.js"
+  "controllers/nereus-portal/static/role-form.js",
+  "controllers/nereus-portal/static/binding-form.js"
  ]
 }

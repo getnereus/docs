@@ -1440,6 +1440,72 @@ html[data-nav] .tabs .menu-panel[data-sliding] .menu-row {
   display: none;
 }
 
+/* An opened item in tabs (#4867, item-top.js) has its name in its own header: the bar says its kind beside the arrow, one button of both, and
+   holds refresh and Commands at its end. */
+.app-back-word:empty {
+  display: none;
+}
+
+.app-bar[data-item] .app-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 12px 0 8px;
+  font: 400 15px/24px var(--nereus-font);
+}
+
+.app-bar[data-item] .app-titles:not([hidden]) > :not(.app-step) {
+  display: none;
+}
+
+.app-bar[data-item] .app-titles {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+
+.app-item:not([hidden]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.app-item .icon-button {
+  margin: 0;
+}
+
+.app-item-at {
+  margin-right: 4px;
+  color: var(--nereus-on-surface-variant);
+  font: 400 12px/16px var(--nereus-font);
+  white-space: nowrap;
+}
+
+.app-item [aria-busy="true"] {
+  color: var(--md-sys-color-primary);
+}
+
+.app-item [aria-busy="true"] svg {
+  animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-item [aria-busy="true"] svg {
+    animation: none;
+  }
+}
+
+@media (min-width: 840px) {
+  .app-item:not([hidden]) {
+    padding-left: 8px;
+    border-left: 1px solid var(--nereus-outline-variant);
+  }
+
+  .app-item-at {
+    display: none;
+  }
+}
+
 /* Under 600 px: a 64 px bar at the bottom, under the status line; with more than five destinations a modal drawer behind
    the menu button, off screen until it opens, over a scrim. */
 @media (max-width: 599px) {
@@ -7667,7 +7733,7 @@ button.nk-room-marks {
   border-radius: 10px;
 }
 
-/* An opened Room's latest messages, who is here now and its protocol (#4755, room-latest.js). */
+/* What an opened Room's tabs hold: its latest messages, who is here now and its protocol (#4867, room-latest.js). */
 .nk-room-latest .nk-messages {
   margin: 0 0 12px;
 }
@@ -7683,25 +7749,11 @@ button.nk-room-marks {
   outline: none;
 }
 
-.nk-room-present {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nk-room-present li {
-  display: flex;
+.nk-room-peer {
+  display: inline-flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.nk-room-present li > span:nth-child(2) {
-  flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .nk-room-protocol {
@@ -8311,20 +8363,76 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
 }
 
 @media (min-width: 924px) {
-  .nk-form-dialog .role-form {
+  .nk-form-dialog[data-size="large"] .role-form {
     grid-template-columns: minmax(0, 1fr) 288px;
     align-items: start;
     gap: 16px 32px;
   }
 
-  .nk-form-dialog .role-form > .nk-notice {
+  .nk-form-dialog[data-size="large"] .role-form > .nk-notice {
     grid-column: 1 / -1;
   }
 
-  .role-sum {
+  .nk-form-dialog[data-size="large"] .role-sum {
     position: sticky;
     top: 0;
   }
+}
+
+/* A sentence of what it gives, with no colour but the warning's. */
+.nk-form-dialog[data-size="fit"] .role-gives:not([data-tone]) {
+  padding: 0;
+  background: none;
+}
+
+/* Who gets a role (#4871): the kit's segmented choice over the whole width, a finger high, and what the lookup of a person could not do. */
+.role-who {
+  display: grid;
+  gap: 4px;
+}
+
+.role-who .nk-segmented {
+  display: flex;
+}
+
+.role-who .nk-segmented button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.role-person {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.role-lookup:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--nk-mono-container);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.role-lookup > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.role-lookup > span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.role-lookup .nk-button {
+  min-height: 44px;
 }
 
 /* The rules: each one an item, and the one being written a card among them. */

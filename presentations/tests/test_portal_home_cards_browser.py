@@ -128,6 +128,12 @@ def opened_cards(opened, state=None, size="desktop", places=PLACES, kept=None, *
   return home.opened_home(opened, state, size, before=before, **{"person": PERSON, **more})
 
 
+def to_add(page):
+  """The names of the cards the gallery offers and the Home does not have (#4853)."""
+  page.locator("dialog.home-gallery li").first.wait_for()
+  return sorted(page.locator("dialog.home-gallery li", has=page.get_by_role("button", name=re.compile("^Add "))).locator("h4 span").all_text_contents())
+
+
 def titles(page, card):
   return home.rows(page, card).locator("b")
 
@@ -233,7 +239,8 @@ def test_who_may_not_read_the_trail_finds_no_trace_of_its_card(portal_page, size
   assert arrange.shape(page) == [["Mine", "Attention", "Not ready"]]
   expect(trace).to_have_count(0)
   page.get_by_role("button", name="Add widget").click()
-  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Approvals", "Your requests", "Shortcuts", "Notices"])
+  expect(trace).to_have_count(0)
+  assert to_add(page) == ["Approvals", "Notices", "Shortcuts", "Your requests"]
 
 
 def test_an_administrator_is_told_that_the_trail_and_the_notices_were_not_read(portal_page):
@@ -365,8 +372,8 @@ def test_who_arranged_their_home_before_finds_it_as_it_was_and_the_cards_in_add_
   assert arrange.drawn(page) == [["Mine", "Attention", "Not ready"]]
   page.locator("#home-arrange").click()
   page.get_by_role("button", name="Add widget").click()
-  expect(page.locator(".nk-menu .nk-menu-item")).to_have_text(["Approvals", "Your requests", "Shortcuts", "Notices", "Audit"])
-  page.locator(".nk-menu").get_by_text("Audit", exact=True).click()
+  assert to_add(page) == ["Approvals", "Audit", "Notices", "Shortcuts", "Your requests"]
+  arrange.added(page, "Audit")
   # The first places bring their card with them.
   page.get_by_role("button", name="Add shortcut").click()
   page.locator("dialog.home-places").get_by_role("checkbox", name=re.compile("^prod-eu")).check()
@@ -488,8 +495,7 @@ def answered_while_arranging(page, read):
   """The trail answers in the mode: Add widget then offers Audit."""
   read.open.set()
   page.locator(".nk-arrange-bar [data-act=add]:not([disabled])").click()
-  page.locator(".nk-menu").get_by_text("Shortcuts", exact=True).wait_for()
-  page.wait_for_timeout(1000)
+  page.locator("dialog.home-gallery h4", has_text="Audit").wait_for()
   page.keyboard.press("Escape")
 
 
@@ -522,7 +528,7 @@ def test_audit_added_and_taken_off_in_one_go_stays_off_and_undo_brings_it_back(p
   page.locator("#home-arrange").click()
   answered_while_arranging(page, read)
   page.get_by_role("button", name="Add widget").click()
-  page.locator(".nk-menu").get_by_text("Audit", exact=True).click()
+  arrange.added(page, "Audit")
   page.locator('[data-act="handle"][data-of="w:audit/recent"]').focus()
   page.keyboard.press("Delete")
   page.wait_for_function("(key) => !localStorage.getItem(key).includes('audit/recent')", arg=f"nereus.home.ana.{ACME}", timeout=3000)

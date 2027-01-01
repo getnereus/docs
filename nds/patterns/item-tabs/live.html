@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Item in three levels · Nereus Design System</title>
-  <!-- The NDS's pattern of an opened item in three levels (#4755, as the chosen mockup docs/specs/portal-pattern/item-levels.html draws
-       it): the portal's own modules, never a copy. Each stage is reef-screen.js on a stand-in API, with one Queue opened, its sentence
-       declared as a Reef's contract declares it. Opened with ?theme=<id> it is the live page; with no theme it shows it once per theme
+  <title>Item in tabs · Nereus Design System</title>
+  <!-- The NDS's pattern of an opened item in tabs (#4867, as the approved mockup docs/specs/portal-pattern/item-screen.html draws it):
+       the portal's own modules, never a copy. Each stage is reef-screen.js on a stand-in API, with one Queue opened, declared as a Reef's
+       contract declares it, under the two icons the shell's top bar has (item-top.js). Opened with ?theme=<id> it is the live page; with no theme it shows it once per theme
        of the portal's list, at 390 px and on a desktop. Nothing here reaches an API. -->
   <script src="../../../controllers/nereus-portal/static/theme.js"></script>
   <link rel="stylesheet" href="../../../controllers/nereus-portal/static/app.css">
@@ -18,19 +18,22 @@
     .nds-demo h2.nds-title { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-stage { display: flex; flex-direction: column; height: 640px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
     .nds-stage > nereus-reef-screen { flex: 1; min-height: 0; }
+    .nds-stage > .app-item { align-self: flex-end; padding: 4px 8px 0; }
   </style>
 </head>
 <body>
   <main id="nds"></main>
   <template id="nds-stages">
-    <section><h2 class="nds-title">Ready: what it does, in the values it has; who uses it and how to reach it; the rest</h2><div class="nds-stage" data-nds-state="ready"></div></section>
-    <section><h2 class="nds-title">Failed: what it means for the person, since when, and why in its Nereid's words</h2><div class="nds-stage" data-nds-state="failed"></div></section>
+    <section><h2 class="nds-title">Ready: what it is, and a row for each other tab</h2><div class="nds-stage" data-nds-state="ready"></div></section>
+    <section><h2 class="nds-title">Failed: what it means for the person and why, with a way to Details, whose tab has a mark</h2><div class="nds-stage" data-nds-state="failed"></div></section>
     <section><h2 class="nds-title">Not ready: what is still being done</h2><div class="nds-stage" data-nds-state="not-ready"></div></section>
     <section><h2 class="nds-title">Empty: it is Ready, and nothing uses it yet</h2><div class="nds-stage" data-nds-state="empty"></div></section>
+    <section><h2 class="nds-title">Refreshing: the icon turns and says so, and the item stays as it is</h2><div class="nds-stage" data-nds-state="refreshing"></div></section>
   </template>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { ELEMENT, declarationOf } from "../../../controllers/nereus-portal/static/reef-screen.js";
+    import { itemTop } from "../../../controllers/nereus-portal/static/item-top.js";
 
     const doc = document;
     const main = doc.getElementById("nds");
@@ -63,7 +66,7 @@
         empty: [[text("No writer that you can see publishes on it yet.")]],
         under: text("{access}"),
       },
-      commands: [{ title: text("Connect to it"), line: text("Your code finds where to reach it in the Secret {secret}."), verb: "get" }],
+      commands: [{ title: text("Connect to it"), line: text("Your code finds where to reach it in the Secret {secret}."), verb: "get", comment: text("The queue, as YAML"), options: [{ name: "output", value: "yaml" }] }],
     };
     const WRITERS = {
       kind: "writers", title: text("Writers"), one: text("writer"), command: "messaging writer", empty: text("A writer lets code publish on one queue."), row: [text("{queue}")], facts: ["queue"],
@@ -76,7 +79,7 @@
     });
 
     // ---- The API of a stage: one Queue in its state, and the Writer that names it but in the empty one.
-    const PHASES = { ready: "Ready", empty: "Ready", failed: "Failed", "not-ready": "Pending" };
+    const PHASES = { ready: "Ready", empty: "Ready", refreshing: "Ready", failed: "Failed", "not-ready": "Pending" };
     const WHY = { failed: "The account has no room for its stream, which asks 32 GB. Give the queue a smaller size, or the account a larger one." };
     const made = (kind, name, phase, spec, message = "") => ({
       apiVersion: "messaging.getnereus.dev/v1alpha1", kind, metadata: { name, creationTimestamp: "2026-11-02T10:00:00Z" }, spec,
@@ -89,7 +92,7 @@
       return { get: async (path) => new Response(JSON.stringify({ items: path.includes("queues") ? [orders] : writers }), { status: 200 }) };
     }
 
-    const head = h("header", "nds-head", h("h1", "", "Item in three levels"), h("p", "", "Pattern · Alpha · 0.1.0 · proposed by ellie on 2026-12-31"));
+    const head = h("header", "nds-head", h("h1", "", "Item in tabs"), h("p", "", "Pattern · Alpha · 0.1.0 · proposed by ellie on 2027-01-01"));
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
     } else {
@@ -97,7 +100,11 @@
       main.append(head, demo);
       for (const stage of demo.querySelectorAll("[data-nds-state]")) {
         const state = stage.dataset.ndsState;
-        stage.append(Object.assign(doc.createElement(ELEMENT), { id: `levels-${state}`, reef, api: standIn(state), start: { tab: "queues", name: "orders" }, lang: "en", admin: () => false }));
+        const screen = Object.assign(doc.createElement(ELEMENT), { id: `tabs-${state}`, reef, api: standIn(state), start: { tab: "queues", name: "orders" }, lang: "en", admin: () => false });
+        const icons = h("div", "app-item");
+        const top = itemTop(doc, icons, { refresh: () => screen.refresh?.(), commands: (from) => screen.act("commands", from) });
+        top.draw({ live: { reading: state === "refreshing", updated: Date.parse("2027-01-01T12:00:00Z") }, commands: true }, { lang: "en" });
+        stage.append(icons, screen);
       }
     }
   </script>

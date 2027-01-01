@@ -5,7 +5,7 @@
  "line": "What each role allows, and who has it.",
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar nds-long\"></span></span>{icon:chevron-right}</span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-face\"></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.6.0",
+ "version": "0.7.0",
  "proposed": {
   "by": "ellie",
   "date": "2027-01-01"
@@ -49,6 +49,7 @@
    "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where; both are tables on a desktop (#4689), where the access of a ticked Binding is removed from the strip. On a desktop its buttons are in the shell's row, and a Fields card has its state and facts (#4691).",
    "The rule row: the rule in a sentence, the exact rule beside it, and a warning on a rule that gives everything.",
    "New role: the form dialog (#4870), with what the role gives read back beside the form; once created, its row is marked in the list.",
+   "New binding: the form dialog as tall as its form (#4871): the role searched, the person looked up by their handle and confirmed, over what it gives in a sentence. Once given, the role's row is marked 1 more Binding in the list, or the Binding's own in an opened role.",
    "The rules of a form: each an item, edited and deleted in its place, with Undo; the one being written is a card among them: a Reef, searched in a list, what of it and what may be done, All of them apart, over the sentence they make.",
    "The foot of Edit's sheet: what its button does, to whom and where, over the buttons while the form scrolls."
   ],

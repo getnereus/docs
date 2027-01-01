@@ -105,6 +105,10 @@ ops     example       payments  Pending  2      -         -             1m
 
 `MESSAGES` counts the messages to the whole room that it holds, once a minute, and `LAST MESSAGE` says how long ago the last one came. Direct messages are not counted.
 
+`KEEPS UP TO` is the most the Room keeps, its own limit or its Mandate's. `IN USE` is how much of it is taken, direct messages included, counted once a minute. Past the limit, its oldest messages are dropped.
+
+`get` has a line `STATUS` only for a Room that is not Ready: `Opening` while it is being made for the first time, or why it is not Ready.
+
 The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may.
 
 A Peer has **Delete** for the person it works for and for who administers the instance. One that is connected is refused.

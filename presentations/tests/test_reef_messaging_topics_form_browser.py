@@ -155,20 +155,22 @@ def test_two_topics_of_one_name_are_made_told_apart_and_each_edited_and_deleted_
 
   go(page)
   expect(deletes.rows(page)).to_have_text(["orders", "orders"])
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/shop · Shared", "project/acme/billing · Shared"])
+  messaging.metas(page, expect, size, ["project/acme/shop · Shared", "project/acme/billing · Shared"])
   deletes.shot(page, "topics-two", size)
-  # The search reads the owner's path too.
-  find = screen.locator(".nk-find input")
-  find.fill("acme/billing")
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/billing · Shared"])
-  find.fill(SHOP["id"])
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/shop · Shared"])
-  find.fill("")
-  expect(deletes.rows(page)).to_have_count(2)
+  if size != DESKTOP:
+    # A table is narrowed by its columns instead (test_reef_rooms_table_browser.py).
+    # The search reads the owner's path too.
+    find = screen.locator(".nk-find input")
+    find.fill("acme/billing")
+    expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/billing · Shared"])
+    find.fill(SHOP["id"])
+    expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/shop · Shared"])
+    find.fill("")
+    expect(deletes.rows(page)).to_have_count(2)
 
   # Each is edited alone, by its id, with its NAME typed for what may drop messages.
   del stand.sent[:]
-  screen.locator(".nk-pane-row").first.click()
+  deletes.rows(page).first.click()
   sheet = forms.edit(page)
   expect(sheet.locator('[name="owner"]')).to_have_value("project/acme/shop")
   sheet.locator('[name="max-age"]').fill("7d")
@@ -201,7 +203,7 @@ def test_two_topics_of_one_name_are_made_told_apart_and_each_edited_and_deleted_
   deletes.confirm(page, "orders")
   expect(box).to_have_count(0)
   go(page)
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text(["project/acme/shop · Shared"])
+  messaging.metas(page, expect, size, ["project/acme/shop · Shared"])
   assert stand.sent == [("DELETE", f"topics/{second}", None)]
   assert [each["metadata"]["name"] for each in stand.items["topics"]] == [first]
 
@@ -372,7 +374,7 @@ def test_a_topic_made_before_ids_has_no_edit_and_no_delete_and_names_the_command
 def test_a_reader_of_a_topic_made_before_ids_is_told_no_command(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "wakeups", may=(), items=[topic("wakeups", SHOP)])
-  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_be_visible()
+  expect(page.locator(rooms.TITLE)).to_have_text("orders")
   expect(page.locator(f"{SCREEN_AT} .nk-card-foot")).to_have_count(0)
 
 
@@ -429,8 +431,7 @@ def test_a_tree_that_cannot_be_read_leaves_the_owner_s_id_in_the_delete_and_the_
 def test_the_list_read_again_has_the_tree_read_again_at_most_once_a_minute(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, items=[topic(IDS[0], SHOP), topic(IDS[1], LATER)])
-  meta = page.locator(f"{SCREEN_AT} .nk-pane-row-meta")
-  expect(meta).to_have_text(["project/acme/shop · Shared", f"project/{LATER['id']} · Shared"])
+  messaging.metas(page, expect, DESKTOP, ["project/acme/shop · Shared", f"project/{LATER['id']} · Shared"])
   renamed(page)
   asked = []
   page.on("request", lambda request: asked.append(request.url) if request.url.endswith("/v1/tenancy/projects") else None)
@@ -439,7 +440,7 @@ def test_the_list_read_again_has_the_tree_read_again_at_most_once_a_minute(lists
   assert asked == []
   page.evaluate("() => { const now = Date.now.bind(Date); Date.now = () => now() + 61000; }")
   rooms.read_again(page)
-  expect(meta).to_have_text(["project/acme/shop-legacy · Shared", "project/acme/shop · Shared"])
+  messaging.metas(page, expect, DESKTOP, ["project/acme/shop-legacy · Shared", "project/acme/shop · Shared"])
   rooms.read_again(page)
   page.evaluate("async (at) => { await document.querySelector(at).refresh(); }", "nereus-reef-screen:not([hidden])")
   assert len(asked) == 1

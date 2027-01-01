@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.2.0 · approved by the owner on 2026-12-31"));
+    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.3.0 · approved by the owner on 2026-12-31"));
 
     // Made-up answers, their times counted back from now.
     const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().replace(/\.\d+Z$/, "Z");
@@ -96,7 +96,7 @@
         homeScreen({
           doc, section, split, icon: (name) => icons.icon(doc, name), lang: () => "en", clock: () => ({}), projectName: () => "", polls: () => false, changed: () => {}, whose: () => whose || `nds.${demo.children.length}`, trail: { link: () => {} },
           ...more,
-          get: (path) => (path.startsWith(TRAIL) && lists[TRAIL] ? entries(path, lists[TRAIL]) : lists[path] ? answer(200, { items: lists[path] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
+          get: (path) => (path.startsWith(TRAIL) && lists[TRAIL] ? entries(path, lists[TRAIL]) : lists[path] ? answer(200, Array.isArray(lists[path]) ? { items: lists[path] } : lists[path]) : answer(503, { error: { code: "Unavailable", message: "" } })),
         }).open();
         return part;
       };
@@ -114,6 +114,26 @@
       keep("nereus.shortcuts.nds.gone", [...PLACES, { place: "environment/load-test", name: "load-test" }]);
       shown("Gone: a shortcut whose target is no more", { ...QUIET, [PATHS.environments]: ENVIRONMENTS }, "nds.gone", ANA).dataset.ndsState = "gone";
       shown("Partial: the trail read from its end to a bound", { ...QUIET, [TRAIL]: { last: 9000, lines: INFORMED[TRAIL].lines.slice(0, 1) } }, "nds.partial", ANA).dataset.ndsState = "partial";
+      // Two widgets of one Reef and one of another, as their contracts say them.
+      const text = (en) => ({ en }), WEEKLY = "/v1/usage/windows/weekly", ROOMS = "/v1/rooms/rooms";
+      const usage = { reef: "usage", read: "usage/windows/weekly", about: text("The week's use."), empty: text("No reading of this week yet."), sizes: ["S", "M", "L"] };
+      const option = (value, tone, label) => ({ value, tone, label: text(label) });
+      const DECLARED = [
+        { ...usage, name: "usage/week", title: text("Week"), draw: "stat", figure: text("{used}%"), unit: text("used"), line: text("Forecast {forecast}%"), state: "pace", fields: [{ id: "used", path: ".week.used" }, { id: "forecast", path: ".week.forecast" }, { id: "pace", path: ".week.pace", options: [option("steady", "ok", "Steady")] }] },
+        { ...usage, name: "usage/today", title: text("Today"), draw: "meter", figure: text("+{spent}"), unit: text("of +{goal}"), state: "side", meter: { part: "spent", whole: "goal" }, fields: [{ id: "spent", path: ".today.spent" }, { id: "goal", path: ".today.goal" }, { id: "side", path: ".today.side", options: [option("within", "ok", "Within limit")] }] },
+        { reef: "environment", name: "environment/states", title: text("Environments"), about: text("By state."), empty: text("None yet."), sizes: ["M", "L"], read: "environment/environments", draw: "states", by: "phase", unit: text("Environments"), fields: [{ id: "phase", path: ".status.phase", options: [option("Ready", "ok", "Ready"), option("Provisioning", "quiet", "Provisioning"), option("Failed", "failed", "Failed")] }] },
+        { reef: "rooms", name: "rooms/here", title: text("Rooms"), about: text("The Rooms you may read."), empty: text("None yet."), sizes: ["M", "L"], read: "rooms/rooms", draw: "list", unit: text("you may read"), fields: [{ id: "about", path: ".spec.about" }], row: [text("{name}"), text("{about}")] },
+      ];
+      const phases = ["Ready", "Ready", "Ready", "Provisioning"].map((phase, at) => ({ metadata: { name: `env-${at}` }, spec: {}, status: { phase } }));
+      const PLACED = {
+        ...QUIET, "/v1/portal/widgets": DECLARED, [PATHS.environments]: phases, [WEEKLY]: { week: { used: 50, forecast: 88, pace: "steady" }, today: { spent: 13, goal: 14, side: "within" } },
+        [ROOMS]: [{ metadata: { name: "shop" }, spec: { about: "What the shop's agents agree on" } }, { metadata: { name: "platform" }, spec: {} }],
+      };
+      const placed = { groups: [{ name: "Usage", width: "whole", cards: [{ card: "usage/week", size: "M" }, { card: "usage/today", size: "M" }] }, { name: "Platform", width: "whole", cards: [{ card: "environment/states", size: "M" }, { card: "rooms/here", size: "M" }] }] };
+      keep("nereus.home.nds.declared", placed);
+      shown("Declared: widgets of the Reefs, which the person added", PLACED, "nds.declared").dataset.ndsState = "declared";
+      keep("nereus.home.nds.silent", { groups: placed.groups.slice(0, 1) });
+      shown("Silent: a Reef that did not answer", { ...PLACED, [WEEKLY]: null }, "nds.silent").dataset.ndsState = "silent";
       const folded = shown("Folded: a card is its count and its first item", BUSY);
       folded.dataset.ndsState = "folded";
       // Once the cards are drawn.

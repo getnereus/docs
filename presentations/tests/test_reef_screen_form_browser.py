@@ -149,8 +149,13 @@ def create(page):
 
 
 def edit(page):
-  """Presses the item's Edit, from its bar, the shell's over a table, or from its More."""
+  """Presses the item's Edit, from its bar, the shell's over a table, or from its More. An item in tabs (#4867) has it in its own header."""
   bar = page.locator("nereus-reef-screen:visible .nk-split:not([data-list='table']) .nk-item-bar, #shell-commands:visible")
+  own = page.locator("nereus-reef-screen:visible .nk-itab-head")
+  bar.or_(own).locator("visible=true").first.wait_for()
+  if own.count():
+    own.locator('[data-act="edit"]').click()
+    return page.locator(SHEET)
   button = bar.locator('[data-act="edit"]')
   button.wait_for(state="attached")
   if button.get_attribute("data-away") is None:

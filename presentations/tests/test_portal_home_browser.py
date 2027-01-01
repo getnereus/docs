@@ -54,7 +54,7 @@ WELL = (200, navigation.GOOD)
 
 def api(waiting=(), mine=(), environments=("Ready",), **more):
   found = {DECIDABLE: (200, {"items": list(waiting)}), MINE: (200, {"items": list(mine)}),
-           ENVIRONMENTS: (200, {"items": [environment(f"env-{at}" if phase == "Ready" else "staging-eu", phase) for at, phase in enumerate(environments)]}), WORKLOADS: (200, {"items": []})}
+           ENVIRONMENTS: (200, {"items": [environment(f"env-{at}" if phase == "Ready" else "staging-eu", phase) for at, phase in enumerate(environments)]}), WORKLOADS: (200, {"items": []}), "/v1/portal/widgets": (200, {"items": []})}
   return {**found, **{{"decidable": DECIDABLE, "mine": MINE, "envs": ENVIRONMENTS}[key]: answer for key, answer in more.items()}}
 
 

@@ -35,18 +35,30 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Form dialog"), h("p", "", "Component · Alpha · 0.1.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Form dialog"), h("p", "", "Component · Alpha · 0.2.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     const REEFS = [{ id: "*", title: "Every Reef", sub: "All of them, also those installed later.", every: true }, { id: "build", sub: "1 kind: Builds" }, { id: "release", sub: "2 kinds: Channels, Releases" }, { id: "teams", sub: "2 kinds: Members, Teams" }];
+    const PEOPLE = [{ id: "ana", sub: "Ana Example" }, { id: "bruno", sub: "Bruno Example" }];
+    const MANY = Array.from({ length: 80 }, (_, index) => ({ id: `worker-${String(index + 1).padStart(2, "0")}`, sub: "Example" }));
+    const SHORT = ["found", "many", "looking", "locked"];
     const open = (from, state) => {
       const named = field(doc, { name: "name", label: "Name", required: true, help: "Lowercase letters, digits and '-', starting with a letter.", value: ["saving", "failed", "leaving"].includes(state) ? "deploy-reader" : "" });
       const input = named.querySelector("input");
       const reef = searchList(doc, { name: "reef", label: "Reef", placeholder: "Search the Reefs", items: () => REEFS, none: (typed) => `No Reef matches "${typed}".`, pick: () => {} });
+      const person = searchList(doc, {
+        name: "user", label: "Person", placeholder: "Type a handle", lead: "me", least: 1, items: () => (state === "looking" ? [] : state === "many" ? MANY : PEOPLE), none: (typed) => (state === "looking" ? "Looking people up…" : `Nobody matches "${typed}".`), found: ({ id }) => `Found ${id}:`, pick: () => {},
+      });
+      if (state === "locked") {
+        person.plain();
+      }
       const body = h("div");
-      body.append(named, reef.node);
+      body.append(named, SHORT.includes(state) ? person.node : reef.node, ...(state === "locked" ? [h("p", "", "You may not list people here, so no name is suggested.")] : []));
+      if (state === "found") {
+        person.set("ana");
+      }
       let tries = 0;
       return formDialog(from, {
-        title: ["New ", "Role"], scope: "in Project storefront", size: state === "fit" ? "fit" : "large", body, verb: "Create", busy: "Creating…",
+        title: ["New ", "Role"], scope: "in Project storefront", size: ["fit", ...SHORT].includes(state) ? "fit" : "large", body, verb: "Create", busy: "Creating…",
         touched: () => Boolean(input.value), lost: "The role is not created, and its rules are lost.",
         save: () => {
           mark(named, input.value.trim() ? "" : "Name is required.");
@@ -84,6 +96,10 @@
       };
       button("Large").dataset.ndsState = "large";
       button("Fits its form").dataset.ndsState = "fit";
+      button("One found").dataset.ndsState = "found";
+      button("Many that match").dataset.ndsState = "many";
+      button("While it looks").dataset.ndsState = "looking";
+      button("No right to list").dataset.ndsState = "locked";
       button("A field to fix", "ok").dataset.ndsState = "refused";
       button("While it saves", "ok").dataset.ndsState = "saving";
       button("Not saved", "ok").dataset.ndsState = "failed";

@@ -408,7 +408,238 @@ a.home-tile:focus-visible {
   margin-top: 16px;
 }
 
+/* A widget a Reef declares (#4853, home-widgets.js): its figure, then what its size has room for. */
+.home-widget {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.home-widget + .home-foot {
+  margin-top: 12px;
+}
+
+.home-widget p {
+  margin: 0;
+}
+
+.home-meter {
+  height: 8px;
+  margin: 0;
+  border-radius: 4px;
+}
+
+.home-meter .nk-meter-fill {
+  border-radius: 4px;
+}
+
+/* How many in each state: one bar, and its words under it. */
+.home-states {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.home-states span {
+  flex: 1 1 0;
+  min-width: 4px;
+  background: var(--home-tone);
+}
+
+.home-widget [data-tone] {
+  --home-tone: var(--nk-mono-outline);
+}
+
+.home-widget [data-tone="ok"] {
+  --home-tone: var(--nk-mono-ok);
+}
+
+.home-widget [data-tone="attention"] {
+  --home-tone: var(--nk-warn);
+}
+
+.home-widget [data-tone="failed"] {
+  --home-tone: var(--nk-mono-error);
+}
+
+.home-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-legend li::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--home-tone);
+}
+
+/* On the smallest card its figure is alone: it takes a third of a row, and the whole row where there is no room. */
+#home-split[data-width~="600"] .home-card[data-span="S"] {
+  flex: 1 1 200px;
+}
+
+/* There a long state goes under the name, which keeps its words: a state with no name says nothing. */
+.home-card[data-span="S"] .nk-card-toggle {
+  flex-wrap: wrap;
+}
+
+.home-card[data-span="S"] .nk-card-words {
+  flex: 1 1 calc(100% - 40px);
+}
+
+.home-card[data-span="S"] .nk-card-toggle > svg {
+  order: 1;
+}
+
+.home-card[data-span="S"] .nk-card-toggle > .nk-state-chip {
+  order: 2;
+}
+
+/* Add widget, the gallery (#4853, home-gallery.js): the Reefs side by side, each with its cards; the list scrolls, Done stays. */
+.home-gallery[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(976px, calc(100vw - 32px));
+}
+
+.home-gallery > * {
+  flex: none;
+}
+
+.home-gallery .home-gallery-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 24px 16px;
+  min-height: 88px;
+  margin: 0 -8px;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+}
+
+.home-gallery h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 600 16px/24px system-ui, sans-serif;
+}
+
+.home-gallery section {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+.home-gallery section > ul {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-gallery section > ul > li {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 288px;
+  padding: 16px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 16px;
+  background: var(--nk-mono-surface);
+}
+
+.home-gallery h4,
+.home-gallery p {
+  margin: 0;
+}
+
+.home-gallery h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font: 600 14px/20px system-ui, sans-serif;
+}
+
+.home-gallery h4 small {
+  flex: none;
+  color: var(--nk-mono-muted);
+  font: 400 12px/20px system-ui, sans-serif;
+}
+
+.home-gallery > .nk-dialog-text {
+  margin-bottom: 16px;
+}
+
+.home-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--nk-mono-outline);
+  border-radius: 12px;
+}
+
+.home-preview .home-widget {
+  width: 100%;
+}
+
+.home-gallery-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.home-gallery-foot .nk-button {
+  margin-inline-start: auto;
+}
+
+.home-gallery .nk-dialog-actions {
+  margin-top: 16px;
+}
+
+/* Two cards side by side where three do not fit, and one where two do not: no empty column beside them. */
+@media (max-width: 1007.98px) {
+  .home-gallery[open] {
+    width: min(672px, calc(100vw - 32px));
+  }
+}
+
+@media (max-width: 703.98px) {
+  .home-gallery section,
+  .home-gallery section > ul > li {
+    width: 100%;
+  }
+}
+
 @media (pointer: coarse) {
+  .home-gallery .nk-button,
   .home-card .nk-button {
     min-height: 44px;
   }

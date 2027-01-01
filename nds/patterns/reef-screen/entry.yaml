@@ -72,6 +72,7 @@ modules:
   - controllers/nereus-portal/static/refresh.js
   - controllers/nereus-portal/static/item-header.js
   - controllers/nereus-portal/static/item-levels.js
+  - controllers/nereus-portal/static/item-tabs.js
   - controllers/nereus-portal/static/state.js
   - controllers/nereus-portal/static/actions.js
   - controllers/nereus-portal/static/kit.css

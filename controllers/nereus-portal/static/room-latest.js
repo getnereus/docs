@@ -1,5 +1,5 @@
-// An opened Room in three levels (#4755, nds/patterns/item-levels, the mockup docs/specs/portal-pattern/item-levels.html): its latest messages and
-// who is here now, drawn by the piece `live` (reef-live.js), and its protocol, the piece `protocol`. Read only.
+// What an opened Room's tabs hold (#4867, nds/patterns/item-tabs): its latest messages and who is here now, drawn by the piece `live`
+// (reef-live.js), and its protocol, the piece `protocol`, in Details.
 //
 // The messages are read once as the Room opens and again only with a read of the screen, never by a clock of their own; Watch live is the way to see
 // each as it comes. The API decides who reads them, and a refusal is said, never drawn as a Room with no messages. What a message or a protocol
@@ -8,13 +8,15 @@ import { agentMark, agentName, hueIn, roomHues } from "./agent-mark.js";
 import { message as surfaceOf, messageList, watchMessages } from "./message.js";
 import { asked } from "./onboard.js";
 import { isObject, listOf, own, valueAt } from "./reef-read.js";
+import { whenOf } from "./refresh.js";
 import { roomLog } from "./room-log.js";
 import { dataFrom, peersIn, whoOf } from "./room-message.js";
 import { roomSheet } from "./room-sheet.js";
 import { isMessage, notReady } from "./room-stream.js";
+import { tableOf } from "./item-tabs.js";
 import { stateChip } from "./state.js";
 
-export const LATEST = 5;
+export const LATEST = 10;
 // How many pages are read for one with a message to show: what passed between others is left out of a page, which may be empty for that.
 export const PAGES_MOST = 3;
 const WAIT_MS = 15_000;
@@ -23,13 +25,13 @@ const OPENING_MS = 3000;
 const OPENINGS_MOST = 40;
 const TEXT = {
   en: {
-    latest: "Latest messages", here: "Here now", quiet: (n) => (n === 1 ? "1 agent here now" : `${n} agents here now`), nobody: "No agent here now", reading: "Reading the messages.", opening: "The room is not ready yet.", none: "It has no message you can read.", unseen: "None of its latest messages is one you can read.",
+    latest: "Latest messages", last: "Latest message", lastAt: (when, who) => `Last at ${when}, from ${who}`, name: "Name", state: "State", since: "Here since", unread: "Who is here could not be read.", reads: "Reading who is here.", refused: "You have no access to who is here.", quiet: (n) => (n === 1 ? "1 agent here now" : `${n} agents here now`), nobody: "No agent here now", reading: "Reading the messages.", opening: "The room is not ready yet.", none: "It has no message you can read.", unseen: "None of its latest messages is one you can read.",
     again: "Try again", signin: "Sign in again", phase: { Ready: "Ready", Arriving: "Arriving" },
     protocol: "Protocol", every: "This room's own. Every agent that joins gets it.", unset: "It has none of its own: an agent that joins gets the installation's.", change: "Edit protocol", changing: (name) => `Edit the protocol of ${name}`,
     asks: "Every agent in this room reads it, other people's agents too.", emptied: "Emptied: once saved, the agents of this room get the installation's protocol.", more: "Show all", less: "Show less",
   },
   "pt-BR": {
-    latest: "Últimas mensagens", here: "Aqui agora", quiet: (n) => (n === 1 ? "1 agente aqui agora" : `${n} agentes aqui agora`), nobody: "Nenhum agente aqui agora", reading: "Lendo as mensagens.", opening: "A sala ainda não está pronta.", none: "Ela não tem mensagem que você possa ler.", unseen: "Nenhuma das últimas mensagens dela é uma que você possa ler.",
+    latest: "Últimas mensagens", last: "Última mensagem", lastAt: (when, who) => `Última às ${when}, de ${who}`, name: "Nome", state: "Estado", since: "Aqui desde", unread: "Não foi possível ler quem está aqui.", reads: "Lendo quem está aqui.", refused: "Você não tem acesso a quem está aqui.", quiet: (n) => (n === 1 ? "1 agente aqui agora" : `${n} agentes aqui agora`), nobody: "Nenhum agente aqui agora", reading: "Lendo as mensagens.", opening: "A sala ainda não está pronta.", none: "Ela não tem mensagem que você possa ler.", unseen: "Nenhuma das últimas mensagens dela é uma que você possa ler.",
     again: "Tentar de novo", signin: "Entrar de novo", phase: { Ready: "Pronto", Arriving: "Chegando" },
     protocol: "Protocolo", every: "É desta sala. Todo agente que entra o recebe.", unset: "Ela não tem um próprio: o agente que entra recebe o da instalação.", change: "Editar protocolo", changing: (name) => `Editar o protocolo de ${name}`,
     asks: "Todo agente desta sala o lê, também os de outras pessoas.", emptied: "Vazio: depois de salvar, os agentes desta sala recebem o protocolo da instalação.", more: "Mostrar tudo", less: "Mostrar menos",
@@ -87,17 +89,17 @@ export function hereIn(peers, room) {
   return Array.isArray(peers) ? peers.filter((each) => isObject(each) && listOf(valueAt(each, ".spec.rooms")).includes(room) && Object.hasOwn(TEXT.en.phase, valueAt(each, ".status.phase"))) : null;
 }
 
-// The Room's own card. deps: { h, doc, api, path, lang, clock, may(), items(reef, plural), answers() (how many reads of the screen were answered), reread() (reads the screen again), changed() (what the
-// item's sentence says of it is another), signin() }; refusal(done): { why, next, ask }; how: what Watch live is for.
-// Answers { element, side, redraw, end, empty(), quiet() }: side is the card of who is here, empty() whether they were read and the Room has none for this person.
-export function latestCard(object, { h, doc, api, path, lang, clock, may, items, answers, reread, changed, signin }, { refusal, denied, how }) {
+// The Room's tabs, Messages and Peers. deps: { h, doc, api, path, lang, clock, may(), items(reef, plural), state(reef, plural) (how that list stands), link(hash, text), label(reef, plural) (a kind's name),
+// answers() (how many reads of the screen were answered), reread() (reads the screen again), changed() (what the item's Overview says of it is another), signin() }; refusal(done): { why, next, ask }; how: what Watch
+// live is for; label: the Messages tab's. Answers { tabs(), about(), element, redraw, end, empty() }: tabs() is [{ id, label, sub, count, line, node }], about() what Overview shows of it, { title, node } or null, and empty()
+// whether the messages were read and the Room has none for this person.
+export function latestCard(object, { h, doc, api, path, lang, clock, may, items, state: standing, link, label: nameOf, answers, reread, changed, signin }, { refusal, denied, how, label }) {
   const words = wordsOf(lang);
   const name = valueAt(object, ".metadata.name");
-  const title = (label) => h("h3", "nk-card-title", h("span", "", label));
-  const element = h("div", "nk-card nk-room-card", title(words.latest));
   const body = h("div", "nk-room-latest");
-  element.append(body);
-  const side = h("div", "nk-card nk-room-here");
+  const element = h("div", "nk-room-card", body);
+  const side = h("div", "nk-room-here");
+  const last = h("div", "nk-room-latest");
   let [log, held, none, stop] = [roomLog(), null, false, () => {}];
   // The read of the screen the messages were read with, and what is drawn.
   let [at, shown, shownHere, ended] = [undefined, null, null, false];
@@ -108,6 +110,8 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
     const date = new Date(when);
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString(lang, { ...clock, hour: "2-digit", minute: "2-digit" });
   };
+  // Since when an agent is here, with its day when that is not today.
+  const sinceOf = (when) => (Number.isNaN(Date.parse(when)) ? "" : whenOf(Date.parse(when), { lang, clock }));
   const peers = () => peersIn(items("rooms", "peers"), name);
   const hue = (ref) => hueIn(roomHues(peers()), ref);
   const data = (message) => dataFrom(message, { log, time });
@@ -121,7 +125,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
     owners: () => log.manyOwners(), setFilter: null, land: null, place: () => element,
     back(from) {
       const id = from.closest?.("[data-key]")?.dataset.key;
-      const now = from.isConnected ? from : [...body.querySelectorAll("[data-key]")].find((each) => each.dataset.key === id)?.querySelector("button");
+      const now = from.isConnected ? from : [...(last.contains(from) ? last : body).querySelectorAll("[data-key]")].find((each) => each.dataset.key === id)?.querySelector("button");
       now?.focus({ preventScroll: true });
     },
   });
@@ -157,18 +161,24 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
       return failed.length ? failed : [line(state.is === "opening" ? words.opening : words.reading)];
     }
     if (!held.length) {
-      return [...failed, line(none ? words.none : words.unseen), line(how)];
+      return [...failed, line(none ? words.none : words.unseen)];
     }
     const list = messageList(doc, words.latest);
-    list.append(...held.map((message) => {
-      const before = message.re ? log.message(message.re) : null;
-      const answers = before ? { answers: { from: before.from, who: whoOf(before), app: before.app, unattended: before.unattended, through: before.through, text: before.text.slice(0, 200) } } : {};
-      const surface = surfaceOf(doc, { ...data(message), ...answers }, { lang, hue, known, lead: (id, link) => sheet.open(`message:${id}`, link), open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
-      surface.dataset.key = message.id;
-      return surface;
-    }));
+    list.append(...held.map(surfaceIn));
     stop = watchMessages(list);
-    return [...failed, list, line(how)];
+    return [...failed, list];
+  }
+  function surfaceIn(message) {
+    const before = message.re ? log.message(message.re) : null;
+    const answers = before ? { answers: { from: before.from, who: whoOf(before), app: before.app, unattended: before.unattended, through: before.through, text: before.text.slice(0, 200) } } : {};
+    const surface = surfaceOf(doc, { ...data(message), ...answers }, { lang, hue, known, lead: (id, link) => sheet.open(`message:${id}`, link), open: (id, from) => sheet.open(`message:${id}`, from), details: (ref, from) => sheet.open(`agent:${ref}`, from) });
+    surface.dataset.key = message.id;
+    return surface;
+  }
+  function drawLast() {
+    const list = messageList(doc, words.last);
+    list.append(...(held || []).slice(-1).map(surfaceIn));
+    last.replaceChildren(list);
   }
   function draw() {
     const now = JSON.stringify([may(), none, held && state.is === "asked" ? "read" : state.is, state.done?.status, held, peers()]);
@@ -177,32 +187,40 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
     }
     shown = now;
     // The message that had the focus keeps it, and one that is gone leaves it to the card.
-    const had = body.contains(doc.activeElement) ? doc.activeElement : null;
+    const own = [body, last].find((each) => each.contains(doc.activeElement));
+    const had = own ? doc.activeElement : null;
     const key = had?.closest("[data-key]")?.dataset.key;
     const which = key ? [...had.closest("[data-key]").querySelectorAll("button, a")].indexOf(had) : -1;
     stop();
     stop = () => {};
     body.replaceChildren(...drawn());
+    drawLast();
     if (had) {
-      const row = [...body.querySelectorAll("[data-key]")].find((each) => each.dataset.key === key);
+      const row = [...own.querySelectorAll("[data-key]")].find((each) => each.dataset.key === key);
       element.tabIndex = -1;
       (row?.querySelectorAll("button, a")[which] || element).focus({ preventScroll: true });
     }
     sheet.changed();
   }
+  const present = () => hereIn(items("rooms", "peers"), name);
   function drawHere() {
-    const here = hereIn(items("rooms", "peers"), name) || [];
-    const now = JSON.stringify(here.map((each) => [valueAt(each, ".spec.owner.name"), valueAt(each, ".spec.agent"), valueAt(each, ".status.phase")]));
+    const here = present();
+    const stands = standing("rooms", "peers");
+    const now = JSON.stringify([stands, here?.map((each) => [valueAt(each, ".metadata.name"), valueAt(each, ".spec.owner.name"), valueAt(each, ".spec.agent"), valueAt(each, ".status.phase"), valueAt(each, ".status.since")])]);
     if (now === shownHere) {
       return;
     }
     shownHere = now;
-    side.hidden = !here.length;
-    side.replaceChildren(title(words.here), h("ul", "nk-room-present", ...here.map((each) => {
+    if (!here?.length) {
+      side.replaceChildren(line(here ? words.nobody : stands === "refused" ? words.refused : stands === "failed" ? words.unread : words.reads));
+      return;
+    }
+    side.replaceChildren(tableOf(doc, nameOf("rooms", "peers"), [words.name, words.state, words.since], here.map((each) => {
       const ref = `${valueAt(each, ".spec.owner.name")}/${valueAt(each, ".spec.agent")}`;
       const phase = valueAt(each, ".status.phase");
-      return h("li", "", agentMark(doc, ref, { hue }), h("span", "", ...[...agentName(doc, ref, { owner: true }).childNodes].flatMap((node) => [node, " "])), stateChip(doc, phase === "Ready" ? "ready" : "pending", words.phase[phase]));
-    })));
+      const said = h("span", "", ...[...agentName(doc, ref, { owner: true }).childNodes].flatMap((node) => [node, " "]));
+      return [h("span", "nk-room-peer", agentMark(doc, ref, { hue }), link(`#/rooms/peers/${encodeURIComponent(valueAt(each, ".metadata.name"))}`, said)), stateChip(doc, phase === "Ready" ? "ready" : "pending", words.phase[phase]), sinceOf(valueAt(each, ".status.since"))];
+    }), ["", "", words.since.toLowerCase()]));
   }
   // Read with the screen, what is said stays until the answer: a refusal would come and go with each read. Read by a touch, it says so.
   function read(touched = false) {
@@ -218,7 +236,7 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
     if (!found) {
       return;
     }
-    const was = empty();
+    const was = summary();
     doc.defaultView.clearTimeout(soon);
     if (found.messages) {
       openings = 0;
@@ -239,10 +257,17 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
       state = { is: "failed", done: found.done };
     }
     draw();
-    if (was !== empty()) {
+    if (was !== summary()) {
       changed();
     }
   });
+  // What Overview says of the messages: who spoke last, or why there is nothing to say.
+  function latest() {
+    const message = may() === "yes" && held ? held.at(-1) : null;
+    return message ? words.lastAt(time(message.at), agentNameOf(message)) : empty() ? words.none : "";
+  }
+  const agentNameOf = (message) => message.from.split("/").at(-1);
+  const summary = () => JSON.stringify([empty(), latest()]);
   const empty = () => may() === "yes" && held !== null && !held.length && none;
   function redraw() {
     drawHere();
@@ -256,11 +281,15 @@ export function latestCard(object, { h, doc, api, path, lang, clock, may, items,
   drawHere();
   draw();
   return {
-    element, side, redraw, empty,
-    quiet() {
-      const here = hereIn(items("rooms", "peers"), name);
-      return here ? (here.length ? words.quiet(here.length) : words.nobody) : "";
+    element, redraw, empty,
+    tabs() {
+      const here = present();
+      return [
+        { id: "messages", label, sub: how, count: null, line: latest(), node: element },
+        { id: "peers", label: nameOf("rooms", "peers"), count: here ? here.length : null, line: here ? (here.length ? words.quiet(here.length) : words.nobody) : "", node: side },
+      ];
     },
+    about: () => (may() === "yes" && held?.length ? { title: words.last, node: last } : null),
     end() {
       ended = true;
       doc.defaultView.clearTimeout(soon);

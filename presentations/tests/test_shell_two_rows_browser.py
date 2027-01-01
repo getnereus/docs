@@ -125,11 +125,13 @@ def test_every_screen_has_one_h1_the_top_bar_s(request, served, route, title):
 
 
 def test_no_module_of_a_screen_draws_an_h1():
-  """The screens the test above does not open, by their source: the page's one h1 is the top bar's."""
+  """The screens the test above does not open, by their source: the page's one h1 is the top bar's. One piece has its own: an item
+  in tabs says its name in its header, and the top bar's is hidden while it is open (#4867, test_item_tabs_browser.py counts one)."""
   root = HERE.parents[2] / "controllers"
   modules = [*root.glob("*/ui/**/*.js"), *(root / "nereus-portal" / "static").glob("*.js")]
   assert len(modules) > 50
-  assert [str(each.relative_to(root)) for each in modules if re.search(r"""<h1\b|["'`]h1["'`]\s*,""", each.read_text())] == []
+  assert [str(each.relative_to(root)) for each in modules if re.search(r"""<h1\b|["'`]h1["'`]\s*,""", each.read_text())] == [
+    "nereus-portal/static/item-tabs.js"]
 
 
 def test_a_read_that_takes_the_focused_button_leaves_the_focus_in_the_row(still_page):

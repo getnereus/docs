@@ -19,7 +19,9 @@ import { icon } from "./icons.js";
 // From the narrowest to the widest, as + and - walk them.
 export const WIDTHS = ["one-third", "two-thirds", "whole"];
 export const MOST_GROUPS = 12;
-const MOST_CARDS = 40;
+export const MOST_CARDS = 40;
+// Whether an arrangement has no room for one more, a card that waits out of sight (hidden) counted: it is kept with the others.
+export const isFull = ({ layout, hidden }) => layout.groups.reduce((sum, { cards }) => sum + cards.length, hidden ? 1 : 0) >= MOST_CARDS;
 const NAME_LENGTH = 40;
 // <reef>/<widget>, each a name of Kubernetes: a longer one is no card.
 const ID_LENGTH = 130;
@@ -71,7 +73,7 @@ const wordsOf = (lang) => (Object.hasOwn(WORDS, lang) ? WORDS[lang] : WORDS.en);
 // ---- The layout.
 const isId = (value) => typeof value === "string" && value.length > 0 && value.length <= ID_LENGTH;
 // The size a card takes where the one it had is not offered: the next smaller, else the smallest.
-const sizeIn = (offered, size) => {
+export const sizeIn = (offered, size) => {
   const all = ["S", "M", "L"];
   return !offered.length || offered.includes(size) ? size : offered.filter((each) => all.indexOf(each) < all.indexOf(size)).at(-1) || offered[0];
 };
@@ -212,6 +214,8 @@ let boards = 0;
 // leaves the mode. Gives back start(), stop(), redraw() and arranging(). inner, for a card with rows of its own: card, its id;
 // words(), { add, addShort, empty, set(n) }; rows(), [{ id, name, line, icon() (its glyph), dim }]; step(id, by), remove(id) and the promise of
 // add(anchor), each what now() gives after it, or null for no change. now() and change() carry what the rows are too.
+// gallery(anchor, { placed(card), add(card), remove(card) }), for a screen that shows what it offers in a dialog of its own (#4853) in
+// place of the menu of names: add and remove answer the words of what was done, "" for nothing. Resolves when it is closed.
 export function groupBoard(box, deps) {
   const doc = box.ownerDocument;
   const view = doc.defaultView;
@@ -314,7 +318,7 @@ export function groupBoard(box, deps) {
   const missing = () => deps.cards().filter((card) => !whereIs(layout(), card));
   function bar() {
     const t = words();
-    const button = (act, label, { short = "", glyph = "", variant = "text", off = false, opens = false } = {}) => {
+    const button = (act, label, { short = "", glyph = "", variant = "text", off = false, opens = "" } = {}) => {
       const node = h("button", "nk-button", ...(glyph ? [icon(doc, glyph)] : []), h("span", "", label));
       node.type = "button";
       Object.assign(node.dataset, { act, key: act, variant });
@@ -326,15 +330,17 @@ export function groupBoard(box, deps) {
         node.setAttribute("aria-label", label);
       }
       if (opens) {
-        node.setAttribute("aria-haspopup", "menu");
-        node.setAttribute("aria-expanded", "false");
+        node.setAttribute("aria-haspopup", opens);
+        if (opens === "menu") {
+          node.setAttribute("aria-expanded", "false");
+        }
       }
       return node;
     };
     const node = h("div", "nk-arrange-bar",
-      button("add", t.add, { short: t.addShort, glyph: "add", variant: "outlined", off: !missing().length, opens: true }),
+      button("add", t.add, { short: t.addShort, glyph: "add", variant: "outlined", off: !deps.gallery && !missing().length, opens: deps.gallery ? "dialog" : "menu" }),
       ...(deps.inner ? [button("inner", deps.inner.words().add, { short: deps.inner.words().addShort, glyph: "add", variant: "outlined" })] : []), button("group", t.newGroup, { short: t.groupShort, glyph: "add", variant: "outlined", off: layout().groups.length >= MOST_GROUPS }),
-      button("start", t.start, { opens: true }), h("span", "nk-arrange-space"), button("undo", t.undo, { off: !undo.length }), button("reset", t.reset, { short: t.resetShort }), button("done", t.done, { variant: "filled" }));
+      button("start", t.start, { opens: "menu" }), h("span", "nk-arrange-space"), button("undo", t.undo, { off: !undo.length }), button("reset", t.reset, { short: t.resetShort }), button("done", t.done, { variant: "filled" }));
     node.setAttribute("role", "toolbar");
     node.setAttribute("aria-label", t.bar);
     return node;
@@ -531,12 +537,38 @@ export function groupBoard(box, deps) {
       takeOff(item);
     }
   }
+  // To the end of the last group, at its smallest size. The words of what was done, "" for a Home that is full.
+  function append(card, key) {
+    const now = layout();
+    if (whereIs(now, card) || isFull(deps.now())) {
+      return "";
+    }
+    const last = now.groups.length - 1;
+    const text = words().added(aboutOf(card).name, groupName(now.groups[last]));
+    change(put(now, { card, size: aboutOf(card).sizes[0] }, last, now.groups[last].cards.length), key, text);
+    return text;
+  }
   async function add(anchor) {
+    if (deps.gallery) {
+      await deps.gallery(anchor, {
+        placed: (card) => Boolean(whereIs(layout(), card)),
+        add: (card) => (on ? append(card, "") : ""),
+        remove: (card) => {
+          const done = words().removed(aboutOf(card).name);
+          change(remove(layout(), card), "", done);
+          return done;
+        },
+      });
+      // The bar was drawn again under it, so what opened it is another node now.
+      if (on) {
+        focus("add");
+      }
+      return;
+    }
     const now = layout();
     const picked = await menu(anchor, [missing().map((card) => ({ id: card, label: aboutOf(card).name }))], { long: true });
     if (picked && on && layout() === now) {
-      const last = now.groups.length - 1;
-      change(put(now, { card: picked, size: aboutOf(picked).sizes[0] }, last, now.groups[last].cards.length), `handle w:${picked}`, words().added(aboutOf(picked).name, groupName(now.groups[last])));
+      append(picked, `handle w:${picked}`);
     }
   }
   async function start(anchor) {

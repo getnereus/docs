@@ -36,7 +36,8 @@ DECLARATION = REPO / "cli" / "src" / "nereus" / "interfaces" / "rooms" / "screen
 SCREEN = yaml.safe_load(DECLARATION.read_text().replace("API_GROUP", "core.example.com"))["spec"]["screen"]
 SCREEN_AT = "nereus-reef-screen:visible"
 # Watch live, in the item's bar or in the shell's over a table (#4694).
-WATCH = f'{SCREEN_AT} [data-act="live"]:visible, #shell-commands [data-act="live"]:visible'
+# Watch live is on the Messages of the Room (#4867).
+WATCH = f'{SCREEN_AT} .nk-itab-panel[data-panel="messages"] [data-act="live"]'
 # The opened item's name, which the shell has, and the states a list shows, in rows or in a table.
 TITLE = "#app-title"
 CHIPS = ":is(.nk-pane-row, .nk-data-table) .nk-state-chip"
@@ -54,9 +55,14 @@ def about(page, expect, size, labels):
   expect(page.locator(f"{SCREEN_AT} .nk-about dt")).to_have_text([*(["State"] if size == DESKTOP else []), *labels])
 
 
+def watch(page):
+  page.locator(f'{SCREEN_AT} .nk-itab-list [data-tab="messages"]').click()
+  page.locator(WATCH).click()
+
+
 def rest(page, label):
-  """What an opened Room, which is in three levels (#4755), says of a field."""
-  return page.locator(f"{SCREEN_AT} .nk-level-rest > div", has=page.get_by_text(label, exact=True)).locator("dd")
+  """What an opened Room, which is in tabs (#4867), says of a field in its Details."""
+  return page.locator(f"{SCREEN_AT} .nk-itab-pairs > div", has=page.get_by_text(label, exact=True)).locator("dd")
 
 
 def field(page, label):
@@ -143,7 +149,7 @@ class Api(deletes.Api):
     page.route(f"**{deletes.CAN_I}", self.can_i)
     page.route(re.compile(r"/v1/rooms/(rooms|peers|roomsessions)(/[^/?]+)?(\?create=true)?$"), self.answer)
     # The latest messages of an opened Room (#4755): none, unless a test says otherwise.
-    page.route(re.compile(r"/v1/rooms/rooms/[^/]+/messages\?limit=5$"), lambda route: route.fulfill(status=200, json={"messages": [], "previous": None}))
+    page.route(re.compile(r"/v1/rooms/rooms/[^/]+/messages\?limit=10$"), lambda route: route.fulfill(status=200, json={"messages": [], "previous": None}))
 
   def can_i(self, route):
     """may: yes or no to a delete, or the verbs the person has."""
@@ -195,9 +201,9 @@ class Api(deletes.Api):
       route.fulfill(status=200, json={"items": self.items[plural]})
 
 
-def opened_at(opened, size, at="rooms", may=True, scheme="light", reads=None, places=None, person=None, **api):
+def opened_at(opened, size, at="rooms", may=True, scheme="light", reads=None, places=None, person=None, touch=None, **api):
   page = opened(size, scheme, api={**reefs.api(more=(ENTRY,)), "/v1/rooms/rooms": (200, {"items": ROOMS}), "/v1/rooms/peers": (200, {"items": PEERS}),
-    "/v1/rooms/roomsessions": (200, {"items": SESSIONS}), **TENANCY}, person=person)
+    "/v1/rooms/roomsessions": (200, {"items": SESSIONS}), **TENANCY}, person=person, **({} if touch is None else {"touch": touch}))
   page.locator('#tabs [data-tab="rooms"]').wait_for(state="attached")
   stand = Api(page, may, **api)
   stand.reads, stand.places = reads, places
@@ -257,20 +263,18 @@ def test_a_room_says_whose_it_is_what_it_keeps_and_its_topic(lists_page, size):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, "rooms/ops")
   screen = page.locator(SCREEN_AT)
-  expect(page.locator(TITLE)).to_contain_text("ops")
-  expect(screen.locator(".nk-level-sentence")).to_contain_text("Operations peers.")
-  expect(screen.locator(".nk-level-state .nk-state-chip")).to_have_text("Ready")
-  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
-  expect(screen.locator(".nk-level-rest dd")).to_have_text(["7d", "64M", "deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
+  expect(screen.locator(".nk-itab-name")).to_have_text("ops")
+  expect(screen.locator(".nk-itab-lead")).to_contain_text("Operations peers.")
+  expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Ready")
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(screen.locator(".nk-itab-pairs dd")).to_have_text(["7d", "64M", "deleted", "room-ops", "organization/org-7k3m9q2x4p", re.compile("Nov 20, 2026")])
   # Its Topic is a name alone: the messaging API holds none of a Room's.
-  expect(screen.locator(".nk-subjects-side .nk-row")).to_have_count(0)
-  expect(screen.locator(":is(.nk-item-head, .nk-subjects-body) > .nk-notice")).to_be_hidden()
+  expect(screen.locator(".nk-itab-panels a.nk-row")).to_have_count(0)
+  expect(screen.locator(".nk-itab-notice")).to_have_count(0)
   # Its protocol is read here (#4755), and no namespace shows.
   expect(screen.locator(".nk-room-protocol")).to_contain_text("The room protocol")
   expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}", re.IGNORECASE), use_inner_text=True)
   deletes.shot(page, "room", size)
-  screen.locator(".nk-level-rest dd").last.scroll_into_view_if_needed()
-  deletes.shot(page, "room-end", size)
 
 
 def test_a_room_with_no_limits_says_so(lists_page):
@@ -280,7 +284,7 @@ def test_a_room_with_no_limits_says_so(lists_page):
   for label, value in {"Owner": "project/prj-7k2m9x4q1b", "Keeps for": "Not set", "Keeps up to": "Not set"}.items():
     expect(rest(page, label)).to_have_text(value)
   # Not looked at yet: no Topic.
-  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Owner", "Created"])
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Owner", "Created"])
 
 
 @pytest.mark.parametrize("name, state, chip, words", [("payments", "pending", "Opening", OPENS), ("research", "failed", "Failed", FAILS)])
@@ -289,11 +293,13 @@ def test_a_room_that_is_not_ready_says_why(lists_page, size, name, state, chip, 
   opened, expect = lists_page
   page, _ = opened_at(opened, size, f"rooms/{name}")
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-level-why")).to_have_text(words)
-  # Said once.
-  expect(screen.locator(":is(.nk-item-head, .nk-subjects-body) > .nk-notice")).to_be_hidden()
-  expect(screen.locator(".nk-pane-item .nk-state-chip:visible")).to_have_text(chip)
-  expect(screen.locator(".nk-level-lead")).to_have_attribute("data-state", state)
+  # In Overview, and again in Details, where its button leads.
+  notices = screen.locator(".nk-itab-notice")
+  expect(notices).to_have_count(2)
+  for notice in notices.all():
+    expect(notice).to_contain_text(words)
+    expect(notice).to_have_attribute("data-tone", "error" if state == "failed" else "neutral")
+  expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text(chip)
   deletes.shot(page, f"room-{name}", size)
 
 
@@ -419,9 +425,8 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, ma
   screen = page.locator(SCREEN_AT)
   expect(rest(page, "Owner")).to_have_text("organization/org-7k3m9q2x4p")
   expect(rest(page, "Keeps for")).to_have_text("7d")
-  expect(page.locator(deletes.ITEM_BAR).locator('[data-act="delete"]')).to_have_count(0)
-  for name in ("Create", "Edit"):
-    expect(screen.get_by_role("button", name=name)).to_have_count(0)
+  assert deletes.acts(page) == ["Show YAML"]
+  expect(screen.get_by_role("button", name="Create")).to_have_count(0)
   expect(page.locator(PLUS)).to_have_count(0)
   assert stand.asked and stand.sent == []
 
@@ -429,8 +434,7 @@ def test_who_may_not_delete_reads_it_all_and_sees_no_action(lists_page, size, ma
 def test_who_may_delete_and_no_more_sees_delete(lists_page):
   opened, expect = lists_page
   page, _ = opened_at(opened, DESKTOP, "rooms/ops", may="delete")
-  expect(page.locator(deletes.ITEM_BAR).locator('[data-act="delete"]')).to_have_count(1)
-  expect(page.locator(deletes.ITEM_BAR).locator('[data-act="edit"]')).to_have_count(0)
+  assert deletes.acts(page) == ["Show YAML", "Delete"]
 
 
 ASKS = "dialog.nk-dialog"
@@ -527,8 +531,7 @@ def test_a_room_is_edited_and_keeps_its_owner_and_its_protocol(lists_page, size,
 def test_who_may_change_a_room_sees_edit_and_no_create(lists_page, size):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, "rooms/ops", may="apply")
-  expect(page.locator(deletes.ITEM_BAR).locator('[data-act="edit"]')).to_have_count(1)
-  expect(page.locator(deletes.ITEM_BAR).locator('[data-act="delete"]')).to_have_count(0)
+  assert deletes.acts(page) == ["Edit", "Show YAML"]
   page.evaluate("() => { location.hash = '#/rooms/rooms'; }")
   expect(deletes.rows(page)).to_have_text(NAMES)
   expect(page.locator(PLUS)).to_have_count(0)
@@ -856,7 +859,7 @@ def test_an_owner_shows_by_its_path_and_one_outside_the_tree_by_its_id(lists_pag
   expect(deletes.rows(page)).to_have_text(["near"])
   deletes.shot(page, "owner-path", size)
   deletes.rows(page).first.click()
-  expect(screen.locator(".nk-level-rest dd", has_text="project/")).to_have_text("project/acme/shop/web")
+  expect(screen.locator(".nk-itab-pairs dd", has_text="project/")).to_have_text("project/acme/shop/web")
 
 
 def test_an_edit_sends_the_stored_owner_whatever_the_bar_says(lists_page):
@@ -966,7 +969,7 @@ def test_the_rooms_in_portuguese(lists_page, size):
   page, stand = opened_at(opened, size, "rooms/ops")
   in_portuguese(page)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-level-rest dt")).to_have_text(["Guarda por", "Guarda até", "Mensagens após apagar", "Topic", "Dono", "Criação"])
+  expect(screen.locator(".nk-itab-pairs dt")).to_have_text(["Guarda por", "Guarda até", "Mensagens após apagar", "Topic", "Dono", "Criação"])
   expect(rest(page, "Mensagens após apagar")).to_have_text("apagadas")
   expect(screen.locator(CHIPS)).to_have_text(["Pronto", "Pendente", "Pronto", "Abrindo", "Falhou"])
   if size != DESKTOP:

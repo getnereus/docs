@@ -1,7 +1,8 @@
-"""An opened Room in three levels (#4755, static/room-latest.js, nds/patterns/item-levels) in the real portal, on the stand-in API of
-test_reef_rooms_screen_browser.py: its sentence in each state, the command to join it, its latest messages, who is here and its protocol,
-which who may change the Room edits. The messages are read with the screen's own reads, a refusal is said, and what they and the protocol hold is text. At 390 x 844
-and 1440 x 900. NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md). Skips when there is no browser."""
+"""What the tabs of an opened Room hold (#4755, #4867, static/room-latest.js, nds/patterns/item-tabs) in the real portal, on the stand-in
+API of test_reef_rooms_screen_browser.py: what it is and its state, its latest messages, who is here and its protocol, which who may
+change the Room edits. The messages are read with the screen's own reads, a refusal is said, and what they and the protocol hold is text.
+The header and the tabs themselves are test_item_tabs_browser.py's. At 390 x 844 and 1440 x 900. NEREUS_UPDATE_BASELINES=1 writes the
+baselines again (docs/agent/decks.md). Skips when there is no browser."""
 import importlib.machinery
 import importlib.util
 import pathlib
@@ -25,8 +26,9 @@ PHONE, DESKTOP, SCREEN_AT = rooms.PHONE, rooms.DESKTOP, rooms.SCREEN_AT
 SIZES = [PHONE, DESKTOP]
 MESSAGES = re.compile(r"/v1/rooms/rooms/[a-z]+/messages\?")
 NOW = "2026-12-24T14:35:00Z"
-CARDS = f"{SCREEN_AT} .nk-subjects .nk-card-title > span:first-child"
-LATEST = f"{SCREEN_AT} .nk-room-latest"
+PANELS = {name: f'{SCREEN_AT} .nk-itab-panel[data-panel="{name}"]' for name in ("overview", "messages", "peers", "details")}
+LEAD, NOTICE = f"{PANELS['overview']} .nk-itab-lead", f"{PANELS['overview']} .nk-itab-notice"
+LATEST = f"{PANELS['messages']} .nk-room-latest"
 WINDOW = "dialog.nk-window"
 TEXT = "nereus-reef-screen:not([hidden]) .nk-room-protocol"
 MARKED = "<img src=x onerror=\"window.__ran = 1\"> **bold**"
@@ -77,10 +79,10 @@ class Messages:
     return route.fulfill(status=200, json={"messages": messages, "previous": previous})
 
 
-def opened_room(lists_page, name="ops", size=DESKTOP, messages=SAID, status=200, may="get apply delete", scheme="light", protocol=None, lang="en", setup=None):
-  """On the Peers first, so the messages' stand is there before the Room opens."""
+def opened_room(lists_page, name="ops", size=DESKTOP, messages=SAID, status=200, may="get apply delete", scheme="light", protocol=None, lang="en", setup=None, touch=False, tab=""):
+  """On the Peers first, so the messages' stand is there before the Room opens; tab: the one its address asks for."""
   opened, expect = lists_page
-  page, stand = rooms.opened_at(opened, size, "peers", may=may, scheme=scheme)
+  page, stand = rooms.opened_at(opened, size, "peers", may=may, scheme=scheme, touch=touch)
   page.clock.set_fixed_time(NOW)
   spec = next(each for each in stand.items["rooms"] if each["metadata"]["name"] == name)["spec"]
   spec.pop("protocol", None)
@@ -92,8 +94,8 @@ def opened_room(lists_page, name="ops", size=DESKTOP, messages=SAID, status=200,
     setup(page, stand, told)
   if lang == "pt-BR":
     rooms.in_portuguese(page)
-  page.evaluate("(name) => { location.hash = `#/rooms/rooms/${name}`; }", name)
-  expect(part(page, "sentence")).to_be_visible()
+  page.evaluate("(hash) => { location.hash = hash; }", f"#/rooms/rooms/{name}{tab and f'?tab={tab}'}")
+  expect(page.locator(f"{SCREEN_AT} .nk-itab-name")).to_be_visible()
   page.locator(f'{SCREEN_AT}[data-can-delete="known"]').wait_for()
   return page, expect, stand, told
 
@@ -107,10 +109,6 @@ def until(page, done):
   raise AssertionError("the stand-in never saw it")
 
 
-def part(page, name):
-  return page.locator(f"{SCREEN_AT} .nk-level-{name}")
-
-
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("name, words, state", [
   ("ops", "Operations peers.", "Ready"),
@@ -119,11 +117,13 @@ def part(page, name):
 ])
 def test_a_room_says_its_state_in_a_sentence(lists_page, size, name, words, state):
   page, expect, _, _ = opened_room(lists_page, name, size)
-  expect(part(page, "sentence")).to_have_text(words)
-  expect(part(page, "state").locator(".nk-state-chip")).to_have_text(state)
-  expect(part(page, "state")).to_contain_text("2 agents here now" if name == "ops" else "No agent here now")
+  # What it is stays said beside why it is not Ready.
+  expect(page.locator(LEAD if name == "ops" else f"{NOTICE} b")).to_have_text(words)
+  expect(page.locator(NOTICE)).to_have_count(0 if name == "ops" else 1)
+  expect(page.locator(f"{SCREEN_AT} .nk-itab-head .nk-state-chip")).to_have_text(state)
+  expect(page.locator(f"{PANELS['overview']} .nk-itab-hub")).to_contain_text("2 agents here now" if name == "ops" else "No agent here now")
   if name == "research":
-    expect(part(page, "why")).to_contain_text(rooms.FAILS)
+    expect(page.locator(NOTICE)).to_contain_text(rooms.FAILS)
   page.wait_for_function("() => document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -134,27 +134,37 @@ def test_a_ready_room_with_no_description_says_what_a_room_is_for(lists_page):
   del next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "ops")["spec"]["description"]
   rooms.read_again(page)
   page.evaluate("() => { location.hash = '#/rooms/rooms/ops'; }")
-  expect(part(page, "sentence")).to_have_text("A place where agents say what they take, ask for what they share and leave notes.")
+  expect(page.locator(LEAD)).to_have_text("A place where agents say what they take, ask for what they share and leave notes.")
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_levels_are_in_order_and_the_rest_leaves_out_what_was_said(lists_page, size):
-  page, expect, _, _ = opened_room(lists_page, size=size, protocol="Talk at four moments only.")
-  expect(page.locator(CARDS)).to_have_text(["Join it from a session", "Latest messages", "Protocol", "Here now", "Details"])
-  expect(part(page, "command").locator("code")).to_have_text("nereus rooms join ops")
-  expect(part(page, "rest").locator("dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
-  expect(page.locator(f"{SCREEN_AT} .nk-room-present li")).to_have_count(2)
-  expect(page.locator(f"{SCREEN_AT} .nk-room-present")).to_contain_text("Arriving")
+def test_details_has_the_rest_and_peers_who_is_here(lists_page, size):
+  page, expect, _, _ = opened_room(lists_page, size=size, protocol="Talk at four moments only.", tab="peers")
+  details, peers = page.locator(PANELS["details"]), page.locator(PANELS["peers"])
+  expect(details.locator(".nk-itab-pairs dt")).to_have_text(["Keeps for", "Keeps up to", "Messages after a delete", "Topic", "Owner", "Created"])
+  expect(details.locator(".nk-itab-block h2")).to_have_text(["Protocol"])
+  rows = peers.get_by_role("row")
+  expect(rows).to_have_count(3)
+  expect(peers).to_contain_text("Arriving")
   # The agent and its owner are two words, also to who hears them.
-  expect(page.locator(f"{SCREEN_AT} .nk-room-present li").first).to_contain_text("doto ana")
+  expect(peers.locator("tbody tr").first).to_contain_text("doto ana")
+  peers.get_by_role("link", name=re.compile("doto")).click()
+  expect(page).to_have_url(re.compile("#/rooms/peers/"))
+
+
+def test_overview_shows_the_last_message_and_opens_it(lists_page):
+  page, expect, _, _ = opened_room(lists_page)
+  last = page.locator(f"{PANELS['overview']} .nk-room-latest .nk-messages > li")
+  expect(last).to_have_count(1)
+  expect(last).to_contain_text("Done with the cluster.")
 
 
 def test_the_latest_messages_are_read_once_and_again_only_with_the_screen(lists_page):
-  page, expect, _, told = opened_room(lists_page)
+  page, expect, _, told = opened_room(lists_page, tab="messages")
   rows = page.locator(f"{LATEST} > .nk-messages > li")
   expect(rows).to_have_count(5)
   expect(rows.last).to_contain_text("Done with the cluster.")
-  assert told.asked == ["rooms/rooms/ops/messages?limit=5"]
+  assert told.asked == ["rooms/rooms/ops/messages?limit=10"]
   # A draw that is no read asks nothing.
   page.set_viewport_size({"width": 1300, "height": 900})
   page.set_viewport_size({"width": 1440, "height": 900})
@@ -167,7 +177,7 @@ def test_the_latest_messages_are_read_once_and_again_only_with_the_screen(lists_
 
 @pytest.mark.parametrize("size", SIZES)
 def test_a_message_opens_in_the_centred_window_and_gives_the_focus_back(lists_page, size):
-  page, expect, _, _ = opened_room(lists_page, size=size)
+  page, expect, _, _ = opened_room(lists_page, size=size, tab="messages")
   page.route(re.compile(r"/v1/rooms/rooms/ops/(messages/m4|agents)$"), lambda route: route.fulfill(status=200, json={"items": []} if route.request.url.endswith("agents") else {"message": SAID[3], "answers": [], "more": False}))
   head = page.locator(f'{LATEST} [data-key="m4"] .nk-message-head')
   head.click()
@@ -180,32 +190,32 @@ def test_a_message_opens_in_the_centred_window_and_gives_the_focus_back(lists_pa
 
 
 def test_a_read_leaves_the_focus_on_the_message_that_had_it(lists_page):
-  page, expect, stand, told = opened_room(lists_page)
+  page, expect, stand, told = opened_room(lists_page, tab="messages")
   head = page.locator(f'{LATEST} [data-key="m4"] .nk-message-head')
   head.focus()
   told.messages = [*SAID[1:], said(6, "bruno/speo", "note", "The new one.")]
   next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "ops")["status"]["topic"] = "room-other"
   rooms.read_again(page)
   expect(page.locator(LATEST)).to_contain_text("The new one.")
-  expect(part(page, "rest")).to_contain_text("room-other")
+  expect(page.locator(PANELS["details"])).to_contain_text("room-other")
   expect(head).to_be_focused()
 
 
 @pytest.mark.parametrize("may, status", [("apply delete", 200), ("get", 403)])
 def test_who_may_not_read_the_messages_is_told_and_reads_the_rest(lists_page, may, status):
-  page, expect, _, told = opened_room(lists_page, may=may, status=status, protocol="Talk at four moments only.")
+  page, expect, _, told = opened_room(lists_page, may=may, status=status, protocol="Talk at four moments only.", tab="messages")
   expect(page.locator(LATEST)).to_have_text("You may not read this room's messages. Ask an administrator for access.")
-  expect(part(page, "sentence")).to_have_text("Operations peers.")
+  expect(page.locator(LEAD)).to_have_text("Operations peers.")
   expect(page.locator(f"{SCREEN_AT} .nk-room-protocol")).to_have_text("Talk at four moments only.")
   assert len(told.asked) == (0 if status == 200 else 1)
 
 
 def test_a_read_that_failed_is_said_and_tried_again(lists_page):
-  page, expect, _, told = opened_room(lists_page, status=503)
+  page, expect, _, told = opened_room(lists_page, status=503, tab="messages")
   latest = page.locator(LATEST)
   expect(latest.get_by_role("button", name="Try again")).to_be_visible()
   expect(latest).not_to_contain_text("machine words")
-  expect(part(page, "sentence")).not_to_contain_text("no message")
+  expect(page.locator(LEAD)).not_to_contain_text("no message")
   told.status = 200
   latest.get_by_role("button", name="Try again").click()
   expect(latest.locator(".nk-messages > li")).to_have_count(5)
@@ -225,7 +235,7 @@ def test_a_room_not_open_yet_says_so_and_is_read_again_by_itself(lists_page, lan
   """Just made, its Nereid opens it some seconds later (#4832): no failure, no button, no press."""
   def closed(page, stand, told):
     told.not_ready = 2
-  page, expect, _, told = opened_room(lists_page, lang=lang, setup=closed)
+  page, expect, _, told = opened_room(lists_page, lang=lang, setup=closed, tab="messages")
   expect(page.locator(LATEST)).to_have_text(words)
   expect(page.locator(f"{LATEST} button")).to_have_count(0)
   expect(page.locator(f"{LATEST} [data-key]")).to_have_count(5, timeout=15_000)
@@ -237,7 +247,7 @@ def test_a_room_that_never_opens_ends_in_a_button(lists_page):
   def closed(page, stand, told):
     told.not_ready = 1000
     page.clock.install()
-  page, expect, _, told = opened_room(lists_page, setup=closed)
+  page, expect, _, told = opened_room(lists_page, setup=closed, tab="messages")
   expect(page.locator(LATEST)).to_have_text("The room is not ready yet.")
   for _ in range(45):
     page.clock.run_for(3000)
@@ -253,12 +263,12 @@ def test_a_room_that_never_opens_ends_in_a_button(lists_page):
 
 def test_a_refusal_stays_until_a_read_succeeds(lists_page):
   """can-i said yes and the messages' own route no: each refresh asks again, and the card never goes back to Reading meanwhile."""
-  page, expect, _, told = opened_room(lists_page, status=403)
+  page, expect, _, told = opened_room(lists_page, status=403, tab="messages")
   latest = page.locator(LATEST)
   expect(latest).to_contain_text("You may not read this room's messages.")
   page.evaluate(f"""() => {{
     window.__said = [];
-    const node = document.querySelector('nereus-reef-screen:not([hidden]) .nk-room-latest');
+    const node = document.querySelector('nereus-reef-screen:not([hidden]) [data-panel="messages"] .nk-room-latest');
     new MutationObserver(() => window.__said.push(node.textContent)).observe(node, {{ childList: true, subtree: true, characterData: true }});
   }}""")
   for count in (2, 3):
@@ -266,8 +276,8 @@ def test_a_refusal_stays_until_a_read_succeeds(lists_page):
     page.wait_for_function("() => true")
     expect(latest).to_contain_text("You may not read this room's messages.")
     until(page, lambda count=count: len(told.asked) == count)
-  # The notice stays inside its card.
-  card, notice = page.locator(f"{SCREEN_AT} .nk-room-card", has=page.locator(".nk-room-latest")).bounding_box(), latest.locator(".nk-notice").bounding_box()
+  # The notice stays inside its panel.
+  card, notice = page.locator(PANELS["messages"]).bounding_box(), latest.locator(".nk-notice").bounding_box()
   assert card["x"] < notice["x"] and notice["x"] + notice["width"] < card["x"] + card["width"]
   told.status = 200
   rooms.read_again(page)
@@ -284,7 +294,7 @@ def test_a_right_that_was_not_answered_is_said_and_asked_again(lists_page):
       return route.fulfill(status=503, json={"error": {"code": "Unavailable", "message": "machine words"}})
     return route.fallback()
 
-  page, expect, _, told = opened_room(lists_page, setup=lambda page, *_: page.route("**/v1/authorization/can-i", answer))
+  page, expect, _, told = opened_room(lists_page, setup=lambda page, *_: page.route("**/v1/authorization/can-i", answer), tab="messages")
   latest = page.locator(LATEST)
   expect(latest.get_by_role("button", name="Try again")).to_be_visible()
   expect(latest).not_to_contain_text("Reading the messages.")
@@ -323,7 +333,7 @@ def test_another_room_is_read_at_once_and_the_one_left_asks_no_more_pages(lists_
   told.messages, told.previous = SAID[:1], None
   told.answer_now()
   expect(page.locator(f"{LATEST} .nk-messages > li")).to_have_count(1)
-  assert told.asked == ["rooms/rooms/ops/messages?limit=5", "rooms/rooms/billing/messages?limit=5"]
+  assert told.asked == ["rooms/rooms/ops/messages?limit=10", "rooms/rooms/billing/messages?limit=10"]
 
 
 def test_a_page_with_none_to_see_leads_to_the_one_before(lists_page):
@@ -333,8 +343,8 @@ def test_a_page_with_none_to_see_leads_to_the_one_before(lists_page):
 
   page, expect, _, told = opened_room(lists_page, setup=setup)
   expect(page.locator(f"{LATEST} .nk-messages > li")).to_have_count(2)
-  expect(part(page, "sentence")).to_have_text("Operations peers.")
-  assert told.asked == [f"rooms/rooms/ops/messages?limit=5{more}" for more in ("", "&before=90", "&before=40")]
+  expect(page.locator(LEAD)).to_have_text("Operations peers.")
+  assert told.asked == [f"rooms/rooms/ops/messages?limit=10{more}" for more in ("", "&before=90", "&before=40")]
 
 
 @pytest.mark.parametrize("lang, words", [("en", "None of its latest messages is one you can read."), ("pt-BR", "Nenhuma das últimas mensagens dela é uma que você possa ler.")])
@@ -346,15 +356,15 @@ def test_a_room_whose_latest_cannot_be_shown_is_not_called_empty(lists_page, lan
     else:
       told.messages = [{"id": "m1", "body": "another shape"}]
 
-  page, expect, _, told = opened_room(lists_page, lang=lang, setup=setup)
+  page, expect, _, told = opened_room(lists_page, lang=lang, setup=setup, tab="messages")
   expect(page.locator(LATEST)).to_contain_text(words)
-  expect(part(page, "sentence")).to_have_text("Operations peers.")
+  expect(page.locator(LEAD)).to_have_text("Operations peers.")
   # A few pages and no more.
   assert len(told.asked) == (3 if hidden == "between others" else 1)
 
 
 def test_all_the_agents_from_a_message_are_listed_with_nothing_to_filter(lists_page):
-  page, expect, _, _ = opened_room(lists_page)
+  page, expect, _, _ = opened_room(lists_page, tab="messages")
   agents = [{"agent": ref, "phase": "ready", "since": NOW, "heard": NOW, "owner": ref.split("/")[0], "tool": "claude", "holds": []} for ref in ("ana/doto", "bruno/speo")]
   page.route(re.compile(r"/v1/rooms/rooms/ops/agents$"), lambda route: route.fulfill(status=200, json={"items": agents}))
   page.locator(f'{LATEST} [data-key="m4"]').get_by_role("button", name=re.compile("Details of speo")).click()
@@ -370,7 +380,7 @@ def test_all_the_agents_from_a_message_are_listed_with_nothing_to_filter(lists_p
 @pytest.mark.parametrize("lang, words", [("en", "Operations peers. It has no message you can read."), ("pt-BR", "Operations peers. Ela não tem mensagem que você possa ler.")])
 def test_a_room_with_no_message_says_so_once_they_were_read(lists_page, lang, words):
   page, expect, _, _ = opened_room(lists_page, messages=[], lang=lang)
-  expect(part(page, "sentence")).to_have_text(words)
+  expect(page.locator(LEAD)).to_have_text(words)
 
 
 def test_what_the_messages_and_the_protocol_hold_is_text(lists_page):
@@ -384,7 +394,7 @@ def test_what_the_messages_and_the_protocol_hold_is_text(lists_page):
 
 
 def test_a_long_protocol_is_folded_and_stays_open_across_a_read(lists_page):
-  page, expect, stand, _ = opened_room(lists_page, protocol="\n".join(f"- rule {at}" for at in range(40)))
+  page, expect, stand, _ = opened_room(lists_page, protocol="\n".join(f"- rule {at}" for at in range(40)), tab="details")
   protocol, fold = page.locator(f"{SCREEN_AT} .nk-room-protocol"), page.locator(f'{SCREEN_AT} [data-id="fold protocol"]')
   expect(fold).to_have_text("Show all")
   page.wait_for_function(f"() => {{ const node = document.querySelector('{TEXT}'); return node.scrollHeight > node.clientHeight; }}")
@@ -392,7 +402,7 @@ def test_a_long_protocol_is_folded_and_stays_open_across_a_read(lists_page):
   expect(fold).to_have_attribute("aria-expanded", "true")
   next(each for each in stand.items["rooms"] if each["metadata"]["name"] == "ops")["status"]["topic"] = "room-other"
   rooms.read_again(page)
-  expect(part(page, "rest")).to_contain_text("room-other")
+  expect(page.locator(PANELS["details"])).to_contain_text("room-other")
   expect(fold).to_have_text("Show less")
   expect(fold).to_be_focused()
   page.wait_for_function(f"() => {{ const node = document.querySelector('{TEXT}'); return node.scrollHeight <= node.clientHeight; }}")
@@ -400,8 +410,8 @@ def test_a_long_protocol_is_folded_and_stays_open_across_a_read(lists_page):
 
 
 def test_a_room_with_no_protocol_of_its_own_says_whose_its_agents_get(lists_page):
-  page, expect, _, _ = opened_room(lists_page)
-  card = page.locator(f"{SCREEN_AT} .nk-card", has=page.get_by_role("heading", name="Protocol"))
+  page, expect, _, _ = opened_room(lists_page, tab="details")
+  card = page.locator(f"{SCREEN_AT} .nk-itab-block", has=page.get_by_role("heading", name="Protocol"))
   expect(card).to_contain_text("It has none of its own: an agent that joins gets the installation's.")
   # Nothing to unfold: the way to write one alone.
   expect(card.get_by_role("button")).to_have_text(["Edit protocol"])
@@ -409,8 +419,10 @@ def test_a_room_with_no_protocol_of_its_own_says_whose_its_agents_get(lists_page
 
 def test_the_room_in_portuguese(lists_page):
   page, expect, _, _ = opened_room(lists_page, size=PHONE, lang="pt-BR", protocol="Talk.")
-  expect(page.locator(CARDS)).to_have_text(["Entrar por uma sessão", "Últimas mensagens", "Protocolo", "Aqui agora", "Detalhes"])
-  expect(part(page, "state")).to_contain_text("2 agentes aqui agora")
+  hub = page.locator(f"{PANELS['overview']} .nk-itab-hub")
+  expect(hub.locator(".nk-itab-hub-name > span:first-child")).to_have_text(["Mensagens", "Peers", "Detalhes"])
+  expect(hub).to_contain_text("2 agentes aqui agora")
+  expect(page.locator(f"{PANELS['details']} .nk-itab-block h2")).to_have_text(["Protocolo"])
 
 
 EDITS = f'{SCREEN_AT} [data-act="edit protocol"]'
@@ -419,7 +431,7 @@ HELD = "Talk at four moments only.\n\n- Claim: the issue you take."
 
 
 def protocol_form(lists_page, protocol=HELD, **given):
-  page, expect, stand, _ = opened_room(lists_page, protocol=protocol, **given)
+  page, expect, stand, _ = opened_room(lists_page, protocol=protocol, tab="details", **given)
   page.locator(EDITS).click()
   sheet = page.locator(".nk-sheet").last
   expect(sheet.locator("textarea")).to_be_visible()
@@ -563,7 +575,7 @@ def test_a_room_with_no_protocol_gets_one(lists_page):
 
 
 def test_who_may_not_change_the_room_reads_its_protocol_and_sees_no_button(lists_page):
-  page, expect, stand, _ = opened_room(lists_page, may="get delete", protocol=HELD)
+  page, expect, stand, _ = opened_room(lists_page, may="get delete", protocol=HELD, tab="details")
   expect(page.locator(TEXT)).to_be_visible()
   # Asked and answered no, so the absence is the answer's.
   assert any(each["verb"] == "apply" for each in stand.asked)
@@ -618,7 +630,7 @@ def test_a_protocol_changed_meanwhile_is_never_written_over_without_a_word(lists
 def test_a_room_matches_its_baseline(lists_page, size, scheme):
   page, expect, _, _ = opened_room(lists_page, size=size, scheme=scheme, protocol="Talk at four moments only.\n\n- Claim: the issue you take and the files you will touch.\n- Ask: before a shared resource, with how long you need it.")
   expect(page.locator(f"{LATEST} .nk-messages > li")).to_have_count(5)
-  baseline.matches(page, lists.name_of("item-levels-room", size, scheme))
+  baseline.matches(page, lists.name_of("item-tabs-room", size, scheme))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -632,4 +644,4 @@ def test_the_edit_of_a_protocol_matches_its_baseline(lists_page, size, scheme):
   # The Room behind is at its top: where the press left it follows how far its messages were drawn by then.
   expect(page.locator(f"{LATEST} .nk-messages > li")).to_have_count(5)
   page.locator(TEXT).evaluate("(node) => { for (let each = node; each; each = each.parentElement) each.scrollTop = 0; }")
-  baseline.matches(page, lists.name_of("item-levels-protocol", size, scheme))
+  baseline.matches(page, lists.name_of("item-tabs-protocol", size, scheme))

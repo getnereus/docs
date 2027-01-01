@@ -193,7 +193,9 @@ export function drawRefresh(frame, live, context, run) {
     line.draw(live, context);
   }
   // With nothing chosen the item's pane has no data of its own to date.
-  lines[1].node.hidden = !body || body.hidden;
+  // One in tabs has its refresh in the shell's top bar (#4867, item-top.js): the line comes back to say a read that failed, with its Retry.
+  const calm = frame.querySelector(".nk-pane-item")?.hasAttribute("data-tabs") && !["failed", "offline"].includes(stateOf(live, context));
+  lines[1].node.hidden = !body || body.hidden || calm;
 }
 
 // ---- A redraw that keeps the focus.

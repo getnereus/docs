@@ -20,7 +20,7 @@ import { icon } from "./icons.js";
 import { WORDS as BARS, filterBar, newDivider, newPill, news, searchBar, waitBar } from "./live-list.js";
 import { answer, arrive, findIn, fitMessages, message as surfaceOf, messageList, nameLinks, presence, setAsk, setClaim, settle, showFound, watchMessages } from "./message.js";
 import { asked, whyOf } from "./onboard.js";
-import { isObject, listOf, own, valueAt } from "./reef-read.js";
+import { listOf, own, valueAt } from "./reef-read.js";
 import { asksReader } from "./room-asks.js";
 import { latestCard } from "./room-latest.js";
 import { PAGE, roomLog } from "./room-log.js";
@@ -33,7 +33,7 @@ import { stateChip } from "./state.js";
 const plural = (count, one, many) => (count === 1 ? one : many);
 const TEXT = {
   en: {
-    watch: "Watch live", messages: "Messages", here: (n) => `${n} ${plural(n, "agent is", "agents are")} here now.`, nobody: "No agent is here now.", how: "Watch live shows each message as it arrives.",
+    watch: "Watch live", messages: "Messages", how: "Watch live shows each message as it arrives.",
     denied: "You may not read this room's messages.", ask: "Ask an administrator for access.", signin: "Sign in again",
     opening: "Connecting", live: "Live", lost: "Reconnecting", again: (s) => `Trying again in ${s} s.`, now: "Try now", retrying: "Trying now.", back: (n) => `Back. ${n} ${plural(n, "message", "messages")} filled in.`,
     paused: "Paused", held: (n) => (n ? `${n} ${plural(n, "message waits", "messages wait")}.` : "New messages wait."), pause: "Pause", resume: "Resume", stopped: "Stopped", leave: "Leave Live",
@@ -42,7 +42,7 @@ const TEXT = {
     gap: "Some messages are missing here: the room no longer keeps them.", retry: "Try again", busy: "Too many searches at once. Try again in a moment.", gone: "The room no longer keeps this message.", conversation: (room) => `Messages, ${room}`,
   },
   "pt-BR": {
-    watch: "Ver ao vivo", messages: "Mensagens", here: (n) => `${n} ${plural(n, "agente está", "agentes estão")} aqui agora.`, nobody: "Nenhum agente está aqui agora.", how: "Ver ao vivo mostra cada mensagem quando chega.",
+    watch: "Ver ao vivo", messages: "Mensagens", how: "Ver ao vivo mostra cada mensagem quando chega.",
     denied: "Você não pode ler as mensagens desta sala.", ask: "Peça acesso a um administrador.", signin: "Entrar de novo",
     opening: "Conectando", live: "Ao vivo", lost: "Reconectando", again: (s) => `Nova tentativa em ${s} s.`, now: "Tentar agora", retrying: "Tentando agora.", back: (n) => `Voltou. ${n} ${plural(n, "mensagem recuperada", "mensagens recuperadas")}.`,
     paused: "Pausado", held: (n) => (n ? `${n} ${plural(n, "mensagem espera", "mensagens esperam")}.` : "As novas mensagens esperam."), pause: "Pausar", resume: "Retomar", stopped: "Parou", leave: "Sair do ao vivo",
@@ -1256,38 +1256,12 @@ export const live = {
   questions: (object) => [{ verb: "get", reef: "rooms", kinds: "messages", name: nameIn(object) }],
   read: () => null,
 
-  // The Messages card. deps.may() says what can-i answered ("yes", "no", "failed" or "asked"); deps.items(reef, plural) the objects read, or null.
+  // The tabs of an opened Room (#4867, room-latest.js): its messages and who is here. deps.may() says what can-i answered ("yes", "no",
+  // "failed" or "asked"); deps.items(reef, plural) the objects read, or null.
   shows: (object) => typeof nameIn(object) === "string" && !valueAt(object, ".metadata.deletionTimestamp"),
-  // Of a kind in three levels (#4755) it is the latest messages and who is here.
   card(object, deps) {
-    const { h, lang, may, items } = deps;
-    const words = wordsOf(lang);
-    if (deps.levels) {
-      return latestCard(object, deps, { refusal: (done) => refusalOf(done, words, lang), denied: `${words.denied} ${words.ask}`, how: words.how });
-    }
-    const title = h("h3", "nk-card-title", h("span", "", words.messages));
-    const element = h("div", "nk-card nk-room-card", title);
-    let shown = null;
-    const lineOf = () => {
-      const peers = items("rooms", "peers");
-      const here = listOf(peers).filter((each) => isObject(each) && listOf(valueAt(each, ".spec.rooms")).includes(nameIn(object)) && valueAt(each, ".status.phase") !== "Away").length;
-      return [peers ? (here ? words.here(here) : words.nobody) : "", may() === "yes" ? words.how : ""].filter(Boolean).join(" ");
-    };
-    function redraw() {
-      const denied = may() === "no";
-      const said = denied ? `${words.denied} ${words.ask}` : lineOf();
-      if (said === shown) {
-        return;
-      }
-      shown = said;
-      const line = h(denied ? "div" : "p", denied ? "nk-notice" : "nk-card-foot", h("span", "", said));
-      if (denied) {
-        line.dataset.tone = "neutral";
-      }
-      element.replaceChildren(title, line);
-    }
-    redraw();
-    return { element, redraw, end() {} };
+    const words = wordsOf(deps.lang);
+    return latestCard(object, deps, { refusal: (done) => refusalOf(done, words, deps.lang), denied: `${words.denied} ${words.ask}`, how: words.how, label: words.messages });
   },
   view: liveView,
 };

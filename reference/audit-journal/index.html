@@ -9474,6 +9474,49 @@ The Installation "acme" is invalid: &lt;nil&gt;: Invalid value: "object": the au
 <p>The Nereid that applies the object then emits <code>applied</code>, once per generation, with the same correlation id: the openbao Nereid for a Secret, once it is stored (<a href="https://github.com/getnereus/nereus/issues/2509">#2509</a>).</p>
 <p>It is switched by the toggle <code>nereid-applied-events</code>, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.</p>
 <p>A change made outside the API, a <code>kubectl edit</code>, has no correlation id (<a href="https://github.com/getnereus/nereus/issues/2543">#2543</a>). The object keeps the last request's annotation, so the Nereid reads its <code>managedFields</code>: the id counts only when the API's write (<code>nereus-api</code>) made the spec.</p>
+<p>Only the API can write under that name (<a href="https://github.com/getnereus/nereus/issues/4033">#4033</a>). On every object of the platform's own groups, the admission policy <code>core-field-manager</code> refuses it to anybody else, the cluster's administrators included:</p>
+<div class="language-text highlight"><pre><span></span><code>$ kubectl patch environment env-1 --type merge --patch "$CHANGE" \
+    --field-manager nereus-api
+... denied request: Only the Nereus API writes as the field manager
+nereus-api, the name that says a change went through it (#4033): ...
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Who else writes</th>
+<th>What the policy does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Declares <code>nereus-api</code>, on a status or a dry run too</td>
+<td>Refuses</td>
+</tr>
+<tr>
+<td>Declares no name, and its User-Agent is <code>nereus-api</code></td>
+<td>Refuses</td>
+</tr>
+<tr>
+<td>Adds a <code>nereus-api</code> entry to <code>managedFields</code>, or changes one</td>
+<td>Refuses</td>
+</tr>
+<tr>
+<td>Takes a field the API wrote, under its own name</td>
+<td>Passes: the API's entry loses that field</td>
+</tr>
+<tr>
+<td>Deletes the object, or writes one of Kubernetes' own kinds</td>
+<td>Passes: not in the policy</td>
+</tr>
+</tbody>
+</table>
+<p>What the name proves: the API made that write, for an entry written since the policy is in force and with no <code>subresource</code>. An entry from before an upgrade stays as it was, whoever wrote it.</p>
+<p>What it does not prove: that the spec is still what the API wrote. Whoever may write the object without the API can change it, or the correlation id on it, and leave the API's entry the newest.</p>
+<p>The correlation id is then a lead, not evidence: the Kubernetes audit log is the record. An administrator of the cluster can also lift the policy.</p>
+<p>The scale of an object (<code>/scale</code>) is outside the guarantee: Kubernetes shows a policy no <code>managedFields</code> there. Such an entry carries <code>subresource: scale</code>, and nothing in Nereus counts it.</p>
+<p>No kind of the platform has a scale today.</p>
+<p>A restored object keeps no entry of the API's: its next <code>applied</code> has no correlation id until the API writes it again.</p>
+<p>Take <code>managedFields</code> out of the copy first. A restore that sends the saved entries, or puts them back later, can be refused.</p>
 <p>euagore follows the same rule for the status transitions it publishes on <code>events-&lt;reef&gt;</code> (<a href="https://github.com/getnereus/nereus/issues/2546">#2546</a>): the <code>ready</code> of a generation a <code>kubectl edit</code> made carries no correlation id.</p>
 <p>A <code>deleted</code> never carries one, since the API stamps nothing on a delete and the annotation names the last write, not the request that deleted.</p>
 <p>Who made such a change is in the Kubernetes audit log, not in the trail:</p>

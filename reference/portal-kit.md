@@ -31,7 +31,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Dialog | `.nk-window` (#4753, the NDS's `dialog`): one thing whole, centred over the screen, up to 1120 by 780 px or, with `data-large`, up to 1200 px, and the whole screen under 700 px. `dialog.js`'s `windowIn(box, { lang, close, large, keys })` fills the box of `modal(anchor, build)` and answers its places (`title`, `tools`, `body`, `foot`) and `end()`; F changes its size, and `keys` adds keys, none taken from a field or from the browser. `message-window.js`'s `messageWindow(box, options)` is a message in it (#4781): `.nk-window-cards` holds the text, what its kind says and its delivery, each a `foldingCard` of `card.js` with its facts as `.nk-fields`; the steps (`.nk-steps`) are at the foot. Where the window has 900 px inside, on a screen of 996 px, the cards stand whole in two columns; under it they fold, a text of more than seven lines is cut with Show more, and the browser keeps what is folded (`nereus.cards.room-message`). `text-size.js`'s `sizeControl(doc, { target, lang })` is the size of the text, in the header of its card, kept in the browser too (`nereus.text-size`) |
 | Form dialog | `.nk-form-dialog` (#4870, the NDS's `form-dialog`): what a New screen opens in, up to 1040 by 720 px, or as tall as a short form with `data-size="fit"`, and the whole screen under 600 px: `.nk-form-dialog-head` (a close, `.nk-form-dialog-title` with the kind in bold, `.nk-form-dialog-scope`), `.nk-form-dialog-fail` (what the API refused, over the form), `.nk-form-dialog-body` and `.nk-form-dialog-foot`. Drawn by `form-dialog.js`'s `formDialog(anchor, options)`, whose `save` answers as a sheet's; the screen then marks the new row (`data-fresh` and a `.nk-fresh`; a data table's `fresh` and `reveal(id)`) |
-| List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. Drawn by `search-list.js`'s `searchList(doc, options)` |
+| List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. At most 50 are drawn, and a `.nk-search-list-more` under them says to type more (#4871). With `found`, the one chosen is confirmed in a `.nk-search-list-found` under it (`data-found`, #4871). Drawn by `search-list.js`'s `searchList(doc, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
 | Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). In a `.nk-dialog` (#4470) too, with Back in the place of Back to the form, over the whole window under 600 px (#4624). Drawn by `sheet(anchor, options)` and `confirm(anchor, spec)` when given `feedback`, and by `settle()` in a box of the screen's own |
@@ -113,7 +113,13 @@ Only the texts of `row`, `delete`, `fixed`, `sentence` and `commands` may name a
 
 An opened item has one card per subject: what uses it, a card per field of the sort `list`, what it points at, and its fields.
 
-A kind that declares its `sentence` opens in three levels instead (#4755, `static/item-levels.js`, `nds/patterns/item-levels`): the sentence with the state, what to do with the item, and the rest.
+A kind that declares its `sentence` opens in tabs instead (#4867, `static/item-tabs.js`, `nds/patterns/item-tabs`), under a header that stays:
+
+- **Overview:** the sentence, a row for each other tab, and why the item is not ready.
+- **A tab per kind that names it:** each `reference` with `used` whose `to` is this kind, counted.
+- **Details:** every field, what the item points at, and its lists.
+
+Each `command` is a part of the panel Commands, at the top right. The open tab is in the address (`?tab=`).
 
 ```yaml
 sentence:
@@ -124,8 +130,9 @@ sentence:
   failed: [[{en: It may take no messages., pt-BR: Pode não receber mensagens.}]]
   empty: [[{en: No writer publishes on it yet., pt-BR: Nenhum escritor publica nela ainda.}]]
   under: {en: "{access}"}      # a quiet line beside the state
-commands:                      # a card each, with the command to copy
-  - {title: {en: Connect to it, pt-BR: Conecte-se a ela}, line: {en: "It is in the Secret {secret}.", pt-BR: "Está no Secret {secret}."}, verb: get}
+commands:                      # a part each of the panel Commands, with the command to copy
+  - {title: {en: Connect to it, pt-BR: Conecte-se a ela}, line: {en: "It is in the Secret {secret}.", pt-BR: "Está no Secret {secret}."}, verb: get, comment: {en: "The queue, as YAML", pt-BR: "A fila, em YAML"}, options: [{name: output, value: yaml}]}
+  - {title: {en: See who publishes on it, pt-BR: Ver quem publica nela}, line: {en: Every writer., pt-BR: Cada escritor.}, verb: list, kind: writers}
 ```
 
 - **Wordings:** the first whose fields all have a value is said.
@@ -133,7 +140,8 @@ commands:                      # a card each, with the command to copy
 - **`empty` in a sentence:** it takes the place of `ready` when nothing names the object and every list that could was read.
 - **An option's `said`:** its words inside a sentence, in place of its `label`.
 - **Two sorts:** `duration` reads `5d` as 5 days, and `size` reads `32G` as 32 GB.
-- **The rest:** a field the sentence or a drawn command names is left out of it.
+- **A command:** `comment` is the line before it, which Copy leaves out. Each of `options` has a line of its own, and only these are taken: `output` for `get` and `list`; `since`, `once` and `reads` for `follow`; none for `join`. `title` and `comment` are one line each. `kind` runs `list` on another kind of the Reef.
+- **Details:** a field that is a sentence by itself is left out of it.
 
 A field of the sort `reference` names another kind (`to`, `line`). It is a row of Points at, and `used` makes it a row of the other's Used by. Both open only what the person's own lists hold.
 
@@ -588,6 +596,12 @@ if (await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body
   await landed(button, { said: `Room ${name} created`, action: "Open", open, read: this.load(), row: () => this.rowOf(name) });
 }
 ```
+
+`searchList` also takes `least` (how many letters open the list), `lead` (the icon at the field's start) and `found(item)` (what confirms the one chosen).
+
+It answers `refresh()`, for when `items()` answers others, and `plain()`, which leaves a text field that suggests nothing.
+
+`formDialog` resolves `"held"` when an approval holds what was saved: say that it waits, never that it was made.
 
 The screen draws the row of `this.fresh` with `data-fresh` and a `.nk-fresh` beside its name; `landed` shows the notice and gives that row the focus, unless the person went on to something else.
 

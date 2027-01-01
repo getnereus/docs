@@ -112,11 +112,11 @@ Once, for the first publish, by the owner and in this order:
    ```console
    $ nereus reef apply storage
    $ nereus nereid apply versity --reef storage
-   $ nereus storage bucket create packages-pypi --owner project/core --object-lock governance --retention 1y
+   $ nereus storage bucket create packages-pypi --owner project/core --object-lock governance --retention 1y --read-key
    ```
 
 7. There too, write the key file and fill the Bucket, a dry run first (below).
-8. The host answers once the packages Reef's Nereid and a Route of the edge Reef for `pypi.getnereus.dev` are there, whose Mandate, given an API token, makes the DNS record: #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance). Neither is there yet.
+8. Install the packages Reef's Nereid and its Route (below, "The host in front of the Bucket"): #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance).
 9. Then run the `sdk-check` line the publish printed, from a machine with no credential.
 
 Stand-in: the index published from a workstation, until the packages Reef publishes it (#2766).
@@ -151,6 +151,25 @@ $ (umask 077; kubectl get secret packages-pypi-bucket --namespace <namespace> --
 - **The record** is `getnereus/<HOST>` on GitHub, from a fork's checkout too; `--record` or `NEREUS_PACKAGES_RECORD` names another https or ssh URL, or a clone, which is read at the commit it has checked out.
 - **A file over 100 MiB** in the record is refused before the Bucket is read, and no proxy of the environment is used to reach the Bucket.
 - **Any host's record works,** the charts' too: it needs its files under `packages/` and a `record.json` with `kind` (`record`), `host` and `index`, the pages that may change.
+
+### The host in front of the Bucket
+
+The `eupompe` Nereid (#4890, [`controllers/eupompe`](https://github.com/getnereus/nereus/tree/main/controllers/eupompe)) serves `pypi.getnereus.dev` from the Bucket. It is on `main`, tested with stand-ins for the record and the Bucket, in no profile and not on the instance. What is left there, with the owner's go, is #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance):
+
+1. The Bucket `packages-pypi`, filled from the record, with its read-only key: `nereus storage bucket get packages-pypi` prints `read key: secret packages-pypi-bucket-read`. A Bucket made without `--read-key` gets one with `readKey: true` in its file and `nereus storage bucket apply`.
+2. The Reef, the Nereid and the Route:
+
+   ```console
+   $ nereus reef create packages
+   $ nereus nereid apply eupompe --reef packages --publish pypi
+   $ nereus edge route create pypi --hostname pypi.getnereus.dev --endpoint packages/pypi
+   ```
+
+3. `nereus nereid get eupompe --output yaml`: its Ready condition says `Serving`. Any other reason names the file, the key or the Bucket that is missing. The table says `NotConformant` instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (`contracts.REEFS_WITHOUT_KINDS`, the owner's to change); the host answers all the same.
+4. The DNS record, which the edge Reef's Mandate makes when it has an API token.
+5. From a machine with no credential, the `sdk-check` line the publish printed, and a few paths that must answer `404`: `/v1/whoami`, `/realms/nereus`, `/packages/`.
+
+After a publish there is nothing to do here but `make packages-fill`: until the Bucket is filled the host serves the list before it, with the reason `WaitingForBucket`. A file taken off the record stops being served in about seven minutes: up to five until the record is read again, and the time the kubelet takes to hand the new list over.
 
 ### The same file on public PyPI
 

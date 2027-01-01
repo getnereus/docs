@@ -71,10 +71,10 @@ def test_a_queue_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   assert stand.sent == [("queues/invoices", {"spec": spec, "mustNotExist": True})] and stand.marks == [True]
   expect(page.locator(".nk-outcome-said")).to_contain_text(said["made"].format("invoices"))
   expect(page).to_have_url(re.compile("#/messaging/queues/invoices$"))
-  rest = page.locator(f"{SCREEN_AT} .nk-level-rest dd")
+  rest = page.locator(f"{SCREEN_AT} .nk-itab-pairs dd")
   expect(rest.filter(has_text="project/")).to_have_text("project/acme/shop")
-  expect(rest.first).to_have_text(words["deleted"])
-  expect(page.locator(f"{SCREEN_AT} .nk-level-state")).to_contain_text(words["owner-said"])
+  expect(page.locator(f"{SCREEN_AT} .nk-itab-pairs > div", has=page.get_by_text(words["labels"][2], exact=True)).locator("dd")).to_have_text(words["deleted"])
+  expect(page.locator(f"{SCREEN_AT} [data-panel=overview]")).to_contain_text(words["owner-said"])
 
 
 def test_a_queue_left_as_it_comes_is_shared_and_keeps_its_messages(lists_page):
@@ -137,13 +137,13 @@ def test_an_edit_changes_what_a_delete_does_and_keeps_what_the_form_does_not_ask
   expect(sheet).to_have_count(0)
   assert stand.sent == [("queues/jobs", {"spec": {**before, "deletionPolicy": "delete"}, "mustNotExist": False})] and stand.marks == [False]
   expect(page.locator(".nk-outcome-said")).to_contain_text(said["saved"].format("jobs"))
-  rest = page.locator(f"{SCREEN_AT} .nk-level-rest > div", has=page.get_by_text(words["labels"][2], exact=True))
+  rest = page.locator(f"{SCREEN_AT} .nk-itab-pairs > div", has=page.get_by_text(words["labels"][2], exact=True))
   expect(rest.locator("dd")).to_have_text(words["deleted"])
 
 
 def test_who_may_not_change_a_queue_sees_no_edit(lists_page):
   opened, expect = lists_page
   page, stand = opened_at(opened, PHONE, "queues/jobs", may=("create", "delete"))
-  expect(page.locator(f'{SCREEN_AT} [data-act="delete"]')).to_have_count(1)
+  assert messaging.deletes.acts(page) == ["Show YAML", "Delete"]
   expect(page.locator(f'{SCREEN_AT} [data-act="edit"]')).to_have_count(0)
   assert "apply" in {each["verb"] for each in stand.asked}

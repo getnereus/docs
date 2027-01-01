@@ -48,7 +48,7 @@ const TEXTS = {
     factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", factState: "State", fields: "Fields", command: "Command", anywhere: "Anywhere",
     colAllows: "In words", colRule: "Rule", colWho: "Who", colWhere: "Where", oneByOne: "remove access from one at a time", mayNotRemove: "you cannot remove it here",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
-    bindingsUnread: "Who has it could not be read.", newRole: "New role", fresh: "new", openIt: "Open", mayNot: { what: "You cannot create a role here", why: "You may not create roles in this place.", next: "Ask an administrator." }, notKnown: { what: "New role did not open", why: "Whether you may create a role here could not be checked." }, tryAgain: "Try again", more: "More", edit: "Edit", remove: "Delete",
+    bindingsUnread: "Who has it could not be read.", newRole: "New role", fresh: "new", oneMore: "1 more Binding", openIt: "Open", mayNot: { what: "You cannot create a role here", why: "You may not create roles in this place.", next: "Ask an administrator." }, notKnown: { what: "New role did not open", why: "Whether you may create a role here could not be checked." }, tryAgain: "Try again", more: "More", edit: "Edit", remove: "Delete",
     lockedHint: "To give less than this, make a role of your own.",
     readOnly: "You may see the roles, not change them: ask an administrator.",
     noneTitle: (org) => (org ? `You may not see the roles of ${org}` : "You may not see the roles"), noneLine: "Ask an administrator for the right to see them.",
@@ -67,7 +67,7 @@ const TEXTS = {
     factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", factState: "Estado", fields: "Campos", command: "Comando", anywhere: "Em qualquer lugar",
     colAllows: "Em palavras", colRule: "Regra", colWho: "Quem", colWhere: "Onde", oneByOne: "tire o acesso de um por vez", mayNotRemove: "você não pode tirá-lo aqui",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
-    bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", fresh: "novo", openIt: "Abrir", mayNot: { what: "Você não pode criar um papel aqui", why: "Você não pode criar papéis neste lugar.", next: "Peça a um administrador." }, notKnown: { what: "Novo papel não abriu", why: "Não foi possível verificar se você pode criar um papel aqui." }, tryAgain: "Tentar de novo", more: "Mais", edit: "Editar", remove: "Apagar",
+    bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", fresh: "novo", oneMore: "1 Binding a mais", openIt: "Abrir", mayNot: { what: "Você não pode criar um papel aqui", why: "Você não pode criar papéis neste lugar.", next: "Peça a um administrador." }, notKnown: { what: "Novo papel não abriu", why: "Não foi possível verificar se você pode criar um papel aqui." }, tryAgain: "Tentar de novo", more: "Mais", edit: "Editar", remove: "Apagar",
     lockedHint: "Para dar menos do que isto, crie um papel seu.",
     readOnly: "Você pode ver os papéis, não mudar: peça a um administrador.",
     noneTitle: (org) => (org ? `Você não pode ver os papéis de ${org}` : "Você não pode ver os papéis"), noneLine: "Peça a um administrador o direito de vê-los.",
@@ -138,7 +138,7 @@ export function rolesScreen(deps) {
     return node;
   };
   const state = {
-    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false, fresh: null, making: false,
+    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false, fresh: null, given: null, making: false,
     live: { updated: null, reading: false, failed: false },
   };
   let pick = null;
@@ -208,7 +208,7 @@ export function rolesScreen(deps) {
           act: (id, from, [binding]) => unbind(binding, from),
           things: (n) => t().bindingCount(n), select: { acts: (ticked) => holderActs(ticked), madeOf: (binding) => binding.made },
           columns: [
-            { id: "who", label: () => t().colWho, value: (binding) => whoOf(binding, teamName, deps.lang()).said, marks: (binding) => chipsOf(binding, t()) },
+            { id: "who", label: () => t().colWho, value: (binding) => whoOf(binding, teamName, deps.lang()).said, marks: (binding) => [...(state.given === binding.name ? [freshChip(t().fresh)] : []), ...chipsOf(binding, t())] },
             { id: "where", label: () => t().colWhere, value: (binding) => placed(binding.owner).line },
           ],
         }),
@@ -346,33 +346,36 @@ export function rolesScreen(deps) {
     }
   };
   const opened = (name) => go(hashOf(name));
-  // Everything read again under the green (#4535), which then goes onto what was saved, opened; whoever left the screen meanwhile
-  // stays where they are.
-  const opening = () => {
-    const before = view.location.hash;
-    let reading = null;
-    const shows = (name) => load().then(() => {
-      if (view.location.hash === before && !section.hidden) {
-        opened(name);
-      }
-    });
-    return {
-      landed: (name) => {
-        reading = shows(name);
-      },
-      // After the form: what the green had no time for, or one that waits for an approval, which none told.
-      after: (name) => reading || shows(name),
-    };
-  };
   const newRole = (from) => writing(from, async () => {
     // Where the person is, when they may there; a wider place is theirs to pick.
     const start = startsFor("roles").at(-1) || null;
-    state.fresh = null;
+    state.fresh = state.given = null;
     const made = await roleSheet(ui, from, { start });
     if (made) {
       await told(made);
     }
   });
+  // The row of a role in the list, brought into what is shown.
+  const listedRow = (name) => {
+    if (frame.table()) {
+      table.reveal(name);
+    } else if (!matches(roleOf(name), state.query, deps.lang())) {
+      state.query = filter.value = "";
+      draw();
+    }
+    return rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(name)}"]`);
+  };
+  // The same of a Binding of the opened role: the control its row has, null to who may not remove it.
+  const holderOf = (role, name) => {
+    const at = CSS.escape(name);
+    if (frame.table()) {
+      ownOf(role).holders.reveal(name);
+    } else if (!one.querySelector(`[data-binding="${at}"]`)) {
+      state.all = role.name;
+      draw();
+    }
+    return one.querySelector(`#roles-holders [data-act="tick"][data-id="${at}"], [data-binding="${at}"] .role-more`);
+  };
   // What was made is told where it is (#4870): its row marked and with the focus, and a notice that leads to it (form-dialog.js's landed).
   const told = async (made) => {
     const left = view.location.hash;
@@ -383,15 +386,7 @@ export function rolesScreen(deps) {
     await landed(anchor(null), {
       said: made.held ? "" : formWords(deps.lang()).ends.create(made.name).saved.join(""), action: t().openIt, open: () => opened(made.name), read: load(),
       stays: () => !section.hidden && !pick && [left, hashOf(null)].includes(view.location.hash) && Boolean(roleOf(made.name)),
-      row: () => {
-        if (frame.table()) {
-          table.reveal(made.name);
-        } else if (!matches(roleOf(made.name), state.query, deps.lang())) {
-          state.query = filter.value = "";
-          draw();
-        }
-        return rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(made.name)}"]`);
-      },
+      row: () => listedRow(made.name),
     });
     if (made.held) {
       sayHeld(kit, anchor(null), { hold: made.held, name: made.name, waits: formWords(deps.lang()).waits(made.name), lang: deps.lang() });
@@ -530,15 +525,31 @@ export function rolesScreen(deps) {
     await load();
   });
   const newBinding = (role, from) => writing(from, async () => {
-    const { landed, after } = opening();
-    const given = await bindSheet(ui, from, role && mayBind(role) ? role : null, startsFor("bindings"), mayBind, landed);
+    state.fresh = state.given = null;
+    const given = await bindSheet(ui, from, role && mayBind(role) ? role : null, startsFor("bindings"), mayBind);
     if (given) {
-      await after(given.role);
-      if (given.held) {
-        sayHeld(kit, anchor(null), { hold: given.held, name: given.role, waits: bindWords(deps.lang()).waits(given.role, given.who), lang: deps.lang(), undo: "access" });
-      }
+      await toldGiven(given);
     }
   });
+  // What was given is told where the person is (#4871): the role's row in the list, or, in an opened role, the Binding's own. One that
+  // waits for an approval gives nothing yet: no row is marked, and the notice says that it waits.
+  const toldGiven = async (given) => {
+    const left = view.location.hash;
+    const words = bindWords(deps.lang());
+    if (given.held) {
+      await load();
+      sayHeld(kit, anchor(null), { hold: given.held, name: given.role, waits: words.waits(given.role, given.who), lang: deps.lang(), undo: "access" });
+      return;
+    }
+    const inside = !section.hidden && pick ? pick.name : null;
+    state.fresh = inside ? null : given.role;
+    state.given = given.name;
+    await landed(anchor(null), {
+      said: words.ends.give(given.role, given.who).saved.join(""), ...(inside === given.role ? {} : { action: t().openIt }), open: () => opened(given.role), read: load(),
+      stays: () => !section.hidden && view.location.hash === left && Boolean(roleOf(given.role)),
+      row: () => (!inside ? listedRow(given.role) : inside === given.role ? holderOf(roleOf(given.role), given.name) : null),
+    });
+  };
   const unbind = (binding, from) => writing(from, async () => {
     let reread = null;
     // The control of a Binding's row: its ⋮ on a phone, its checkbox in the table.
@@ -647,7 +658,8 @@ export function rolesScreen(deps) {
 
   // ---- Drawing.
   const roleIcon = (role) => deps.icon(role.locked ? "lock" : role.platform ? "verified-user" : "key");
-  const freshChip = () => h("span", "nk-fresh", t().fresh);
+  // On a role just made, or just given to somebody, and on the Binding that gives it.
+  const freshChip = (said = state.given ? t().oneMore : t().fresh) => h("span", "nk-fresh", said);
   const heldChip = (words) => stateChip(doc, "waiting", words.waits);
   // On a ticked role whose delete failed: why is in the strip, and in the chip's tooltip.
   const missedChip = (why) => {
@@ -779,13 +791,14 @@ export function rolesScreen(deps) {
     const item = h("li");
     const row = h("div", "nk-row");
     row.dataset.binding = binding.name;
+    row.toggleAttribute("data-fresh", state.given === binding.name);
     const mark = h("span", "nk-row-icon");
     mark.setAttribute("aria-hidden", "true");
     mark.append(deps.icon(who.kind === "user" ? "me" : who.kind === "machine" ? "key" : "groups"));
     const text = h("div", "nk-row-text");
     text.append(h("div", "nk-row-title", who.said), h("div", "nk-row-line", placed(binding.owner).line));
     const end = h("div", "nk-row-end");
-    end.append(...chipsOf(binding, words));
+    end.append(...(state.given === binding.name ? [freshChip(words.fresh)] : []), ...chipsOf(binding, words));
     if (may("delete", "bindings", rightNode(binding))) {
       const said = bindWords(deps.lang());
       const more = button("nk-icon-action role-more", null, { more: binding.name });
@@ -817,7 +830,7 @@ export function rolesScreen(deps) {
     const count = [givenBy(role) || "", waiting ? words.waitCount(waiting) : ""].filter(Boolean).join(" · ");
     if (frame.table()) {
       const { holders: listed } = ownOf(role);
-      listed.draw({ items: held, label: words.holders });
+      listed.draw({ items: held, fresh: state.given, label: words.holders });
       return card("holders", words.holders, count, listed.node);
     }
     const shown = state.all === role.name ? held : held.slice(0, MOST);
@@ -1009,7 +1022,7 @@ export function rolesScreen(deps) {
     open(route) {
       state.role = route.role;
       if (route.role) {
-        state.fresh = null;
+        state.fresh = state.given = null;
       }
       if (route.making) {
         state.making = true;

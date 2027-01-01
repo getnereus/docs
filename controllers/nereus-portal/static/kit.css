@@ -79,9 +79,9 @@
      pane measured from 760 px; its .nk-card-title takes a .nk-card-count, its .nk-row is plain, .nk-about holds each label over
      its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line,
      .nk-card-part the title of a part of the card's list.
-   - .nk-level-lead (#4755, item-levels.js, data-state): over .nk-subjects, a .nk-level-sentence whose <strong> are the item's values, a
-     .nk-level-state of its chip and a quiet line, and .nk-level-why; in its cards a .nk-level-line, a .nk-level-command (a code and its
-     .nk-level-copy) and .nk-level-rest, the quiet pairs of the rest.
+   - .nk-itab-* (#4867, item-tabs.js): an opened item in tabs joined to their panel, in a .nk-pane-item[data-tabs]: .nk-itab-head (the name, its
+     state, .nk-itab-acts), .nk-itab-row with the .nk-itab of each tab, and .nk-itab-panels, whose .nk-itab-panel alone scrolls; in a panel, .nk-itab-hub,
+     -notice, -pairs, -block and -table. .nk-commands is its Commands panel (actions.js, commandsPanel).
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
      chip, then its .nk-card-body. A .nk-card-summary (data-tone warn or error, #4429) is the line under the name, seen
@@ -1361,6 +1361,52 @@ button.nk-row {
   fill: currentColor;
 }
 
+/* The one chosen, confirmed under the field, with a check at its end. */
+.nk-search-list[data-found] .nk-field-input {
+  padding-right: 44px;
+}
+
+.nk-search-list-glyph .nk-search-list-check {
+  right: 14px;
+  left: auto;
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+}
+
+.nk-search-list:not([data-found]) .nk-search-list-check {
+  display: none;
+}
+
+.nk-search-list-found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 4px;
+  margin: 0;
+  color: var(--nk-on-surface-variant);
+  font: 400 13px/18px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.nk-search-list-more {
+  margin: 0;
+}
+
+.nk-search-list :is(.nk-search-list-found, .nk-search-list-more):empty {
+  margin-top: -4px;
+}
+
+.nk-search-list-found :is(b, svg) {
+  color: var(--nereus-success-text, var(--nk-mono-ok));
+  font-weight: 500;
+}
+
+.nk-search-list-found svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
 .nk-search-list-options {
   max-height: 244px;
   margin: 0;
@@ -1438,7 +1484,8 @@ button.nk-row {
 
 /* What was just made, in the list it was made from: the row, and a word on it, since colour alone says nothing. */
 .nk-data-table tbody tr[data-fresh] > td,
-.nk-pane-row[data-fresh] {
+.nk-pane-row[data-fresh],
+.nk-row[data-fresh] {
   background: var(--nereus-fresh, var(--nk-mono-high));
 }
 
@@ -2518,9 +2565,10 @@ textarea.nk-field-input {
   resize: vertical;
 }
 
+/* The ring is inside the field (#4871): a sheet's body cuts what goes beyond its sides, and left and right looked thinner. */
 .nk-field-input:focus-visible {
   outline: 2px solid var(--nk-primary);
-  outline-offset: -1px;
+  outline-offset: -2px;
   border-color: var(--nk-primary);
 }
 
@@ -2532,6 +2580,11 @@ textarea.nk-field-input {
 
 .nk-field[data-invalid] .nk-field-input {
   border: 2px solid var(--nk-error);
+}
+
+/* Within the red, which stays. */
+.nk-field[data-invalid] .nk-field-input:focus-visible {
+  outline-offset: -4px;
 }
 
 .nk-field-error {
@@ -5281,80 +5334,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr);
 }
 
-/* An opened item in three levels (#4755, item-levels.js, nds/patterns/item-levels): what matters over the cards, then in .nk-subjects what the
-   person does with it and, quiet, the rest. */
-.nk-level-lead {
-  max-width: 1000px;
-  margin: 4px 0 8px;
-}
-
-.nk-level-lead[data-state="failed"] {
-  padding-inline-start: 16px;
-  border-inline-start: 4px solid var(--nk-mono-error);
-}
-
-.nk-level-sentence {
-  margin: 0;
-  color: var(--nk-mono-text);
-  font: 400 20px/28px system-ui, sans-serif;
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-
-.nk-level-sentence strong,
-.nk-level-lead[data-state="failed"] .nk-level-sentence > :first-child {
-  font-weight: 700;
-}
-
-.nk-level-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-top: 12px;
-  color: var(--nk-mono-muted);
-  font: 400 14px/20px system-ui, sans-serif;
-}
-
-.nk-level-why {
-  max-width: 720px;
-  margin: 12px 0 0;
-  color: var(--nk-mono-text);
-  font: 400 14px/20px system-ui, sans-serif;
-  overflow-wrap: anywhere;
-}
-
-.nk-pane-item[data-width~="760"] .nk-level-lead {
-  margin: 8px 0 16px;
-}
-
-.nk-pane-item[data-width~="760"] .nk-level-sentence {
-  font-size: 22px;
-  line-height: 32px;
-}
-
-.nk-level-line {
-  margin: 0 0 12px;
-  font: 400 14px/20px system-ui, sans-serif;
-  overflow-wrap: anywhere;
-}
-
-.nk-level-command {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 4px 4px 12px;
-  border-radius: var(--nk-small);
-  background: var(--nk-mono-container);
-}
-
-.nk-level-command code {
-  flex: 1;
-  min-width: 0;
-  font: 400 14px/20px var(--nk-mono-font);
-  overflow-wrap: anywhere;
-}
-
+/* A quiet button among the words of a card: show all of a text, change it. */
 .nk-level-copy {
   flex: none;
   min-height: 48px;
@@ -5374,39 +5354,6 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 .nk-level-copy:focus-visible {
   outline: 2px solid var(--nk-primary);
   outline-offset: 1px;
-}
-
-.nk-level-rest {
-  margin: 0;
-}
-
-.nk-level-rest > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
-  font: 400 14px/20px system-ui, sans-serif;
-}
-
-.nk-level-rest > div + div {
-  border-top: 1px solid var(--nk-mono-line);
-}
-
-.nk-level-rest dt {
-  flex: none;
-  max-width: 50%;
-  color: var(--nk-mono-muted);
-}
-
-.nk-level-rest dd {
-  min-width: 0;
-  margin: 0;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
-
-.nk-level-rest a {
-  color: var(--nk-primary);
 }
 
 .nk-pane-item[data-width~="760"] .nk-level-copy {
@@ -9287,3 +9234,703 @@ mark.nk-message-hit {
 }
 
 /* END the pieces of a live room */
+
+/* An opened item in tabs joined to their panel (#4867, item-tabs.js, nds/patterns/item-tabs, the mockup item-screen.html): the header and the
+   row of tabs stay, and the open tab's panel alone scrolls. Narrow first; the rest from the pane's data-width of 760 (split.js). */
+.nk-pane-item[data-tabs]:not([data-live]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  --nk-itab-line: var(--nk-mono-pick);
+}
+
+.nk-pane-item[data-tabs]:not([data-live]) > .nk-item-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.nk-itab-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 4px 12px 12px 16px;
+}
+
+.nk-itab-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--nk-mono-text);
+  font: 700 24px/32px system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-state {
+  flex: none;
+}
+
+.nk-itab-acts {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.nk-itab-acts > :is(.nk-button, .nk-icon-action) {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--nk-itab-line);
+  color: var(--nk-mono-text);
+}
+
+.nk-itab-acts svg,
+.nk-itab-panel-head svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-itab-edit > span {
+  display: none;
+}
+
+.nk-itab-row {
+  position: relative;
+  bottom: -1px;
+  z-index: 1;
+  flex: none;
+  min-width: 0;
+}
+
+.nk-itab-list {
+  display: flex;
+  align-items: flex-end;
+  padding: 4px 8px 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.nk-itab-list::-webkit-scrollbar,
+.nk-itab-panels::-webkit-scrollbar {
+  display: none;
+}
+
+/* A folder's tab: the open one is a body of its panel's ground with shoulders, and the others are words on the ground behind. */
+.nk-itab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  color: var(--nk-mono-muted);
+  font: 500 14px/20px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nk-itab:hover {
+  color: var(--nk-mono-text);
+}
+
+.nk-itab:focus-visible,
+.nk-itab-panel:focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: -4px;
+}
+
+.nk-itab[aria-selected="true"] {
+  border-color: var(--nk-itab-line);
+  background: var(--nk-mono-low);
+  box-shadow: inset 0 3px 0 -1px var(--nk-primary);
+  color: var(--nk-mono-text);
+  font-weight: 700;
+}
+
+.nk-itab[aria-selected="true"]::before,
+.nk-itab[aria-selected="true"]::after {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at var(--nk-itab-at) 0, transparent 9px, var(--nk-itab-line) 9px, var(--nk-itab-line) 10px, var(--nk-mono-low) 10px);
+  content: "";
+  pointer-events: none;
+}
+
+.nk-itab[aria-selected="true"]::before {
+  right: 100%;
+  --nk-itab-at: 0;
+}
+
+.nk-itab[aria-selected="true"]::after {
+  left: 100%;
+  --nk-itab-at: 100%;
+}
+
+.nk-itab-count {
+  padding: 0 8px;
+  border-radius: 9px;
+  background: var(--nk-mono-highest);
+  color: var(--nk-mono-muted);
+  font: 600 12px/18px system-ui, sans-serif;
+}
+
+.nk-itab[aria-selected="true"] .nk-itab-count {
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+}
+
+.nk-itab-alert {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nk-mono-error);
+}
+
+.nk-itab :is(.nk-itab-count, .nk-itab-alert)[hidden] {
+  display: none;
+}
+
+/* A row wider than its pane: an arrow over the end that hides a tab. */
+.nk-itab-edge {
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  z-index: 2;
+  display: none;
+  align-items: center;
+  width: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: linear-gradient(var(--nk-itab-way), var(--nk-mono-surface) 55%, transparent);
+  color: var(--nk-mono-text);
+  cursor: pointer;
+}
+
+.nk-itab-edge svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.nk-itab-edge[data-side="start"] {
+  left: 0;
+  --nk-itab-way: 90deg;
+}
+
+.nk-itab-edge[data-side="end"] {
+  right: 0;
+  justify-content: flex-end;
+  --nk-itab-way: 270deg;
+}
+
+.nk-itab-row[data-before] > [data-side="start"],
+.nk-itab-row[data-after] > [data-side="end"] {
+  display: flex;
+}
+
+/* Side by side in a box that stops at a panel: a swipe is the browser's own scroll, which keeps to the way the finger began. */
+.nk-itab-panels {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--nk-itab-line);
+  background: var(--nk-mono-low);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.nk-itab-panel {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 16px 16px calc(28px + var(--nereus-fab-room, 0px));
+  color: var(--nk-mono-text);
+  font: 400 14px/20px system-ui, sans-serif;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scrollbar-width: thin;
+}
+
+/* Past the first tab and past the last one there is none: the browser does not take the finger for its own Back or Forward. */
+.nk-itab-panel:first-child {
+  touch-action: pan-y pan-right pinch-zoom;
+}
+
+.nk-itab-panel:last-child {
+  touch-action: pan-y pan-left pinch-zoom;
+}
+
+.nk-itab-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  color: var(--nk-mono-muted);
+}
+
+.nk-itab-panels .nk-itab-panel .nk-level-copy {
+  min-height: 44px;
+}
+
+.nk-itab-panel .nk-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.nk-itab-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-text);
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-notice[data-tone="error"] {
+  background: var(--nk-error-container);
+  color: var(--nk-on-error-container);
+}
+
+.nk-itab-notice > span {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.nk-itab-notice b {
+  display: block;
+}
+
+.nk-itab-panel .nk-itab-notice .nk-button {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.nk-itab-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* On a narrow pane what the item is comes first to the eye; the rows are first to be read, as on a wide one. */
+.nk-itab-about {
+  order: -1;
+  min-width: 0;
+}
+
+.nk-itab-about > h2 {
+  margin: 0 0 8px;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+}
+
+.nk-itab-lead {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-quiet {
+  margin: 4px 0 0;
+  color: var(--nk-mono-muted);
+}
+
+.nk-itab-about > p + h2 {
+  margin-top: 24px;
+}
+
+.nk-itab-hub {
+  display: grid;
+}
+
+.nk-itab-hub-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nk-itab-hub-row + .nk-itab-hub-row {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-itab-hub-row:hover .nk-itab-hub-name {
+  color: var(--nk-primary);
+}
+
+:is(.nk-itab-hub-row, .nk-itab-link):focus-visible {
+  outline: 2px solid var(--nk-primary);
+  outline-offset: 2px;
+}
+
+.nk-itab-hub-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 15px/20px system-ui, sans-serif;
+}
+
+.nk-itab-hub-line {
+  grid-column: 1;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-hub-line[data-alert] {
+  color: var(--nk-mono-error);
+  font-weight: 600;
+}
+
+.nk-itab-hub-row > svg {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 20px;
+  height: 20px;
+  fill: var(--nk-mono-muted);
+}
+
+.nk-itab-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 40px;
+  margin: 0;
+}
+
+.nk-itab-pairs dt {
+  margin-bottom: 2px;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nk-itab-pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-pairs small {
+  display: block;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+}
+
+.nk-itab-link {
+  color: var(--nk-primary);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.nk-itab-link:hover {
+  text-decoration: underline;
+}
+
+.nk-itab-block {
+  max-width: 720px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-itab-block > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.nk-itab-block h2 {
+  margin: 0;
+  font: 700 15px/20px system-ui, sans-serif;
+}
+
+/* A table, each row two lines on a narrow pane. */
+.nk-itab-table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nk-itab-table > thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nk-itab-table > tbody {
+  display: block;
+}
+
+.nk-itab-table > tbody > tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding: 12px 0;
+  box-sizing: border-box;
+}
+
+.nk-itab-table > tbody > tr + tr {
+  border-top: 1px solid var(--nk-mono-line);
+}
+
+.nk-itab-table td {
+  padding: 0;
+  color: var(--nk-mono-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nk-itab-table td:first-child {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--nk-mono-text);
+  font-size: 14px;
+}
+
+.nk-itab-table td:first-child .nk-itab-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-head {
+  padding: 12px 32px 20px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-name {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-acts {
+  gap: 8px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-edit {
+  width: auto;
+  padding: 0 16px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-edit > span {
+  display: inline;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-row {
+  margin: 0 32px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-list {
+  gap: 2px;
+  padding: 4px 0 0;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab {
+  padding: 0 16px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab:first-child::before {
+  display: none;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-panels {
+  margin: 0 32px 16px;
+  border: 1px solid var(--nk-itab-line);
+  border-radius: 0 12px 12px;
+  overflow: hidden;
+  scroll-snap-type: none;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-panel {
+  padding: 24px 28px 28px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-overview {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 56px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-about {
+  order: 0;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-pairs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 40px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-table {
+  display: table;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-table > thead {
+  position: static;
+  display: table-header-group;
+  clip-path: none;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-table > tbody {
+  display: table-row-group;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-table > tbody > tr {
+  display: table-row;
+}
+
+.nk-itab-table th {
+  padding: 0 24px 8px 0;
+  color: var(--nk-mono-muted);
+  font: 600 12px/16px system-ui, sans-serif;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-table td {
+  padding: 12px 24px 12px 0;
+  border-top: 1px solid var(--nk-mono-line);
+  font-size: 14px;
+}
+
+.nk-pane-item[data-width~="760"] .nk-itab-said {
+  display: none;
+}
+
+/* An item's Commands (actions.js, commandsPanel): under the top bar at its right on a desktop, and nearly the whole window on a phone. */
+.nk-commands {
+  position: fixed;
+  inset: 56px 8px 8px;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 16px;
+  background: var(--nk-mono-low);
+  color: var(--nk-mono-text);
+  box-shadow: 0 10px 28px -12px var(--md-sys-color-scrim, #000);
+}
+
+.nk-commands[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.nk-commands::backdrop {
+  background: none;
+}
+
+.nk-commands-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+}
+
+.nk-commands-head > h2 {
+  margin: 0;
+  font: 700 16px/24px system-ui, sans-serif;
+}
+
+.nk-commands-head > .nk-icon-action {
+  width: 44px;
+  height: 44px;
+}
+
+.nk-commands-body {
+  display: grid;
+  gap: 20px;
+  min-height: 0;
+  padding: 4px 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nk-commands-body h3 {
+  margin: 0;
+  font: 700 14px/20px system-ui, sans-serif;
+}
+
+.nk-commands-body p {
+  margin: 0 0 8px;
+  color: var(--nk-mono-muted);
+  font: 400 13px/18px system-ui, sans-serif;
+}
+
+.nk-commands-body section {
+  min-width: 0;
+}
+
+.nk-commands .nk-term-bar {
+  height: 44px;
+}
+
+.nk-commands .nk-term-copy {
+  min-height: 44px;
+}
+
+@media (min-width: 600px) {
+  .nk-commands {
+    inset: 56px 12px auto auto;
+    width: 500px;
+    max-height: calc(100vh - 72px);
+  }
+
+  .nk-commands-body {
+    padding: 4px 16px 16px;
+  }
+}
+
+/* A declared comment is no part of what is selected to paste: a shell may read it as a command. */
+.nk-commands .nk-term-comment {
+  -webkit-user-select: none;
+  user-select: none;
+}

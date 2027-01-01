@@ -4,6 +4,10 @@
 // nothing (#4854): Notices (their own notifications of the last 7 days), Audit (home-audit.js, for who may read the trail) and
 // Shortcuts (home-shortcuts.js). A card opens an item on its own screen and decides nothing.
 //
+// Beside these, the widgets the installed Reefs declare (#4853, home-widgets.js), which the person adds from a gallery (home-gallery.js):
+// none comes to a Home by itself. They are read on their own, so none of these cards waits for one, and one that asks is in
+// Attention's sum. One the person placed while the list of widgets was not read says so and keeps its place.
+//
 // The cards live in groups the person arranges (#4852, card-groups.js): with no arrangement of their own, one group, "Needs you",
 // a whole row. Theirs is kept in this browser per person and Organization (nereus.home.<person>.<organization>, ADR 0051, an
 // Organization's default home); which cards are folded is kept as any screen's (card.js, nereus.cards.home). A group whose cards ask
@@ -20,14 +24,17 @@
 // The pure part runs in node (test_home.mjs); homeScreen draws the section. Every text through textContent.
 
 import { closeMenu } from "./actions.js";
-import { groupBoard, keepGroups, put, readGroups, whereIs } from "./card-groups.js";
-import { foldToggle, foldWords, keepLayout, readLayout } from "./card.js";
+import { groupBoard, isFull, keepGroups, put, readGroups, sizeIn, whereIs } from "./card-groups.js";
+import { cardsKey, foldToggle, foldWords, keepLayout, readLayout } from "./card.js";
 import { phaseLevel } from "./environments.js";
 import { nameless, peopleOf, trailReader, whoOf } from "./home-audit.js";
+import { chooseWidgets } from "./home-gallery.js";
 import { choosePlaces, keepPlaces, readPlaces, stepPlace, tileNode, tilesOf, wordsOf } from "./home-shortcuts.js";
+import { capital, faceOf, namedOf, opensAt, widgetNode, widgetReader, withAsks, wordsOf as widgetWords } from "./home-widgets.js";
 import { PRESSING, released } from "./listrow.js";
 import { CHECK_FOR, asked } from "./onboard.js";
 import { outsideLink, siteOf } from "./outside-link.js";
+import { said as inWords } from "./reef-read.js";
 import { keepFocus, whenOf } from "./refresh.js";
 import { envStateOf, isLive, stateChip } from "./state.js";
 import { age, hasNereid, level, nereids, routeHash } from "./status.js";
@@ -57,7 +64,15 @@ export const WIDGETS = {
   "notifications/notices": { id: "notices", sizes: ["M", "L"] },
   [AUDIT]: { id: "audit", sizes: ["M", "L"] },
 };
-const sizesOf = (card) => (Object.hasOwn(WIDGETS, card) ? WIDGETS[card].sizes : []);
+const isOurs = (card) => Object.hasOwn(WIDGETS, card);
+// Whether a Reef's title is the name of a card of the portal's own, in any language: that card says whose it is. It tells two honest
+// cards apart, and is no protection: a title one letter away passes.
+const plain = (name) => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+export const isLikeOurs = (title) => Object.values(TEXTS).some(({ attention, names }) => [attention, ...Object.values(names)].some((each) => plain(each) === plain(title)));
+const sizesOf = (card) => (isOurs(card) ? WIDGETS[card].sizes : []);
+// What a card is called in the page and in Attention: a widget of a Reef's by its whole name.
+const idOf = (card) => (isOurs(card) ? WIDGETS[card].id : card);
+const pageId = (id) => `home-${id.replace("/", "_")}`;
 const APPROVALS = "#/authorization/approvals";
 const STATUS = "#/status";
 // Where the last line of a card leads; no screen lists the person's notices.
@@ -90,6 +105,8 @@ const TEXTS = {
     need: (n) => (n === 1 ? "needs your attention" : "need your attention"),
     nothing: "Nothing needs you",
     unread: (names) => `${names} not read`,
+    widgets: "Widgets",
+    unchecked: "Not everything was checked.",
     inRead: "In what was read:",
     nothingRead: "Nothing needs you in what was read.",
     sources: { approvals: "Approvals", requests: "Your requests", nereids: "Nereids", environments: "Environments", notices: "Notices", audit: "Audit" },
@@ -137,6 +154,8 @@ const TEXTS = {
     need: (n) => (n === 1 ? "precisa da sua atenção" : "precisam da sua atenção"),
     nothing: "Nada precisa de você",
     unread: (names) => `Sem leitura: ${names}`,
+    widgets: "Widgets",
+    unchecked: "Nem tudo foi verificado.",
     inRead: "No que foi lido:",
     nothingRead: "Nada precisa de você no que foi lido.",
     sources: { approvals: "Aprovações", requests: "Seus pedidos", nereids: "Nereids", environments: "Ambientes", notices: "Avisos", audit: "Auditoria" },
@@ -348,8 +367,9 @@ export function shippedOf(which, lang, offered = () => true, places = false) {
 
 // Whether the person may have a card now: one whose every source is refused, or not installed, is not theirs. Nothing says that the
 // Audit card is before the trail answered; a source asked and not answered yet may still be theirs.
-export function offeredBy(sources) {
-  return (card) => card === ATTENTION || card === SHORTCUTS || (Object.hasOwn(WIDGETS, card) && (sources || card !== AUDIT) && CARDS[WIDGETS[card].id].some((source) => (sources && (sources[source] || (source === "audit" && NOT_ASKED)) || { state: "asked" }).state !== "none"));
+// declared(card): whether a widget of a Reef's is theirs (home-widgets.js).
+export function offeredBy(sources, declared = () => false) {
+  return (card) => card === ATTENTION || card === SHORTCUTS || (!isOurs(card) ? declared(card) : (sources || card !== AUDIT) && CARDS[WIDGETS[card].id].some((source) => (sources && (sources[source] || (source === "audit" && NOT_ASKED)) || { state: "asked" }).state !== "none"));
 }
 // An arrangement as the person may see it: with no trail to read, not even the name of a card they once placed.
 export function seenIn(layout, offered) {
@@ -357,17 +377,18 @@ export function seenIn(layout, offered) {
 }
 
 // What a group says in its title, null when it has nothing to say: Attention says it for the group it is in. { lost: how many
-// of its cards were not read } or { count }, or { calm: true }, and never calm over a list the API cut.
-export function askedOf(group, found, offered) {
+// of its cards were not read } or { count }, or { calm: true }, and never calm over a list the API cut or one on its way.
+// asking(card): whether a widget of a Reef's asks.
+export function askedOf(group, found, offered, asking = () => false) {
   const all = group.cards.map(({ card }) => card).filter(offered);
-  const mine = all.filter((card) => ASKS.includes(WIDGETS[card].id));
+  const mine = all.filter((card) => ASKS.includes(idOf(card)) || asking(card));
   if (!mine.length || all.includes(ATTENTION)) {
     return null;
   }
-  const drawn = found.cards.filter(({ id }) => mine.some((card) => WIDGETS[card].id === id));
+  const drawn = found.cards.filter(({ id }) => mine.some((card) => idOf(card) === id));
   const lost = drawn.filter((card) => card.lost.length).length;
   const count = drawn.reduce((sum, card) => sum + card.count, 0);
-  return lost ? { lost } : count ? { count } : drawn.some((card) => card.cut) ? null : { calm: true };
+  return lost ? { lost } : count ? { count } : drawn.some((card) => card.cut || card.pending) ? null : { calm: true };
 }
 
 // ---- The screen.
@@ -418,8 +439,21 @@ export function homeScreen(deps) {
   const trail = trailReader({ get: deps.get, wait: CHECK_FOR });
   // The Users' names, for who made a change: read when somebody has none yet, and never again for the same ones.
   let people = new Map();
-  let wanted = "";
-  let folds = readLayout("home", ids);
+  let wantedNames = "";
+  // The Reefs' widgets, read on their own. What reads a field is loaded only for who is offered one.
+  const widgets = widgetReader({ get: deps.get, wait: CHECK_FOR, builtIn: isOurs, changed: () => widgetsCame(), values: async () => (await import("./reef-screen.js")).valueOf });
+  const widgetOf = (card) => widgets.list().items.get(card) || null;
+  const isOffered = (card) => Boolean(widgetOf(card)) && (widgets.reading(widgetOf(card)) || {}).state !== "none";
+  const offeredNow = () => offeredBy(state.sources, isOffered);
+  // The names of the widgets folded, which no list says yet.
+  const foldedWidgets = () => {
+    try {
+      return JSON.parse(globalThis.localStorage.getItem(cardsKey("home"))).collapsed.filter((id) => typeof id === "string" && namedOf(id));
+    } catch {
+      return [];  // none kept
+    }
+  };
+  let folds = readLayout("home", [...ids, ...foldedWidgets()]);
   // The person's own arrangement, null when they have none, and whose it is: another Organization has another.
   let own = null;
   let whose = null;
@@ -436,13 +470,51 @@ export function homeScreen(deps) {
       own = key ? readGroups(key, sizesOf) : null;
       places = key ? readPlaces(placesKey()) : [];
     }
-    const offered = offeredBy(state.sources);
+    const offered = offeredNow();
     if (!own) {
       return shippedOf("top", deps.lang(), offered, places.length > 0);
     }
     // A card they could not have when they arranged theirs comes when they can, at the end of the first group.
     const come = state.sources ? (own.later || []).filter((card) => offered(card) && !whereIs(own, card)) : [];
-    return seenIn(come.length ? { groups: own.groups.map((group, at) => (at ? group : { ...group, cards: [...group.cards, ...come.map((card) => ({ card, size: "M" }))] })) } : own, offered);
+    const layout = seenIn(come.length ? { groups: own.groups.map((group, at) => (at ? group : { ...group, cards: [...group.cards, ...come.map((card) => ({ card, size: "M" }))] })) } : own, offered);
+    // A Reef may offer fewer sizes of a widget than when it was placed.
+    return { ...layout, groups: layout.groups.map((group) => ({ ...group, cards: group.cards.map((each) => (widgetOf(each.card) ? { ...each, size: sizeIn(widgetOf(each.card).sizes, each.size) } : each)) })) };
+  };
+  // The widgets to read: the ones placed, the ones that ask while Attention sums them, and every one while the gallery shows them.
+  let browsing = false;
+  const wanted = () => {
+    const layout = arrangement();
+    const sums = whereIs(layout, ATTENTION);
+    return [...widgets.list().items.values()].filter((each) => browsing || whereIs(layout, each.card) || (sums && each.asks));
+  };
+  const hearWidgets = (asks) => widgets.tick({ asks, wanted });
+  const faceNow = (widget) => faceOf(widget, widgets.reading(widget), { lang: deps.lang(), clock: deps.clock(), valueOf: widgets.valueOf() });
+  let coming = false;
+  async function widgetsCame() {
+    if (coming) {
+      return;
+    }
+    coming = true;
+    await released(doc);
+    coming = false;
+    if (state.sources) {
+      redraw();
+    }
+  }
+  // A Reef by the name its own cards have here, else its own.
+  const reefName = (reef) => {
+    const card = Object.keys(WIDGETS).find((each) => each.startsWith(`${reef}/`));
+    return card ? t().reefs[WIDGETS[card].id] : capital(reef);
+  };
+  const wayOf = (widget) => {
+    const screens = deps.screens ? deps.screens() : { known: false };
+    const href = screens.known && opensAt(widget, screens.has);
+    if (!href) {
+      return null;
+    }
+    const way = link(widgetWords(deps.lang()).open(reefName(widget.reef)), href, "text");
+    way.dataset.kind = widget.card;
+    return way;
   };
   // Read again where another tab may have changed it.
   const again = () => {
@@ -485,30 +557,37 @@ export function homeScreen(deps) {
   const when = (time) => whenOf(time, { lang: deps.lang(), clock: deps.clock() });
 
   let heard = "";
-  function drawAttention({ total, parts: found, lost, read, cut }) {
+  function drawAttention({ total, parts: found, lost, unread, read, cut, pending }) {
     const words = t();
-    const text = lost.length ? words.unread(lost.map((source) => words.sources[source]).join(", ")) : total ? words.need(total) : cut ? words.nothingRead : words.nothing;
+    // A widget not read takes the headline only where there is no count for it to hide.
+    const silent = lost.length > 0 || (!total && unread.length > 0);
+    const text = silent ? words.unread([...lost.map((source) => words.sources[source]), ...unread].join(", ")) : total ? words.need(total) : pending ? words.reading : cut ? words.nothingRead : words.nothing;
     if (heard !== `${total} ${text}`) {
       heard = `${total} ${text}`;
-      const lead = lost.length ? glyph("attention", "error") : total ? h("b", "home-count", String(total)) : cut ? glyph("attention", "quiet") : glyph("ready", "ok");
+      const lead = silent ? glyph("attention", "error") : total ? h("b", "home-count", String(total)) : pending ? "" : cut ? glyph("attention", "quiet") : glyph("ready", "ok");
       said.replaceChildren(lead, " ", h("span", "", text));
     }
-    const lead = !lost.length || !read ? "" : total ? words.inRead : words.nothingRead;
+    const lead = !silent || !read ? "" : total ? words.inRead : words.nothingRead;
     const layout = arrangement();
-    parts.replaceChildren(...(lead ? [h("span", "home-lead", lead)] : []), ...found.map(({ id, count }) => {
+    parts.replaceChildren(...(lead ? [h("span", "home-lead", lead)] : []), ...found.map(({ id, count, name }) => {
+      const part = name ? `${name}: ${count}` : words.parts[id](count);
       // A part whose card the person took off leads to its screen.
-      if (!whereIs(layout, Object.keys(WIDGETS).find((card) => WIDGETS[card].id === id))) {
-        const away = link(words.parts[id](count), LISTS[id], "text");
+      if (!whereIs(layout, name ? id : Object.keys(WIDGETS).find((card) => WIDGETS[card].id === id))) {
+        const href = name ? wayOf(widgetOf(id))?.hash : LISTS[id];
+        if (!href) {
+          return h("span", "home-quiet", part);
+        }
+        const away = link(part, href, "text");
         away.classList.add("home-part");
         return away;
       }
-      const node = button(words.parts[id](count), "jump", { kind: id, variant: "text" });
+      const node = button(part, "jump", { kind: id, variant: "text" });
       node.classList.add("home-part");
       return node;
-    }));
+    }), ...(!silent && unread.length ? [h("span", "home-quiet", words.unread(unread.join(", ")))] : []));
     parts.hidden = !parts.childNodes.length;
     // At its smallest Attention is its sum alone, and still says what was not read.
-    parts.toggleAttribute("data-lead", Boolean(lead));
+    parts.toggleAttribute("data-lead", Boolean(lead) || unread.length > 0);
   }
 
   function rowNode(row, act) {
@@ -631,7 +710,7 @@ export function homeScreen(deps) {
     const kept = new Map();
     const shown = all.flatMap((group, at) => {
       const found = group.cards.flatMap(({ card, size }) => {
-        const node = card === ATTENTION ? attention : cardOf(card);
+        const node = card === ATTENTION ? attention : cardOf(card, size);
         if (node) {
           node.dataset.span = size;
         }
@@ -653,7 +732,7 @@ export function homeScreen(deps) {
     });
     shells = kept;
     // With an answer on its way nobody knows yet that there is nothing, whoever asks and whatever they placed.
-    const waits = !state.sources || !state.sources.audit || !state.sources.notices;
+    const waits = !state.sources || !state.sources.audit || !state.sources.notices || widgets.list().state === "reading";
     arrange(groups, shown.length ? shown : [h("p", "home-quiet home-empty", waits ? t().reading : all.some(({ cards }) => cards.length) ? t().away : t().empty)], shown.find((node) => node.contains(attention)));
   }
   // The children of a node, one of them (still) never taken out while it stays.
@@ -690,6 +769,10 @@ export function homeScreen(deps) {
     }
     groups.hidden = board.arranging();
     if (board.arranging()) {
+      // Nothing to offer to a person whose reads were taken away: Arrange is ending.
+      if (state.sources) {
+        drawGallery();
+      }
       return;
     }
     pane.setAttribute("aria-label", t().home);
@@ -699,30 +782,120 @@ export function homeScreen(deps) {
       return;
     }
     const found = viewOf(state.sources, { lang: deps.lang(), when, projectName: deps.projectName, user: user(), origin: view.location.origin, people });
-    drawAttention(found.attention);
-    const offered = offeredBy(state.sources);
+    const listed = widgets.list().state;
+    const faces = new Map(wanted().map((widget) => [widget.card, faceNow(widget)]));
+    drawAttention(summed(found.attention, [...faces.values()]));
+    const offered = offeredNow();
     const nodes = new Map(found.cards.map((card) => [card.id, card]));
     const layout = arrangement();
     if (places.length) {
       nodes.set("shortcuts", { id: "shortcuts", count: places.length, rows: [], more: 0, lost: [], at: null, cut: null, tiles: tiles() });
     }
-    drawGroups(layout, (card) => {
-      const drawn = Object.hasOwn(WIDGETS, card) && nodes.get(WIDGETS[card].id);
-      return drawn ? cardNode(drawn) : null;
-    }, (group) => saidOf(askedOf(group, found, offered)));
+    // A card placed whose Reef the list does not name now: whether it asks is not known, so its group is never calm.
+    const unlisted = listed === "lost" ? layout.groups.flatMap(({ cards }) => cards.map(({ card }) => card)).filter((card) => !isOurs(card) && !widgetOf(card) && namedOf(card)) : [];
+    const asking = { cards: [...found.cards, ...unlisted.map((card) => ({ id: card, count: 0, lost: [], cut: null, pending: true })), ...[...faces.values()].filter((face) => face.asks).map((face) => ({ id: face.card, count: face.count, lost: face.state === "lost" ? [face.card] : [], cut: null, pending: face.state === "reading" }))] };
+    drawGroups(layout, (card, size) => {
+      if (isOurs(card)) {
+        return nodes.has(idOf(card)) ? cardNode(nodes.get(idOf(card))) : null;
+      }
+      const face = faces.get(card) || (listed === "lost" && namedOf(card) ? { ...namedOf(card), card, state: "unlisted" } : { state: "none" });
+      return face.state === "none" ? null : widgetNode(doc, isLikeOurs(face.name) ? { ...face, name: `${reefName(face.reef)} · ${face.name}` } : face, {
+        id: pageId(card), size, folded: folds.collapsed.includes(card), lang: deps.lang(), when, glyph: () => glyph("attention", "error"), way: widgetOf(card) && wayOf(widgetOf(card)),
+      });
+    }, (group) => saidOf(askedOf(group, asking, (card) => offered(card) || unlisted.includes(card), (card) => unlisted.includes(card) || Boolean(widgetOf(card) && widgetOf(card).asks))));
     body.inert = false;
     split.loading(frameNode, false);
+    // Another arrangement came, as another Organization's: its widgets are read now, not in the next round.
+    const unread = () => wanted().filter((widget) => !widgets.reading(widget));
+    if (unread().length) {
+      widgets.tick({ wanted: unread });
+    }
   }
   const redraw = () => keepFocus(frameNode, draw);
+  // Attention with what the Reefs' widgets ask. With the list not read, nobody knows which ones ask, and it says so.
+  function summed(attention, faces) {
+    const listed = widgets.list().state;
+    const sum = withAsks(attention, faces, ({ reef, name }) => `${reefName(reef)} · ${name}`);
+    // The names of two at most: a Reef with many widgets never fills the line.
+    const unread = sum.unread.length > 2 ? [`${sum.unread.length} widgets`] : sum.unread;
+    return { ...sum, unread: [...unread, ...(listed === "lost" ? [t().widgets] : [])], pending: sum.pending || listed === "reading" };
+  }
 
   // ---- Arrange: the groups' board in the page's place, one step of the history, so a phone's back ends it as Done does.
   let leave = () => {};
+  // The gallery over it, drawn again when something came; nothing while it is closed.
+  let drawGallery = () => {};
+  const shownAs = (more) => ({ state: "shown", draw: "stat", figure: "", unit: "", line: "", chip: null, share: null, parts: [], rows: [], ...more });
+  // A card of the portal's own as the gallery shows it.
+  function faceOfOurs(card, found) {
+    const words = t();
+    const { id } = WIDGETS[card];
+    if (card === ATTENTION) {
+      const { total, lost, unread, pending, cut } = found.attention;
+      if (lost.length || (!total && unread.length)) {
+        return { state: "lost" };
+      }
+      if (total) {
+        return shownAs({ figure: String(total), unit: words.need(total) });
+      }
+      return pending ? { state: "reading" } : { state: "empty", empty: cut ? words.nothingRead : words.nothing };
+    }
+    if (card === SHORTCUTS) {
+      return shownAs({ figure: String(places.length), unit: words.subs[id](places.length), line: places.slice(0, 3).map(({ name }) => name).join(", ") });
+    }
+    if (CARDS[id].some((source) => !state.sources[source])) {
+      return { state: "reading" };
+    }
+    const { count, rows, lost, cut, passed } = found.cards.find((each) => each.id === id) || { count: 0, rows: [], lost: [] };
+    // A zero is said only of what was checked whole, as on the card itself.
+    return lost.length ? { state: "lost" } : !count && (cut || passed) ? { state: "empty", empty: words.unchecked } : shownAs({ figure: String(count), unit: words.subs[id](count), line: rows.length ? rows[0].title : "" });
+  }
+  function offers() {
+    const lang = deps.lang();
+    const offered = offeredNow();
+    const found = viewOf(state.sources, { lang, when, projectName: deps.projectName, user: user(), origin: view.location.origin, people });
+    found.attention = summed(found.attention, wanted().map(faceNow));
+    const { items, about } = widgets.list();
+    const ours = Object.keys(WIDGETS).filter(offered).map((card) => ({ card, name: card === ATTENTION ? t().attention : t().names[WIDGETS[card].id], about: about.has(card) ? inWords(about.get(card), lang) : "", sizes: sizesOf(card), face: faceOfOurs(card, found) }));
+    const theirs = [...items.values()].filter(({ card }) => offered(card)).map((widget) => {
+      const face = faceNow(widget);
+      // What asks, with nothing waiting, is offered all the same.
+      return { card: widget.card, name: face.name, about: inWords(widget.about, lang), sizes: widget.sizes, face: face.state === "none" ? { ...face, state: "empty" } : face };
+    });
+    const reefs = new Map();
+    for (const each of [...ours, ...theirs]) {
+      const [reef] = each.card.split("/");
+      reefs.set(reef, [...(reefs.get(reef) || []), each]);
+    }
+    const screens = deps.screens ? deps.screens().items : [];
+    return [...reefs].map(([reef, cards]) => {
+      const screen = screens.find(({ id }) => id === reef || id.startsWith(`${reef}/`));
+      return { reef, name: reefName(reef), icon: () => glyphOf((screen && screen.icon) || (reef === "portal" ? "home" : "hexagon")), cards };
+    }).sort((one, other) => one.name.localeCompare(other.name, lang));
+  }
+  // A card's row in Arrange: null for one not available to the person; one nobody could ask about keeps its place and its name.
+  function aboutNow(card) {
+    const widget = widgetOf(card);
+    if (isOurs(card)) {
+      return offeredNow()(card) ? { name: card === ATTENTION ? t().attention : t().names[WIDGETS[card].id], line: t().reefs[WIDGETS[card].id], sizes: sizesOf(card) } : null;
+    }
+    const named = widget || widgets.list().state === "read" ? null : namedOf(card);
+    return named ? { name: named.name, line: `${reefName(named.reef)} · ${t().lost}`, sizes: [] } : isOffered(card) ? { name: inWords(widget.title, deps.lang()), line: reefName(widget.reef), sizes: widget.sizes } : null;
+  }
   const board = groupBoard(arranger, {
     lang: deps.lang,
-    cards: () => Object.keys(WIDGETS).filter(offeredBy(state.sources)),
-    about: (card) => (offeredBy(state.sources)(card) ? { name: WIDGETS[card].id === "attention" ? t().attention : t().names[WIDGETS[card].id], line: t().reefs[WIDGETS[card].id], sizes: sizesOf(card) } : null),
-    shipped: () => shippedOf("top", deps.lang(), offeredBy(state.sources), places.length > 0),
-    starts: () => ["top", "side"].map((id) => ({ id, label: t().starts[id], layout: shippedOf(id, deps.lang(), offeredBy(state.sources), places.length > 0) })),
+    cards: () => [...Object.keys(WIDGETS), ...widgets.list().items.keys()].filter(offeredNow()),
+    about: aboutNow,
+    gallery: async (anchor, { placed, add, remove }) => {
+      browsing = true;
+      hearWidgets(false);
+      await chooseWidgets(anchor, {
+        lang: deps.lang(), offers, list: () => widgets.list().state, retry: () => hearWidgets(true), watch: (run) => { drawGallery = run; }, layer: deps.layer, board: { placed, add, remove },
+      });
+      browsing = false;
+    },
+    shipped: () => shippedOf("top", deps.lang(), offeredNow(), places.length > 0),
+    starts: () => ["top", "side"].map((id) => ({ id, label: t().starts[id], layout: shippedOf(id, deps.lang(), offeredNow(), places.length > 0) })),
     now: () => held,
     change: (next) => {
       held = settled(next);
@@ -766,9 +939,10 @@ export function homeScreen(deps) {
     }
     const { layout, own: theirs } = held;
     if (!theirs) {
-      return { ...held, places: next, layout: shippedOf("top", deps.lang(), offeredBy(state.sources), next.length > 0) };
+      return { ...held, places: next, layout: shippedOf("top", deps.lang(), offeredNow(), next.length > 0) };
     }
-    if (next.length <= places.length || whereIs(layout, SHORTCUTS)) {
+    // A full Home takes no card more: the places are kept, and the gallery gives their card once there is room.
+    if (next.length <= places.length || whereIs(layout, SHORTCUTS) || isFull(held)) {
       return { ...held, places: next };
     }
     const last = layout.groups.length - 1;
@@ -800,7 +974,7 @@ export function homeScreen(deps) {
     }
     again();
     const layout = arrangement();
-    const kept = own && !offeredBy(state.sources)(AUDIT) ? whereIs(own, AUDIT) : null;
+    const kept = own && !offeredNow()(AUDIT) ? whereIs(own, AUDIT) : null;
     held = settled({ layout, own: Boolean(own), places, later: (own && own.later) || [], hidden: kept && { key: own.groups[kept.group].key, at: kept.at, item: kept.entry } });
     frameNode.toggleAttribute("data-arranging", true);
     board.start();
@@ -815,8 +989,8 @@ export function homeScreen(deps) {
       return;
     }
     closeMenu();
-    // The choice of the places goes with the mode: the kit's modal answers nothing once its box is gone.
-    doc.querySelectorAll("dialog.home-places").forEach((each) => each.remove());
+    // The choice of the places and the gallery go with the mode: the kit's modal answers nothing once its box is gone.
+    doc.querySelectorAll("dialog.home-places, dialog.home-gallery").forEach((each) => each.remove());
     const focused = arranger.contains(doc.activeElement) || doc.activeElement === doc.body;
     board.stop();
     frameNode.removeAttribute("data-arranging");
@@ -839,14 +1013,14 @@ export function homeScreen(deps) {
   // Whether there are names to draw now.
   async function namePeople({ items }) {
     const ids = items.map(({ actor }) => `${actor.issuer} ${actor.id}`).sort().join();
-    if (ids === wanted || !nameless(items, people)) {
+    if (ids === wantedNames || !nameless(items, people)) {
       return false;
     }
     const found = await asked(deps.get, { url: USERS }, CHECK_FOR);
     if (!state.sources || state.sources.audit.items !== items || !(found.ok || found.status === 403)) {
       return false;
     }
-    wanted = ids;
+    wantedNames = ids;
     people = peopleOf(found.ok ? found.body.items : []);
     return true;
   }
@@ -866,8 +1040,10 @@ export function homeScreen(deps) {
     lostRights += 1;
     trail.forget();
     people = new Map();
-    wanted = "";
+    wantedNames = "";
     heardAt = 0;
+    widgets.forget();
+    hearWidgets(true);
     if (state.sources) {
       state.sources = { ...state.sources, audit: UNTOLD };
       redraw();
@@ -929,7 +1105,8 @@ export function homeScreen(deps) {
       state.sources = null;
       trail.forget();
       people = new Map();
-      wanted = "";
+      wantedNames = "";
+      widgets.forget();
       leave();
       state.live = { updated: null, reading: false, failed: false };
       draw();
@@ -971,6 +1148,7 @@ export function homeScreen(deps) {
       });
     }
     hear(asks);
+    hearWidgets(asks);
     return state.reading;
   }
 
@@ -1003,7 +1181,7 @@ export function homeScreen(deps) {
       keepLayout("home", folds);
       redraw();
     } else if (act === "jump") {
-      const card = groups.querySelector(`#home-${kind}`);
+      const card = doc.getElementById(pageId(kind));
       card.scrollIntoView({ block: "nearest" });
       card.focus({ preventScroll: true });
     } else if (act === "retry") {

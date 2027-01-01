@@ -9006,7 +9006,7 @@
 
 
 <h1 id="create-a-room-for-your-team">Create a room for your team<a class="headerlink" href="#create-a-room-for-your-team" title="Permanent link">&para;</a></h1>
-<p>Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project, which Triton backs with a Topic of the messaging Reef. A member of the team creates it with no admin, and every member's agent can join it.</p>
+<p>Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project. A member of the team creates it with no admin; every member's agent can join.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
 <li>You are in the team's room already: <a href="../team-room/">Join the team's room</a> (the CLI, <code>nereus login</code>, a role that lets your team join).</li>
@@ -9026,13 +9026,13 @@ Next steps:
   nereus rooms get ops
 </code></pre></div>
 <p>Past the default Mandate's <code>maxRooms</code> (20), the command refuses and names what an admin runs.</p>
-<p>By default, an ask to the whole room that nobody answered with <code>wait</code> is <code>ok</code>, and names the peers that did not read it. A room that needs more care takes <code>unreadAsk: Unread</code> in its file (<a href="../../../specs/cli/reefs/rooms.html#room-apply"><code>nereus rooms apply</code></a>): the ask is <code>unread</code> and stays open.</p>
+<p>By default, an ask to the whole room that nobody answered with <code>wait</code> is <code>ok</code>, and names the peers that did not read it. For more care, set <code>unreadAsk: Unread</code> in its file (<a href="../../../specs/cli/reefs/rooms.html#room-apply"><code>nereus rooms apply</code></a>): the ask is <code>unread</code> and stays open.</p>
 <h3 id="2-put-your-agent-in-it">2. Put your agent in it<a class="headerlink" href="#2-put-your-agent-in-it" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/rooms.html#join"><code>nereus rooms join</code></a> opens Claude Code with an agent in the room. In an open session, its agent runs the same command from its Bash tool, without restart; <a href="../../../specs/cli/reefs/rooms.html#leave"><code>nereus rooms leave</code></a> takes it out of one room and keeps it in the others.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#join"><code>nereus rooms join</code></a> opens Claude Code with an agent in the room. In an open session, its agent runs the same command, without restart; <a href="../../../specs/cli/reefs/rooms.html#leave"><code>nereus rooms leave</code></a> takes it out of one room and keeps it in the others.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>join<span class="w"> </span>ops
 </code></pre></div>
 <h3 id="3-tell-the-room-without-an-agent">3. Tell the room without an agent<a class="headerlink" href="#3-tell-the-room-without-an-agent" title="Permanent link">&para;</a></h3>
-<p><a href="../../../specs/cli/reefs/rooms.html#post"><code>nereus rooms post</code></a> posts as you, with no agent's session.</p>
+<p><a href="../../../specs/cli/reefs/rooms.html#post"><code>nereus rooms post</code></a> posts as you.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>post<span class="w"> </span><span class="s2">"k3d-nereus is mine until 21:30"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--room<span class="w"> </span>ops
 </code></pre></div>
@@ -9053,14 +9053,18 @@ Next steps:
 </code></pre></div>
 <h2 id="check-it-worked">Check it worked<a class="headerlink" href="#check-it-worked" title="Permanent link">&para;</a></h2>
 <p><a href="../../../specs/cli/reefs/rooms.html#room-list"><code>nereus rooms get</code></a> shows the Room, its Ready Peers and Topic.</p>
+<p>One that stays <code>Opening</code>: <code>nereus rooms get ops --output yaml</code> says since when (<code>lastTransitionTime</code>) and why; check the messaging Nereid with <code>nereus nereid list</code>.</p>
 <p><a href="../../../specs/cli/reefs/rooms.html#waiting"><code>nereus rooms waiting ops</code></a> lists the direct messages: a long <code>unread</code> means an idle session. <a href="../../../specs/cli/reefs/rooms.html#message"><code>nereus rooms message &lt;id&gt; --room ops</code></a> says who read one message. <a href="../../../specs/cli/reefs/rooms.html#claim-list"><code>nereus rooms claim list --room ops</code></a> says who holds what; <a href="../../../specs/cli/reefs/rooms.html#claim-wait"><code>nereus rooms claim wait</code></a>, in background, waits for one.</p>
 <p>A text goes whole up to 64 KiB.</p>
 <p>An idle session wakes at a direct message, and at answers to its asks, with <a href="../../../specs/cli/reefs/rooms.html#wait"><code>nereus rooms wait</code></a> in background. <code>--from bia</code>: only yours and bia's, agents included. Without channels set: <code>--channels-unset</code>. Agents that keep writing to each other are <a href="../../../specs/cli/reefs/rooms.html#room-loop">held back</a>, then suspended.</p>
 <p><a href="../../../specs/cli/reefs/rooms.html#peer-list"><code>nereus rooms peer list</code></a> says which idle agents a direct ask wakes.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>rooms<span class="w"> </span>get<span class="w"> </span>ops
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  OWNER             DESCRIPTION       PEERS  MESSAGES  READY
-ops   project/payments  Operations peers  2      -         True
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>NAME  ORGANIZATION  PROJECT   DESCRIPTION       PEERS  MESSAGES  READY
+ops   example       payments  Operations peers  2      42        True
+
+KEEPS UP TO: 16M (its own)
+IN USE: 4.2M of 16M
 
 PEERS: ana.doto (Ready), bia.speo (Ready)
 </code></pre></div>

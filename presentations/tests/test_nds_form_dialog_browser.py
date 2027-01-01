@@ -28,6 +28,28 @@ def test_it_opens_in_both_widths_and_gives_the_focus_back(opened, state, size, w
   page.wait_for_function("(state) => document.activeElement.dataset.ndsState === state", arg=state)
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("size", [(1280, 800), (390, 844)], ids=["desk", "phone"])
+def test_the_one_found_is_confirmed_and_who_may_not_list_is_suggested_nobody(opened, size, theme):
+  page = opened("form-dialog", *size, theme=theme)
+  page.locator('[data-nds-state="found"]').click()
+  page.wait_for_function("() => document.querySelector('.nk-search-list[data-found] .nk-search-list-found').textContent === 'Found ana: Ana Example'")
+  page.keyboard.press("Escape")
+  page.locator('[data-nds-state="many"]').click()
+  page.locator('input[name="user"]').fill("worker")
+  page.wait_for_function("() => document.querySelectorAll('[role=option]').length === 50 && document.querySelector('.nk-search-list-more').textContent.includes('Type more')")
+  for _ in range(2):
+    page.keyboard.press("Escape")
+  page.locator('[data-nds-state="looking"]').click()
+  page.locator('input[name="user"]').fill("ana")
+  page.wait_for_function("() => document.querySelector('.nk-search-list-none').textContent === 'Looking people up…'")
+  for _ in range(2):
+    page.keyboard.press("Escape")
+  page.locator('[data-nds-state="locked"]').click()
+  page.locator('input[name="user"]').fill("ana")
+  page.wait_for_function("() => { const field = document.querySelector('input[name=user]'); return field.value === 'ana' && !field.hasAttribute('role') && !document.querySelector('[role=option]'); }")
+
+
 @pytest.mark.parametrize("state, selector, says", [
   ("refused", ".nk-form-dialog-status", "1 field to fix"), ("saving", ".nk-form-dialog-status", "The form is locked until the API answers."),
   ("failed", ".nk-form-dialog-fail b", "Role deploy-reader was not created"), ("leaving", ".nk-dialog-title", "Discard what you typed?"),

@@ -483,9 +483,10 @@ const COPIED_MS = 2000;
 // The terminal: the decks' palette, three dots and where it runs in its title bar, and Copy, which says "Copied" for two
 // seconds once the command is on the clipboard. When the clipboard refuses, the command is selected for a copy by hand,
 // and the button says so: it never says "Copied" for what was not.
-export function terminal(doc, command, where = "~") {
+// comment: a line over the command, which Copy leaves out.
+export function terminal(doc, command, where = "~", comment = "") {
   const shown = formatCommand(command);
-  const { box, bar, pre } = termOf(doc, tokensOf(shown), where);
+  const { box, bar, pre } = termOf(doc, [...(comment ? [[["comment", `# ${comment}`]]] : []), ...tokensOf(shown)], where);
   const copy = doc.createElement("button");
   copy.type = "button";
   copy.className = "nk-term-copy";
@@ -508,6 +509,10 @@ export function terminal(doc, command, where = "~") {
     const refused = () => {
       const range = doc.createRange();
       range.selectNodeContents(pre);
+      // The command alone, as Copy writes it: not the comment over it nor the break after that.
+      if (comment) {
+        range.setStart(pre, 2);
+      }
       const chosen = doc.defaultView.getSelection();
       chosen.removeAllRanges();
       chosen.addRange(range);
@@ -770,6 +775,41 @@ export function commandModal(anchor, command, words = {}, { yaml = null, view = 
   return shown.then((answer) => {
     clearTimeout(timer);
     return answer;
+  });
+}
+
+// An item's Commands (#4867, nds/patterns/item-tabs): each command with what it is for, in the terminal, a comment before it and one
+// option a line. commands: [{ title, line, command, comment }], words: { commands, copy, copied, selected, close }. At the top right on a desktop, the whole width on
+// a phone. Resolves once it closes, and the focus goes back to from.
+export function commandsPanel(from, commands, words) {
+  const doc = from.ownerDocument;
+  const made = (tag, className, text = "") => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  return modal(from, (box, close) => {
+    box.className = "nk-commands";
+    box.setAttribute("aria-label", words.commands);
+    const shut = made("button", "nk-icon-action");
+    shut.type = "button";
+    shut.append(icon(doc, "close"));
+    shut.setAttribute("aria-label", words.close);
+    shut.title = words.close;
+    shut.addEventListener("click", () => close(false));
+    const head = made("header", "nk-commands-head");
+    head.append(made("h2", "", words.commands), shut);
+    const body = made("div", "nk-commands-body");
+    for (const { title, line, command, comment } of commands) {
+      const shown = terminal(doc, command, "bash", comment);
+      shown.querySelector(".nk-term-copy").setAttribute("aria-label", `${words.copy}: ${title}`);
+      const part = made("section", "");
+      part.append(made("h3", "", title), made("p", "", line), shown);
+      body.append(part);
+    }
+    box.append(head, body);
+    return shut;
   });
 }
 

@@ -9575,6 +9575,8 @@ nereus  example       -         Ready    3      128       4m            12d
 ops     example       payments  Pending  2      -         -             1m
 </code></pre></div>
 <p><code>MESSAGES</code> counts the messages to the whole room that it holds, once a minute, and <code>LAST MESSAGE</code> says how long ago the last one came. Direct messages are not counted.</p>
+<p><code>KEEPS UP TO</code> is the most the Room keeps, its own limit or its Mandate's. <code>IN USE</code> is how much of it is taken, direct messages included, counted once a minute. Past the limit, its oldest messages are dropped.</p>
+<p><code>get</code> has a line <code>STATUS</code> only for a Room that is not Ready: <code>Opening</code> while it is being made for the first time, or why it is not Ready.</p>
 <p>The portal lists Rooms, Peers and Sessions under <strong>Rooms</strong>. An opened Room says its owner, what it keeps and why it is not Ready, with <strong>Delete</strong> for who may.</p>
 <p>A Peer has <strong>Delete</strong> for the person it works for and for who administers the instance. One that is connected is refused.</p>
 <p>A Session is only read too: its room, when it started and ended, and its messages. Who came and went stays with the CLI.</p>

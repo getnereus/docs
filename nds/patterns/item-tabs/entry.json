@@ -1,0 +1,72 @@
+{
+ "name": "item-tabs",
+ "title": "Item in tabs",
+ "kind": "pattern",
+ "line": "An opened item: a header that stays, and tabs joined to their panel.",
+ "drawing": "<span class=\"nds-box nds-pad\"> <b>ops</b> <span class=\"nds-row\"><span class=\"nds-command\">Overview</span><span class=\"nds-pad\">Messages</span><span class=\"nds-pad\">Details</span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar nds-short\"></span></span> </span>",
+ "maturity": "Alpha",
+ "version": "0.1.0",
+ "proposed": {
+  "by": "ellie",
+  "date": "2027-01-01"
+ },
+ "mockup": "docs/specs/portal-pattern/item-screen.html",
+ "modules": [
+  "controllers/nereus-portal/static/item-tabs.js",
+  "controllers/nereus-portal/static/item-top.js",
+  "controllers/nereus-portal/static/item-levels.js",
+  "controllers/nereus-portal/static/reef-screen.js",
+  "controllers/nereus-portal/static/reef-read.js",
+  "controllers/nereus-portal/static/room-latest.js",
+  "controllers/nereus-portal/static/state.js",
+  "controllers/nereus-portal/static/actions.js",
+  "controllers/nereus-portal/static/kit.css"
+ ],
+ "summary": "The header stays: the name with its state beside it, Edit and the more menu (Show YAML, then Delete). Refresh and Commands are two icons alone at the top right, on every item and every tab. Under the header a row of tabs, the open one joined to its panel, as a folder's tab is: known by its shape and not by its colour alone. Only the open panel scrolls. Overview has what the item is, a row for each other tab and, of one that is not Ready, why, with a button to Details. The open tab is in the address (?tab=), and Back leaves the item.",
+ "usage": {
+  "when": [
+   "An opened item with more than its fields to show: what names it, what it holds, its commands."
+  ],
+  "not-when": [
+   "A list: its rows and its table keep the state chip and the facts.",
+   "A kind with nothing to say beyond its fields: with no sentence declared, its item stays a card per subject.",
+   "The kinds of a Reef: they are the tabs of the screen, in the shell's row."
+  ],
+  "states": [
+   "ready: what the item is, in the values it has, and a row for each other tab.",
+   "not-ready: a neutral notice on top, what is still being done, with a button to Details.",
+   "failed: the same notice in the error's tone, with the Nereid's words, and a mark on the tab Details.",
+   "empty: it is Ready and nothing uses it yet, said only once what would tell was read.",
+   "refreshing: the icon turns and its name says Refreshing; the time of the last read is beside it on a phone and in the status line on a desktop."
+  ],
+  "content": [
+   "Overview first and Details last; between them one tab for each thing the item holds, counted when the count was read.",
+   "Commands: a title, a line, the command with a comment before it and an option a line, and Copy, which leaves the comment out.",
+   "A tab's own action, such as Watch live, inside its panel."
+  ],
+  "do": [
+   "Move by a press, the arrow keys, Home and End, and on a phone by a swipe of the panel.",
+   "Keep the other panels out of the way of the keys and of a screen reader.",
+   "Let a long list scroll inside its panel, and the row of tabs by itself.",
+   "Say what the API refused in the tab it belongs to, and draw the others."
+  ],
+  "dont": [
+   "Change the tab from a scroll that goes down, or from one of the row of tabs.",
+   "Add a step to Back for a tab.",
+   "Put the item's own action in the top bar, or refresh inside a panel.",
+   "Show a count that was not read."
+  ]
+ },
+ "follows": [
+  "messages",
+  "layout",
+  "accessibility",
+  "refresh-and-live"
+ ],
+ "components": [
+  "state-chip",
+  "item-header",
+  "refresh",
+  "command-button"
+ ]
+}

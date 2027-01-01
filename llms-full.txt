@@ -886,9 +886,15 @@ To change what the profile installs, write it under `installation.profile.nereid
 
 The metrics Reef scrapes every 30s; `--set metrics.scrapeInterval=15s` changes it, from 10s to 60s, before thetis creates its Mandate ([#2199](https://github.com/getnereus/nereus/issues/2199)).
 
-If Helm stops with `core-cluster-roles` or `core-crds` `in the cluster is not the one this chart installs`, an object took the name of a policy that limits the Nereus API ([ADR 0044](https://docs.getnereus.dev/adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings), the API never lifts its own guards). See who made it, run the two commands of the line, then install again: the chart starts the API.
+If Helm stops with `core-cluster-roles`, `core-crds` or `core-field-manager` `in the cluster is not the one this chart installs`, an object took the name of a policy that guards the Nereus API ([ADR 0044](https://docs.getnereus.dev/adr/0044-the-api-never-lifts-its-own-guards/#what-each-cut-brings), the API never lifts its own guards). See who made it, run the line's two commands, then install again.
 
-The line may name only a mark, such as `kubectl.kubernetes.io/last-applied-configuration` or `app.kubernetes.io/instance`. If you know which tool left it, remove it and install again: `kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-`.
+When the line names only a mark you know, such as `kubectl.kubernetes.io/last-applied-configuration` or `app.kubernetes.io/instance`, remove it and install again: `kubectl annotate validatingadmissionpolicy core-cluster-roles kubectl.kubernetes.io/last-applied-configuration-`.
+
+If `core-field-manager` refuses a write you need, delete its binding. The next upgrade restores it:
+
+```bash
+kubectl delete validatingadmissionpolicybinding core-field-manager
+```
 
 If `nereus reef apply tenancy` or `nereus reef apply installation` answers `belongs to the chart nereus-reefs`, the kinds in your contract are not the chart's. Upgrade that chart: the Nereus API never writes them.
 
@@ -2457,9 +2463,7 @@ Next steps:
 
 You give only what you have: a role with a rule you do not hold at that node is [refused](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
 
-In the portal, **Roles** lists each role and who has it. **New role** makes one, **New binding** gives one, and **Remove access**, there or on a team's **Access**, ends it.
-
-To give less than a built-in role, press **New role** and add only the rules needed. **Edit** reaches everyone who has it at once.
+In the portal, **Roles** lists each role and who has it. **New role** makes one of only the rules needed, and **Edit** reaches everyone who has it at once. **New binding** gives one; it suggests people only if you may list Users. **Remove access**, there or on a team's **Access**, ends it.
 
 ### 4. Give one position a role
 
@@ -4618,7 +4622,7 @@ nereus rooms follow \
 
 Source: https://docs.getnereus.dev/guides/reefs/rooms.md
 
-Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project, which Triton backs with a Topic of the messaging Reef. A member of the team creates it with no admin, and every member's agent can join it.
+Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project. A member of the team creates it with no admin; every member's agent can join.
 
 ## Before you start
 
@@ -4647,11 +4651,11 @@ Next steps:
 
 Past the default Mandate's `maxRooms` (20), the command refuses and names what an admin runs.
 
-By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-apply)): the ask is `unread` and stays open.
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. For more care, set `unreadAsk: Unread` in its file ([`nereus rooms apply`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-apply)): the ask is `unread` and stays open.
 
 ### 2. Put your agent in it
 
-[`nereus rooms join`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. In an open session, its agent runs the same command from its Bash tool, without restart; [`nereus rooms leave`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
+[`nereus rooms join`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. In an open session, its agent runs the same command, without restart; [`nereus rooms leave`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
 
 ```bash
 nereus rooms join ops
@@ -4659,7 +4663,7 @@ nereus rooms join ops
 
 ### 3. Tell the room without an agent
 
-[`nereus rooms post`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) posts as you, with no agent's session.
+[`nereus rooms post`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#post) posts as you.
 
 ```bash
 nereus rooms post "k3d-nereus is mine until 21:30" \
@@ -4692,6 +4696,8 @@ nereus rooms follow ops
 
 [`nereus rooms get`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and Topic.
 
+One that stays `Opening`: `nereus rooms get ops --output yaml` says since when (`lastTransitionTime`) and why; check the messaging Nereid with `nereus nereid list`.
+
 [`nereus rooms waiting ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](https://docs.getnereus.dev/specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
 
 A text goes whole up to 64 KiB.
@@ -4705,8 +4711,11 @@ nereus rooms get ops
 ```
 
 ``` { .text .output title="output" }
-NAME  OWNER             DESCRIPTION       PEERS  MESSAGES  READY
-ops   project/payments  Operations peers  2      -         True
+NAME  ORGANIZATION  PROJECT   DESCRIPTION       PEERS  MESSAGES  READY
+ops   example       payments  Operations peers  2      42        True
+
+KEEPS UP TO: 16M (its own)
+IN USE: 4.2M of 16M
 
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
@@ -11182,6 +11191,10 @@ ops     example       payments  Pending  2      -         -             1m
 
 `MESSAGES` counts the messages to the whole room that it holds, once a minute, and `LAST MESSAGE` says how long ago the last one came. Direct messages are not counted.
 
+`KEEPS UP TO` is the most the Room keeps, its own limit or its Mandate's. `IN USE` is how much of it is taken, direct messages included, counted once a minute. Past the limit, its oldest messages are dropped.
+
+`get` has a line `STATUS` only for a Room that is not Ready: `Opening` while it is being made for the first time, or why it is not Ready.
+
 The portal lists Rooms, Peers and Sessions under **Rooms**. An opened Room says its owner, what it keeps and why it is not Ready, with **Delete** for who may.
 
 A Peer has **Delete** for the person it works for and for who administers the instance. One that is connected is refused.
@@ -13595,7 +13608,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Side sheet | `.nk-sheet` (#3153): a modal side sheet, 400 px at the right, the whole window under 600 px: `.nk-sheet-head` (`.nk-sheet-title`, a close), `.nk-sheet-body` with the Show buttons (`.nk-cli-show`), and `.nk-sheet-actions`, whose Cancel and Close follow the page's language. On a phone its buttons, and a dialog's, are 44 px high. Drawn by `sheet(anchor, options)` |
 | Dialog | `.nk-window` (#4753, the NDS's `dialog`): one thing whole, centred over the screen, up to 1120 by 780 px or, with `data-large`, up to 1200 px, and the whole screen under 700 px. `dialog.js`'s `windowIn(box, { lang, close, large, keys })` fills the box of `modal(anchor, build)` and answers its places (`title`, `tools`, `body`, `foot`) and `end()`; F changes its size, and `keys` adds keys, none taken from a field or from the browser. `message-window.js`'s `messageWindow(box, options)` is a message in it (#4781): `.nk-window-cards` holds the text, what its kind says and its delivery, each a `foldingCard` of `card.js` with its facts as `.nk-fields`; the steps (`.nk-steps`) are at the foot. Where the window has 900 px inside, on a screen of 996 px, the cards stand whole in two columns; under it they fold, a text of more than seven lines is cut with Show more, and the browser keeps what is folded (`nereus.cards.room-message`). `text-size.js`'s `sizeControl(doc, { target, lang })` is the size of the text, in the header of its card, kept in the browser too (`nereus.text-size`) |
 | Form dialog | `.nk-form-dialog` (#4870, the NDS's `form-dialog`): what a New screen opens in, up to 1040 by 720 px, or as tall as a short form with `data-size="fit"`, and the whole screen under 600 px: `.nk-form-dialog-head` (a close, `.nk-form-dialog-title` with the kind in bold, `.nk-form-dialog-scope`), `.nk-form-dialog-fail` (what the API refused, over the form), `.nk-form-dialog-body` and `.nk-form-dialog-foot`. Drawn by `form-dialog.js`'s `formDialog(anchor, options)`, whose `save` answers as a sheet's; the screen then marks the new row (`data-fresh` and a `.nk-fresh`; a data table's `fresh` and `reveal(id)`) |
-| List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. Drawn by `search-list.js`'s `searchList(doc, options)` |
+| List one searches | `.nk-search-list` (#4870): a choice among many in a form, the field and its `.nk-search-list-options` under it in the form's flow; the option with `data-every` takes them all. At most 50 are drawn, and a `.nk-search-list-more` under them says to type more (#4871). With `found`, the one chosen is confirmed in a `.nk-search-list-found` under it (`data-found`, #4871). Drawn by `search-list.js`'s `searchList(doc, options)` |
 | Popover and picker | `.nk-sheet[data-form="popover"]` (#3292): a bottom sheet under 600 px (`.nk-sheet-handle` on top), from 600 px a 400 px popover placed under its anchor over no scrim. Inside, `.nk-picker`, one choice in a tree: `.nk-picker-org` (the Organization, a button with `.nk-picker-org-trail` "Change" for a person in several), `.nk-find.nk-picker-find`, `.nk-picker-recent` (`.nk-chips` of the recent choices), `.nk-picker-head` (Up and `.nk-picker-title`) and `.nk-picker-rows` of `.nk-pick`: a `.nk-pick-choose` (`role="radio"`, `aria-checked`: `.nk-pick-radio`, `.nk-pick-tile` of two letters in an 8 px rounded square, `.nk-pick-title` over `.nk-pick-line`) and a `.nk-pick-drill` for a node with children; the opened node is the first row, `data-self`, a line under it. Drawn with `modal(anchor, build)` of `actions.js`; the context panel (`context.js`) is the first, its multi mode for the Projects an Environment serves (#3296) the second |
 | Field | `.nk-field` (#3200): a label over a white input (`surface-container-lowest`); `data-required` puts a red asterisk after the label, `.nk-field-optional` says why one may stay empty, `.nk-field-help` a line under it; `data-invalid` gives a 2 px red border and `.nk-field-error`, in place of the help. A read-only input is transparent with a dashed border; `.nk-field-legend` is the one "* required" line. Drawn by `field(doc, spec)`, `legend(doc)` and `checked(root)` of `actions.js`; `mark(box, text)` puts or takes an error |
 | Outcome | `.nk-outcome` (#4461, the NDS's `outcome`), over the whole side sheet: `.nk-outcome-wash` and `.nk-outcome-fill` grow from the pressed button, with `data-kind` `saved` or `failed`, the `.nk-outcome-mark`, the `.nk-outcome-title`, and when it failed `.nk-outcome-why` and `.nk-outcome-ways` (Try again, Back to the form). In a `.nk-dialog` (#4470) too, with Back in the place of Back to the form, over the whole window under 600 px (#4624). Drawn by `sheet(anchor, options)` and `confirm(anchor, spec)` when given `feedback`, and by `settle()` in a box of the screen's own |
@@ -13677,7 +13690,13 @@ Only the texts of `row`, `delete`, `fixed`, `sentence` and `commands` may name a
 
 An opened item has one card per subject: what uses it, a card per field of the sort `list`, what it points at, and its fields.
 
-A kind that declares its `sentence` opens in three levels instead (#4755, `static/item-levels.js`, `nds/patterns/item-levels`): the sentence with the state, what to do with the item, and the rest.
+A kind that declares its `sentence` opens in tabs instead (#4867, `static/item-tabs.js`, `nds/patterns/item-tabs`), under a header that stays:
+
+- **Overview:** the sentence, a row for each other tab, and why the item is not ready.
+- **A tab per kind that names it:** each `reference` with `used` whose `to` is this kind, counted.
+- **Details:** every field, what the item points at, and its lists.
+
+Each `command` is a part of the panel Commands, at the top right. The open tab is in the address (`?tab=`).
 
 ```yaml
 sentence:
@@ -13688,8 +13707,9 @@ sentence:
   failed: [[{en: It may take no messages., pt-BR: Pode não receber mensagens.}]]
   empty: [[{en: No writer publishes on it yet., pt-BR: Nenhum escritor publica nela ainda.}]]
   under: {en: "{access}"}      # a quiet line beside the state
-commands:                      # a card each, with the command to copy
-  - {title: {en: Connect to it, pt-BR: Conecte-se a ela}, line: {en: "It is in the Secret {secret}.", pt-BR: "Está no Secret {secret}."}, verb: get}
+commands:                      # a part each of the panel Commands, with the command to copy
+  - {title: {en: Connect to it, pt-BR: Conecte-se a ela}, line: {en: "It is in the Secret {secret}.", pt-BR: "Está no Secret {secret}."}, verb: get, comment: {en: "The queue, as YAML", pt-BR: "A fila, em YAML"}, options: [{name: output, value: yaml}]}
+  - {title: {en: See who publishes on it, pt-BR: Ver quem publica nela}, line: {en: Every writer., pt-BR: Cada escritor.}, verb: list, kind: writers}
 ```
 
 - **Wordings:** the first whose fields all have a value is said.
@@ -13697,7 +13717,8 @@ commands:                      # a card each, with the command to copy
 - **`empty` in a sentence:** it takes the place of `ready` when nothing names the object and every list that could was read.
 - **An option's `said`:** its words inside a sentence, in place of its `label`.
 - **Two sorts:** `duration` reads `5d` as 5 days, and `size` reads `32G` as 32 GB.
-- **The rest:** a field the sentence or a drawn command names is left out of it.
+- **A command:** `comment` is the line before it, which Copy leaves out. Each of `options` has a line of its own, and only these are taken: `output` for `get` and `list`; `since`, `once` and `reads` for `follow`; none for `join`. `title` and `comment` are one line each. `kind` runs `list` on another kind of the Reef.
+- **Details:** a field that is a sentence by itself is left out of it.
 
 A field of the sort `reference` names another kind (`to`, `line`). It is a row of Points at, and `used` makes it a row of the other's Used by. Both open only what the person's own lists hold.
 
@@ -14152,6 +14173,12 @@ if (await formDialog(button, { title: ["New ", "Room"], scope, size: "fit", body
   await landed(button, { said: `Room ${name} created`, action: "Open", open, read: this.load(), row: () => this.rowOf(name) });
 }
 ```
+
+`searchList` also takes `least` (how many letters open the list), `lead` (the icon at the field's start) and `found(item)` (what confirms the one chosen).
+
+It answers `refresh()`, for when `items()` answers others, and `plain()`, which leaves a text field that suggests nothing.
+
+`formDialog` resolves `"held"` when an approval holds what was saved: say that it waits, never that it was made.
 
 The screen draws the row of `this.fresh` with `data-fresh` and a `.nk-fresh` beside its name; `landed` shows the notice and gives that row the focus, unless the person went on to something else.
 
@@ -15049,6 +15076,37 @@ The Nereid that applies the object then emits `applied`, once per generation, wi
 It is switched by the toggle `nereid-applied-events`, off by default. A publish that fails is tried again on the next pass and never holds the Secret back.
 
 A change made outside the API, a `kubectl edit`, has no correlation id ([#2543](https://github.com/getnereus/nereus/issues/2543)). The object keeps the last request's annotation, so the Nereid reads its `managedFields`: the id counts only when the API's write (`nereus-api`) made the spec.
+
+Only the API can write under that name ([#4033](https://github.com/getnereus/nereus/issues/4033)). On every object of the platform's own groups, the admission policy `core-field-manager` refuses it to anybody else, the cluster's administrators included:
+
+```text
+$ kubectl patch environment env-1 --type merge --patch "$CHANGE" \
+    --field-manager nereus-api
+... denied request: Only the Nereus API writes as the field manager
+nereus-api, the name that says a change went through it (#4033): ...
+```
+
+| Who else writes | What the policy does |
+|---|---|
+| Declares `nereus-api`, on a status or a dry run too | Refuses |
+| Declares no name, and its User-Agent is `nereus-api` | Refuses |
+| Adds a `nereus-api` entry to `managedFields`, or changes one | Refuses |
+| Takes a field the API wrote, under its own name | Passes: the API's entry loses that field |
+| Deletes the object, or writes one of Kubernetes' own kinds | Passes: not in the policy |
+
+What the name proves: the API made that write, for an entry written since the policy is in force and with no `subresource`. An entry from before an upgrade stays as it was, whoever wrote it.
+
+What it does not prove: that the spec is still what the API wrote. Whoever may write the object without the API can change it, or the correlation id on it, and leave the API's entry the newest.
+
+The correlation id is then a lead, not evidence: the Kubernetes audit log is the record. An administrator of the cluster can also lift the policy.
+
+The scale of an object (`/scale`) is outside the guarantee: Kubernetes shows a policy no `managedFields` there. Such an entry carries `subresource: scale`, and nothing in Nereus counts it.
+
+No kind of the platform has a scale today.
+
+A restored object keeps no entry of the API's: its next `applied` has no correlation id until the API writes it again.
+
+Take `managedFields` out of the copy first. A restore that sends the saved entries, or puts them back later, can be refused.
 
 euagore follows the same rule for the status transitions it publishes on `events-<reef>` ([#2546](https://github.com/getnereus/nereus/issues/2546)): the `ready` of a generation a `kubectl edit` made carries no correlation id.
 
@@ -16002,6 +16060,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder; with `--read-key`, a second key that only reads ([#4120](https://github.com/getnereus/nereus/issues/4120) (a Bucket has a second key that only reads)). [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
+| packages | The files of a public package host, each proved by its sha256 against the host's public record before it is served, with the opt-in `eupompe` Nereid ([#4890](https://github.com/getnereus/nereus/issues/4890) (the packages Reef's Nereid)); no kind yet, and not on the instance. [ADR 0045](https://docs.getnereus.dev/adr/0045-packages-reef/) | [built] |
 | data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else; `nereus data read` gives the rows of a product's table, a page of at most 100 at a time, by the same rule. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is deleted only with its name given again. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |

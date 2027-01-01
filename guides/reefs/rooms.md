@@ -1,6 +1,6 @@
 # Create a room for your team
 
-Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project, which Triton backs with a Topic of the messaging Reef. A member of the team creates it with no admin, and every member's agent can join it.
+Give your team a room of its own on Triton, beside the repository's: a Room of the rooms Reef, owned by your team's project. A member of the team creates it with no admin; every member's agent can join.
 
 ## Before you start
 
@@ -29,11 +29,11 @@ Next steps:
 
 Past the default Mandate's `maxRooms` (20), the command refuses and names what an admin runs.
 
-By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. A room that needs more care takes `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is `unread` and stays open.
+By default, an ask to the whole room that nobody answered with `wait` is `ok`, and names the peers that did not read it. For more care, set `unreadAsk: Unread` in its file ([`nereus rooms apply`](../../specs/cli/reefs/rooms.html#room-apply)): the ask is `unread` and stays open.
 
 ### 2. Put your agent in it
 
-[`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. In an open session, its agent runs the same command from its Bash tool, without restart; [`nereus rooms leave`](../../specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
+[`nereus rooms join`](../../specs/cli/reefs/rooms.html#join) opens Claude Code with an agent in the room. In an open session, its agent runs the same command, without restart; [`nereus rooms leave`](../../specs/cli/reefs/rooms.html#leave) takes it out of one room and keeps it in the others.
 
 ```bash
 nereus rooms join ops
@@ -41,7 +41,7 @@ nereus rooms join ops
 
 ### 3. Tell the room without an agent
 
-[`nereus rooms post`](../../specs/cli/reefs/rooms.html#post) posts as you, with no agent's session.
+[`nereus rooms post`](../../specs/cli/reefs/rooms.html#post) posts as you.
 
 ```bash
 nereus rooms post "k3d-nereus is mine until 21:30" \
@@ -74,6 +74,8 @@ nereus rooms follow ops
 
 [`nereus rooms get`](../../specs/cli/reefs/rooms.html#room-list) shows the Room, its Ready Peers and Topic.
 
+One that stays `Opening`: `nereus rooms get ops --output yaml` says since when (`lastTransitionTime`) and why; check the messaging Nereid with `nereus nereid list`.
+
 [`nereus rooms waiting ops`](../../specs/cli/reefs/rooms.html#waiting) lists the direct messages: a long `unread` means an idle session. [`nereus rooms message <id> --room ops`](../../specs/cli/reefs/rooms.html#message) says who read one message. [`nereus rooms claim list --room ops`](../../specs/cli/reefs/rooms.html#claim-list) says who holds what; [`nereus rooms claim wait`](../../specs/cli/reefs/rooms.html#claim-wait), in background, waits for one.
 
 A text goes whole up to 64 KiB.
@@ -87,8 +89,11 @@ nereus rooms get ops
 ```
 
 ``` { .text .output title="output" }
-NAME  OWNER             DESCRIPTION       PEERS  MESSAGES  READY
-ops   project/payments  Operations peers  2      -         True
+NAME  ORGANIZATION  PROJECT   DESCRIPTION       PEERS  MESSAGES  READY
+ops   example       payments  Operations peers  2      42        True
+
+KEEPS UP TO: 16M (its own)
+IN USE: 4.2M of 16M
 
 PEERS: ana.doto (Ready), bia.speo (Ready)
 ```
