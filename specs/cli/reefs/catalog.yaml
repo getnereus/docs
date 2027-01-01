@@ -281,10 +281,10 @@ slides:
 
   - name: workload-delete-credentials
     act: workload
-    topic: "workload delete, with its readers and writers"
+    topic: "workload delete, with its readers, writers and tokens"
     status: built
     issue: 4725
-    message: "A workload's readers and writers go with it, once its name is given"
+    message: "A workload's readers, writers and tokens go with it, once its name is given"
     accent: "go with it"
     terminal:
       steps:
@@ -315,9 +315,11 @@ slides:
       **The workload stays until the last credential is revoked,** so its name is never free while one works. Past `--timeout` the command says what is left and exits 1, as `--wait=false` does at once; run again, it goes on.
 
       **Taking back a workload you only asked for takes none of them.** One in an Environment you may not see is counted, never named. A secret still holds the workload.
+
+      **A token is taken back, not revoked** (#4727): one already read works until its hour ends.
     pt:
-      topic: "workload delete, com os seus leitores e escritores"
-      message: "Os leitores e os escritores de um workload vão com ele, quando o nome dele é dado"
+      topic: "workload delete, com os seus leitores, escritores e tokens"
+      message: "Os leitores, os escritores e os tokens de um workload vão com ele, quando o nome dele é dado"
       accent: "vão com ele"
       notes: |-
         **Um script dá `--confirm hello`;** o `--dry-run` diz o que iria.
@@ -325,6 +327,8 @@ slides:
         **O workload fica até a última credencial ser revogada,** e o nome dele nunca fica livre enquanto uma funciona. Passado o `--timeout`, o comando diz o que falta e sai com 1, como o `--wait=false` faz na hora; rodado de novo, continua.
 
         **Retirar um workload que você só pediu não leva nenhum deles.** Um num Environment que você não pode ver é contado, nunca nomeado. Um segredo ainda segura o workload.
+
+        **Um token é retirado, não revogado** (#4727): um já lido funciona até a sua hora acabar.
 
   - name: package-apply
     act: package

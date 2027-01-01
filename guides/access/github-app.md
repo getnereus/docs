@@ -84,6 +84,10 @@ Next steps:
 
 A namespace the Mandate does not allow gets no token, and the line names the `allow` to add.
 
+To lend it to one Workload, name it in the place of a namespace: [`--workload` and `--environment`](../../specs/cli/reefs/authentication.html#token-create-workload) give its code the file `token`, renewed every hour. The Mandate allows it with an entry for `nereus-system`, such as `allow=nereus-system:example/app:contents=read`.
+
+That entry is wide: it is for every token given to any Workload, in every Environment, and for the platform's own. It cannot name one Workload, so list only the repositories and the permissions that any of them may have.
+
 ### 5. Change what it lends
 
 [`nereus authentication token apply`](../../specs/cli/reefs/authentication.html#token-apply) changes a Token from its YAML, as `get` prints it: write the file, edit its `spec`, apply it. The same file again says `unchanged`, and `--dry-run` says what would change.

@@ -353,7 +353,7 @@ def test_a_list_of_users_that_fails_is_said_and_one_the_person_may_not_read_name
 
 ENTRY_GOES = "Its entry leaves the catalog."
 DELETES = {
-  "workloads/nightly": (f"{ENTRY_GOES} Only one with no delivery, trigger, unfinished build, reader or writer is deleted here.", BILLING),
+  "workloads/nightly": (f"{ENTRY_GOES} Only one with no delivery, trigger, unfinished build, reader, writer or token is deleted here.", BILLING),
   "packages/shop-cli": (f"{ENTRY_GOES} This deletes nothing on pypi.", SHOP),
   "workloadtypes/function": ("A type goes only when no workload has it.", None),
   "packagetypes/library": ("A type goes only when no package has it.", None),
@@ -487,7 +487,7 @@ def test_a_failed_read_says_so_and_who_may_not_list_is_told(lists_page, size, pl
 
 PORTUGUESE = [
   ("workloads/nightly", ["Tipo", "Dono", "Público"], [("Roda", "Uma vez"), ("Iniciado por", "schedule, event"), ("Repositório", f"{GIT}/nightly"), ("Tag", "v1.2.0")],
-   ["tipo de workload/jobO tipo dele", "package/job-chartO chart dele"], "A entrada sai do catálogo. Só um sem delivery, trigger, build em andamento, leitor ou escritor é apagado aqui."),
+   ["tipo de workload/jobO tipo dele", "package/job-chartO chart dele"], "A entrada sai do catálogo. Só um sem delivery, trigger, build em andamento, leitor, escritor ou token é apagado aqui."),
   ("packages/job-chart", ["Tipo", "Publicado em", "Dono"], [("Publicado como", "registry.example.com/charts/job"), ("Público", "Ninguém"), ("Repositório", "Não informado"), ("Commit", "Desconhecido")],
    ["workload/nightlyIndica como o chart dele", "tipo de package/chartO tipo dele"], "A entrada dele sai do catálogo. Isso não apaga nada em oci."),
   ("workloadtypes/job", ["Roda", "Iniciado por"], [("Roda", "Uma vez")], ["workload/nightlyTem este tipo"], "Um tipo só sai quando nenhum workload é dele."),

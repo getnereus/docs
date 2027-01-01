@@ -14,6 +14,8 @@ Who the person is, and who the platform is towards the systems it acts on.
 - [`nereus whoami`](../../specs/cli/reefs/authentication.html#whoami-organizations) whoami lists your Organizations, or says you have none yet
 - [`nereus authentication app-register`](../../specs/cli/reefs/authentication.html#app-register) With no App yet, the Nereid creates it in the browser
 - [`nereus authentication token create catalog`](../../specs/cli/reefs/authentication.html#token-create) A Token lends one repository for an hour
+- [`nereus authentication token create source`](../../specs/cli/reefs/authentication.html#token-create-workload) One Workload reads a token as one file, renewed every hour
+- [`nereus authentication token create source`](../../specs/cli/reefs/authentication.html#token-create-variable) As a variable, each renewal restarts the Workload: every hour
 - [`nereus authentication token apply`](../../specs/cli/reefs/authentication.html#token-apply) apply changes a Token from its file
 - [`nereus authentication token list`](../../specs/cli/reefs/authentication.html#token-list) list shows each Token, never its value
 - [`nereus invitation create`](../../specs/cli/reefs/authentication.html#invitation-create) An invitation is a link into one team, and names no one
@@ -225,6 +227,59 @@ Next steps:
   nereus authentication token get catalog
 ```
 
+### token-create-workload
+
+The Workload hello, in the Environment dev, reads one repository.
+
+```bash
+nereus authentication token create source \
+  --repository example/app \
+  --permission contents=read \
+  --workload hello \
+  --environment dev
+```
+
+``` { .text .output title="output" }
+✓ authentication/tokens/hello@dev/source created
+  hello@dev reads its files in $SERVICE_BINDING_ROOT/source: token
+  hello@dev restarts once to get the files.
+  A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus authentication token get source --workload hello --environment dev
+```
+
+A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.
+
+The Mandate's `allow` names `nereus-system` for these tokens, as in `--param allow=nereus-system:example/app:contents=read`. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.
+
+### token-create-variable
+
+The same token as the variable GITHUB_TOKEN.
+
+```bash
+nereus authentication token create source \
+  --repository example/app \
+  --permission contents=read \
+  --workload hello \
+  --environment dev \
+  --variable GITHUB_TOKEN=token
+```
+
+``` { .text .output title="output" }
+✓ authentication/tokens/hello@dev/source created
+  hello@dev reads 1 variable: GITHUB_TOKEN
+  hello@dev restarts once to get the variable.
+  A new value restarts hello@dev.
+
+Next steps:
+
+  nereus authentication token get source --workload hello --environment dev
+```
+
+A token is renewed every hour, and each renewal restarts the Workload. The file is replaced with no restart.
+
 ### token-apply
 
 The file is what token get --output yaml prints, edited.
@@ -266,13 +321,14 @@ nereus authentication token list
 ```
 
 ``` { .text .output title="output" }
-TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
-catalog  example/app  contents=read  github   1h       Ready
+TOKEN    NAMESPACE      REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
+catalog  nereus-system  example/app  contents=read  github   1h       Ready
+source   hello@dev      example/app  contents=read  github   52m      Ready
 ```
 
 The portal lists these Tokens under **Security**, in **Authentication**, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.
 
-These are the platform's own. A Token of another namespace is not in the portal: `--namespace` lists it here, and the CLI creates, changes and deletes it.
+These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and `--namespace` lists those of another namespace here.
 
 ### invitation-create
 

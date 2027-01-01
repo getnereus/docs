@@ -450,6 +450,94 @@ slides:
       notes: |-
         **Um consumidor nunca guarda a chave do App.** O Nereid do Mandate emite um token de instalação para aquele repositório, sem passar do que o App recebeu nem da entrada do `allow` do Mandate para o namespace de quem pede (#1287: fora dela, `NotPermitted` com a linha a acrescentar, nunca estreitado), o escreve num Secret no namespace de quem pediu e o renova antes de a hora acabar. O `--mandate` escolhe outro App; o `--namespace`, o namespace de quem pede, onde o Nereid só pode criar os Secrets dos seus Tokens, e não lê nenhum. O Nereid catalog é o primeiro consumidor (o `SourceUnreachable` da #904); o build (#1070) e a cópia do publish (#1250) vêm depois. Um Nereid o pede pela API; uma pessoa raramente o faz.
 
+  - name: token-create-workload
+    act: token
+    topic: "create --workload"
+    status: built
+    issue: 4727
+    message: "One Workload reads a token as one file, renewed every hour"
+    accent: "as one file"
+    terminal:
+      steps:
+        - comment: "The Workload hello, in the Environment dev, reads one repository"
+          run: "nereus authentication token create source"
+          options: ["--repository example/app", "--permission contents=read", "--workload hello", "--environment dev"]
+          output: |-
+            ✓ authentication/tokens/hello@dev/source created
+              hello@dev reads its files in $SERVICE_BINDING_ROOT/source: token
+              hello@dev restarts once to get the files.
+              A new credential replaces the files; nothing restarts.
+
+            Next steps:
+
+              nereus authentication token get source --workload hello --environment dev
+    reference: |-
+      A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.
+
+      The Mandate's `allow` names `nereus-system` for these tokens, as in `--param allow=nereus-system:example/app:contents=read`. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.
+    dependsOn: [token-create]
+    notes: |-
+      **`--workload` and `--environment` take the place of `--namespace`** (#4727): the token reaches that Workload alone, and nobody copies a Secret. The code opens the file `token` each time it needs one: a new token replaces it every hour, some 15 minutes before the old one ends.
+
+      **The Mandate allows it in `nereus-system`,** where these Tokens are: an `allow` that does not name that namespace, the repository and the permissions answers `NotPermitted`, with the line to add. An entry there is for every Workload in every Environment, and for the platform's own tokens: none names one Workload.
+
+      **`get`, `delete` and the wait are a reader's** ([`reader create --workload`](messaging.html#reader-create-workload)): asked before the first deploy it waits for it, `list` says `hello@dev` to who may see that Workload and that Environment, and each verb asks its right on `authentication/tokens` and on `secrets/bindings`. By its namespace nobody changes or deletes one.
+
+      **A delete takes the file back, and GitHub is not asked to end the token:** its Nereid never reads what it wrote, so a token already read works until its hour ends. Deleting the Workload does the same with all of its tokens, once its name is given ([`workload delete`](catalog.html#workload-delete-credentials)).
+
+      **An older Nereus API fails the command,** saying so, and nothing is changed. An older github Nereid writes the same file; it may only mint a second token when it could not say that it had written the first.
+    pt:
+      topic: "create --workload"
+      message: "Um Workload lê um token como um arquivo, renovado a cada hora"
+      accent: "como um arquivo"
+      notes: |-
+        **O `--workload` e o `--environment` ficam no lugar do `--namespace`** (#4727): o token chega só àquele Workload, e ninguém copia um Secret. O código abre o arquivo `token` cada vez que precisa de um: um token novo o substitui a cada hora, uns 15 minutos antes de o antigo acabar.
+
+        **O Mandate o permite em `nereus-system`,** onde ficam esses Tokens: um `allow` que não nomeia esse namespace, o repositório e as permissões responde `NotPermitted`, com a linha a acrescentar. Uma entrada ali vale para todo Workload, em todo Environment, e para os tokens da própria plataforma: nenhuma nomeia um só Workload.
+
+        **O `get`, o `delete` e a espera são os de um leitor** ([`reader create --workload`](messaging.html#reader-create-workload)): pedido antes do primeiro deploy, espera por ele; o `list` diz `hello@dev` a quem pode ver aquele Workload e aquele Environment; e cada verbo pede o seu direito em `authentication/tokens` e em `secrets/bindings`. Pelo namespace ninguém muda nem apaga um.
+
+        **Um delete tira o arquivo, e não se pede ao GitHub que encerre o token:** o Nereid dele nunca lê o que escreveu, então um token já lido funciona até a sua hora acabar. Apagar o Workload faz o mesmo com todos os seus tokens, quando o nome dele é dado ([`workload delete`](catalog.html#workload-delete-credentials)).
+
+        **Uma API do Nereus mais antiga faz o comando falhar,** dizendo isso, e nada muda. Um Nereid github mais antigo escreve o mesmo arquivo; ele só pode emitir um segundo token quando não conseguiu dizer que escreveu o primeiro.
+
+  - name: token-create-variable
+    act: token
+    topic: "create --variable"
+    status: built
+    issue: 4727
+    message: "As a variable, each renewal restarts the Workload: every hour"
+    accent: "every hour"
+    terminal:
+      steps:
+        - comment: "The same token as the variable GITHUB_TOKEN"
+          run: "nereus authentication token create source"
+          options: ["--repository example/app", "--permission contents=read", "--workload hello", "--environment dev", "--variable GITHUB_TOKEN=token"]
+          output: |-
+            ✓ authentication/tokens/hello@dev/source created
+              hello@dev reads 1 variable: GITHUB_TOKEN
+              hello@dev restarts once to get the variable.
+              A new value restarts hello@dev.
+
+            Next steps:
+
+              nereus authentication token get source --workload hello --environment dev
+    reference: |-
+      A token is renewed every hour, and each renewal restarts the Workload. The file is replaced with no restart.
+    dependsOn: [token-create-workload]
+    notes: |-
+      **A running process never sees a new value of a variable,** so the Workload restarts at each renewal, once an hour. Prefer the file, which is replaced with no restart.
+
+      **It works as a writer's** ([`writer create --variable`](messaging.html#writer-create-variable)): one that asks for a variable gives no file, and the keys are `token` and `username`.
+    pt:
+      topic: "create --variable"
+      message: "Como variável, cada renovação reinicia o Workload: a cada hora"
+      accent: "a cada hora"
+      notes: |-
+        **Um processo em execução nunca vê o novo valor de uma variável,** então o Workload reinicia a cada renovação, uma vez por hora. Prefira o arquivo, que é substituído sem reiniciar.
+
+        **Funciona como a de um escritor** ([`writer create --variable`](messaging.html#writer-create-variable)): quem pede uma variável não recebe arquivo, e as chaves são `token` e `username`.
+
   - name: token-apply
     act: token
     topic: "token apply"
@@ -508,8 +596,9 @@ slides:
         - comment: "Every Token"
           run: "nereus authentication token list"
           output: |-
-            TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
-            catalog  example/app  contents=read  github   1h       Ready
+            TOKEN    NAMESPACE      REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
+            catalog  nereus-system  example/app  contents=read  github   1h       Ready
+            source   hello@dev      example/app  contents=read  github   52m      Ready
         - comment: "Delete one, and its Secret goes with it"
           run: "nereus authentication token delete catalog"
           output: |-
@@ -521,16 +610,16 @@ slides:
     reference: |-
       The portal lists these Tokens under **Security**, in **Authentication**, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.
 
-      These are the platform's own. A Token of another namespace is not in the portal: `--namespace` lists it here, and the CLI creates, changes and deletes it.
+      These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and `--namespace` lists those of another namespace here.
     dependsOn: [token-create]
     notes: |-
-      **`get` shows the Secret that holds the token, never the token.** Deleting a `Token` deletes its Secret.
+      **`get` shows the Secret that holds the token, never the token.** Deleting a `Token` deletes its Secret. One given to a Workload says `hello@dev` in the place of its namespace, to who may see that Workload and that Environment.
     pt:
       topic: "token list"
       message: "O list mostra cada Token, nunca o seu valor"
       accent: "nunca o seu valor"
       notes: |-
-        **O `get` mostra o Secret que guarda o token, nunca o token.** Apagar um `Token` apaga o seu Secret.
+        **O `get` mostra o Secret que guarda o token, nunca o token.** Apagar um `Token` apaga o seu Secret. Um dado a um Workload diz `hello@dev` no lugar do namespace, a quem pode ver aquele Workload e aquele Environment.
 
   - name: invitation-create
     act: invitation

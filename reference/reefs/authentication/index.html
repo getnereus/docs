@@ -3673,6 +3673,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#token-create-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-create-workload
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#token-create-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-create-variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-apply" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9144,6 +9166,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#token-create-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-create-workload
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#token-create-variable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        token-create-variable
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#token-apply" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9315,6 +9359,10 @@
   With no App yet, the Nereid creates it in the browser</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-create"><code>nereus authentication token create catalog</code></a><br>
   A Token lends one repository for an hour</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#token-create-workload"><code>nereus authentication token create source</code></a><br>
+  One Workload reads a token as one file, renewed every hour</li>
+<li><a href="../../../specs/cli/reefs/authentication.html#token-create-variable"><code>nereus authentication token create source</code></a><br>
+  As a variable, each renewal restarts the Workload: every hour</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-apply"><code>nereus authentication token apply</code></a><br>
   apply changes a Token from its file</li>
 <li><a href="../../../specs/cli/reefs/authentication.html#token-list"><code>nereus authentication token list</code></a><br>
@@ -9466,6 +9514,44 @@ Next steps:
 
   nereus authentication token get catalog
 </code></pre></div>
+<h3 id="token-create-workload">token-create-workload<a class="headerlink" href="#token-create-workload" title="Permanent link">&para;</a></h3>
+<p>The Workload hello, in the Environment dev, reads one repository.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>create<span class="w"> </span><span class="nb">source</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository<span class="w"> </span>example/app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--permission<span class="w"> </span><span class="nv">contents</span><span class="o">=</span><span class="nb">read</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workload<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--environment<span class="w"> </span>dev
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/tokens/hello@dev/source created
+  hello@dev reads its files in $SERVICE_BINDING_ROOT/source: token
+  hello@dev restarts once to get the files.
+  A new credential replaces the files; nothing restarts.
+
+Next steps:
+
+  nereus authentication token get source --workload hello --environment dev
+</code></pre></div>
+<p>A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.</p>
+<p>The Mandate's <code>allow</code> names <code>nereus-system</code> for these tokens, as in <code>--param allow=nereus-system:example/app:contents=read</code>. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.</p>
+<h3 id="token-create-variable">token-create-variable<a class="headerlink" href="#token-create-variable" title="Permanent link">&para;</a></h3>
+<p>The same token as the variable GITHUB_TOKEN.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>create<span class="w"> </span><span class="nb">source</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--repository<span class="w"> </span>example/app<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--permission<span class="w"> </span><span class="nv">contents</span><span class="o">=</span><span class="nb">read</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--workload<span class="w"> </span>hello<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--environment<span class="w"> </span>dev<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--variable<span class="w"> </span><span class="nv">GITHUB_TOKEN</span><span class="o">=</span>token
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ authentication/tokens/hello@dev/source created
+  hello@dev reads 1 variable: GITHUB_TOKEN
+  hello@dev restarts once to get the variable.
+  A new value restarts hello@dev.
+
+Next steps:
+
+  nereus authentication token get source --workload hello --environment dev
+</code></pre></div>
+<p>A token is renewed every hour, and each renewal restarts the Workload. The file is replaced with no restart.</p>
 <h3 id="token-apply">token-apply<a class="headerlink" href="#token-apply" title="Permanent link">&para;</a></h3>
 <p>The file is what token get --output yaml prints, edited.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>apply<span class="w"> </span><span class="se">\</span>
@@ -9491,11 +9577,12 @@ Nothing changed (--dry-run).
 <p>Every Token.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>authentication<span class="w"> </span>token<span class="w"> </span>list
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>TOKEN    REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
-catalog  example/app  contents=read  github   1h       Ready
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>TOKEN    NAMESPACE      REPOSITORY   PERMISSIONS    MANDATE  EXPIRES  STATUS
+catalog  nereus-system  example/app  contents=read  github   1h       Ready
+source   hello@dev      example/app  contents=read  github   52m      Ready
 </code></pre></div>
 <p>The portal lists these Tokens under <strong>Security</strong>, in <strong>Authentication</strong>, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.</p>
-<p>These are the platform's own. A Token of another namespace is not in the portal: <code>--namespace</code> lists it here, and the CLI creates, changes and deletes it.</p>
+<p>These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and <code>--namespace</code> lists those of another namespace here.</p>
 <h3 id="invitation-create">invitation-create<a class="headerlink" href="#invitation-create" title="Permanent link">&para;</a></h3>
 <p>Into the team of the Project payments, as a backend member: the link goes to one person.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>

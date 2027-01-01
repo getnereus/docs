@@ -8666,6 +8666,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-cache-in-front-of-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The cache in front of the host
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8928,6 +8939,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-cache-in-front-of-the-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The cache in front of the host
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9149,21 +9171,61 @@
 <li><strong>Any host's record works,</strong> the charts' too: it needs its files under <code>packages/</code> and a <code>record.json</code> with <code>kind</code> (<code>record</code>), <code>host</code> and <code>index</code>, the pages that may change.</li>
 </ul>
 <h3 id="the-host-in-front-of-the-bucket">The host in front of the Bucket<a class="headerlink" href="#the-host-in-front-of-the-bucket" title="Permanent link">&para;</a></h3>
-<p>The <code>eupompe</code> Nereid (#4890, <a href="https://github.com/getnereus/nereus/tree/main/controllers/eupompe"><code>controllers/eupompe</code></a>) serves <code>pypi.getnereus.dev</code> from the Bucket. It is on <code>main</code>, tested with stand-ins for the record and the Bucket, in no profile and not on the instance. What is left there, with the owner's go, is #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance):</p>
+<p>The <code>eupompe</code> Nereid (#4890, <a href="https://github.com/getnereus/nereus/tree/main/controllers/eupompe"><code>controllers/eupompe</code></a>) serves <code>pypi.getnereus.dev</code> from the Bucket. It is on the instance since 2027-01-01 (#4121, pip installs the SDK from pypi.getnereus.dev, served by the instance), and in no profile. To make it again, with the owner's go:</p>
 <ol>
 <li>The Bucket <code>packages-pypi</code>, filled from the record, with its read-only key: <code>nereus storage bucket get packages-pypi</code> prints <code>read key: secret packages-pypi-bucket-read</code>. A Bucket made without <code>--read-key</code> gets one with <code>readKey: true</code> in its file and <code>nereus storage bucket apply</code>.</li>
-<li>The Reef, the Nereid and the Route:</li>
+<li>The cache rule at Cloudflare (below), before the Route makes the host public.</li>
+<li>The Reef, the Nereid and, once the Nereid says <code>Serving</code>, the Route:</li>
 </ol>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>nereus<span class="w"> </span>reef<span class="w"> </span>create<span class="w"> </span>packages
 <span class="gp">$ </span>nereus<span class="w"> </span>nereid<span class="w"> </span>apply<span class="w"> </span>eupompe<span class="w"> </span>--reef<span class="w"> </span>packages<span class="w"> </span>--publish<span class="w"> </span>pypi
 <span class="gp">$ </span>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>pypi<span class="w"> </span>--hostname<span class="w"> </span>pypi.getnereus.dev<span class="w"> </span>--endpoint<span class="w"> </span>packages/pypi
 </code></pre></div>
 <ol>
-<li><code>nereus nereid get eupompe --output yaml</code>: its Ready condition says <code>Serving</code>. Any other reason names the file, the key or the Bucket that is missing. The table says <code>NotConformant</code> instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (<code>contracts.REEFS_WITHOUT_KINDS</code>, the owner's to change); the host answers all the same.</li>
+<li><code>nereus nereid get eupompe --output yaml</code>: its Ready condition says <code>Serving</code>. Any other reason names the file, the key or the Bucket that is missing. The table says <code>NotConformant</code> instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (<code>contracts.REEFS_WITHOUT_KINDS</code>, the owner's to change); the host answers all the same. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says <code>NotPublished</code>: run the same apply again once the Nereid is Ready.</li>
 <li>The DNS record, which the edge Reef's Mandate makes when it has an API token.</li>
 <li>From a machine with no credential, the <code>sdk-check</code> line the publish printed, and a few paths that must answer <code>404</code>: <code>/v1/whoami</code>, <code>/realms/nereus</code>, <code>/packages/</code>.</li>
 </ol>
 <p>After a publish there is nothing to do here but <code>make packages-fill</code>: until the Bucket is filled the host serves the list before it, with the reason <code>WaitingForBucket</code>. A file taken off the record stops being served in about seven minutes: up to five until the record is read again, and the time the kubelet takes to hand the new list over.</p>
+<h3 id="the-cache-in-front-of-the-host">The cache in front of the host<a class="headerlink" href="#the-cache-in-front-of-the-host" title="Permanent link">&para;</a></h3>
+<p>One cache rule of the <code>getnereus.dev</code> zone, made by hand in Cloudflare's dashboard (Caching &gt; Cache Rules &gt; Create rule), a stand-in until the <code>cloudflare</code> Nereid keeps it (#4931, a Route of the edge Reef says how its host is cached):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule name</td>
+<td><code>pypi.getnereus.dev: cache by the origin's Cache-Control</code></td>
+</tr>
+<tr>
+<td>Expression</td>
+<td><code>(http.host eq "pypi.getnereus.dev")</code></td>
+</tr>
+<tr>
+<td>Cache eligibility</td>
+<td>Eligible for cache</td>
+</tr>
+<tr>
+<td>Edge TTL</td>
+<td>Use cache-control header if present, bypass cache if not</td>
+</tr>
+<tr>
+<td>Browser TTL</td>
+<td>Respect origin TTL</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The times are the file server's:</strong> a year for the files, five minutes for the indexes, none for a <code>404</code>.</li>
+<li><strong>Browser TTL is needed:</strong> without it the zone's default raises the indexes' five minutes to four hours for whoever reads them.</li>
+<li><strong>Deploying the rule before the Route</strong> makes the dashboard warn that the host has no proxied DNS record: choose "Ignore and deploy rule anyway", since the edge Reef makes the record.</li>
+<li><strong>The check:</strong> <code>curl -sI https://pypi.getnereus.dev/simple/</code>, twice, says <code>cache-control: public, max-age=300</code> and <code>cf-cache-status: HIT</code>.</li>
+<li><strong>No limit per address</strong> (owner, 2027-01-01): the Free plan has one rate limiting rule, and the login keeps it.</li>
+</ul>
 <h3 id="the-same-file-on-public-pypi">The same file on public PyPI<a class="headerlink" href="#the-same-file-on-public-pypi" title="Permanent link">&para;</a></h3>
 <p>Public PyPI does not wait for <code>pypi.getnereus.dev</code> (owner, 2026-12-24). <code>make sdk-publish-pypi</code> takes the wheel from the record, the repository <code>make sdk-publish</code> pushes to, checks it and uploads that file, never another build (#4034). It is a dry run unless <code>PUBLISH=1</code>, which waits for the owner's go; <code>VERSION=0.N.0</code> names another version than the highest in the record; both count only on <code>make</code>'s command line.</p>
 <div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>make<span class="w"> </span>sdk-publish-pypi

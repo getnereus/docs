@@ -8973,6 +8973,10 @@
 <td>The <code>edge</code> Reef with a <code>cloudflare</code> Nereid owning the zone's rules (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>)</td>
 </tr>
 <tr>
+<td>Cloudflare's cache rule for <code>pypi.getnereus.dev</code>, made by hand in the dashboard (<a href="https://github.com/getnereus/nereus/issues/4122">#4122</a>, <a href="../../agent/publish/#the-cache-in-front-of-the-host">publish</a>)</td>
+<td>The <code>cloudflare</code> Nereid keeping it from a field of the Route (<a href="https://github.com/getnereus/nereus/issues/4931">#4931</a>)</td>
+</tr>
+<tr>
 <td>The Gateway API CRDs v1.7.0 (standard channel), from the release's <code>standard-install.yaml</code>, and the Gateway <code>ingress</code> (class <code>istio</code>, one HTTP listener on port 80), applied outside the release Reef: by the <code>internal-developer-platform</code> profile's entrance through the CLI's own client (<a href="https://github.com/getnereus/nereus/issues/951">#951</a>), and by hand with <code>kubectl</code> in <code>make test-e2e-ingress</code> on core. The <code>HTTPRoute</code> of <code>triton.getnereus.dev</code> stays applied by hand from <code>deploy/ingress/</code> (<a href="https://github.com/getnereus/nereus/issues/745">#745</a>, <a href="https://github.com/getnereus/nereus/issues/728">#728</a>); the realm's, <code>deploy/ingress/auth.yaml</code>, is retired: the keycloak Nereid writes it for the host of its Mandate's <code>publicUrl</code> (<a href="https://github.com/getnereus/nereus/issues/1933">#1933</a>). The CRDs also come in the kinds step of the profile's init, so the chart <code>nereus</code> renders the API's <code>HTTPRoute</code> (only <code>/.well-known/nereus-configuration</code>, the instance's URL <code>nereus login</code> asks) on a new cluster (<a href="https://github.com/getnereus/nereus/issues/1301">#1301</a>)</td>
 <td>The release Reef installs manifests from git (<a href="https://github.com/getnereus/nereus/issues/751">#751</a>), and the <code>edge</code> Reef owns the routes (<a href="https://github.com/getnereus/nereus/issues/470">#470</a>)</td>
 </tr>

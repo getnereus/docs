@@ -6577,6 +6577,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-nereid-of-the-reef" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Nereid of the Reef
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-public-hosts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -6692,10 +6703,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#open-questions" class="md-nav__link">
+  <a href="#questions-settled" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Open questions
+        Questions settled
       </span>
     </span>
   </a>
@@ -8939,6 +8950,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-nereid-of-the-reef" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Nereid of the Reef
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-public-hosts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9054,10 +9076,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#open-questions" class="md-nav__link">
+  <a href="#questions-settled" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Open questions
+        Questions settled
       </span>
     </span>
   </a>
@@ -9087,9 +9109,9 @@
 <h1 id="0045-the-packages-reef-a-package-the-server-that-serves-it-and-the-release-that-versions-it-behind-names-nereus-owns">0045. The packages Reef: a Package, the Server that serves it and the Release that versions it, behind names Nereus owns<a class="headerlink" href="#0045-the-packages-reef-a-package-the-server-that-serves-it-and-the-release-that-versions-it-behind-names-nereus-owns" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">In short</p>
-<p>A <code>packages</code> Reef with three kinds, <code>Package</code>, <code>Server</code> and <code>Release</code>. A Server's URL is the contract and never changes; what backs it, and whether it is public or private, may. A version is published once, by digest, and never replaced; a bad one is yanked. Public packages are static files in a write-once Bucket that the Nereus instance serves itself; a public repository keeps the record of them and serves nobody. Private ones come second, on a host of their own, served by the scm Reef's Forgejo and read through the Nereus API. Status: Proposed (2026-12-24).</p>
+<p>A <code>packages</code> Reef with three kinds, <code>Package</code>, <code>Server</code> and <code>Release</code>. A Server's URL is the contract and never changes; what backs it, and whether it is public or private, may. A version is published once, by digest, and never replaced; a bad one is yanked. Public packages are static files in a write-once Bucket that the Nereus instance serves itself; a public repository keeps the record of them and serves nobody. Private ones come second, on a host of their own, served by the scm Reef's Forgejo and read through the Nereus API. Status: Accepted (2027-01-01).</p>
 </div>
-<p><strong>Status:</strong> Proposed (2026-12-24)</p>
+<p><strong>Status:</strong> Accepted (owner, 2027-01-01)</p>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>Nereus produces charts, images, the CLI's wheel, the Nereids' SDK and an install script. Each reaches a person by its own road, some of them named after the vendor that hosts it (<code>ghcr.io/getnereus/nereus/charts/...</code>), and the SDK is published nowhere. A name a person types into a script or a Dockerfile lasts longer than the choice of host behind it.</p>
 <p>Today's <code>Package</code> belongs to the catalog Reef (ADR 0016, the catalog Reef: Workload and Package). It says where a thing is published, in one string that mixes the host, the path and sometimes the version. Nothing says who serves it, which files make a version, or whether a person with no account can read them.</p>
@@ -9119,7 +9141,7 @@
 <tr>
 <td><code>Server</code></td>
 <td>where is it served?</td>
-<td><code>owner</code>, <code>type</code>, <code>url</code>, <code>backend</code></td>
+<td><code>owner</code>, <code>type</code>, <code>url</code>, <code>access</code>, <code>backend</code>, <code>mandate</code></td>
 <td></td>
 </tr>
 <tr>
@@ -9138,8 +9160,9 @@
 <span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pypi</span><span class="w">                           </span><span class="c1"># helm | oci | pypi | http; immutable</span>
 <span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://pypi.getnereus.dev</span><span class="w">      </span><span class="c1"># immutable: the URL is the contract</span>
 <span class="w">  </span><span class="nt">access</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">public</span><span class="w">                       </span><span class="c1"># public | private; may change, the URL stays</span>
-<span class="w">  </span><span class="nt">backend</span><span class="p">:</span><span class="w">                             </span><span class="c1"># the only part that may change</span>
-<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">static</span><span class="w">                       </span><span class="c1"># static | proxy | registry | external</span>
+<span class="w">  </span><span class="c1"># mandate: &lt;name&gt;                    # which Nereid looks after it; absent, the Reef's default; immutable</span>
+<span class="w">  </span><span class="nt">backend</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">static</span><span class="w">                       </span><span class="c1"># static | proxy | registry | scm | external</span>
 <span class="w">    </span><span class="nt">bucket</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">packages-pypi</span><span class="w">              </span><span class="c1"># the storage Reef's write-once Bucket with the files</span>
 <span class="w">    </span><span class="nt">record</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/getnereus/pypi</span><span class="w">   </span><span class="c1"># the files and their digests, in public; serves nobody</span>
 <span class="nn">---</span>
@@ -9166,11 +9189,22 @@
 </code></pre></div>
 <h3 id="the-server">The Server<a class="headerlink" href="#the-server" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>The URL is the contract, the backend is not.</strong> <code>url</code> and <code>type</code> are immutable. <code>access</code> may change, and <code>backend</code> may move from static files to a proxy, a registry or a server of ours, and nobody changes what they type.</li>
+<li><strong>The URL is the contract, the backend is not.</strong> <code>url</code> and <code>type</code> are immutable. <code>access</code> may change, and <code>backend</code> may move from static files to a proxy, a registry or a server of ours, and nobody changes what they type. In the first version that holds between the backends of one Nereid (see The Nereid of the Reef).</li>
 <li><strong>Who may read is a field, and it may change</strong> (owner, 2026-12-24): <code>access</code> is <code>public</code> or <code>private</code> for the whole Server, with every Package in it, and the URL stays the same either way: a private Server's host leads to the Nereus API (see Private packages). npm, Docker Hub and Google Artifact Registry allow the same switch. Making a Server public asks for a confirmation, since a copy already taken cannot be called back. Making one private is refused while its backend cannot ask for a credential: a read could otherwise go around the API. The server of the static files never asks, so the backend moves first. A publish verifies the result: a public file is found with no credential, a private one is refused.</li>
 <li><strong><code>external</code> names a server Nereus does not run,</strong> such as <code>https://pypi.org</code>, so a Package published there is described the same way.</li>
 <li><strong>Nereus's own instance has one public Server per type, each on its own host:</strong> <code>charts</code> (helm), <code>pypi</code> (pypi), <code>get</code> (http) and, later, <code>oci</code> (oci). Its private packages go to other Servers, on their own hosts. This is a convention of that instance, not a rule of the schema. <code>npm</code> and <code>maven</code> come with a first package.</li>
 </ul>
+<h3 id="the-nereid-of-the-reef">The Nereid of the Reef<a class="headerlink" href="#the-nereid-of-the-reef" title="Permanent link">&para;</a></h3>
+<p>Decided by the owner on 2027-01-01, after a second opinion:</p>
+<ul>
+<li><strong>The packages Reef's Nereid looks after a Server,</strong> and after <code>Package</code> and <code>Release</code> too, as every Nereid serves each kind of its Reef (#2065, a Nereid reconciles every kind of each reef it looks after). <code>spec.mandate</code>, optional and immutable, names which one, as on a <code>Registry</code>; absent, it is the Reef's default. A <code>backend.type</code> its Nereid does not serve makes the Server not Ready, with the reason: it never picks another Nereid.</li>
+<li><strong>It creates what a Server needs in other Reefs,</strong> first the edge Reef's <code>Route</code>, as the <code>cloudnative-pg</code> Nereid creates objects of the release Reef. There the names are fixed at the install; here they come from the Server, so an admission policy limits the Nereid to Routes marked as its own that name an endpoint of this Reef.</li>
+<li><strong>A Route a person made is never touched.</strong> When its hostname and endpoint are the Server's, the Server is Ready and its status says the Route is not its own.</li>
+<li><strong>A public Server needs the right to create a Route too.</strong> The Nereid writes the Route without going through the Nereus API, so the API checks that right of the person who creates a public Server, or makes one public.</li>
+<li><strong>A Server that still has Packages is not deleted:</strong> the command refuses and names them. With none left it asks for a confirmation, since the host stops answering.</li>
+<li><strong>The limit of the first version:</strong> since the Mandate is fixed, a backend that only another Nereid serves means deleting the Server, its Packages first, and creating them again, with the host down in between. Moving between backends of the same Nereid changes nothing for who installs. A move with no stop gets its own design when a second Nereid exists.</li>
+</ul>
+<p>The kinds come in two steps: first with their status alone and the Route made by hand left as it is, then with the Nereid making the Route, once a Route says how its host is cached (#4931), so that no host becomes public with no cache.</p>
 <h3 id="the-public-hosts">The public hosts<a class="headerlink" href="#the-public-hosts" title="Permanent link">&para;</a></h3>
 <p>Decided by the owner on 2026-12-24:</p>
 <ul>
@@ -9182,7 +9216,7 @@
 <li><strong>AWS S3 and Azure storage come later,</strong> as other backends of the storage Reef. A Bucket's contract today is S3 alone: <code>engine</code> takes only <code>s3</code>, and its address and Secret are S3's. AWS S3 fits it with a Nereid of its own. Azure Blob does not speak S3, so it needs a decision on that contract first.</li>
 <li><strong>The Bucket is never the only copy.</strong> One public repository per host, <code>getnereus/pypi</code> the first, stays as the record of the files and their digests. It serves nobody.</li>
 <li><strong>Public PyPI does not wait for our host:</strong> the command that uploads there, the work of #4034 (the SDK on public PyPI too), reads a clone of the record and checks the file against the release tag.</li>
-<li><strong>A cache at Cloudflare in front,</strong> long for the files and short for the indexes, and a tunnel only for the packages, so that anonymous reads can be stopped, and later limited, without touching <code>api</code> and <code>auth</code>. Today both tunnels end at the same entrance on the same machine: the cache and the file server's limits are what holds an abuse back, not the tunnel (see below). The zone's plan, which sets the shortest time for the indexes, is not checked yet (question 8).</li>
+<li><strong>A cache at Cloudflare in front,</strong> long for the files and short for the indexes, and a tunnel only for the packages, so that anonymous reads can be stopped, and later limited, without touching <code>api</code> and <code>auth</code>. Today both tunnels end at the same entrance on the same machine: the cache and the file server's limits are what holds an abuse back, not the tunnel (see below). The zone is on the Free plan, and its rule follows the times the file server sends (question 8).</li>
 <li><strong>Container images come last</strong> and stay at ghcr.io meanwhile. <code>oci.getnereus.dev</code> needs ADR 0021 (the registry Reef) changed, in a decision of its own.</li>
 </ul>
 <p>Proposed, not yet decided:</p>
@@ -9287,7 +9321,7 @@
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A host can change its backend with no change for the people who install from it. In exchange, Nereus must keep each name alive: a lost domain or DNS record breaks every install.</li>
+<li>A host can change its backend with no change for the people who install from it, and with no stop while the same Nereid serves both. In exchange, Nereus must keep each name alive: a lost domain or DNS record breaks every install.</li>
 <li><strong>When the instance is down, installs from its hosts fail,</strong> unless the cache holds both the index and the file. <code>versity</code> runs one replica, so its restart counts too.</li>
 <li><strong>The instance itself is installed and restored from this repository, the vendors' registries, ghcr.io and a clone of the records,</strong> never from a host it serves. The install script, the CLI and the charts must each keep such a second road, and a test of that path must name none of the three hosts.</li>
 <li>Each static host is one more public repository, Bucket and Route to look after.</li>
@@ -9299,17 +9333,17 @@
 <li>For a short time the tree holds two kinds named <code>Package</code>, in two groups. No shipped profile installs the new one before the old one leaves.</li>
 <li>Forgejo alone does not guarantee that a version is never replaced, so the Nereid has to compare the served digest with the Release's.</li>
 </ul>
-<h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
-<p>Each with a recommendation; none is decided. The owner accepted those of 1 to 7 in principle (2026-12-24), on condition of a review by an agent on the Fable model when each is implemented. Question 8 came with the change of host.</p>
+<h2 id="questions-settled">Questions settled<a class="headerlink" href="#questions-settled" title="Permanent link">&para;</a></h2>
+<p>The numbers are the ones other pages cite. The owner settled 1 to 7 on 2027-01-01; a review by an agent on the Fable model still comes when each is implemented.</p>
 <ol>
-<li><strong>Which Nereid serves a Server?</strong> ADR 0002 (the conceptual model) says a Mandate picks the Nereid; the kinds have only <code>backend</code>. <em>Recommended:</em> add <code>spec.mandate</code>, optional, as a <code>Registry</code> has, with the Reef's default when empty. <code>backend</code> stays, as what the URL is backed by.</li>
-<li><strong><code>PackageType</code>.</strong> <em>Recommended:</em> drop it. Its one rule becomes "a Package's type is its Server's type", and nothing reads the name.</li>
-<li><strong>Telling a chart from an image on an <code>oci</code> Server.</strong> <em>Recommended:</em> <code>spec.content</code> (<code>image</code>, <code>chart</code>, <code>files</code>), required for <code>oci</code> only, immutable. #954 (a Delivery honours the Workload's chart) needs it.</li>
-<li><strong>Where Nereus's own Servers and Packages are written.</strong> <em>Recommended:</em> a root <code>packages/</code>, created with the first script that reads it.</li>
-<li><strong>Where a Release is recorded before its kind exists.</strong> <em>Recommended:</em> <code>releases/&lt;version&gt;.yaml</code> on the <code>get</code> Server and, until it exists, beside the files in their host's record. A host with several packages needs the package's name in the path too. No file in git holds a version.</li>
-<li><strong>A Server backed by the registry Reef's <code>Registry</code>.</strong> <em>Recommended:</em> <code>backend: {type: registry, registry: &lt;name&gt;}</code>. The Registry stays private (ADR 0021), so such a Server is not public by itself.</li>
-<li><strong>The backend type of the scm Reef's Forgejo.</strong> None of the four describes it: <code>registry</code> is the registry Reef's, and <code>external</code> is a server Nereus does not run. <em>Recommended:</em> a fifth type, <code>backend: {type: scm, mandate: &lt;name&gt;}</code>, named after the Reef and not the product, so another source host with a package registry fits it too.</li>
-<li><strong>The cache's times.</strong> The <a href="https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/">shortest edge time</a> of a <a href="https://developers.cloudflare.com/cache/how-to/cache-rules/">cache rule</a> depends on the zone's plan (two hours on the free one). <em>Recommended:</em> a year for the files and five minutes for the indexes, or a purge at each publish and yank when the plan does not go that low.</li>
+<li><strong>Which Nereid serves a Server?</strong> The packages Reef's own, named by <code>spec.mandate</code> (see The Nereid of the Reef).</li>
+<li><strong><code>PackageType</code></strong> is dropped. Its one rule becomes "a Package's type is its Server's type", and nothing reads the name.</li>
+<li><strong>Telling a chart from an image on an <code>oci</code> Server:</strong> <code>spec.content</code> (<code>image</code>, <code>chart</code>, <code>files</code>), required for <code>oci</code> only, immutable. #954 (a Delivery honours the Workload's chart) needs it.</li>
+<li><strong>Where Nereus's own Servers and Packages are written:</strong> a root <code>packages/</code>, created with the first script that reads it.</li>
+<li><strong>Where a Release is recorded before its kind exists:</strong> <code>releases/&lt;version&gt;.yaml</code> on the <code>get</code> Server and, until it exists, beside the files in their host's record. A host with several packages needs the package's name in the path too. No file in git holds a version.</li>
+<li><strong>A Server backed by the registry Reef's <code>Registry</code>:</strong> <code>backend: {type: registry, registry: &lt;name&gt;}</code>. The Registry stays private (ADR 0021), so such a Server is not public by itself.</li>
+<li><strong>The backend type of the scm Reef's Forgejo:</strong> a fifth type, <code>backend: {type: scm, mandate: &lt;name&gt;}</code>, named after the Reef and not the product, so another source host with a package registry fits it too.</li>
+<li><strong>The cache's times.</strong> The <a href="https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/">shortest edge time</a> of a <a href="https://developers.cloudflare.com/cache/how-to/cache-rules/">cache rule</a> depends on the zone's plan (two hours on the free one). <em>Recommended:</em> a year for the files and five minutes for the indexes, or a purge at each publish and yank when the plan does not go that low. <em>Done (2027-01-01, #4122):</em> the zone is on the Free plan, whose two hours are the shortest time a rule can set by itself. The rule sets none: it follows the file server's <code>Cache-Control</code>, a year for the files and five minutes for the indexes, so no purge is needed at a publish. A file taken off the record still needs one, since the edge keeps it for a year.</li>
 </ol>
 <p><em>Origin: the owner's decisions of 2026-12-05 in #2766 and of 2026-12-24 in the journey #4015 (Nereus serves its own packages), which put the SDK first and moved the public hosts to the instance's own storage. Earlier discussions: raw data in Drive <code>#pontos/raw/2026-11-21/2249-voice-artifact-distribution-stable-urls.md</code> and <code>#pontos/raw/2026-11-24/2104-voice-idea-nereus-package-serving-urls.md</code>; the days of the decisions are in <code>#pontos/raw/2026-12-05/</code> and <code>#pontos/raw/2026-12-24/</code>. Rewritten 2026-12-24 from the draft that served the public hosts from GitHub Pages; raw data in the same folder.</em></p>
 

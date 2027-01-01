@@ -226,7 +226,7 @@
       "title": "The API never lifts its own guards"
     },
     "adr/0045-packages-reef/": {
-      "goal": "Status: Proposed (2026-12-24)",
+      "goal": "Status: Accepted (owner, 2027-01-01)",
       "md": "adr/0045-packages-reef.md",
       "title": "The packages Reef"
     },

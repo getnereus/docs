@@ -9,7 +9,7 @@ Every command that says what Nereus has: what runs, what is published, and wheth
 - [`nereus catalog list`](../../specs/cli/reefs/catalog.html#workload-list) list searches by type
 - [`nereus catalog delete openbao`](../../specs/cli/reefs/catalog.html#workload-delete) delete never touches what runs
 - [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-in-use) A workload still in use is not deleted, and every one that uses it is named
-- [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-credentials) A workload's readers and writers go with it, once its name is given
+- [`nereus catalog workload delete hello`](../../specs/cli/reefs/catalog.html#workload-delete-credentials) A workload's readers, writers and tokens go with it, once its name is given
 - [`nereus catalog package create nereus`](../../specs/cli/reefs/catalog.html#package-apply) A Package says where it is published
 - [`nereus catalog workload-type list`](../../specs/cli/reefs/catalog.html#workload-type-list) A type is a name plus answers
 - [`nereus catalog check`](../../specs/cli/reefs/catalog.html#check) A contradiction fails, a gap points

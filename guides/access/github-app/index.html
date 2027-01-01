@@ -9084,6 +9084,8 @@ Next steps:
   nereus authentication token get catalog
 </code></pre></div>
 <p>A namespace the Mandate does not allow gets no token, and the line names the <code>allow</code> to add.</p>
+<p>To lend it to one Workload, name it in the place of a namespace: <a href="../../../specs/cli/reefs/authentication.html#token-create-workload"><code>--workload</code> and <code>--environment</code></a> give its code the file <code>token</code>, renewed every hour. The Mandate allows it with an entry for <code>nereus-system</code>, such as <code>allow=nereus-system:example/app:contents=read</code>.</p>
+<p>That entry is wide: it is for every token given to any Workload, in every Environment, and for the platform's own. It cannot name one Workload, so list only the repositories and the permissions that any of them may have.</p>
 <h3 id="5-change-what-it-lends">5. Change what it lends<a class="headerlink" href="#5-change-what-it-lends" title="Permanent link">&para;</a></h3>
 <p><a href="../../../specs/cli/reefs/authentication.html#token-apply"><code>nereus authentication token apply</code></a> changes a Token from its YAML, as <code>get</code> prints it: write the file, edit its <code>spec</code>, apply it. The same file again says <code>unchanged</code>, and <code>--dry-run</code> says what would change.</p>
 <p><code>spec</code> is written whole: a permission the file leaves out is removed. The output says each difference in the repository, the permissions and the Mandate.</p>

@@ -154,10 +154,11 @@ $ (umask 077; kubectl get secret packages-pypi-bucket --namespace <namespace> --
 
 ### The host in front of the Bucket
 
-The `eupompe` Nereid (#4890, [`controllers/eupompe`](https://github.com/getnereus/nereus/tree/main/controllers/eupompe)) serves `pypi.getnereus.dev` from the Bucket. It is on `main`, tested with stand-ins for the record and the Bucket, in no profile and not on the instance. What is left there, with the owner's go, is #4121 (pip installs the SDK from pypi.getnereus.dev, served by the instance):
+The `eupompe` Nereid (#4890, [`controllers/eupompe`](https://github.com/getnereus/nereus/tree/main/controllers/eupompe)) serves `pypi.getnereus.dev` from the Bucket. It is on the instance since 2027-01-01 (#4121, pip installs the SDK from pypi.getnereus.dev, served by the instance), and in no profile. To make it again, with the owner's go:
 
 1. The Bucket `packages-pypi`, filled from the record, with its read-only key: `nereus storage bucket get packages-pypi` prints `read key: secret packages-pypi-bucket-read`. A Bucket made without `--read-key` gets one with `readKey: true` in its file and `nereus storage bucket apply`.
-2. The Reef, the Nereid and the Route:
+2. The cache rule at Cloudflare (below), before the Route makes the host public.
+3. The Reef, the Nereid and, once the Nereid says `Serving`, the Route:
 
    ```console
    $ nereus reef create packages
@@ -165,11 +166,29 @@ The `eupompe` Nereid (#4890, [`controllers/eupompe`](https://github.com/getnereu
    $ nereus edge route create pypi --hostname pypi.getnereus.dev --endpoint packages/pypi
    ```
 
-3. `nereus nereid get eupompe --output yaml`: its Ready condition says `Serving`. Any other reason names the file, the key or the Bucket that is missing. The table says `NotConformant` instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (`contracts.REEFS_WITHOUT_KINDS`, the owner's to change); the host answers all the same.
-4. The DNS record, which the edge Reef's Mandate makes when it has an API token.
-5. From a machine with no credential, the `sdk-check` line the publish printed, and a few paths that must answer `404`: `/v1/whoami`, `/realms/nereus`, `/packages/`.
+4. `nereus nereid get eupompe --output yaml`: its Ready condition says `Serving`. Any other reason names the file, the key or the Bucket that is missing. The table says `NotConformant` instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (`contracts.REEFS_WITHOUT_KINDS`, the owner's to change); the host answers all the same. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says `NotPublished`: run the same apply again once the Nereid is Ready.
+5. The DNS record, which the edge Reef's Mandate makes when it has an API token.
+6. From a machine with no credential, the `sdk-check` line the publish printed, and a few paths that must answer `404`: `/v1/whoami`, `/realms/nereus`, `/packages/`.
 
 After a publish there is nothing to do here but `make packages-fill`: until the Bucket is filled the host serves the list before it, with the reason `WaitingForBucket`. A file taken off the record stops being served in about seven minutes: up to five until the record is read again, and the time the kubelet takes to hand the new list over.
+
+### The cache in front of the host
+
+One cache rule of the `getnereus.dev` zone, made by hand in Cloudflare's dashboard (Caching > Cache Rules > Create rule), a stand-in until the `cloudflare` Nereid keeps it (#4931, a Route of the edge Reef says how its host is cached):
+
+| Field | Value |
+|---|---|
+| Rule name | `pypi.getnereus.dev: cache by the origin's Cache-Control` |
+| Expression | `(http.host eq "pypi.getnereus.dev")` |
+| Cache eligibility | Eligible for cache |
+| Edge TTL | Use cache-control header if present, bypass cache if not |
+| Browser TTL | Respect origin TTL |
+
+- **The times are the file server's:** a year for the files, five minutes for the indexes, none for a `404`.
+- **Browser TTL is needed:** without it the zone's default raises the indexes' five minutes to four hours for whoever reads them.
+- **Deploying the rule before the Route** makes the dashboard warn that the host has no proxied DNS record: choose "Ignore and deploy rule anyway", since the edge Reef makes the record.
+- **The check:** `curl -sI https://pypi.getnereus.dev/simple/`, twice, says `cache-control: public, max-age=300` and `cf-cache-status: HIT`.
+- **No limit per address** (owner, 2027-01-01): the Free plan has one rate limiting rule, and the login keeps it.
 
 ### The same file on public PyPI
 
