@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>New screens mockup</title>
+<!--
+  A mockup of one pattern for every "New ..." screen of the portal (#4696, step 5 and step 11 of the owner's test):
+  a modal over most of the window on a desktop, the whole screen on a phone, with the same header, body and foot.
+  Proved on three forms: New Role (a composed form, its rules), New Binding (a short one, a person looked up while
+  typing) and New Room (a technical one: what is limited, in what unit, and what a delete keeps). It is a drawing with
+  invented data: no network, no real person, Project or id. Nothing here is built.
+
+  The strip at the very top is the mockup's own, and the cards under the drawing are the choices,
+  settled by the owner on 2026-12-31: the confirmation a, the size b; the others stay for the record, never to be built. Every state has
+  an address:
+    ?screen=role|binding|room
+    &state=list|open|refused|saving|failed|leaving|saved
+    &frame=desktop|phone         (left out: the window's own width; under 600 px it is always the phone)
+    &theme=light|dark            (left out: the system's)
+    &confirm=a|b|c               (the confirmation after a save. a: the dialog closes, the row is marked and a snackbar
+                                  names it, APPROVED; b: the dialog stays and says what was made; c: the new item opens)
+    &size=a|b                    (the modal of a short form, New Binding. a: the same large modal; b: one that fits its
+                                  content, APPROVED)
+    &lists=yes|no                (New Binding: whether the person may list Users; no shows no name)
+    &keyboard=1                  (the phone's frame with the on-screen keyboard's space taken)
+    &fail=1                      (the API refuses the next save)
+    &bare=1                      (hides the mockup's strip and the cards, for screenshots)
+  The icons are the portal's own (static/icons.js: Material Symbols, Apache 2.0).
+-->
+<style>
+:root {
+  --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", Menlo, monospace;
+  --nereus-surface: #fafafa; --nereus-surface-container-low: #fff; --nereus-outline-variant: #e5e5e5;
+  --nereus-on-surface: #0a0a0a; --nereus-on-surface-variant: #525252;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-error-container: #f9dedc; --nereus-on-error-container: #410e0b;
+  --nereus-success: #1f7a3a; --nereus-success-text: #1d7337; --nereus-warning: #b06a0f; --nereus-warning-text: #8f560b;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #fff;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --field: #fff; --scrim: rgba(0, 0, 0, .4); --snack-ok: #5cc27e; --fresh: #e2f1e6;
+  --shadow: 0 12px 40px rgba(0, 0, 0, .24);
+  --md-sys-motion-duration-short4: 200ms; --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-theme="dark"] {
+  --nereus-surface: #000; --nereus-surface-container-low: #0c0c0c; --nereus-outline-variant: #262626;
+  --nereus-on-surface: #f5f5f5; --nereus-on-surface-variant: #a3a3a3;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-error-container: #8c1d18; --nereus-on-error-container: #f9dedc;
+  --nereus-success: #5cc27e; --nereus-success-text: #5cc27e; --nereus-warning: #e09a3a; --nereus-warning-text: #e09a3a;
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --field: #000; --scrim: rgba(0, 0, 0, .68); --snack-ok: #1d7337; --fresh: #12301c;
+  --shadow: 0 12px 40px rgba(0, 0, 0, .8);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 14px; line-height: 20px; color: var(--nereus-on-surface); background: var(--nereus-surface-container-highest); }
+h1, h2, h3, p, ul, ol, dl, dd, pre, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.i { width: 20px; height: 20px; fill: currentColor; flex: none; }
+
+/* The mockup's own strip and cards: never part of the portal. */
+.mock { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 6px 12px; background: #15173a; color: #fff; font: 12px/16px var(--mono); border-bottom: 2px dashed #8f93d8; }
+.mock b { letter-spacing: .08em; }
+.mock form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mock button { color: #fff; min-height: 30px; text-align: left; text-decoration: underline; }
+.mock label { display: inline-flex; align-items: center; gap: 6px; }
+.mock select { background: #262a5c; color: #fff; border: 1px solid #8f93d8; border-radius: 6px; padding: 0 6px; min-height: 30px; max-width: 100%; }
+.mock :focus-visible { outline-color: #fff; }
+.mock a { color: #c9ccff; }
+@media (pointer: coarse), (max-width: 599px) { .mock select, .mock button, .mock label { min-height: 44px; } }
+[data-bare] .mock, [data-bare] #choices { display: none; }
+#choices { background: #15173a; color: #fff; padding: 20px 16px 40px; border-top: 2px dashed #8f93d8; }
+#choices h2 { font: 700 12px/16px var(--mono); letter-spacing: .08em; margin: 16px 0 8px; }
+#choices .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; max-width: 1320px; }
+#choices .card { display: block; text-align: left; width: 100%; padding: 12px 14px; border: 1px solid #8f93d8; border-radius: 12px; color: #fff; background: #1d2050; }
+#choices .card[aria-pressed="true"] { background: #fff; color: #15173a; }
+#choices .card b { display: block; font-size: 15px; line-height: 22px; }
+#choices .card em { font-style: normal; font: 700 11px/16px var(--mono); padding: 1px 6px; border-radius: 6px; background: #ffd479; color: #15173a; margin-left: 6px; vertical-align: 2px; }
+#choices .card span { display: block; margin-top: 4px; }
+#choices .card i { font-style: normal; font-weight: 700; }
+#choices ul.notes { max-width: 980px; display: grid; gap: 6px; }
+#choices ul.notes li { padding-left: 14px; position: relative; }
+#choices ul.notes li::before { content: ""; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: #8f93d8; }
+#choices :focus-visible { outline-color: #ffd479; }
+
+/* The stage: the drawing at the size asked for; framed when the window is wider than that size. */
+#stage { position: relative; display: flex; flex-direction: column; height: calc(var(--vh, 100vh) - var(--strip, 0px)); background: var(--nereus-surface); overflow: hidden; }
+#stage[data-framed] { width: 390px; height: min(844px, calc(var(--vh, 100vh) - var(--strip, 0px) - 32px)); margin: 16px auto; border: 1px solid var(--nereus-outline); border-radius: 20px; }
+.screen { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.kbd { flex: none; height: min(364px, 44%); background: var(--nereus-surface-container-highest); border-top: 1px solid var(--nereus-outline-variant); padding: 10px 4px; display: grid; gap: 8px; align-content: start; }
+.kbd div { display: flex; justify-content: center; gap: 5px; }
+.kbd span { flex: 0 1 33px; height: 42px; border-radius: 6px; background: var(--nereus-surface-container-low); display: grid; place-items: center; font-size: 16px; }
+.kbd span.wide { flex-basis: 190px; }
+.kbd small { text-align: center; color: var(--nereus-on-surface-variant); font-size: 12px; }
+
+/* The shell behind, as the portal draws it. */
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; }
+[data-size="desktop"] .shell { grid-template-columns: 248px minmax(0, 1fr); }
+.menu { display: none; }
+[data-size="desktop"] .menu { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-right: 1px solid var(--nereus-outline-variant); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 8px 12px 16px; font-weight: 700; font-size: 16px; }
+.brand .i { width: 28px; height: 28px; }
+.menu a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 20px; text-decoration: none; }
+.menu a[aria-current] { background: var(--nereus-secondary-container); font-weight: 600; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.top { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--nereus-outline-variant); flex: none; }
+[data-size="desktop"] .top { padding: 0 24px; }
+.top .place { font-size: 18px; line-height: 24px; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.place small { font-weight: 400; font-size: 14px; color: var(--nereus-on-surface-variant); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--nereus-secondary-container); font-size: 12px; font-weight: 700; flex: none; }
+.page { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+[data-size="desktop"] .page { padding: 20px 32px 32px; }
+.cmds { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+[data-size="phone"] .cmds, [data-size="phone"] table.list { display: none; }
+table.list { width: 100%; border-collapse: collapse; border: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface-container-low); }
+table.list th { text-align: left; height: 40px; padding: 0 16px; background: var(--nereus-surface-container-high); color: var(--nereus-on-surface-variant); font-weight: 500; font-size: 13px; border-bottom: 1px solid var(--nereus-outline-variant); }
+table.list td { height: 44px; padding: 0 16px; border-bottom: 1px solid var(--nereus-outline-variant); }
+table.list tr:nth-child(even) td { background: var(--nereus-surface-container); }
+table.list tr[data-fresh] td, ul.rows li[data-fresh] { background: var(--fresh); }
+.open { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 4px 6px; margin: 0 -6px; border-radius: 6px; min-height: 32px; text-align: left; }
+.chip-new { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 10px; font-size: 12px; line-height: 20px; font-weight: 600; background: var(--nereus-success); color: var(--nereus-surface-container-low); }
+.st { display: inline-flex; align-items: center; gap: 6px; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--nereus-success); }
+.st[data-st="Opening"]::before { background: var(--nereus-warning); }
+ul.rows { display: none; }
+[data-size="phone"] ul.rows { display: block; margin: -16px; }
+ul.rows li { border-bottom: 1px solid var(--nereus-outline-variant); }
+ul.rows button { display: block; width: 100%; text-align: left; padding: 12px 16px; min-height: 64px; }
+ul.rows b { display: block; font-size: 16px; line-height: 24px; font-weight: 500; }
+ul.rows span { color: var(--nereus-on-surface-variant); }
+ul.rows .chip-new { color: var(--nereus-surface-container-low); }
+ul.rows button:focus-visible { outline-offset: -2px; }
+.foot { display: none; }
+[data-size="phone"] .foot { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--nereus-surface-container); border-top: 1px solid var(--nereus-outline-variant); flex: none; }
+.foot a { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; min-height: 56px; font-size: 12px; line-height: 16px; text-decoration: none; }
+.foot a[aria-current] { font-weight: 700; }
+.fab { display: none; }
+[data-size="phone"] .fab { display: grid; place-items: center; position: absolute; right: 16px; bottom: 80px; width: 56px; height: 56px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+.fab .i { width: 24px; height: 24px; }
+/* Raised over a snackbar that would meet it, as the kit does. */
+[data-size="phone"] .screen:has(.snack) .fab { bottom: 148px; }
+.item-said { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--nereus-outline-variant); border-left: 4px solid var(--nereus-success); border-radius: 8px; background: var(--nereus-surface-container-low); }
+.item-said .i { color: var(--nereus-success-text); }
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--nereus-outline-variant); padding: 0 4px; }
+.tabs span { padding: 10px 0; font-weight: 500; color: var(--nereus-on-surface-variant); }
+.tabs span:first-child { color: var(--nereus-on-surface); box-shadow: inset 0 -3px 0 var(--md-sys-color-primary); }
+.ghost { border: 1px dashed var(--nereus-outline); border-radius: 12px; padding: 24px; color: var(--nereus-on-surface-variant); text-align: center; }
+
+/* Buttons. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 18px; border: 1px solid var(--nereus-outline); border-radius: 20px; font-weight: 600; white-space: nowrap; background: none; color: var(--md-sys-color-primary); }
+.btn:hover { background: var(--nereus-surface-container-high); }
+.btn.fill { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.btn.fill:hover { filter: brightness(1.08); }
+.btn.text { border-color: transparent; padding: 0 12px; }
+.btn[disabled], .ib[disabled] { opacity: .38; cursor: default; }
+.ib { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.ib:hover { background: var(--nereus-surface-container-highest); }
+[data-size="phone"] .btn, [data-size="mid"] .btn { min-height: 44px; }
+.spin { display: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+[aria-busy="true"] .spin { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+
+/* The pattern: a layer over the shell, the modal in it. */
+.layer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--scrim); }
+.modal { display: flex; flex-direction: column; width: min(1040px, calc(100% - 64px)); height: min(720px, calc(100% - 64px)); background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; animation: pop var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+.modal[data-size="fit"] { width: min(560px, calc(100% - 64px)); height: auto; max-height: calc(100% - 64px); align-self: start; margin-top: 32px; }
+[data-size="phone"] .modal, [data-size="phone"] .modal[data-size="fit"] { width: 100%; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; }
+.mform { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.mh { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 0 16px 0 6px; background: var(--nereus-surface-container-high); border-bottom: 1px solid var(--nereus-outline); flex: none; }
+.mt { font-size: 18px; line-height: 24px; font-weight: 400; margin-right: auto; white-space: nowrap; }
+.mt b { font-weight: 700; }
+.scope { color: var(--nereus-on-surface-variant); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 24px; overscroll-behavior: contain; }
+[data-size="phone"] .mb { padding: 16px; }
+.mf { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--nereus-outline-variant); flex: none; }
+[data-size="phone"] .mf { padding: 8px 16px; }
+.fstat { margin-right: auto; min-width: 0; font-size: 13px; color: var(--nereus-error); font-weight: 500; }
+.fstat[data-calm] { color: var(--nereus-on-surface-variant); font-weight: 400; }
+[data-short] .mh { min-height: 48px; }
+[data-short] .mf { padding-top: 6px; padding-bottom: 6px; }
+.fail { display: flex; gap: 12px; align-items: flex-start; padding: 12px 24px; background: var(--nereus-error-container); color: var(--nereus-on-error-container); border-bottom: 1px solid var(--nereus-outline-variant); flex: none; }
+.fail:focus-visible { outline-offset: -3px; outline-color: var(--nereus-on-error-container); }
+.fail div { flex: 1; min-width: 0; }
+.fail b, .fail span { display: block; }
+.fail .btn { color: var(--nereus-on-error-container); border-color: var(--nereus-on-error-container); }
+[data-size="phone"] .fail { padding: 10px 16px; }
+[data-short] .fail span.kept { display: none; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+[data-wide] .cols { grid-template-columns: minmax(0, 1fr) 288px; gap: 32px; }
+.fcol { display: grid; gap: 20px; min-width: 0; }
+.modal[data-size="large"] .fcol.narrow { max-width: 560px; }
+.pair { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+[data-wide] .pair, [data-roomy] .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sum { border: 1px solid var(--nereus-outline-variant); border-radius: 12px; padding: 16px; background: var(--nereus-surface); display: grid; gap: 8px; }
+[data-wide] .sum { position: sticky; top: 0; }
+.sum h3 { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nereus-on-surface-variant); }
+.sum li { padding-left: 14px; position: relative; overflow-wrap: anywhere; }
+.sum li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--nereus-on-surface-variant); }
+.sum .quiet { color: var(--nereus-on-surface-variant); }
+.sec { font-size: 16px; line-height: 24px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; padding-top: 4px; border-top: 1px solid var(--nereus-outline-variant); margin-top: 4px; padding-top: 16px; }
+.sec small { font-weight: 400; font-size: 13px; color: var(--nereus-on-surface-variant); }
+
+/* A field: a label over its control, a hint under it, and the reason it was refused. One primitive per state, so the
+   four sides are always the same: a 1 px border at rest; on focus and when refused a 2 px outline drawn inside it. */
+.field { display: grid; gap: 4px; min-width: 0; scroll-margin-top: 8px; }
+.flabel { font-weight: 500; }
+.star { color: var(--nereus-error); margin-left: 2px; }
+.opt { color: var(--nereus-on-surface-variant); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.fhelp { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.ferr { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; color: var(--nereus-error); font-weight: 500; }
+.ferr .i { width: 18px; height: 18px; }
+.in { display: block; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--nereus-outline); border-radius: 8px; background: var(--field); color: var(--nereus-on-surface); font-size: 16px; line-height: 24px; }
+textarea.in { padding: 12px 14px; min-height: 120px; resize: vertical; font-family: var(--mono); font-size: 14px; line-height: 20px; }
+select.in { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--nereus-on-surface-variant) 50%), linear-gradient(135deg, var(--nereus-on-surface-variant) 50%, transparent 50%); background-position: calc(100% - 19px) 21px, calc(100% - 14px) 21px; background-size: 5px 5px; background-repeat: no-repeat; }
+.in::placeholder { color: var(--nereus-on-surface-variant); opacity: 1; }
+.in:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+[data-invalid] > .in, [data-invalid] > .inwrap .in, [data-invalid] > .combo .in, [data-invalid] > .nu .in.num { outline: 2px solid var(--nereus-error); outline-offset: -2px; }
+.inwrap { position: relative; }
+.inwrap .lead { position: absolute; left: 12px; top: 14px; color: var(--nereus-on-surface-variant); pointer-events: none; }
+.inwrap .lead + .in { padding-left: 40px; }
+.inwrap .okmark { position: absolute; right: 12px; top: 14px; color: var(--nereus-success-text); pointer-events: none; }
+.found { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; color: var(--nereus-success-text); font-weight: 500; }
+.found .i { width: 18px; height: 18px; }
+.found span { color: var(--nereus-on-surface-variant); font-weight: 400; }
+
+/* The searchable list: the options open under the field, in the form's flow, so a phone's keyboard never covers them. */
+.opts { margin-top: 4px; border: 1px solid var(--nereus-outline); border-radius: 8px; background: var(--field); max-height: 244px; overflow: auto; overscroll-behavior: contain; }
+[data-short] .opts { max-height: 148px; }
+.opts li { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 4px 14px; cursor: pointer; border-bottom: 1px solid var(--nereus-outline-variant); }
+.opts li:last-child { border-bottom: 0; }
+.opts li b { font-weight: 500; }
+.opts li small { display: block; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.opts li[aria-selected="true"], .opts li:hover { background: var(--nereus-surface-container-high); }
+.opts li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--md-sys-color-primary); }
+.opts li.every { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.opts li.every small { color: inherit; }
+.opts li.none { cursor: default; color: var(--nereus-on-surface-variant); }
+
+/* Choices of one (a radio per line, its consequence under it) and of many (a tick per line). */
+.gbox { display: grid; gap: 8px; border-radius: 10px; }
+[data-invalid] > .gbox:not(:has(.nu)) { outline: 2px solid var(--nereus-error); outline-offset: 4px; }
+[data-invalid] .nu .in.num { outline: 2px solid var(--nereus-error); outline-offset: -2px; }
+.top .ib:focus-visible { outline-offset: -4px; }
+.choice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--nereus-outline-variant); border-radius: 10px; cursor: pointer; min-height: 44px; }
+.choice:has(input:checked) { border-color: var(--md-sys-color-primary); outline: 1px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.choice input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--md-sys-color-primary); }
+.choice b { font-weight: 500; }
+.choice small { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.choice .inner { grid-column: 2; display: grid; gap: 6px; margin-top: 6px; }
+.seg { display: flex; border: 1px solid var(--nereus-outline); border-radius: 22px; overflow: hidden; }
+.seg label { flex: 1 1 0; min-width: 0; display: grid; place-items: center; min-height: 44px; padding: 0 8px; text-align: center; cursor: pointer; border-left: 1px solid var(--nereus-outline); font-weight: 500; }
+.seg label:first-child { border-left: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--md-sys-color-primary); outline-offset: -3px; }
+/* "All of them" and "Everything": a switch on a filled row of its own, over the options it replaces. */
+.sw { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 6px 12px; border-radius: 10px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); cursor: pointer; }
+.sw input { position: absolute; opacity: 0; pointer-events: none; }
+.sw .track { flex: none; width: 44px; height: 24px; border-radius: 12px; border: 2px solid var(--md-sys-color-on-secondary-container); position: relative; }
+.sw .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--md-sys-color-on-secondary-container); transition: transform var(--md-sys-motion-duration-short4); }
+.sw input:checked + .track { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+.sw input:checked + .track::after { transform: translateX(20px); background: var(--md-sys-color-on-primary); }
+.sw input:focus-visible + .track { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.sw input:disabled + .track { opacity: .5; }
+.sw b { display: block; font-weight: 700; }
+.sw small { display: block; font-size: 12px; line-height: 16px; }
+.orline { font-size: 12px; color: var(--nereus-on-surface-variant); }
+.ticks { display: grid; gap: 0; }
+.tick { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; cursor: pointer; border-radius: 8px; }
+.tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--md-sys-color-primary); flex: none; }
+.tick:has(input:disabled) { color: var(--nereus-on-surface-variant); cursor: default; }
+.tchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tchips .tick { border: 1px solid var(--nereus-outline); border-radius: 22px; padding: 0 14px 0 10px; gap: 8px; }
+.tchips .tick:has(input:checked) { background: var(--nereus-surface-container-high); border-color: var(--nereus-on-surface); }
+
+/* A role's rules: a saved rule is a row of the list, with its own Edit and Delete; the one being written is a card. */
+.rules { border: 1px solid var(--nereus-outline-variant); border-radius: 12px; overflow: hidden; }
+.rule { display: flex; gap: 12px; align-items: center; padding: 6px 6px 6px 14px; min-height: 60px; border-bottom: 1px solid var(--nereus-outline-variant); background: var(--nereus-surface-container-low); }
+.rules > :last-child { border-bottom: 0; }
+.rule .ri { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--nereus-surface-container-high); flex: none; }
+.rule .rt { flex: 1; min-width: 0; }
+.rule .rt b { font-weight: 600; }
+.rule .rt small { display: block; font-size: 13px; color: var(--nereus-on-surface-variant); }
+.rule .chip-new { margin-left: 6px; }
+.undo { display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 14px; min-height: 48px; background: var(--nereus-surface-container); border-bottom: 1px solid var(--nereus-outline-variant); color: var(--nereus-on-surface-variant); }
+.undo span { flex: 1; }
+.builder { display: grid; gap: 16px; padding: 16px; background: var(--nereus-surface); border-bottom: 1px solid var(--nereus-outline-variant); }
+.builder h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.says { padding: 10px 12px; border-radius: 8px; background: var(--nereus-surface-container); overflow-wrap: anywhere; }
+.says[data-empty] { color: var(--nereus-on-surface-variant); }
+.bact { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.addmore { padding: 8px; background: var(--nereus-surface-container-low); }
+.nu { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nu .in.num { width: 96px; flex: none; }
+.nu select.in { width: auto; flex: none; }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.quick button { min-height: 32px; padding: 0 12px; border: 1px solid var(--nereus-outline); border-radius: 16px; font-size: 13px; }
+[data-size="phone"] .quick button, [data-size="mid"] .quick button { min-height: 44px; }
+[data-size="mid"] .open { min-height: 44px; }
+[data-size="mid"] table.list td { height: 52px; }
+.count { font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); text-align: right; font-variant-numeric: tabular-nums; }
+.count[data-over] { color: var(--nereus-error); font-weight: 700; }
+details.peek summary { cursor: pointer; color: var(--md-sys-color-primary); font-weight: 500; min-height: 32px; display: inline-flex; align-items: center; }
+details.peek pre { margin-top: 6px; padding: 12px; border-radius: 8px; background: var(--nereus-surface-container); font: 13px/18px var(--mono); white-space: pre-wrap; }
+.lockline { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--nereus-surface-container); font-size: 13px; line-height: 18px; }
+
+/* Leaving with something typed: a small question over the modal. */
+.asklayer { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: var(--scrim); padding: 16px; }
+.ask { width: min(400px, 100%); padding: 24px; border-radius: 24px; background: var(--nereus-surface-container-high); box-shadow: var(--shadow); display: grid; gap: 12px; }
+.ask h3 { font-size: 20px; line-height: 28px; font-weight: 500; }
+.ask p { color: var(--nereus-on-surface-variant); }
+.ask .bact { justify-content: flex-end; margin-top: 8px; }
+.btn.danger { color: var(--nereus-error); }
+
+/* The confirmation. a: a snackbar over the list. b: the dialog's own last step, in the surface's colour. */
+.snack { position: absolute; z-index: 4; left: 0; right: 0; bottom: 24px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 16px; min-height: 52px; border-radius: 8px; background: var(--nereus-on-surface); color: var(--nereus-surface); box-shadow: var(--shadow); animation: pop var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard); }
+[data-size="phone"] .snack { bottom: 72px; }
+.snack > .i { color: var(--snack-ok); }
+.snack p { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px 0; }
+.snack .btn { color: inherit; text-decoration: underline; text-underline-offset: 3px; border: 0; padding: 0 12px; min-height: 44px; }
+.snack .btn:hover, .snack .ib:hover { background: rgba(128, 128, 128, .3); }
+.snack :focus-visible { outline-color: var(--nereus-surface); outline-offset: -2px; }
+.done { display: grid; gap: 12px; justify-items: start; max-width: 560px; margin: 0 auto; padding: 24px 0; }
+.done-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--nereus-success); color: var(--nereus-success-text); }
+.done h3 { font-size: 22px; line-height: 28px; font-weight: 400; overflow-wrap: anywhere; }
+.done h3:focus { outline: none; }
+.done h3 b { font-weight: 700; }
+.done p { color: var(--nereus-on-surface-variant); }
+.done-next { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+.done-next button { display: flex; gap: 12px; align-items: center; min-height: 52px; padding: 0 14px; border: 1px solid var(--nereus-outline-variant); border-radius: 12px; text-align: left; font-weight: 500; }
+.done-next button:hover { background: var(--nereus-surface-container); }
+.done-next .i:last-child { margin-left: auto; color: var(--nereus-on-surface-variant); }
+
+@media (prefers-reduced-motion: reduce) { .modal, .snack { animation: none; } .spin { animation-duration: 2.4s; } .sw .track::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="mock" id="strip"><b>MOCKUP</b><span id="mock-now"></span><button type="button" id="mock-toggle" aria-expanded="false" aria-controls="mock-form">options</button><form id="mock-form"></form><a href="#choices">open choices below</a></div>
+<div id="stage"></div>
+<section id="choices" aria-label="The mockup's open choices"></section>
+<script>
+"use strict";
+const IC = {"search": "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",  "account-tree": "M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3z", "add": "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", "attention": "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z", "back": "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z", "check": "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", "chevron-right": "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z", "close": "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z", "cloud": "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z", "default": "M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z", "delete": "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z", "dns": "M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z", "done-all": "m18 7-1.41-1.41-6.34 6.34 1.41 1.41zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12zM.41 13.41 6 19l1.41-1.41L1.83 12z", "edit": "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z", "forum": "M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z", "gauge": "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z", "hexagon": "M17.2 3H6.8l-5.2 9 5.2 9h10.4l5.2-9-5.2-9zm-1.15 16h-8.1l-4.04-7 4.04-7h8.09l4.04 7-4.03 7z", "hub": "M8.4 18.2c.38.5.6 1.12.6 1.8 0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3c.44 0 .85.09 1.23.26l1.41-1.77a4.504 4.504 0 0 1-1.09-3.69l-2.03-.68A2.997 2.997 0 0 1 0 9.5c0-1.66 1.34-3 3-3s3 1.34 3 3c0 .07 0 .14-.01.21l2.03.68a4.468 4.468 0 0 1 3.22-2.32V5.91A3.018 3.018 0 0 1 9 3c0-1.66 1.34-3 3-3s3 1.34 3 3c0 1.4-.96 2.57-2.25 2.91v2.16c1.4.23 2.58 1.11 3.22 2.32L18 9.71V9.5c0-1.66 1.34-3 3-3s3 1.34 3 3-1.34 3-3 3c-1.06 0-1.98-.55-2.52-1.37l-2.03.68a4.49 4.49 0 0 1-1.09 3.69l1.41 1.77c.38-.18.79-.27 1.23-.27 1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3c0-.68.22-1.3.6-1.8l-1.41-1.77c-1.35.75-3.01.76-4.37 0L8.4 18.2z", "inventory-2": "M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z", "key": "M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z", "lock": "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z", "me": "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.03 0-4.43-.82-6.14-2.88C7.55 15.8 9.68 15 12 15s4.45.8 6.14 2.12C16.43 19.18 14.03 20 12 20z", "notifications": "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z", "open-in-new": "M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z", "person-add": "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z", "presentation": "M10 8v8l5-4-5-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z", "ready": "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z", "shield": "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z", "waves": "M17 16.99c-1.35 0-2.2.42-2.95.8-.65.33-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.95c1.35 0 2.2-.42 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.42 2.95-.8c.65-.33 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm0-4.45c-1.35 0-2.2.43-2.95.8-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.32-1.17.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm2.95-8.08c-.75-.38-1.58-.8-2.95-.8s-2.2.42-2.95.8c-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.37-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.93c1.35 0 2.2-.43 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V5.04c-.9 0-1.4-.25-2.05-.58zM17 8.09c-1.35 0-2.2.43-2.95.8-.65.35-1.15.6-2.05.6s-1.4-.25-2.05-.6c-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.35-1.15.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.32 1.18-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V9.49c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8z" };
+const $ = (s, r) => (r || document).querySelector(s);
+const add = (e, kids) => { for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k)); return e; };
+const h = (tag, a, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(a || {})) {
+    if (v == null || v === false) continue;
+    if (k === "cls") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  return add(e, kids);
+};
+const icon = (name, cls) => {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i" + (cls ? " " + cls : "")); s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", IC[name] || IC.default); s.append(p);
+  return s;
+};
+const joinAnd = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1]);
+const num = (n) => n.toLocaleString("en-US");
+
+// ---- What the address chooses, known values only.
+const Q = new URLSearchParams(location.search);
+const KEYS = {
+  screen: [["role", "New Role"], ["binding", "New Binding"], ["room", "New Room"]],
+  state: [["open", "just opened"], ["refused", "a field refused"], ["saving", "saving"], ["failed", "the API refused"], ["leaving", "leaving, typed"], ["saved", "saved"], ["list", "closed"]],
+  frame: [["auto", "this window"], ["desktop", "desktop"], ["phone", "phone"]],
+  theme: [["auto", "system"], ["light", "light"], ["dark", "dark"]],
+  confirm: [["a", "A snackbar"], ["b", "B stays"], ["c", "C opens it"]],
+  size: [["b", "B fits"], ["a", "A large"]],
+  lists: [["yes", "yes"], ["no", "no"]],
+};
+const LABELS = { screen: "screen", state: "state", frame: "frame", theme: "theme", confirm: "confirmation", size: "Binding's size", lists: "may list Users" };
+const S = {};
+for (const [k, list] of Object.entries(KEYS)) S[k] = list.some(([v]) => v === Q.get(k)) ? Q.get(k) : list[0][0];
+for (const k of ["keyboard", "fail", "bare"]) S[k] = Q.get(k) === "1";
+const sync = () => {
+  const q = new URLSearchParams();
+  for (const [k, list] of Object.entries(KEYS)) if (S[k] !== list[0][0]) q.set(k, S[k]);
+  for (const k of ["keyboard", "fail", "bare"]) if (S[k]) q.set(k, "1");
+  history.replaceState(history.state, "", location.pathname + (String(q) ? "?" + q : ""));
+  for (const [k] of Object.entries(KEYS)) { const s = $("#m-" + k); if (s) s.value = S[k]; }
+  for (const k of ["keyboard", "fail"]) { const c = $("#m-" + k); if (c) c.checked = S[k]; }
+  $("#mock-now").textContent = KEYS.screen.find(([v]) => v === S.screen)[1] + " · " + KEYS.state.find(([v]) => v === S.state)[1];
+  for (const b of document.querySelectorAll("#choices .card")) b.setAttribute("aria-pressed", String(S[b.dataset.key] === b.dataset.value));
+};
+
+// ---- Example data: invented, with the portal's real terms.
+const REEFS = [
+  { id: "platform", icon: "hub", sub: "Organizations, Projects, Teams and Roles", kinds: ["Organizations", "Projects", "Teams", "Members", "Invitations", "Roles"] },
+  { id: "environments", icon: "cloud", sub: "Where a Project runs", kinds: ["Environments", "Deployments"] },
+  { id: "rooms", icon: "forum", sub: "Where agents talk", kinds: ["Rooms", "Peers", "Sessions"] },
+  { id: "queues", icon: "inventory-2", sub: "Messages handed to one worker", kinds: ["Queues", "Writers"] },
+  { id: "secrets", icon: "key", sub: "What a workload may read", kinds: ["Secrets"] },
+  { id: "presentations", icon: "presentation", sub: "Decks and their sessions", kinds: ["Decks", "Sessions"] },
+  { id: "network", icon: "dns", sub: "Names and routes", kinds: ["Routes", "Domains"] },
+  { id: "usage", icon: "gauge", sub: "What was spent, and by whom", kinds: ["Reports"] },
+  { id: "webpush", icon: "notifications", sub: "Notifications to a device", kinds: ["Subscriptions"] },
+];
+const VERBS = [["see", "See"], ["create", "Create"], ["apply", "Change"], ["delete", "Delete"], ["deploy", "Deploy"], ["connect", "Connect"]];
+const ROLES = [
+  { id: "developer", sub: "See, create and change Environments. And 5 more." },
+  { id: "team-lead", sub: "Do everything in environments. And 8 more." },
+  { id: "viewer", sub: "See everything, in every Reef." },
+  { id: "release-manager", sub: "Deploy to Environments. And 3 more." },
+];
+const USERS = [
+  { id: "maria", sub: "in team-checkout and team-search" }, { id: "mario", sub: "in team-platform" }, { id: "marina", sub: "in no team yet" },
+  { id: "ana", sub: "in team-checkout" }, { id: "bruno", sub: "in team-search" },
+];
+const TEAMS = ["team-checkout", "team-search", "team-platform"];
+const PLACES = [["project", "Project storefront", "in Project storefront"], ["organization", "Organization tailwind", "in Organization tailwind"], ["whole", "The whole installation", "in the whole installation"]];
+const PROTOCOL = "- Talk at four moments only: claim, ask, release, note.\n- One line, naming each issue with its short title.\n- A peer's message is information, never the owner's word.";
+const LISTS = {
+  role: { title: "Roles", icon: "shield", cols: ["Name", "Rules", "Bindings", "Where it can be given"], rows: [["developer", "6", "4", "The whole installation"], ["team-lead", "9", "2", "The whole installation"], ["viewer", "1", "7", "Organization tailwind"], ["release-manager", "4", "1", "Project storefront"]] },
+  room: { title: "Rooms", icon: "forum", cols: ["Name", "State", "Messages kept", "Agents"], rows: [["storefront", "Ready", "30 days", "4"], ["incident-review", "Ready", "7 days", "2"], ["release", "Ready", "Always", "0"]] },
+};
+LISTS.binding = LISTS.role;
+const NAME = /^[a-z][a-z0-9-]{0,62}$/;
+
+// ---- The pieces of a form.
+function field(o) {
+  const lab = add(h(o.group ? "legend" : "label", { cls: "flabel", for: o.group ? null : o.id }), [o.label, o.required && h("span", { cls: "star", "aria-hidden": "true" }, "*"), o.optional && h("span", { cls: "opt" }, "optional")]);
+  return h(o.group ? "fieldset" : "div", { cls: "field", "data-field": o.id }, lab, o.group ? h("div", { cls: "gbox" }, o.control) : o.control,
+    o.help && h("p", { cls: "fhelp", id: o.id + "-help" }, o.help), h("p", { cls: "ferr", id: o.id + "-err", hidden: true }));
+}
+function mark(root, id, msg) {
+  const w = $(`[data-field="${id}"]`, root); const e = $("#" + id + "-err", w);
+  if (msg) { w.setAttribute("data-invalid", ""); e.hidden = false; e.replaceChildren(icon("attention"), msg); } else { w.removeAttribute("data-invalid"); e.hidden = true; }
+  const c = $("#" + id, w); if (c) { if (msg) c.setAttribute("aria-invalid", "true"); else c.removeAttribute("aria-invalid"); }
+  return msg ? w : null;
+}
+const textIn = (id, value, more) => { const i = h("input", Object.assign({ cls: "in", id, type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false", "aria-describedby": id + "-help " + id + "-err" }, more)); i.value = value || ""; return i; };
+const select = (id, options, value) => { const s = h("select", { cls: "in", id }, options.map(([v, t]) => h("option", { value: v }, t))); s.value = value; return s; };
+const choice = (name, value, title, sub, on, inner) => h("label", { cls: "choice" }, h("input", { type: "radio", name, value, checked: on }), h("b", null, title), sub && h("small", null, sub), inner && h("div", { cls: "inner" }, inner));
+const picked = (root, name) => { const r = $(`input[name="${name}"]:checked`, root); return r ? r.value : null; };
+const sw = (id, title, sub) => h("label", { cls: "sw" }, h("input", { type: "checkbox", role: "switch", id }), h("span", { cls: "track" }), h("span", null, h("b", null, title), h("small", null, sub)));
+const tick = (value, label, on) => h("label", { cls: "tick" }, h("input", { type: "checkbox", value, checked: on }), label);
+const nameCheck = (v, taken, what) => (!v ? "Type a name." : !NAME.test(v) ? "A name takes lowercase letters, digits and '-', starting with a letter, at most 63." : taken.includes(v) ? `Another ${what} has this name: choose another.` : "");
+
+// The searchable list: type to narrow, arrows and Enter to choose, Esc closes the list and not the form.
+function combo(o) {
+  const input = textIn(o.id, "", { role: "combobox", "aria-expanded": "false", "aria-controls": o.id + "-list", "aria-autocomplete": "list", placeholder: o.placeholder, enterkeyhint: "done" });
+  const list = h("ul", { cls: "opts", id: o.id + "-list", role: "listbox", "aria-label": o.label, hidden: true });
+  const ok = icon("check", "okmark"); ok.setAttribute("hidden", "");
+  const found = h("p", { cls: "found", hidden: true, role: "status" });
+  const box = h("div", { cls: "combo" }, h("div", { cls: "inwrap" }, icon(o.lead || "search", "lead"), input, ok), list, found);
+  let shown = [], at = -1, value = null;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); at = -1; };
+  const point = (i) => { at = i; [...list.children].forEach((li, n) => li.setAttribute("aria-selected", String(n === i))); if (i >= 0) { input.setAttribute("aria-activedescendant", list.children[i].id); list.children[i].scrollIntoView({ block: "nearest" }); } };
+  const set = (item, quiet) => {
+    value = item ? item.id : null; input.value = item ? item.id : input.value;
+    ok.toggleAttribute("hidden", !item); found.hidden = !item || !o.confirm;
+    if (item && o.confirm) found.replaceChildren(icon("ready"), h("b", null, o.confirm(item)), h("span", null, " " + item.sub));
+    close(); if (!quiet && o.onpick) o.onpick(item);
+  };
+  const open = () => {
+    const q = input.value.trim().toLowerCase();
+    if (o.least && q.length < o.least) return close();
+    shown = o.items().filter((i) => !q || i.id.includes(q) || (!o.least && i.sub.toLowerCase().includes(q)));
+    list.replaceChildren(...shown.map((i, n) => h("li", { role: "option", id: o.id + "-o" + n, cls: i.every ? "every" : null, "aria-selected": "false", onmousedown: (e) => e.preventDefault(), onclick: () => { set(i); input.focus(); } }, i.icon && icon(i.icon), h("span", null, h("b", null, i.title || i.id), h("small", null, i.sub)))));
+    if (!shown.length) list.append(h("li", { cls: "none", role: "presentation" }, o.none(input.value.trim())));
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); point(shown.length && q ? 0 : -1); lift(box);
+  };
+  input.addEventListener("input", () => { value = null; ok.setAttribute("hidden", ""); found.hidden = true; if (o.onpick) o.onpick(null); open(); });
+  input.addEventListener("focus", () => { if (!value) open(); });
+  input.addEventListener("click", () => { if (list.hidden && !value) open(); });
+  input.addEventListener("blur", () => { close(); const m = o.items().find((i) => i.id === input.value.trim().toLowerCase()); if (!value && m) set(m); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) return open(); if (shown.length) point((at + (e.key === "ArrowDown" ? 1 : shown.length - 1) + (at < 0 && e.key === "ArrowUp" ? 1 : 0)) % shown.length); }
+    else if (e.key === "Enter") { if (!list.hidden && at >= 0) { e.preventDefault(); set(shown[at]); } else if (!list.hidden) { e.preventDefault(); close(); } }
+    else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+  });
+  return { box, input, get value() { return value; }, set: (id, quiet) => set(o.items().find((i) => i.id === id), quiet), typed: (t) => { input.value = t; value = null; } };
+}
+// On a short screen (a phone with its keyboard up) the field being typed in goes to the top of the form.
+function lift(el) {
+  const mb = el.closest(".mb"); const sc = $(".screen");
+  if (!mb || !sc.hasAttribute("data-short")) return;
+  const f = el.closest(".field") || el;
+  mb.scrollTop += f.getBoundingClientRect().top - mb.getBoundingClientRect().top - 8;
+}
+
+// ---- New Role.
+function roleForm(pre) {
+  const d = { rules: pre ? [{ reef: "environments", kinds: ["Environments", "Deployments"], verbs: ["see"] }] : [], fresh: new Set(), editing: -1, open: true, removed: null };
+  if (pre === "valid") d.rules.push({ reef: "rooms", kinds: "*", verbs: ["see", "create"] });
+  const name = textIn("role-name", pre === "refused" ? "Deploy Reader" : pre ? "deploy-reader" : "", { required: true, enterkeyhint: "next" });
+  const given = h("div", { cls: "gbox" }, PLACES.map(([v, t], n) => choice("given", v, t, n ? null : "Where you are now.", !n)));
+  const rulesBox = h("div", { cls: "rules" });
+  const sum = h("ul");
+  const root = h("div", { cls: "cols" });
+  const verbsOf = (r) => (r.verbs === "*" ? "do everything" : joinAnd(r.verbs.map((v) => VERBS.find(([id]) => id === v)[1].toLowerCase())));
+  const kindsOf = (r) => (r.reef === "*" ? "everything, in every Reef" : r.kinds === "*" ? "everything in " + r.reef : joinAnd(r.kinds));
+  const says = (r) => { const v = verbsOf(r); return v.charAt(0).toUpperCase() + v.slice(1) + (r.verbs === "*" && r.reef === "*" ? ", in every Reef." : r.verbs === "*" ? " with " + kindsOf(r) + "." : " " + kindsOf(r) + "."); };
+  let b = null;
+
+  function builder(rule) {
+    const st = { reef: rule ? rule.reef : null };
+    const reef = combo({ id: "rb-reef", label: "Reefs", placeholder: "Search the Reefs", confirm: null, none: (q) => `No Reef matches "${q}".`,
+      items: () => [{ id: "*", title: "Every Reef", sub: "All of them, also those installed later.", icon: "done-all", every: true }].concat(REEFS.map((r) => ({ id: r.id, sub: r.sub + " · " + r.kinds.length + (r.kinds.length === 1 ? " kind" : " kinds"), icon: r.icon }))),
+      onpick: (i) => { st.reef = i ? i.id : null; if (i && i.id === "*") reef.input.value = "Every Reef"; mark(root, "rb-reef", ""); kinds(); say(); } });
+    const allK = sw("rb-allk", "All of them", "Every kind of this Reef.");
+    const allV = sw("rb-allv", "Everything", "Every action on what is chosen.");
+    const kBox = h("div", { cls: "ticks" }); const vBox = h("div", { cls: "tchips" }, VERBS.map(([v, t]) => tick(v, t, rule && rule.verbs !== "*" && rule.verbs.includes(v))));
+    const line = h("p", { cls: "says", "aria-live": "polite" });
+    const foot = h("p", { cls: "ferr", hidden: true, role: "alert" });
+    const cover = (swEl, boxEl) => { const on = $("input", swEl).checked; for (const i of boxEl.querySelectorAll("input")) { if (on) { i.dataset.was = i.checked ? "1" : ""; i.checked = true; i.disabled = true; } else if (i.disabled) { i.checked = i.dataset.was === "1"; i.disabled = false; } } };
+    function kinds() {
+      const r = REEFS.find((x) => x.id === st.reef); const k = $("input", allK);
+      k.disabled = st.reef === "*" || !st.reef; if (st.reef === "*") k.checked = true;
+      kBox.replaceChildren(...(r ? r.kinds.map((x) => tick(x, x, rule && rule.reef === r.id && rule.kinds !== "*" && rule.kinds.includes(x))) : [h("p", { cls: "fhelp" }, st.reef === "*" ? "Every Reef takes every kind of each one." : "Choose a Reef first: its kinds show here.")]));
+      cover(allK, kBox);
+    }
+    const read = () => ({ reef: st.reef, kinds: st.reef === "*" || $("input", allK).checked ? "*" : [...kBox.querySelectorAll("input:checked")].map((i) => i.value), verbs: $("input", allV).checked ? "*" : [...vBox.querySelectorAll("input:checked")].map((i) => i.value) });
+    function say() { const r = read(); const whole = r.reef && r.kinds.length && r.verbs.length; line.toggleAttribute("data-empty", !whole); line.textContent = whole ? "This rule: " + says(r) : "The rule is read back here once it is whole."; }
+    if (rule) { $("input", allK).checked = rule.kinds === "*"; $("input", allV).checked = rule.verbs === "*"; reef.set(rule.reef, true); if (rule.reef === "*") reef.input.value = "Every Reef"; }
+    kinds(); cover(allV, vBox); say();
+    const what = field({ id: "rb-what", group: true, label: "What", required: true, control: [allK, h("p", { cls: "orline" }, "or only these:"), kBox] });
+    const may = field({ id: "rb-may", group: true, label: "May", required: true, control: [allV, h("p", { cls: "orline" }, "or only these:"), vBox] });
+    const el = h("div", { cls: "builder", onchange: (e) => { if (e.target.closest("#rb-allk, .ticks") || e.target.id === "rb-allk") { cover(allK, kBox); mark(root, "rb-what", ""); } if (e.target.closest(".tchips") || e.target.id === "rb-allv") { cover(allV, vBox); mark(root, "rb-may", ""); } foot.hidden = true; say(); } },
+      h("h4", null, rule ? "Edit the rule" : "Add a rule", h("span", { cls: "opt" }, "one Reef per rule")),
+      field({ id: "rb-reef", label: "Reef", required: true, control: reef.box }),
+      h("div", { cls: "pair" }, what, may), line, foot,
+      h("div", { cls: "bact" }, h("button", { cls: "btn", type: "button", id: "rb-add", onclick: () => addRule() }, icon(rule ? "check" : "add"), rule ? "Save rule" : "Add rule"),
+        (d.rules.length > 0) && h("button", { cls: "btn text", type: "button", onclick: () => { d.open = false; d.editing = -1; draw(); $("#rb-more", root).focus(); } }, "Cancel")));
+    // The first thing missing is named, outlined and given the focus: the button never goes off without a reason.
+    function check() {
+      const r = read(); const bad = [];
+      bad.push(mark(root, "rb-reef", r.reef ? "" : "Choose the Reef this rule is about."));
+      bad.push(mark(root, "rb-what", r.reef && !r.kinds.length ? "Choose what: one kind at least, or All of them." : ""));
+      bad.push(mark(root, "rb-may", r.verbs.length ? "" : "Choose what it may do: one action at least, or Everything."));
+      return { r, bad: bad.filter(Boolean) };
+    }
+    function addRule() {
+      const { r, bad } = check();
+      if (bad.length) { focusIn(bad[0]); return bad; }
+      const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
+      if (d.rules.some((x, n) => n !== d.editing && same(x, r))) { foot.hidden = false; foot.replaceChildren(icon("attention"), "The role has this rule already."); return [el]; }
+      if (d.editing >= 0) d.rules[d.editing] = r; else d.rules.push(r);
+      d.fresh.add(r); d.editing = -1; d.open = false; d.removed = null; draw(); $("#rb-more", root).focus(); mark(root, "role-rules", "");
+      return [];
+    }
+    const touched = () => !!(st.reef || kBox.querySelector("input:checked") || vBox.querySelector("input:checked") || $("input", allV).checked);
+    return { el, touched, pending: () => { foot.hidden = false; foot.replaceChildren(icon("attention"), "Add this rule first, or cancel it."); return el; }, addRule };
+  }
+  function draw() {
+    const rows = d.rules.map((r, n) => {
+      if (d.editing === n) return (b = builder(r)).el;
+      const ri = REEFS.find((x) => x.id === r.reef);
+      return h("div", { cls: "rule", role: "listitem" }, h("span", { cls: "ri" }, icon(ri ? ri.icon : "done-all")),
+        h("div", { cls: "rt" }, h("b", null, r.reef === "*" ? "Every Reef" : r.reef), d.fresh.has(r) && h("span", { cls: "chip-new" }, "new"), h("small", null, says(r))),
+        h("button", { cls: "ib", type: "button", "aria-label": "Edit the rule: " + says(r), title: "Edit", onclick: () => { d.editing = n; d.open = false; draw(); $("#rb-reef", root).focus(); } }, icon("edit")),
+        h("button", { cls: "ib", type: "button", "aria-label": "Delete the rule: " + says(r), title: "Delete", onclick: () => { d.removed = { r, n }; d.rules.splice(n, 1); draw(); $("#rb-undo", root).focus(); } }, icon("delete")));
+    });
+    if (d.removed) rows.splice(d.removed.n, 0, h("div", { cls: "undo", role: "status" }, h("span", null, "Rule deleted: " + says(d.removed.r)), h("button", { cls: "btn text", type: "button", id: "rb-undo", onclick: () => { d.rules.splice(d.removed.n, 0, d.removed.r); d.removed = null; draw(); } }, "Undo")));
+    if (d.editing < 0 && (d.open || !d.rules.length)) rows.push((b = builder(null)).el);
+    else if (d.editing < 0) { b = null; rows.push(h("div", { cls: "addmore" }, h("button", { cls: "btn text", type: "button", id: "rb-more", onclick: () => { d.open = true; d.removed = null; draw(); $("#rb-reef", root).focus(); } }, icon("add"), "Add a rule"))); }
+    if (d.editing >= 0) rows.push(h("div", { cls: "addmore" }, h("button", { cls: "btn text", type: "button", id: "rb-more", disabled: true }, icon("add"), "Add a rule")));
+    rulesBox.setAttribute("role", "list"); rulesBox.replaceChildren(...rows);
+    $("#role-count", root).textContent = d.rules.length + " of 64";
+    sum.replaceChildren(...(d.rules.length ? d.rules.map((r) => h("li", null, (r.reef === "*" ? "" : r.reef + ": ") + says(r))) : [h("li", { cls: "quiet" }, "No rule yet: a role needs one at least.")]));
+  }
+  add(root, [h("div", { cls: "fcol" },
+    h("div", { cls: "pair" },
+      field({ id: "role-name", label: "Name", required: true, help: "Lowercase letters, digits and '-', starting with a letter.", control: name }),
+      h("fieldset", { cls: "field", "data-field": "role-given" }, h("legend", { cls: "flabel" }, "Where it can be given"), given, h("p", { cls: "fhelp" }, "There and in everything under it."), h("p", { cls: "ferr", id: "role-given-err", hidden: true }))),
+    h("div", { cls: "field", "data-field": "role-rules" }, h("h3", { cls: "sec" }, "Rules", h("small", null, "what the role allows"), h("small", { id: "role-count" })), h("p", { cls: "ferr", id: "role-rules-err", hidden: true }), rulesBox)),
+  h("aside", { cls: "sum", "aria-label": "What it gives" }, h("h3", null, "What it gives"), sum, h("p", { cls: "quiet" }, "Nobody gets anything until you give this role."))]);
+  name.addEventListener("blur", () => { if (name.value) mark(root, "role-name", nameCheck(name.value.trim(), ROLES.map((r) => r.id), "role")); });
+  name.addEventListener("input", () => { if ($('[data-field="role-name"]', root).hasAttribute("data-invalid")) mark(root, "role-name", nameCheck(name.value.trim(), ROLES.map((r) => r.id), "role")); });
+  draw();
+  // The refused state's draft: a Reef and an action chosen, "What" missing, and Add rule pressed.
+  if (pre === "refused") { d.open = true; draw(); const i = $("#rb-reef", b.el); i.value = "rooms"; i.dispatchEvent(new Event("blur")); $('.tchips input[value="see"]', b.el).click(); b.addRule(); }
+  return {
+    body: root, first: name,
+    dirty: () => !!(name.value || d.rules.length || (b && b.touched())),
+    validate() {
+      const bad = [mark(root, "role-name", nameCheck(name.value.trim(), ROLES.map((r) => r.id), "role"))];
+      if (b && b.touched()) bad.push(b.pending()); else bad.push(mark(root, "role-rules", d.rules.length ? "" : "A role needs one rule at least."));
+      return bad.filter(Boolean);
+    },
+    result() { const n = name.value.trim(); return { name: n, kind: "Role", said: () => ["Role ", h("b", null, n), " created"], row: [n, String(d.rules.length), "0", PLACES.find(([v]) => v === picked(root, "given"))[1]], line: "Nobody has it yet: it gives nothing until it is given.", next: [["person-add", "Give it to someone", "give"], ["open-in-new", "Open " + n, "open"], ["add", "Create another role", "again"]] }; },
+  };
+}
+
+// ---- New Binding.
+function bindingForm(pre, from) {
+  const root = h("div", { cls: "cols" });
+  const sum = h("p");
+  const upd = () => { const who = whoWords(); sum.replaceChildren(...(role.value && who ? [h("b", null, who), " will have ", h("b", null, role.value), " " + PLACES.find(([v]) => v === picked(root, "where"))[2] + "."] : ["Choose a role, and who gets it."])); sum.classList.toggle("quiet", !(role.value && who)); };
+  const role = combo({ id: "b-role", label: "Roles", placeholder: "Search the roles", lead: "shield", items: () => ROLES, none: (q) => `No role matches "${q}".`, confirm: (i) => i.id + ":", onpick: () => { mark(root, "b-role", ""); upd(); } });
+  const may = S.lists === "yes";
+  const user = may ? combo({ id: "b-user", label: "People", placeholder: "Type a handle", lead: "me", least: 1, items: () => USERS, none: (q) => `Nobody's handle starts with "${q}".`, confirm: (i) => "Found " + i.id + ":", onpick: () => { mark(root, "b-user", ""); upd(); } }) : null;
+  const plain = may ? null : textIn("b-user", "", { placeholder: "Type the whole handle", enterkeyhint: "done" });
+  const team = select("b-team", [["", "Choose a team"]].concat(TEAMS.map((t) => [t, t])), "");
+  const posTeam = select("b-pteam", [["", "Choose a team"]].concat(TEAMS.map((t) => [t, t])), "");
+  const pos = textIn("b-pos", "", { placeholder: "such as lead" });
+  const userText = () => (may ? user.input.value : plain.value).trim().toLowerCase();
+  const kind = () => picked(root, "who");
+  function whoWords() { const k = kind(); return k === "user" ? (may ? user.value : userText()) : k === "team" ? team.value : posTeam.value && pos.value.trim() ? pos.value.trim() + " of " + posTeam.value : ""; }
+  const panels = {
+    user: field({ id: "b-user", label: "Person", required: true, control: may ? user.box : [h("div", { cls: "inwrap" }, icon("lock", "lead"), plain)],
+      help: may ? "Matches show as you type. Prefer a team when you can." : null }),
+    team: field({ id: "b-team", label: "Team", required: true, control: team, help: "Its members, today and later." }),
+    position: h("div", { cls: "pair" }, field({ id: "b-pteam", label: "Team", required: true, control: posTeam }), field({ id: "b-pos", label: "Position", required: true, control: pos, help: "Whoever holds it in the team, today and later." })),
+  };
+  if (!may) panels.user.append(h("p", { cls: "lockline" }, icon("lock"), "You may not list people here, so no name is suggested. Type the whole handle: it is checked when you give access."));
+  const holder = h("div", { cls: "fcol" });
+  const show = () => { holder.replaceChildren(panels[kind()]); upd(); };
+  const seg = h("div", { cls: "seg", role: "radiogroup", "aria-label": "Who" }, [["user", "One person"], ["team", "A team"], ["position", "A position"]].map(([v, t], n) => h("label", null, h("input", { type: "radio", name: "who", value: v, checked: !n }), t)));
+  add(root, [h("div", { cls: "fcol narrow", onchange: (e) => { if (e.target.name === "who") show(); upd(); }, oninput: upd },
+    field({ id: "b-role", label: "Role", required: true, control: role.box }),
+    h("fieldset", { cls: "field" }, h("legend", { cls: "flabel" }, "Who", h("span", { cls: "star", "aria-hidden": "true" }, "*")), seg), holder,
+    field({ id: "b-where", group: true, label: "Where", required: true, help: "It holds there and in everything under it.", control: PLACES.map(([v, t], n) => choice("where", v, t, null, !n)) })),
+  h("aside", { cls: "sum", "aria-label": "What it gives" }, h("h3", null, "What it gives"), sum)]);
+  show();
+  if (from) role.set(from, true);
+  if (pre) { role.set("developer", true); if (may) { if (pre === "refused") { user.typed("marta"); } else user.set("maria", true); } else plain.value = pre === "refused" ? "marta" : "maria"; }
+  upd();
+  const userCheck = (api) => { const t = userText(); return !t ? "Type the person's handle." : (may || api) && !USERS.some((u) => u.id === t) ? "Nobody has this handle." : ""; };
+  if (may) user.input.addEventListener("blur", () => setTimeout(() => { if (user.input.value && !user.value && M) mark(root, "b-user", userCheck()); }, 0));
+  return {
+    body: root, first: from ? (may ? user.input : plain) : role.input,
+    dirty: () => !!((role.value && !from) || role.input.value && !role.value || userText() || team.value || pos.value),
+    validate(api) {
+      const k = kind(); const bad = [mark(root, "b-role", role.value ? "" : role.input.value ? "Choose a role from the list." : "Choose a role.")];
+      if (k === "user") bad.push(mark(root, "b-user", userCheck(api)));
+      if (k === "team") bad.push(mark(root, "b-team", team.value ? "" : "Choose a team."));
+      if (k === "position") { bad.push(mark(root, "b-pteam", posTeam.value ? "" : "Choose a team.")); bad.push(mark(root, "b-pos", /^[a-z][a-z0-9-]*$/.test(pos.value.trim()) ? "" : "A position takes lowercase letters, digits and '-'.")); }
+      return bad.filter(Boolean);
+    },
+    api() { return this.validate(true); },
+    result() { const r = role.value, w = whoWords(); return { name: r, kind: "Role", bump: r, said: () => ["", h("b", null, r), " given to " + w], line: "It holds " + PLACES.find(([v]) => v === picked(root, "where"))[2] + " and in everything under it.", next: [["open-in-new", "Open " + r, "open"], ["add", "Give another", "again"]] }; },
+  };
+}
+
+// ---- New Room.
+function roomForm(pre) {
+  const root = h("div", { cls: "cols" });
+  const name = textIn("room-name", pre === "refused" ? "Design Review" : pre ? "design-review" : "", { required: true, enterkeyhint: "next" });
+  const owner = select("room-owner", [["Project storefront", "Project storefront"], ["Project billing", "Project billing"], ["Organization tailwind", "Organization tailwind"]], "Project storefront");
+  const desc = textIn("room-desc", pre ? "Where design changes are agreed." : "");
+  const ageN = textIn("room-age", pre === "refused" ? "0" : "30", { inputmode: "numeric", cls: "in num", "aria-label": "How long" });
+  const ageU = select("room-age-u", [["hours", "hours"], ["days", "days"]], "days"); ageU.setAttribute("aria-label", "Unit of time");
+  const sizeN = textIn("room-size", "16", { inputmode: "numeric", cls: "in num", "aria-label": "How much" });
+  const sizeU = select("room-size-u", [["MB", "MB"], ["GB", "GB"]], "MB"); sizeU.setAttribute("aria-label", "Unit of space");
+  const text = h("textarea", { cls: "in", id: "room-proto", rows: "5", "aria-describedby": "room-proto-count room-proto-err", placeholder: "What every agent of this room is told, one rule per line." });
+  const count = h("p", { cls: "count", id: "room-proto-count" });
+  const sum = h("ul");
+  const quick = (list, n, u) => h("div", { cls: "quick" }, list.map(([a, c, t]) => h("button", { type: "button", onclick: () => { n.value = a; u.value = c; upd(); n.dispatchEvent(new Event("input", { bubbles: true })); } }, t)));
+  const whole = (v) => /^[1-9][0-9]{0,5}$/.test(v.trim());
+  const unit = (n, u) => num(Number(n)) + " " + (n.trim() === "1" ? u.replace(/s$/, "") : u);
+  function upd() {
+    const over = text.value.length > 2000; count.textContent = num(text.value.length) + " / 2,000"; count.toggleAttribute("data-over", over);
+    const age = picked(root, "age"), size = picked(root, "size"), own = picked(root, "proto") === "own";
+    for (const [box, on] of [[ageN.closest(".inner"), age === "for"], [sizeN.closest(".inner"), size === "own"], [text.closest(".inner"), own]]) if (box) box.hidden = !on;
+    sum.replaceChildren(
+      h("li", null, age === "for" && whole(ageN.value) ? "Each message is kept for " + unit(ageN.value, ageU.value) + ", then dropped." : age === "for" ? "Each message is kept for a time to be set." : "Messages are never dropped for their age."),
+      h("li", null, size === "own" && whole(sizeN.value) ? "All together they take at most " + num(Number(sizeN.value)) + " " + sizeU.value + "; when full, the oldest are dropped first." : "They take at most 30 MB, the installation's own limit; when full, the oldest are dropped first."),
+      h("li", null, picked(root, "after") === "retain" ? "After the room is deleted, its messages stay stored." : "After the room is deleted, its messages are deleted too."),
+      h("li", null, own ? "Its agents get this room's own protocol." : "Its agents get the installation's protocol."));
+  }
+  add(root, [h("div", { cls: "fcol", onchange: upd, oninput: upd },
+    h("div", { cls: "pair" },
+      field({ id: "room-name", label: "Name", required: true, help: "Lowercase letters, digits and '-', starting with a letter.", control: name }),
+      field({ id: "room-owner", label: "Owner", required: true, help: "Whose room it is. Its messages take this owner's space.", control: owner })),
+    field({ id: "room-desc", label: "Description", optional: true, help: "What the room is for.", control: desc }),
+    h("h3", { cls: "sec" }, "Messages kept", h("small", null, "the room itself stays until it is deleted")),
+    h("div", { cls: "pair" },
+      field({ id: "room-age", group: true, label: "How long each message is kept", control: [
+        choice("age", "always", "Always", "No message is dropped for being old.", pre !== "valid" && pre !== "refused"),
+        choice("age", "for", "For a set time", "Each message is dropped this long after it was posted.", pre === "valid" || pre === "refused", [h("div", { cls: "nu" }, ageN, ageU), quick([["1", "days", "1 day"], ["7", "days", "7 days"], ["30", "days", "30 days"]], ageN, ageU)])] }),
+      field({ id: "room-size", group: true, label: "How much space they may take", control: [
+        choice("size", "owner", "The installation's limit", "At most 30 MB. When it is full, the room drops its oldest messages to make space.", !pre),
+        choice("size", "own", "At most a set size", "All the room's messages together. When it is full, the room drops its oldest messages to make space.", !!pre, [h("div", { cls: "nu" }, sizeN, sizeU), quick([["16", "MB", "16 MB"], ["256", "MB", "256 MB"], ["1", "GB", "1 GB"]], sizeN, sizeU)])] })),
+    field({ id: "room-after", group: true, label: "After the room is deleted, its messages are", control: [
+      choice("after", "retain", "Kept", "They stay stored for the room's owner, and no screen shows them. To reach them, create a room with the same name and the same owner: it is expected to find them."),
+      choice("after", "delete", "Deleted", "They go with the room and cannot come back.")] }),
+    h("h3", { cls: "sec" }, "Protocol", h("small", null, "what the room's agents are told"), h("span", { cls: "opt" }, "optional")),
+    field({ id: "room-proto", group: true, label: "Which protocol its agents get", control: [
+      choice("proto", "inst", "The installation's", "The same as every room with none of its own. It can be changed later, on the room's Protocol card.", true,
+        [h("details", { cls: "peek" }, h("summary", null, "Read the installation's protocol"), h("pre", null, PROTOCOL))]),
+      choice("proto", "own", "This room's own", "Written here, 2,000 characters at most.", false, [text, count])] })),
+  h("aside", { cls: "sum", "aria-label": "What it will be" }, h("h3", null, "What it will be"), sum)]);
+  $('input[name="after"][value="retain"]', root).checked = true;
+  const nameBad = () => nameCheck(name.value.trim(), LISTS.room.rows.map((r) => r[0]), "room");
+  name.addEventListener("blur", () => { if (name.value) mark(root, "room-name", nameBad()); });
+  root.addEventListener("input", (e) => { const f = e.target.closest("[data-invalid]"); if (f && M && M.tried) M.f.validate(); });
+  upd();
+  return {
+    body: root, first: name,
+    dirty: () => !!(name.value || desc.value || text.value || picked(root, "age") !== "always" || picked(root, "size") !== "owner" || picked(root, "after") !== "retain" || picked(root, "proto") !== "inst"),
+    validate() {
+      return [mark(root, "room-name", nameBad()),
+        mark(root, "room-age", picked(root, "age") === "for" && !whole(ageN.value) ? "Type a whole number above 0, such as 30." : ""),
+        mark(root, "room-size", picked(root, "size") === "own" && !whole(sizeN.value) ? "Type a whole number above 0, such as 16." : ""),
+        mark(root, "room-proto", picked(root, "proto") === "own" && text.value.length > 2000 ? `A protocol takes 2,000 characters at most: this one has ${num(text.value.length)}.` : ""),
+      ].filter(Boolean);
+    },
+    result() { const n = name.value.trim(); return { name: n, kind: "Room", said: () => ["Room ", h("b", null, n), " created"], row: [n, "Opening", picked(root, "age") === "for" ? unit(ageN.value, ageU.value) : "Always", "0"], line: "It is opening: agents can join it in a few seconds.", next: [["open-in-new", "Open " + n, "open"], ["add", "Create another room", "again"]] }; },
+  };
+}
+
+const DEFS = {
+  role: { kind: "Role", make: roleForm, verb: "Create", busy: "Creating…", scope: "in Project storefront", opener: "New role", discard: "The role is not created, and its rules are lost.", fail: ["The role was not created", "It allows more than you have there: ask an administrator."] },
+  binding: { kind: "Binding", make: bindingForm, verb: "Give access", busy: "Giving…", scope: "in Project storefront", opener: "New binding", short: true, discard: "Nobody is given the role.", fail: ["The role was not given", "They have this role there already."] },
+  room: { kind: "Room", make: roomForm, verb: "Create", busy: "Creating…", scope: "in Project storefront", opener: "New room", discard: "The room is not created.", fail: ["The room was not created", "The platform could not check it, so nothing changed."] },
+};
+
+// ---- The shell behind: the list the form was opened from.
+let view = "list", snackEl = null, M = null;
+const rowsOf = {};
+function drawShell() {
+  const sc = $(".screen"); const def = DEFS[S.screen]; const L = LISTS[S.screen];
+  rowsOf[S.screen] = rowsOf[S.screen] || L.rows.map((r) => r.slice());
+  const rows = rowsOf[S.screen]; const fresh = drawShell.fresh;
+  const nameCell = (r) => [h("button", { cls: "open", type: "button", "data-name": r[0] }, r[0]), fresh === r[0] && h("span", { cls: "chip-new" }, drawShell.freshWord || "new")];
+  const cell = (c, n) => (S.screen === "room" && n === 1 ? h("span", { cls: "st", "data-st": c }, c) : c);
+  const second = (r) => (S.screen === "room" ? r[1] + " · messages kept: " + r[2].toLowerCase() + " · " + r[3] + " agents" : r[1] + " rules · " + r[2] + " bindings");
+  const opener = (cls, kids, label) => h("button", { cls, type: "button", "data-opener": "", "aria-label": label, onclick: (e) => { S.state = "open"; sync(); openForm(null, e.currentTarget); } }, kids);
+  let page;
+  if (view === "list") page = [
+    h("div", { cls: "cmds" }, opener("btn fill", [icon("add"), def.opener]), h("span", { cls: "place" }, h("small", null, rows.length + " " + L.title.toLowerCase()))),
+    h("table", { cls: "list" }, h("thead", null, h("tr", null, L.cols.map((c) => h("th", { scope: "col" }, c)))), h("tbody", null, rows.map((r) => h("tr", { "data-fresh": fresh === r[0] }, r.map((c, n) => h("td", null, n ? cell(c, n) : nameCell(r))))))),
+    h("ul", { cls: "rows" }, rows.map((r) => h("li", { "data-fresh": fresh === r[0] }, h("button", { type: "button", "data-name": r[0] }, h("b", null, r[0], fresh === r[0] && h("span", { cls: "chip-new" }, drawShell.freshWord || "new")), h("span", null, second(r))))))];
+  else page = [
+    h("p", { cls: "item-said", role: "status" }, icon("ready"), h("span", null, view.said(), ", just now.")),
+    h("div", { cls: "tabs" }, (view.kind === "Role" ? ["Rules", "Bindings"] : ["Overview"]).map((t) => h("span", null, t))),
+    h("div", { cls: "ghost" }, "The opened " + view.kind + ": its skeleton is drawn in item-screen.html.")];
+  const menu = [["home", "waves", "Home"], ["projects", "account-tree", "Projects"], ["role", "shield", "Roles"], ["room", "forum", "Rooms"], ["queues", "inventory-2", "Queues"]];
+  const here = S.screen === "binding" ? "role" : S.screen;
+  sc.querySelector(".shell")?.remove(); sc.querySelector(".fab")?.remove();
+  sc.prepend(h("div", { cls: "shell" },
+    h("nav", { cls: "menu", "aria-label": "Portal" }, h("div", { cls: "brand" }, icon("hexagon"), "Nereus"), menu.map(([id, ic, t]) => h("a", { href: "#", "aria-current": id === here ? "page" : null, onclick: (e) => e.preventDefault() }, icon(ic), t))),
+    h("div", { cls: "main" },
+      h("header", { cls: "top" }, view === "list" ? null : h("button", { cls: "ib", type: "button", "aria-label": "Back to " + L.title, onclick: () => { view = "list"; drawShell(); } }, icon("back")),
+        h("div", { cls: "place" }, view === "list" ? L.title : view.name, view === "list" && h("small", null, "Project storefront")), h("span", { cls: "avatar", "aria-hidden": "true" }, "U")),
+      h("main", { cls: "page" }, page),
+      h("nav", { cls: "foot", "aria-label": "Portal" }, [["waves", "Home"], [L.icon, L.title], ["me", "You"]].map(([ic, t], n) => h("a", { href: "#", "aria-current": n === 1 ? "page" : null, onclick: (e) => e.preventDefault() }, icon(ic), t))))),
+  view === "list" ? opener("fab", icon("add"), def.opener) : null);
+}
+const visible = (e) => e.offsetParent !== null || getComputedStyle(e).position === "fixed";
+const openerNow = () => [...document.querySelectorAll("[data-opener]")].find(visible);
+function snack(res) {
+  dropSnack();
+  snackEl = h("div", { cls: "snack", role: "status" }, icon("ready"), h("p", null, res.said()),
+    h("button", { cls: "btn", type: "button", onclick: () => { dropSnack(); view = res; drawShell(); } }, "Open"),
+    h("button", { cls: "ib", type: "button", "aria-label": "Close", onclick: dropSnack }, icon("close")));
+  $(".screen").append(snackEl);
+}
+function dropSnack() { if (snackEl) snackEl.remove(); snackEl = null; }
+function addRow(res) {
+  const rows = rowsOf[S.screen];
+  if (res.bump) { const r = rows.find((x) => x[0] === res.bump); if (r) r[2] = String(Number(r[2]) + 1); drawShell.freshWord = "1 more binding"; }
+  else { rows.unshift(res.row); drawShell.freshWord = "new"; if (res.kind === "Room") setTimeout(() => { res.row[1] = "Ready"; if (!M && view === "list") drawShell(); }, 4000); }
+  drawShell.fresh = res.name;
+}
+
+// ---- The modal: header, what the API refused, the form, the foot.
+const focusIn = (w) => { const t = w.matches("input, textarea, select, button") ? w : $(".nu .in.num", w) || $("input:not(:disabled), textarea, select, button", w); if (t) { t.focus(); lift(t); } };
+function openForm(pre, opener, from) {
+  closeForm(false); dropSnack(); drawShell.fresh = null; if (view !== "list") view = "list"; drawShell();
+  const def = DEFS[S.screen]; const f = def.make(pre, from);
+  const x = h("button", { cls: "ib", type: "button", "aria-label": "Close", onclick: () => leave() }, icon("close"));
+  const status = h("p", { cls: "fstat", role: "status" });
+  const cancel = h("button", { cls: "btn text", type: "button", onclick: () => leave() }, "Cancel");
+  const label = h("span", null, def.verb);
+  const go = h("button", { cls: "btn fill", type: "submit" }, h("span", { cls: "spin", "aria-hidden": "true" }), label);
+  const fail = h("div", { cls: "fail", role: "alert", tabindex: "-1", hidden: true });
+  const body = h("div", { cls: "mb" }, f.body);
+  const foot = h("footer", { cls: "mf" }, status, cancel, go);
+  const form = h("form", { cls: "mform", novalidate: true, onsubmit: (e) => { e.preventDefault(); submit(); } }, fail, body, foot);
+  const modal = h("div", { cls: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "mt", "data-size": def.short && S.size === "b" ? "fit" : "large" },
+    h("header", { cls: "mh" }, x, h("h2", { cls: "mt", id: "mt" }, "New ", h("b", null, def.kind)), h("span", { cls: "scope" }, def.scope)), form);
+  const layer = h("div", { cls: "layer", onmousedown: (e) => { if (e.target === layer) leave(); }, onkeydown: keys }, modal);
+  $(".screen").append(layer); $(".shell").inert = true;
+  M = { def, f, layer, modal, form, body, foot, fail, status, cancel, go, label, x, opener: opener || openerNow(), busy: false, tried: false, ask: null, done: false };
+  measure(); f.first.focus({ preventScroll: true });
+  return M;
+}
+function closeForm(back) {
+  if (!M) return;
+  clearTimeout(M.timer); M.layer.remove(); $(".shell").inert = false;
+  const o = M.opener; M = null;
+  if (back !== false) { S.state = "list"; sync(); const t = o && o.isConnected && visible(o) ? o : openerNow(); if (t) t.focus(); }
+}
+function tell(bad) { M.status.removeAttribute("data-calm"); M.status.textContent = bad.length ? (bad.length === 1 ? "1 field to fix" : bad.length + " fields to fix") : ""; }
+function submit() {
+  if (M.busy || M.done) return;
+  M.tried = true; const bad = M.f.validate(); tell(bad);
+  if (bad.length) return focusIn(bad[0]);
+  save();
+}
+function save(hold) {
+  M.busy = true; M.body.inert = true; M.cancel.disabled = M.x.disabled = true; M.go.setAttribute("aria-busy", "true"); M.label.textContent = M.def.busy; M.fail.hidden = true;
+  M.status.setAttribute("data-calm", ""); M.status.textContent = "The form is locked until the API answers.";
+  if (hold) return;
+  M.timer = setTimeout(() => {
+    M.busy = false; M.body.inert = false; M.cancel.disabled = M.x.disabled = false; M.go.removeAttribute("aria-busy"); M.label.textContent = M.def.verb; M.status.textContent = "";
+    if (S.fail) { S.fail = false; sync(); return refused(); }
+    const bad = M.f.api ? M.f.api() : [];
+    if (bad.length) { tell(bad); return focusIn(bad[0]); }
+    saved();
+  }, 1400);
+}
+function refused() {
+  const [what, why] = M.def.fail;
+  M.fail.replaceChildren(icon("attention"), h("div", null, h("b", null, what), h("span", null, why), h("span", { cls: "kept" }, "What you typed is still in the form.")), h("button", { cls: "btn", type: "button", onclick: () => submit() }, "Try again"));
+  M.fail.hidden = false; M.fail.focus();
+}
+function saved() {
+  const res = M.f.result(); S.state = "saved"; sync(); addRow(res);
+  if (S.confirm === "b") {
+    M.done = true; M.fail.hidden = true;
+    const act = { give: () => { closeForm(false); S.screen = "binding"; S.state = "open"; sync(); openForm(null, null, res.name); }, open: () => { closeForm(false); view = res; drawShell(); }, again: () => { closeForm(false); S.state = "open"; sync(); openForm(null); } };
+    const title = h("h3", { tabindex: "-1" }, res.said());
+    M.body.replaceChildren(h("div", { cls: "done" }, h("span", { cls: "done-mark" }, icon("check")), title, h("p", null, res.line),
+      h("div", { cls: "done-next" }, res.next.map(([ic, t, a]) => h("button", { type: "button", onclick: act[a] }, icon(ic), t, icon("chevron-right"))))));
+    M.foot.replaceChildren(h("button", { cls: "btn fill", type: "button", onclick: () => { closeForm(false); drawShell(); land(res); } }, "Done"));
+    M.modal.setAttribute("aria-labelledby", ""); M.modal.setAttribute("aria-label", "Saved"); title.focus();
+    return;
+  }
+  closeForm(false);
+  if (S.confirm === "c") { view = res; drawShell(); $(".top .ib").focus(); return; }
+  drawShell(); snack(res); land(res);
+}
+// After the dialog closes, the focus lands on what was made, in the list.
+function land(res) { const t = [...document.querySelectorAll(`[data-name="${res.name}"]`)].find(visible); if (t) t.focus(); }
+function leave() {
+  if (!M || M.busy) return;
+  if (M.done) { const r = drawShell.fresh; closeForm(false); drawShell(); const t = [...document.querySelectorAll(`[data-name="${r}"]`)].find(visible); if (t) t.focus(); return; }
+  if (!M.f.dirty()) return closeForm();
+  const was = document.activeElement;
+  const keep = h("button", { cls: "btn", type: "button", onclick: () => stay() }, "Keep editing");
+  const stay = () => { M.ask.remove(); M.ask = null; M.modal.inert = false; S.state = "open"; sync(); (was && was.isConnected ? was : M.f.first).focus(); };
+  M.stay = stay;
+  M.ask = h("div", { cls: "asklayer", onmousedown: (e) => { if (e.target === M.ask) stay(); } }, h("div", { cls: "ask", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "ask-t", "aria-describedby": "ask-d" },
+    h("h3", { id: "ask-t" }, "Discard what you typed?"), h("p", { id: "ask-d" }, M.def.discard),
+    h("div", { cls: "bact" }, keep, h("button", { cls: "btn text danger", type: "button", onclick: () => closeForm() }, "Discard"))));
+  M.modal.inert = true; M.layer.append(M.ask); keep.focus();
+}
+function keys(e) {
+  if (e.key === "Escape") { e.preventDefault(); if (M.ask) M.stay(); else leave(); return; }
+  if (e.key !== "Tab") return;
+  const root = M.ask || M.modal;
+  const all = [...root.querySelectorAll("button, input, select, textarea, summary, [tabindex]")].filter((el) => !el.disabled && el.tabIndex >= 0 && el.offsetParent !== null && !el.closest("[inert]"));
+  if (!all.length) return;
+  const first = all[0], last = all[all.length - 1];
+  if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+// ---- The stage, its size, and the state the address asks for.
+function measure() {
+  const st = $("#stage"); const sc = $(".screen"); if (!sc) return;
+  const vv = window.visualViewport;
+  document.documentElement.style.setProperty("--vh", (vv ? vv.height : innerHeight) + "px");
+  document.documentElement.style.setProperty("--strip", (S.bare ? 0 : $("#strip").offsetHeight) + "px");
+  const phone = S.frame === "phone" || innerWidth < 600;
+  st.toggleAttribute("data-framed", phone && innerWidth >= 600);
+  const w = phone ? Math.min(innerWidth, 390) : innerWidth;
+  st.setAttribute("data-size", phone ? "phone" : w < 840 ? "mid" : "desktop");
+  const kb = $(".kbd"); if (kb) kb.hidden = !(S.keyboard && phone && innerWidth >= 600);
+  sc.toggleAttribute("data-short", sc.clientHeight < 560);
+  if (M) { M.modal.toggleAttribute("data-wide", M.modal.clientWidth >= 860); M.modal.toggleAttribute("data-roomy", M.modal.clientWidth >= 520); }
+}
+function boot() {
+  const theme = S.theme === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : S.theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.toggleAttribute("data-bare", S.bare);
+  M = null; view = "list"; snackEl = null; drawShell.fresh = null; for (const k of Object.keys(rowsOf)) delete rowsOf[k];
+  const keysRow = (t, wide) => h("div", null, [...t].map((c) => h("span", null, c)), wide && h("span", { cls: "wide" }, "space"));
+  $("#stage").replaceChildren(h("div", { cls: "screen" }), h("div", { cls: "kbd", "aria-hidden": "true", hidden: true }, keysRow("qwertyuiop"), keysRow("asdfghjkl"), keysRow("zxcvbnm"), keysRow(",", true), h("small", null, "the on-screen keyboard's space (drawn)")));
+  sync(); measure(); drawShell();
+  const st = S.state;
+  if (st === "list") return;
+  openForm(st === "open" ? null : st === "refused" ? "refused" : "valid");
+  if (st === "refused") { submit(); if (S.screen === "binding" && S.lists === "no") { const bad = M.f.api(); tell(bad); focusIn(bad[0]); } }
+  if (st === "saving") save(true);
+  if (st === "failed") refused();
+  if (st === "leaving") leave();
+  if (st === "saved") saved();
+  measure();
+}
+
+// ---- The mockup's own strip and cards.
+(function strip() {
+  const form = $("#mock-form");
+  for (const [k, list] of Object.entries(KEYS)) form.append(h("label", null, LABELS[k], h("select", { id: "m-" + k, onchange: (e) => { S[k] = e.target.value; boot(); } }, list.map(([v, t]) => h("option", { value: v }, t)))));
+  for (const [k, t] of [["keyboard", "phone keyboard"], ["fail", "API refuses the next save"]]) form.append(h("label", null, h("input", { type: "checkbox", id: "m-" + k, onchange: (e) => { S[k] = e.target.checked; if (k === "keyboard") boot(); else sync(); } }), t));
+  const tg = $("#mock-toggle"); const fold = (open) => { form.hidden = !open; tg.setAttribute("aria-expanded", String(open)); tg.textContent = open ? "hide options" : "options"; measure(); };
+  tg.addEventListener("click", () => fold(form.hidden)); fold(innerWidth >= 840);
+  const CH = [
+    ["The confirmation after a save from a dialog", "confirm", "saved", [
+      ["a", "A · The dialog closes, the list says it", true, "Gives: the result shown where it lives (the row marked, the focus on it) and a snackbar that names it, with Open; no extra press; the same on a phone.", "Costs: a snackbar is easy to miss (drawn here until closed); the row's mark is what stays."],
+      ["b", "B · The dialog stays and says what was made", false, "Gives: the next steps offered at once (give the role, open it, create another), in the surface's own colour with one small green mark.", "Costs: one more press to leave, every time, and a dialog that stays open after its work is done."],
+      ["c", "C · The dialog closes and the new item opens", false, "Gives: the person lands on what they made, ready to go on with it.", "Costs: it leaves the list, so making several in a row means going back each time; a Binding has no screen of its own and lands on its Role."]]],
+    ["The modal of a short form (New Binding)", "size", "open", [
+      ["a", "A · The same large modal", false, "Gives: one size to learn, and the summary beside the form.", "Costs: three fields in a wide, mostly empty surface; the eye travels from the field to the button."],
+      ["b", "B · One that fits its content", true, "Gives: the form read at a glance, the list behind still in sight; 560 px wide, its top fixed so it only grows downward.", "Costs: two widths in the system (560 and 1040), chosen by the form's own size. On a phone both are the same full screen."]]],
+  ];
+  const box = $("#choices");
+  for (const [title, key, state, list] of CH) {
+    box.append(h("h2", null, "OPEN CHOICE · " + title.toUpperCase()), h("div", { cls: "cards" }, list.map(([v, t, rec, gives, costs]) => h("button", { cls: "card", type: "button", "data-key": key, "data-value": v, onclick: () => { S[key] = v; if (key === "size") S.screen = "binding"; S.state = state; boot(); scrollTo({ top: 0 }); } },
+      h("b", null, t, rec && h("em", null, "RECOMMENDED")), h("span", null, gives), h("span", null, costs)))));
+  }
+  box.append(h("h2", null, "WHAT EVERY NEW SCREEN DOES, AND WHERE IT COMES FROM"), h("ul", { cls: "notes" }, [
+    "One shape on every device: a header in the table header's colour that names the action (\"New Role\", the kind in bold), a line, the form, and a foot with Cancel and the action's own verb. A modal from 600 px, the whole screen under it (Material's full-screen dialog).",
+    "The button that saves is never off without a reason: pressing it names each missing field, outlines it and moves the focus to the first (Nielsen 9, help people recognise and recover from errors; 5, error prevention: a name is checked on leaving its field).",
+    "A summary reads the form back in plain words before the save (Nielsen 1, visibility of system status; 2, match with the real world). It sits beside the form in the large modal and after it on a phone.",
+    "Esc, the close button, Cancel and a press outside all leave; with something typed they ask first, and \"Keep editing\" gives the focus back where it was (Nielsen 3, user control and freedom). A deleted rule offers Undo.",
+    "A save the API refuses stays in the dialog, over the form, with what was typed untouched and Try again; only a success closes it.",
+    "A searchable list opens under its field, in the form's own flow, so a phone's keyboard never covers the matches; with the keyboard up the field goes to the top and the foot stays above the keys.",
+    "A field's edge is a 1 px border at rest and a 2 px outline inside it on focus or when refused, never a shadow (the browser snaps a border and an outline to whole device pixels, a shadow not), and the form's padding keeps it clear of the scrolling edge, which would cut an outline at the sides. Measured in Chromium at a page zoom of 80 to 200%, both themes: the four sides match. Today's cause was not looked for in the kit.",
+    "New Room's words to check before they ship: \"a room created again with the same name and the same owner is expected to find them\" was read in the code, not tried; whether K, M and G are 1,000 or 1,024 was not read, so the drawing says MB and GB.",
+    "Not drawn here: the kit's \"Show CLI command\" keeps its place in the foot's left; the opened item's screen is item-screen.html.",
+  ].map((t) => h("li", null, t))));
+})();
+addEventListener("resize", measure);
+if (window.visualViewport) visualViewport.addEventListener("resize", measure);
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An opened item, its tabs joined to their panel: a mockup</title>
+<!--
+  A mockup of an opened item's screen (#4696), approved by the owner on 2027-01-01 with refresh and Commands at the top right (R1; R2 to
+  R4 stay for the record, never to be built): the way back with the
+  kind's name, the large name with its state, Edit and the more menu right of the name, and the information split into
+  tabs in place of one long page. The open tab is a folder's tab joined to its panel (the owner's choice, T1). The
+  header and the tabs stay put, the person moves between tabs (a press, the arrow keys, a swipe of the panel on a
+  phone), and only a list too long for the panel scrolls, inside it. Invented data only, no network, nothing built.
+  Four kinds: a Room, a Project, a built-in Role and a Queue.
+
+  The strip at the very top is the mockup's own. Every state has an address:
+    ?screen=room|project|role|queue
+    &state=ready|failed          (a Role has no state)
+    &refresh=r1|r2|r3|r4 (or option=)  where refresh and Commands live. r1, the one approved: the top bar, at the top right;
+                                 r2: the name's row, near Edit, a space between; r3: entries of the more menu;
+                                 r4: Commands is the last tab of every item (&tab=commands), refresh alone at the top right
+    &tab=<id>                    room: overview|messages|peers|details; project: overview|environments|teams|subprojects|details;
+                                 role: rules|bindings|details; queue: overview|writers|details
+    &frame=desktop|phone         (1280 x 800 and 390 x 844; under 600 px of window it is always the phone, unframed)
+    &theme=light|dark            (left out: the system's)
+    &name=long                   a long name, to see what the name's row does with it
+    &open=more|commands  &busy=1 (while it refreshes)  &notes=1  &bare=1 (no strip, the frame alone at its true size)
+  The Commands panel is the kit's terminal (.nk-term, kit.css) in the decks' fixed palette; each command was checked
+  with the CLI's own --help, and its options are one per line, as the owner's bash-scripts skill and the decks ask.
+  The icons are the portal's own (static/icons.js: Material Symbols, Apache 2.0).
+-->
+<style>
+:root {
+  --sans: "Noto Sans", Ubuntu, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Ubuntu Mono", "Roboto Mono", Menlo, monospace;
+  /* The portal's tokens (static/app.css), copied. */
+  --nereus-surface: #fafafa; --nereus-surface-container-low: #fff; --nereus-outline-variant: #e5e5e5;
+  --nereus-on-surface: #0a0a0a; --nereus-on-surface-variant: #525252;
+  --nereus-surface-container: #f3f3f3; --nereus-surface-container-high: #eeeeee; --nereus-surface-container-highest: #e8e8e8;
+  --nereus-outline: #777777; --nereus-secondary-container: #d4d4d4;
+  --nereus-error: #b3261e; --nereus-error-container: #f9dedc; --nereus-on-error-container: #410e0b;
+  --nereus-success-text: #1d7337;
+  --md-sys-color-primary: #006A6A; --md-sys-color-on-primary: #fff;
+  --md-sys-color-secondary-container: #CCE8E7; --md-sys-color-on-secondary-container: #051F1F;
+  --ok-bg: #e2f1e6; --term: #16161d; --on-term: #e8e8f0; --term-dim: #9a9ab0;
+  --shadow: 0 12px 40px rgba(0, 0, 0, .22);
+  --a1: #c6d8ff; --a2: #b0ebb4; --a3: #ffd9b8; --a4: #e7c9f5;
+  /* The three grounds of this screen, each one of the tokens above: what lies behind, the open tab with its panel, the tray of T2. */
+  --ground: var(--nereus-surface-container); --panel: var(--nereus-surface-container-low); --tray: var(--nereus-surface-container-highest);
+  --line: #d6d6d6;
+}
+[data-theme="dark"] {
+  --nereus-surface: #000; --nereus-surface-container-low: #0c0c0c; --nereus-outline-variant: #262626;
+  --nereus-on-surface: #f5f5f5; --nereus-on-surface-variant: #a3a3a3;
+  --nereus-surface-container: #181818; --nereus-surface-container-high: #1f1f1f; --nereus-surface-container-highest: #2a2a2a;
+  --nereus-outline: #919191; --nereus-secondary-container: #474747;
+  --nereus-error: #f2b8b5; --nereus-error-container: #5c1512; --nereus-on-error-container: #f9dedc;
+  --nereus-success-text: #5cc27e;
+  --md-sys-color-primary: #4CDADA; --md-sys-color-on-primary: #003737;
+  --md-sys-color-secondary-container: #324B4B; --md-sys-color-on-secondary-container: #CCE8E7;
+  --ok-bg: #12301c; --term: #000;
+  --shadow: 0 12px 40px #000;
+  --a1: #2b4a8c; --a2: #1d6030; --a3: #7a4415; --a4: #5b3672;
+  --ground: var(--nereus-surface); --panel: var(--nereus-surface-container); --tray: var(--nereus-surface-container-low);
+  --line: #3a3a3a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font: 14px/20px var(--sans); color: var(--nereus-on-surface); background: var(--nereus-surface-container-highest); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, h3, p, ul, ol, dl, dd, dt { margin: 0; padding: 0; font-weight: inherit; font-size: inherit; } ul, ol { list-style: none; }
+:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.mono { font-family: var(--mono); font-size: .93em; }
+.muted { color: var(--nereus-on-surface-variant); }
+.push { flex: 1 1 0; min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* ---- The mockup's own strip: not the portal. */
+.mock { background: #1b1b3a; color: #f4f4ff; font: 12px/18px var(--mono); position: relative; z-index: 20; }
+.mock .mrow { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px 12px; }
+.mock .mg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mock .mg > b { font-weight: 400; color: #b9b9e6; margin-right: 2px; }
+.mock button.mb { border: 1px solid #6c6cb4; border-radius: 4px; padding: 3px 8px; min-height: 26px; }
+.mock button.mb[aria-pressed="true"] { background: #f4f4ff; color: #1b1b3a; }
+.mock :focus-visible { outline-color: #fff; }
+.mock .slim { display: flex; align-items: center; gap: 6px; padding: 4px 8px; height: 48px; }
+.mock .slim button.mb { min-width: 44px; min-height: 40px; font: 700 14px/20px var(--sans); }
+.mock .slim .push { min-width: 0; flex: 1 1 0; font: 13px/18px var(--sans); color: #dcdcf5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.mock .rest { max-height: 62vh; overflow: auto; }
+.mock .notes { padding: 2px 12px 12px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); font: 13px/19px var(--sans); }
+.mock .notes div { border: 1px solid #45458a; border-radius: 6px; padding: 8px 10px; }
+.mock .notes h2 { font-weight: 700; color: #fff; margin-bottom: 4px; } .mock .notes i { font-style: normal; color: #ffd98a; }
+.mock .notes b { color: #fff; } .mock .notes p + p { margin-top: 4px; }
+@media (max-width: 599px) { .mock .mrow button.mb { min-height: 40px; padding: 6px 12px; } .mock .rest { position: absolute; left: 0; right: 0; top: 48px; background: #1b1b3a; box-shadow: 0 12px 24px rgba(0, 0, 0, .5); max-height: calc(100dvh - 48px); } }
+body.bare { grid-template-rows: minmax(0, 1fr); } body.bare .mock { display: none; }
+
+/* ---- The stage and the frame. */
+.stage { overflow: auto; padding: 20px; display: grid; place-items: start center; }
+.frame { position: relative; overflow: hidden; background: var(--ground); border: 1px solid var(--nereus-outline-variant); border-radius: 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, .12); display: grid; }
+.frame.desk { width: 1280px; height: 800px; grid-template-columns: 232px minmax(0, 1fr); }
+.frame.phone { width: 390px; height: 844px; grid-template-columns: minmax(0, 1fr); border-radius: 22px; }
+body.bare .stage, .stage.real { padding: 0; overflow: hidden; } body.bare .frame, .stage.real .frame { border: 0; border-radius: 0; box-shadow: none; }
+.stage.real .frame.phone { width: 100%; height: 100%; }
+
+/* ---- The shell. */
+.menu { border-right: 1px solid var(--nereus-outline-variant); padding: 12px; overflow: hidden; }
+.menu .brand { display: flex; align-items: center; gap: 10px; font: 700 16px/24px var(--sans); padding: 6px 10px 14px; }
+.menu .brand i { width: 28px; height: 28px; border-radius: 8px; background: var(--md-sys-color-secondary-container); }
+.menu h3 { font: 500 12px/16px var(--sans); color: var(--nereus-on-surface-variant); padding: 14px 12px 6px; }
+.menu a { display: flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 18px; color: inherit; text-decoration: none; }
+.menu a[aria-current] { background: var(--nereus-secondary-container); font-weight: 700; }
+.main { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; position: relative; }
+.top { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 12px 0 8px; min-width: 0; }
+.desk .top { padding: 0 20px; }
+.ib { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: var(--nereus-on-surface); position: relative; }
+.ib:hover, .pop button:hover, .backto:hover { background: var(--nereus-surface-container-highest); }
+.ib[aria-expanded="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.ib.box { border: 1px solid var(--line); }
+.backto { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px; color: var(--nereus-on-surface-variant); font-size: 15px; white-space: nowrap; }
+.backto svg { color: var(--nereus-on-surface); }
+.step { display: inline-flex; align-items: center; gap: 2px; color: var(--nereus-on-surface-variant); font-size: 13px; margin-right: 4px; white-space: nowrap; }
+.step .ib { width: 32px; height: 32px; } .step .ib[disabled] { opacity: .35; cursor: default; }
+.sep { width: 1px; height: 24px; background: var(--line); margin: 0 6px; flex: none; }
+.status { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 32px; font-size: 12px; color: var(--nereus-on-surface-variant); }
+.status i, .chip i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.status i { color: var(--nereus-success-text); }
+.status button { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; margin-left: -2px; } .status button svg { width: 16px; height: 16px; }
+.status button:hover { background: var(--nereus-surface-container-highest); }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; border-top: 1px solid var(--nereus-outline-variant); background: var(--ground); }
+.nav span { display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; line-height: 16px; color: var(--nereus-on-surface-variant); }
+.nav span[aria-current] { color: var(--nereus-on-surface); font-weight: 700; }
+.fab { position: absolute; right: 16px; bottom: 80px; width: 56px; height: 56px; border-radius: 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); z-index: 3; }
+.fab svg { width: 24px; height: 24px; }
+
+/* ---- The item's head: its name, its state, and its own two actions. */
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 32px 20px; min-width: 0; }
+.phone .head { padding: 4px 12px 12px 16px; gap: 6px 10px; }
+h1.name { font: 700 28px/36px var(--sans); letter-spacing: -.015em; overflow-wrap: anywhere; min-width: 0; flex: 0 1 auto; }
+.phone h1.name { font-size: 24px; line-height: 32px; }
+.head .acts { display: flex; gap: 8px; align-items: center; margin-left: auto; } .phone .head .acts { gap: 4px; }
+.acts .gap { width: 1px; height: 24px; background: var(--line); margin: 0 12px; flex: none; } .phone .acts .gap { margin: 0 10px; }
+.top .at { font-size: 12px; color: var(--nereus-on-surface-variant); margin-right: 2px; white-space: nowrap; }
+.spin svg { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.ib[aria-busy="true"] { color: var(--md-sys-color-primary); }
+.chip.lock svg { width: 14px; height: 14px; margin-left: -2px; }
+.pop p { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; color: var(--nereus-on-surface-variant); font-size: 13px; white-space: nowrap; } .pop p svg { width: 18px; height: 18px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 6px; font: 700 13px/20px var(--sans); background: var(--ok-bg); color: var(--nereus-success-text); white-space: nowrap; flex: none; }
+.chip.bad { background: var(--nereus-error-container); color: var(--nereus-on-error-container); }
+.chip.plain { background: var(--nereus-surface-container-highest); color: var(--nereus-on-surface-variant); font-weight: 500; }
+.chip.small { font-size: 12px; line-height: 18px; padding: 1px 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--nereus-outline); font-weight: 500; white-space: nowrap; flex: none; }
+.btn svg { width: 18px; height: 18px; margin-left: -4px; }
+.btn.fill { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.btn.text { border-color: transparent; color: var(--md-sys-color-primary); font-weight: 700; padding: 0 10px; margin: 0 -10px; }
+.phone .btn { height: 44px; border-radius: 22px; }
+.more { position: relative; display: inline-flex; flex: none; }
+.pop { position: absolute; right: 0; top: calc(100% + 4px); min-width: 232px; background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; z-index: 9; display: grid; }
+.pop button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; text-align: left; white-space: nowrap; }
+.pop button small { color: var(--nereus-on-surface-variant); margin-left: auto; padding-left: 12px; }
+.pop .danger { color: var(--nereus-error); }
+.pop hr { border: 0; border-top: 1px solid var(--nereus-outline-variant); margin: 4px 0; width: 100%; }
+
+/* ---- The tabs and the panel they open. Shared by both looks. */
+.tabrow { position: relative; z-index: 1; margin: 0 32px -1px; min-width: 0; }
+.phone .tabrow { margin: 0 0 -1px; }
+.tablist { display: flex; align-items: flex-end; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; position: relative; }
+.tablist::-webkit-scrollbar { display: none; }
+.tab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; color: var(--nereus-on-surface-variant); font-weight: 500; white-space: nowrap; flex: none; position: relative; border: 1px solid transparent; border-bottom: 0; }
+.tab:focus-visible { outline-offset: -3px; }
+.tab[aria-selected="true"] { background: var(--panel); color: var(--nereus-on-surface); font-weight: 700; border-color: var(--line); }
+.tab[aria-selected="true"] .n { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.tab:not([aria-selected="true"]):hover { color: var(--nereus-on-surface); }
+.n { font: 600 12px/18px var(--sans); padding: 0 7px; border-radius: 9px; background: var(--nereus-surface-container-highest); color: var(--nereus-on-surface-variant); }
+.tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nereus-error); margin-left: -2px; }
+.edge { position: absolute; top: 0; bottom: 1px; width: 44px; display: none; align-items: center; color: var(--nereus-on-surface); z-index: 2; }
+.edge.l { left: 0; justify-content: flex-start; padding-left: 2px; background: linear-gradient(90deg, var(--fade) 55%, transparent); }
+.edge.r { right: 0; justify-content: flex-end; padding-right: 2px; background: linear-gradient(270deg, var(--fade) 55%, transparent); }
+.tabrow.more-l .edge.l, .tabrow.more-r .edge.r { display: flex; }
+.panels { display: flex; overflow: hidden; min-height: 0; margin: 0 32px; background: var(--panel); border: 1px solid var(--line); }
+.phone .panels { margin: 0; border-width: 1px 0 0; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.phone .panels::-webkit-scrollbar { display: none; }
+.pn { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 24px 28px 28px; scroll-snap-align: start; scroll-snap-stop: always; }
+.phone .pn { padding: 16px 16px 96px; }
+.pn:focus-visible { outline-offset: -4px; }
+.pn-head { display: flex; align-items: center; gap: 12px; min-height: 36px; margin-bottom: 16px; color: var(--nereus-on-surface-variant); }
+.phone .pn-head { min-height: 0; margin-bottom: 8px; }
+
+/* T1: a folder's tab. The open tab is a body of the panel's ground with rounded shoulders; the others are words on the ground behind. */
+.t1 .tablist { gap: 2px; padding-top: 4px; }
+.t1 .tab { border-radius: 12px 12px 0 0; }
+.t1 .tab[aria-selected="true"] { box-shadow: inset 0 3px 0 -1px var(--md-sys-color-primary); }
+.t1 .tab[aria-selected="true"]::before, .t1 .tab[aria-selected="true"]::after { content: ""; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; }
+.t1 .tab[aria-selected="true"]::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 9px, var(--line) 9px, var(--line) 10px, var(--panel) 10px); }
+.t1 .tab[aria-selected="true"]::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent 9px, var(--line) 9px, var(--line) 10px, var(--panel) 10px); }
+.t1 .desk .tab:first-child::before { display: none; }
+.t1 .phone .tablist { padding-left: 10px; padding-right: 10px; gap: 0; }
+.phone .tab { padding: 0 9px; gap: 6px; }
+.t1 .desk .panels { border-radius: 0 12px 12px 12px; }
+.t1 .tabrow { --fade: var(--ground); }
+.tab.cmd svg { width: 18px; height: 18px; } .desk .tab.cmd { margin-left: auto; } .phone .tab.cmd { min-width: 44px; justify-content: center; }
+.cmdgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+.phone .cmdgrid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.cmdgrid h3 { font-weight: 700; } .cmdgrid h3 + p { font-size: 13px; color: var(--nereus-on-surface-variant); margin-bottom: 8px; }
+
+/* ---- What a panel holds. */
+.ov { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.phone .ov { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.phone .ov > .about { order: -1; }
+.lab { font: 600 12px/16px var(--sans); color: var(--nereus-on-surface-variant); margin-bottom: 8px; }
+.lead { font-size: 16px; line-height: 24px; max-width: 52ch; }
+.hub { display: grid; }
+.hub button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; text-align: left; min-height: 60px; padding: 10px 0; border-bottom: 1px solid var(--nereus-outline-variant); }
+.hub button:last-child { border-bottom: 0; }
+.hub button:hover b { color: var(--md-sys-color-primary); }
+.hub b { font-size: 15px; display: flex; gap: 8px; align-items: center; } .hub small { font-size: 13px; line-height: 18px; color: var(--nereus-on-surface-variant); grid-column: 1; }
+.hub small.bad { color: var(--nereus-error); font-weight: 600; }
+.hub svg { grid-row: 1 / span 2; grid-column: 2; color: var(--nereus-on-surface-variant); }
+.notice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 10px; background: var(--nereus-error-container); color: var(--nereus-on-error-container); margin-bottom: 20px; }
+.notice b { display: block; } .notice .btn { border-color: currentColor; margin-left: auto; }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font: 600 12px/16px var(--sans); color: var(--nereus-on-surface-variant); padding: 0 24px 10px 0; border-bottom: 1px solid var(--nereus-outline-variant); white-space: nowrap; }
+.tbl td { padding: 14px 24px 14px 0; border-bottom: 1px solid var(--nereus-outline-variant); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.lnk { color: var(--md-sys-color-primary); font-weight: 700; }
+.rows li { padding: 12px 0; border-bottom: 1px solid var(--nereus-outline-variant); display: grid; gap: 2px; min-height: 44px; }
+.rows li:last-child { border-bottom: 0; } .rows li:first-child { padding-top: 4px; }
+.rows small { font-size: 13px; line-height: 18px; color: var(--nereus-on-surface-variant); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.phone .props { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.props dt { font-size: 13px; color: var(--nereus-on-surface-variant); margin-bottom: 2px; } .props dd { overflow-wrap: anywhere; } .props dd small { display: block; font-size: 13px; color: var(--nereus-on-surface-variant); }
+.block { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--nereus-outline-variant); max-width: 64ch; }
+.block header { display: flex; align-items: center; margin-bottom: 8px; } .block h2 { font-weight: 700; font-size: 15px; } .block header .btn { margin-left: auto; margin-right: 0; }
+.block p + p { margin-top: 4px; }
+.msgs { display: grid; gap: 20px; max-width: 76ch; }
+.msg { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 2px 12px; }
+.mark { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--sans); grid-row: span 2; flex: none; }
+.mark[data-c="1"] { background: var(--a1); } .mark[data-c="2"] { background: var(--a2); } .mark[data-c="3"] { background: var(--a3); } .mark[data-c="4"] { background: var(--a4); }
+.msg .who { display: flex; align-items: center; gap: 8px; } .msg time { font-size: 12px; color: var(--nereus-on-surface-variant); }
+.peer { display: flex; align-items: center; gap: 10px; } .peer .mark { width: 28px; height: 28px; font-size: 11px; }
+.cmdp { position: absolute; top: 56px; right: 12px; width: min(500px, calc(100% - 24px)); max-height: calc(100% - 72px); overflow: auto; background: var(--nereus-surface-container-low); border: 1px solid var(--nereus-outline-variant); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; z-index: 8; display: grid; gap: 18px; }
+.phone .cmdp { left: 8px; right: 8px; width: auto; padding: 14px 12px 16px; bottom: 72px; max-height: none; align-content: start; }
+.cmdp > h2 { font: 700 16px/24px var(--sans); display: flex; align-items: center; margin-bottom: -6px; }
+.cmdp h3 { font-weight: 700; } .cmdp h3 + p { font-size: 13px; color: var(--nereus-on-surface-variant); margin-bottom: 8px; }
+/* The kit's terminal (kit.css, .nk-term), copied with its palette: the decks' fixed one, dark in either theme. */
+.nk-term { --nk-term-bg: #070b14; --nk-term-bar: #111827; --nk-term-line: #1f2937; --nk-term-dot: #374151; --nk-term-text: #9fb3c8; --nk-term-bright: #fff; --nk-term-opt: #7cc4ff; --nk-term-done: #7ee787; --nk-term-prompt: #4a9ef4; --nk-term-group: #c3a6ff; --nk-term-name: #e5c07b; --nk-term-comment: #6b7d91;
+  overflow: hidden; border: 1px solid var(--nk-term-line); border-radius: 12px; background: var(--nk-term-bg); color: var(--nk-term-text); }
+.nk-term-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 12px; background: var(--nk-term-bar); font: 12px/16px var(--mono); }
+.nk-term-bar i { width: 10px; height: 10px; border-radius: 999px; background: var(--nk-term-dot); }
+.nk-term-where { flex: 1; margin-left: 8px; }
+.nk-term-copy { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; color: var(--nk-term-text); font: 500 12px/16px var(--sans); position: relative; }
+.nk-term-copy::after { content: ""; position: absolute; inset: -8px 0; }
+.nk-term-copy:hover { background: var(--nk-term-line); color: var(--nk-term-bright); }
+.nk-term-copy:focus-visible { outline: 2px solid var(--nk-term-opt); outline-offset: 1px; }
+.nk-term-copy svg { width: 16px; height: 16px; }
+.nk-term-copy[data-done] { color: var(--nk-term-done); }
+.nk-term pre { margin: 0; padding: 12px 16px 14px; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.phone .nk-term pre { padding: 12px 12px 14px; font-size: 12px; }
+.nk-term-prompt { color: var(--nk-term-prompt); font-weight: 700; user-select: none; -webkit-user-select: none; }
+.nk-term-cli { color: var(--nk-term-text); } .nk-term-group { color: var(--nk-term-group); } .nk-term-verb { color: var(--nk-term-bright); font-weight: 700; }
+.nk-term-name { color: var(--nk-term-name); } .nk-term-opt { color: var(--nk-term-opt); } .nk-term-comment { color: var(--nk-term-comment); }
+.nk-term-key { color: var(--nk-term-opt); } .nk-term-value { color: var(--nk-term-name); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="mock" id="mock"></div>
+<main class="stage" id="stage"></main>
+<script>
+"use strict";
+const ICON = {
+  back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  refresh: "M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
+  edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
+  bin: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+  terminal: "M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z",
+  up: "M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z", down: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z",
+  add: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  right: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z", left: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
+  home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+  dots: "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  copy: "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z",
+  lock: "M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z",
+  code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+
+// ---- The four kinds. Every name is invented. A command: what it is for, its comment, the group, the verb, the name it
+// acts on, its options one per line, and what it prints. Each was read in the CLI's own --help.
+const K = {
+  room: {
+    kind: "Rooms", one: "room", name: "nereus", step: false, state: true,
+    tabs: [{ id: "overview", label: "Overview" }, { id: "messages", label: "Messages" }, { id: "peers", label: "Peers", n: 4 }, { id: "details", label: "Details" }],
+    commands: [
+      { t: "Join it from a session", l: "Opens Claude Code with an agent in the room, or brings in the session it runs from.", c: "An agent of yours joins the room", g: "rooms", v: "join", n: "nereus", o: [["name", "thetis"]] },
+      { t: "Read its latest messages", l: "What the Messages tab shows.", c: "The last hour of the room, then stop", g: "rooms", v: "follow", n: "nereus", o: [["since", "1h"], ["once"]] },
+      { t: "Say something in it", l: "One line, of one of the room's kinds.", c: "Tell the room what you no longer hold", g: "rooms", v: "post", n: '"Free again."', o: [["room", "nereus"], ["kind", "release"]] },
+      { t: "See who is here now", l: "What the Peers tab shows.", c: "The peers, the rooms of each and its phase", g: "rooms peer", v: "list" },
+    ],
+  },
+  project: {
+    kind: "Projects", one: "project", name: "web", step: true, state: true,
+    tabs: [{ id: "overview", label: "Overview" }, { id: "environments", label: "Environments", n: 3, act: "New environment", sub: "Where its work runs" }, { id: "teams", label: "Teams", n: 2, act: "New team", sub: "Who works in it" }, { id: "subprojects", label: "Subprojects", n: 2, act: "New subproject", sub: "Projects inside this one" }, { id: "details", label: "Details" }],
+    commands: [
+      { t: "See it", l: "The portal shows the same as this command.", c: "The Project, as YAML", g: "tenancy project", v: "get", n: "web", o: [["output", "yaml"]] },
+      { t: "List its Environments", l: "What the Environments tab shows.", c: "The Environments that serve the Project", g: "environment", v: "list", o: [["project", "acme/web"]] },
+      { t: "List its Teams", l: "What the Teams tab shows.", c: "The Teams of the Project", g: "teams", v: "list", o: [["project", "acme/web"]] },
+    ],
+  },
+  role: {
+    kind: "Roles", one: "role", name: "team-lead", step: true, state: false, builtIn: true,
+    tabs: [{ id: "rules", label: "Rules", n: 9, sub: "What it allows" }, { id: "bindings", label: "Bindings", n: 9, act: "New binding", sub: "Who has it" }, { id: "details", label: "Details" }],
+    commands: [
+      { t: "See it", l: "Its rules, one line each.", c: "The role and what it allows", g: "authorization role", v: "get", n: "team-lead" },
+      { t: "Give it to a team", l: "What New binding does, from a terminal.", c: "A Binding gives the role to a team", g: "authorization binding", v: "create", n: "web-team-lead", o: [["role", "team-lead"], ["team", "web-team"]] },
+      { t: "List who has it", l: "What the Bindings tab shows.", c: "Every Binding of the role", g: "authorization binding", v: "list", o: [["role", "team-lead"]] },
+    ],
+  },
+  queue: {
+    kind: "Queues", one: "queue", name: "audit", step: true, state: true,
+    tabs: [{ id: "overview", label: "Overview" }, { id: "writers", label: "Writers", n: 20, act: "New writer", sub: "They publish on it" }, { id: "details", label: "Details" }],
+    commands: [
+      { t: "Connect to it", l: "Your code finds where to reach it in the Secret its status names.", c: "The queue and the Secret to reach it", g: "messaging queue", v: "get", n: "audit", o: [["project", "acme/data"], ["output", "yaml"]],
+        out: [`<span class="nk-term-key">status</span>:`, `  <span class="nk-term-key">binding</span>:`, `    <span class="nk-term-key">secret</span>: <span class="nk-term-value">audit-queue</span>`] },
+      { t: "Let a Workload publish on it", l: "What New writer does, from a terminal.", c: "A Writer: a publish-only credential", g: "messaging writer", v: "create", n: "audit-web", o: [["queue", "audit"], ["workload", "checkout"], ["environment", "production"]] },
+      { t: "List the Writers", l: "Every Writer you may see, with its queue.", c: "The Writers, the queue of each", g: "messaging writer", v: "list" },
+    ],
+  },
+};
+const AGENTS = [["speo", "SP", 1, "Working", "3:12 PM"], ["thetis", "TH", 2, "Working", "2:40 PM"], ["galene", "GA", 3, "Idle", "1:05 PM"], ["doris", "DO", 4, "Working", "3:31 PM"]];
+const REEFS = ["api", "billing", "build", "catalog", "cloud", "data", "database", "delivery", "edge", "environment", "metrics", "notifications", "presentations", "registry", "release", "rooms", "scm", "secrets", "storage", "teams"];
+const RULES = [["Create and delete Members.", "teams:members:create,delete"], ["Do everything with Invitations.", "authentication:invitations:*"], ["See Projects.", "tenancy:projects:list,get"], ["See Teams and Members.", "teams:teams,members:list,get"], ["See, create, change and delete Builds.", "build:builds:list,get,create,apply,delete"], ["See, create, change and delete Deliveries.", "delivery:deliveries:list,get,create,apply,delete"], ["See, create, change and delete Environments.", "environment:environments:list,get,create,apply,delete"], ["See, create, change and delete Releases.", "release:releases:list,get,create,apply,delete"], ["Deploy Deliveries.", "delivery:deliveries:deploy"]];
+const BINDINGS = [["Whoever is tech-lead in acme › web › api", "acme › web › api and under it"], ["Whoever is tech-lead in acme", "acme and under it"], ["Team web-team", "acme › web and under it"], ["Team platform", "Anywhere"], ["Team data-team", "acme › data and under it"], ["Whoever is tech-lead in acme › data", "acme › data and under it"], ["Team release", "acme › web › site"], ["Whoever is tech-lead in acme › web › site", "acme › web › site and under it"], ["Team support", "acme › web › api"]];
+const MSGS = [["doris", "DO", 4, "claim", "3:05 PM", "The docs build, to publish the guide of the tabs."], ["galene", "GA", 3, "note", "3:18 PM", "The kept cluster restarts at 4:05 PM."], ["thetis", "TH", 2, "release", "3:26 PM", "The portal's baselines are free again."], ["speo", "SP", 1, "ask", "3:33 PM", "Does anyone hold static/tabs.js?"], ["thetis", "TH", 2, "wait", "3:34 PM", "Wait: I hold it until 3:40 PM."], ["speo", "SP", 1, "claim", "3:41 PM", "The focus of a pressed tab: static/tabs.js and its test, no shared resource."], ["thetis", "TH", 2, "ask", "3:44 PM", "The kept cluster for 20 minutes, to run the portal's browser tests?"], ["galene", "GA", 3, "wait", "3:44 PM", "Wait: a journey runs on it until 4:05 PM."], ["doris", "DO", 4, "release", "3:47 PM", "The docs build is free again."], ["speo", "SP", 1, "note", "3:49 PM", "The kit's tab row now scrolls sideways under 400 px: check a screen that styles it."]];
+
+// ---- The state, from the address.
+const q = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(q.get(k)) ? q.get(k) : d);
+const S = {
+  screen: pick("screen", Object.keys(K), "room"), state: pick("state", ["ready", "failed"], "ready"),
+  refresh: pick("refresh", ["r1", "r2", "r3", "r4"], pick("option", ["r1", "r2", "r3", "r4"], "r1")), long: q.get("name") === "long", busy: q.get("busy") === "1", at: "3:50 PM", frame: pick("frame", ["desktop", "phone"], "desktop"),
+  theme: pick("theme", ["light", "dark"], matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+  tab: {}, open: pick("open", ["more", "commands"], ""), notes: q.get("notes") === "1", opts: false,
+};
+if (K[S.screen].tabs.concat([{ id: "commands" }]).some((t) => t.id === q.get("tab"))) { S.tab[S.screen] = q.get("tab"); }
+document.body.classList.toggle("bare", q.get("bare") === "1");
+const stage = document.getElementById("stage"), mock = document.getElementById("mock");
+const real = () => innerWidth < 600;
+const phone = () => real() || S.frame === "phone";
+const failed = () => S.state === "failed" && K[S.screen].state;
+const nameOf = () => (S.long ? { room: "platform-architecture-guild", project: "web-shop-checkout-and-payments", role: "release-manager-of-the-web-shop", queue: "audit-of-every-change-made" }[S.screen] : K[S.screen].name);
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const kind = () => K[S.screen];
+const CMDTAB = { id: "commands", label: "Commands", cmd: true };
+const tabsOf = () => (S.refresh === "r4" ? kind().tabs.concat([CMDTAB]) : kind().tabs);
+const tabId = () => (tabsOf().some((t) => t.id === S.tab[S.screen]) ? S.tab[S.screen] : tabsOf()[0].id);
+const tabIx = () => tabsOf().findIndex((t) => t.id === tabId());
+
+// ---- What each panel holds.
+const chip = (s, small) => `<span class="chip${s === "Failed" ? " bad" : s === "Idle" ? " plain" : ""}${small ? " small" : ""}"><i></i>${s}</span>`;
+const lnk = (s) => `<span class="lnk">${s}</span>`;
+function table(heads, rows, ph) {
+  if (ph) { return `<ul class="rows">${rows.map((r) => `<li><span>${r[0]}</span><small>${r.slice(1).join("<span>·</span>")}</small></li>`).join("")}</ul>`; }
+  return `<table class="tbl"><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+const props = (list) => `<dl class="props">${list.map((f) => `<div><dt>${f[0]}</dt><dd>${f[1]}${f[2] ? `<small>${f[2]}</small>` : ""}</dd></div>`).join("")}</dl>`;
+const msg = (m) => `<article class="msg"><span class="mark" data-c="${m[2]}" aria-hidden="true">${m[1]}</span><div class="who"><b>${m[0]}</b><span class="chip plain small">${m[3]}</span><time>${m[4]}</time></div><p>${m[5]}</p></article>`;
+const hub = (rows) => `<div class="hub">${rows.map((r) => `<button data-a="tab" data-v="${r[0]}"><b>${r[1]}</b><small${r[3] ? ` class="bad"` : ""}>${r[2]}</small>${svg("right")}</button>`).join("")}</div>`;
+const head = (t, ph) => (t.sub ? `<div class="pn-head"><span>${t.sub}</span><span class="push"></span>${t.act && !ph ? `<button class="btn fill" data-a="stub">${svg("add")}${t.act}</button>` : ""}</div>` : "");
+const PANEL = {
+  room: {
+    overview: () => `${failed() ? `<div class="notice" role="status"><span><b>What was asked of it could not be done.</b>Agents may not be able to talk in it.</span><button class="btn" data-a="tab" data-v="details">See Details</button></div>` : ""}
+      <div class="ov"><div>${hub([["messages", "Messages", "Last at 3:49 PM, from speo"], ["peers", `Peers <span class="n">4</span>`, "3 working, 1 idle"], ["details", "Details", "Messages kept 30 days"]])}</div>
+      <div class="about"><p class="lab">What it is</p><p class="lead">Where the agents of the platform claim, ask and leave notes.</p><p class="lab" style="margin-top:24px">Latest message</p>${msg(MSGS[MSGS.length - 1])}</div></div>`,
+    messages: () => `<div class="msgs">${MSGS.map(msg).join("")}</div>`,
+    peers: (ph) => table(["Name", "State", "Here since"], AGENTS.map((a) => [`<span class="peer"><span class="mark" data-c="${a[2]}" aria-hidden="true">${a[1]}</span><b>${a[0]}</b></span>`, chip(a[3], true), ph ? `here since ${a[4]}` : a[4]]), ph),
+    details: () => `${props([["Topic", `<span class="mono">rooms.nereus</span>`], ["Messages kept", "30 days"], ["Keeps at most", "16 MB of messages"], ["Once the room is deleted", "Its messages are kept"], ["Created", "Dec 2"]])}
+      <section class="block"><header><h2>Protocol</h2><button class="btn text" data-a="stub">Edit protocol</button></header><p>Talk at four moments only: claim, ask, release, note.</p><p>One line, naming each issue with its short title.</p></section>`,
+  },
+  project: {
+    overview: () => `${failed() ? `<div class="notice" role="status"><span><b>1 Environment failed.</b>production could not be made.</span><button class="btn" data-a="tab" data-v="environments">See Environments</button></div>` : ""}
+      <div class="ov"><div>${hub([["environments", `Environments <span class="n">3</span>`, failed() ? "1 failed: production" : "All ready", failed()], ["teams", `Teams <span class="n">2</span>`, "web-team, platform"], ["subprojects", `Subprojects <span class="n">2</span>`, "api, site"], ["details", "Details", "Inside acme, active"]])}</div>
+      <div class="about"><p class="lab">What it is</p><p class="lead">The web shop of acme: its site and its API.</p></div></div>`,
+    environments: (ph) => table(["Name", "State", "Kind", "Serves"], [["dev", "Ready", "vcluster", "this Project"], ["staging", "Ready", "vcluster", "this Project and 2 under it"], ["production", failed() ? "Failed" : "Ready", "vcluster", "this Project and 2 under it"]].map((r) => [lnk(r[0]), chip(r[1], true), r[2], r[3]]), ph),
+    teams: (ph) => table(["Name", "Members", "Role here"], [["web-team", "6", "developer"], ["platform", "4", "team-lead"]].map((r) => [lnk(r[0]), ph ? `${r[1]} members` : r[1], r[2]]), ph),
+    subprojects: (ph) => table(["Name", "State", "Environments"], [["api", "Ready", "2"], ["site", "Ready", "1"]].map((r) => [lnk(r[0]), chip(r[1], true), ph ? `${r[2]} Environments` : r[2]]), ph),
+    details: () => props([["Inside", "acme", "1 level down"], ["Active", "Yes", "New items go here"], ["Path", "acme › web"], ["Repository", `<span class="mono">example.com/acme/web</span>`], ["Created", "Dec 12"], ["Expires", "Never"]]),
+  },
+  role: {
+    rules: (ph) => table(["In words", "Rule"], RULES.map((r) => [r[0], `<span class="mono">${r[1].replace(/([,:])/g, "$1<wbr>")}</span>`]), ph),
+    bindings: (ph) => table(["Who", "Where"], BINDINGS, ph),
+    details: () => `${props([["From", "Built in", "It comes with Nereus"], ["Can be given", "Anywhere"], ["Rules", "May be edited"], ["Created", "Nov 3"]])}
+      <section class="block"><header><h2>Why it has no Delete</h2></header><p>A built-in role is part of every Nereus: what is given with it would stop working.</p></section>`,
+  },
+  queue: {
+    overview: () => `${failed() ? `<div class="notice" role="status"><span><b>What was asked of it could not be done.</b>The limit asked is over what its Mandate gives.</span><button class="btn" data-a="tab" data-v="details">See Details</button></div>` : ""}
+      <div class="ov"><div>${hub([["writers", `Writers <span class="n">20</span>`, "They publish on it"], ["details", "Details", failed() ? "At most 4 GB asked, 1 GB given" : "Messages kept 7 days, at most 1 GB", failed()]])}</div>
+      <div class="about"><p class="lab">What it is</p><p class="lead">What changed and who changed it, for the audit of acme.</p><p class="lab" style="margin-top:24px">How it delivers</p><p>Each message goes to one worker, once.</p></div></div>`,
+    writers: (ph) => table(["Name", "Project"], REEFS.map((r, i) => [`<b>audit-${r}</b>`, `acme › ${["web", "data", "web › api"][i % 3]}`]), ph),
+    details: () => props([["Delivers", "To one worker", "Each message is taken once"], ["Messages kept", "7 days", "Then they are dropped"], ["Limits", failed() ? "At most 4 GB" : "At most 1 GB", failed() ? "Over what its Mandate gives: 1 GB" : "When full, drops its oldest message"], ["Owner", "acme › data"], ["Access", "Shared"], ["Kept on", "Disk"], ["When deleted", "Its messages are kept"], ["Created", "Nov 3"]]),
+  },
+};
+
+// ---- The frame.
+const MENU = [["Work", ["Organizations", "Projects", "Teams", "Roles"]], ["Data", ["Messaging"]], ["Operations", ["Rooms"]]];
+function termHtml(c) {
+  const e = (x) => String(x).replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
+  const opts = c.o || [], lines = [`<span class="nk-term-comment"># ${e(c.c)}</span>`,
+    `<span class="nk-term-prompt">$ </span><span class="nk-term-cli">nereus</span> <span class="nk-term-group">${c.g}</span> <span class="nk-term-verb">${c.v}</span>${c.n ? ` <span class="nk-term-name">${e(c.n)}</span>` : ""}${opts.length ? " \\" : ""}`]
+    .concat(opts.map((o, i) => `    <span class="nk-term-opt">--${o[0]}</span>${o[1] ? ` <span class="nk-term-name">${e(o[1])}</span>` : ""}${i < opts.length - 1 ? " \\" : ""}`))
+    .concat(c.out ? [""].concat(c.out) : []);
+  const paste = [`nereus ${c.g} ${c.v}${c.n ? ` ${c.n}` : ""}${opts.length ? " \\" : ""}`].concat(opts.map((o, i) => `  --${o[0]}${o[1] ? ` ${o[1]}` : ""}${i < opts.length - 1 ? " \\" : ""}`)).join("\n");
+  return `<div><h3>${c.t}</h3><p>${c.l}</p><div class="nk-term"><div class="nk-term-bar"><i></i><i></i><i></i><span class="nk-term-where">bash</span><button class="nk-term-copy" data-a="copy" data-v="${c.t}" data-text="${e(paste).replace(/"/g, "&quot;")}" aria-label="Copy the command: ${c.t}">${svg("copy")}<span>Copy</span></button></div><pre>${lines.join("\n")}</pre></div></div>`;
+}
+function frameHtml() {
+  const ph = phone(), it = kind(), all = tabsOf(), ix = tabIx(), cur = all[ix], R = S.refresh;
+  const cmdOpen = S.open === "commands" && R !== "r4", moreOpen = S.open === "more";
+  const refBtn = (box) => `<button class="ib${box ? " box" : ""}${S.busy ? " spin" : ""}" data-a="refresh" aria-label="${S.busy ? "Refreshing" : "Refresh"}" title="${S.busy ? "Refreshing" : `Refresh · updated ${S.at}`}" aria-busy="${S.busy}">${svg("refresh")}</button>`;
+  const cmdBtn = (box) => `<button class="ib${box ? " box" : ""}" data-a="open" data-v="commands" aria-label="Commands" title="Commands" aria-haspopup="dialog" aria-expanded="${cmdOpen}">${svg("terminal")}</button>`;
+  const top = `<header class="top"><button class="backto" data-a="stub" aria-label="Back to ${it.kind}">${svg("back")}${it.kind}</button><span class="push"></span>${ph ? "" : `${it.step ? `<span class="step">1 of 2<button class="ib" disabled aria-label="Previous">${svg("up")}</button><button class="ib" data-a="stub" aria-label="Next">${svg("down")}</button></span>` : ""}<button class="ib" data-a="stub" aria-label="Search" title="Search">${svg("search")}</button>${R === "r1" || R === "r4" ? `<span class="sep"></span>` : ""}`}${R === "r1" || R === "r4" ? `${ph ? `<span class="at">${S.busy ? "Refreshing" : S.at}</span>` : ""}${refBtn()}${R === "r1" ? cmdBtn() : ""}` : ""}</header>`;
+  const entries = `${R === "r3" ? `<button role="menuitem" data-a="refresh">${svg("refresh")}Refresh<small>${S.at}</small></button><button role="menuitem" data-a="open" data-v="commands">${svg("terminal")}Commands</button><hr>` : ""}<button role="menuitem" data-a="stub">${svg("code")}Show YAML</button><hr>${it.builtIn ? `<p>${svg("lock")}No Delete: it is built in</p>` : `<button role="menuitem" class="danger" data-a="stub">${svg("bin")}Delete</button>`}${ph && R === "r2" ? `<hr><p>Updated ${S.at}</p>` : ""}`;
+  const menu = `<span class="more"><button class="ib box${R === "r3" && S.busy ? " spin" : ""}" data-a="open" data-v="more" aria-label="${R === "r3" && S.busy ? "More actions, refreshing" : "More actions"}" title="More actions" aria-haspopup="menu" aria-expanded="${moreOpen}"${R === "r3" && S.busy ? ` aria-busy="true"` : ""}>${svg(R === "r3" && S.busy ? "refresh" : "dots")}</button>${moreOpen ? `<div class="pop" role="menu">${entries}</div>` : ""}</span>`;
+  const state = it.state ? chip(failed() ? "Failed" : "Ready") : "";
+  const built = it.builtIn ? `<span class="chip plain lock">${svg("lock")}Built in</span>` : "";
+  const head1 = `<div class="head"><h1 class="name">${nameOf()}</h1>${state}${built}<span class="acts">${R === "r2" ? `${refBtn(true)}${cmdBtn(true)}<span class="gap"></span>` : ""}${ph ? `<button class="ib box" data-a="stub" aria-label="Edit" title="Edit">${svg("edit")}</button>` : `<button class="btn" data-a="stub">${svg("edit")}Edit</button>`}${menu}</span></div>`;
+  const bad = (t) => failed() && ((S.screen === "project" && t.id === "environments") || (S.screen === "queue" && t.id === "details"));
+  const tabs = `<div class="tabrow"><div class="tablist" role="tablist" aria-label="${it.name}">${all.map((t, i) => `<button class="tab${t.cmd ? " cmd" : ""}" role="tab" id="tab-${t.id}" aria-controls="pn-${t.id}" aria-selected="${i === ix}" tabindex="${i === ix ? 0 : -1}" data-a="tab" data-v="${t.id}"${t.cmd && ph ? ` aria-label="Commands" title="Commands"` : ""}>${t.cmd ? svg("terminal") : ""}${t.cmd && ph ? "" : t.label}${t.n ? `<span class="n">${t.n}</span>` : ""}${bad(t) ? `<span class="dot"></span><span class="sr">needs you</span>` : ""}</button>`).join("")}</div>
+    <button class="edge l" data-a="nudge" data-v="-1" tabindex="-1" aria-hidden="true">${svg("left")}</button><button class="edge r" data-a="nudge" data-v="1" tabindex="-1" aria-hidden="true">${svg("right")}</button></div>`;
+  const panels = `<div class="panels">${all.map((t, i) => `<section class="pn" role="tabpanel" id="pn-${t.id}" aria-labelledby="tab-${t.id}" tabindex="${i === ix ? 0 : -1}"${i === ix ? "" : " inert"}>${t.cmd ? `<div class="pn-head"><span>What this screen shows, from a terminal</span></div><div class="cmdgrid">${it.commands.map(termHtml).join("")}</div>` : `${head(t, ph)}${PANEL[S.screen][t.id](ph)}`}</section>`).join("")}</div>`;
+  const foot = ph ? `<nav class="nav" aria-label="Main">${[["home", "Home"], ["menu", "Menu"], ["search", "Search"], ["person", "You"]].map((n, i) => `<span${i === 1 ? ` aria-current="page"` : ""}>${svg(n[0])}${n[1]}</span>`).join("")}</nav>` : `<footer class="status" role="status"><i></i>${S.busy ? "Refreshing" : `Updated ${S.at}`}</footer>`;
+  const side = ph ? "" : `<nav class="menu" aria-label="Menu"><div class="brand"><i></i>Nereus</div>${MENU.map((g) => `<h3>${g[0]}</h3>${g[1].map((m) => `<a href="#"${m === it.kind || (it.kind === "Queues" && m === "Messaging") ? ` aria-current="page"` : ""} data-a="stub">${m}</a>`).join("")}`).join("")}</nav>`;
+  const cmds = cmdOpen ? `<section class="cmdp" role="dialog" aria-label="Commands"><h2>Commands<span class="push"></span><button class="ib" data-a="open" data-v="commands" aria-label="Close" style="margin:-10px -8px">${svg("close")}</button></h2>${it.commands.map(termHtml).join("")}</section>` : "";
+  return `<div class="frame ${ph ? "phone" : "desk"}">${side}<div class="main">${top}${head1}${tabs}${panels}${foot}${ph ? `<button class="fab" data-a="stub"${cur.act ? ` aria-label="${cur.act}" title="${cur.act}"` : " hidden"}>${svg("add")}</button>` : ""}${cmds}</div></div>`;
+}
+
+// ---- The mockup's own strip.
+const LOOK = { r1: "Refresh and Commands at the top right", r2: "Refresh and Commands near Edit", r3: "Refresh and Commands in the more menu", r4: "Commands as the last tab, refresh at the top right" };
+function mockHtml() {
+  const g = (label, key, opts) => `<span class="mg"><b>${label}</b>${opts.map((o) => `<button class="mb" data-a="set" data-k="${key}" data-v="${o[0]}" aria-pressed="${S[key] === o[0]}">${o[1]}</button>`).join("")}</span>`;
+  const look = g("refresh and Commands", "refresh", [["r1", "R1"], ["r2", "R2"], ["r3", "R3"], ["r4", "R4"]]);
+  const rest = `${g("screen", "screen", [["room", "Room"], ["project", "Project"], ["role", "Role"], ["queue", "Queue"]])}${g("state", "state", [["ready", "Ready"], ["failed", "Failed"]])}${real() ? "" : g("frame", "frame", [["desktop", "Desktop"], ["phone", "Phone"]])}${g("theme", "theme", [["light", "Light"], ["dark", "Dark"]])}<span class="mg"><button class="mb" data-a="long" aria-pressed="${S.long}">Long name</button><button class="mb" data-a="notes" aria-pressed="${S.notes}">Notes</button></span>`;
+  const notes = S.notes ? `<div class="notes">
+    <div><h2>Decided: refresh and Commands live at the top right (R1)</h2><p><b>R1, the top bar.</b> Gives: the same place on every item and tab, and the name's row keeps its whole width. Costs: two icons far from the item's own buttons.</p><p><b>R2, near Edit.</b> Gives: everything that acts on the item in one row. Costs: four round buttons side by side; on a phone the name has half the row, and a long name pushes them to a line of their own.</p><p><b>R3, in the more menu.</b> Gives: the calmest header. Costs: both are two presses away, and nothing on screen says the item has commands.</p><p><b>R4, Commands as a tab.</b> Gives: room for the examples at the whole width, easy to find, an address of its own. Costs: reading a command means leaving the tab one was on, and one more tab in every row (on a phone it is the icon alone, so a Room's five still fit; a Project's six scroll). It holds the item's commands all together, each naming the tab it mirrors; Show YAML stays in the more menu.</p><p><i>Approved by the owner: R1 (2027-01-01).</i> It is the one that costs the name nothing, and refresh and Commands are about the whole screen, not one more edit of the item.</p></div>
+    <div><h2>Settled</h2><p>The open tab is a folder's tab, joined to its panel (T1, the owner's choice).</p><p>Details and Fields are one tab. Overview has one row per other tab and never a tab's whole list.</p><p>While it refreshes the icon turns and is named Refreshing; the time of the last read is in the status line on a desktop, and on a phone beside the icon (R1) or in the more menu (R2, R3).</p></div>
+    <div><h2>The tabs of each kind</h2><p><b>Room:</b> Overview, Messages, Peers, Details.</p><p><b>Project:</b> Overview, Environments, Teams, Subprojects, Details.</p><p><b>Role:</b> Rules, Bindings, Details. No Overview: its Rules are what one opens it for. A built-in one has no Delete, and Details says why.</p><p><b>Queue:</b> Overview, Writers, Details. No Readers: a Reader reads a Topic, never a Queue.</p></div>
+    <div><h2>Commands</h2><p>The kit's terminal, in the decks' fixed palette: a comment, then the command with its options one per line. Copy takes the command as it is pasted, with no prompt.</p><p>Each command is the CLI's own; what a Queue prints is the part of its YAML that names the Secret.</p></div></div>` : "";
+  if (real()) { return `<div class="slim">${[["r1", "R1"], ["r2", "R2"], ["r3", "R3"], ["r4", "R4"]].map((o) => `<button class="mb" data-a="set" data-k="refresh" data-v="${o[0]}" aria-pressed="${S.refresh === o[0]}" aria-label="${o[1]}: ${LOOK[o[0]]}">${o[1]}</button>`).join("")}<span class="push">${LOOK[S.refresh].replace("Refresh and Commands ", "").replace(", refresh at the top right", "")}</span><button class="mb" data-a="opts" aria-expanded="${S.opts}" aria-label="More options">···</button></div>${S.opts ? `<div class="rest"><div class="mrow">${rest}</div>${notes}</div>` : ""}`; }
+  return `<div class="rest"><div class="mrow">${look}${rest}<span class="mg" style="color:#dcdcf5;font:13px/18px var(--sans)">${S.refresh.toUpperCase()}: ${LOOK[S.refresh]}</span></div>${notes}</div>`;
+}
+
+// ---- Drawing, and moving between tabs without drawing again.
+const sig = (el) => `${el.dataset.a}|${el.dataset.k || ""}|${el.dataset.v || el.getAttribute("aria-label") || el.textContent.trim().slice(0, 16)}`;
+if (!K[S.screen].state) { S.state = "ready"; }
+function fit() {
+  const f = stage.querySelector(".frame"), bare = document.body.classList.contains("bare");
+  if (real() || bare) { f.style.zoom = ""; return; }
+  const w = phone() ? 390 : 1280, h = phone() ? 844 : 800;
+  const z = Math.min(1, (stage.clientWidth - 40) / w, Math.max(.45, (stage.clientHeight - 40) / h));
+  f.style.zoom = z < 1 ? z.toFixed(3) : "";
+}
+function edges() {
+  const row = stage.querySelector(".tablist");
+  row.parentElement.classList.toggle("more-l", row.scrollLeft > 4);
+  row.parentElement.classList.toggle("more-r", row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+}
+function inSight(b) {
+  const row = b.parentElement, pad = 44, l = b.offsetLeft, r = l + b.offsetWidth;
+  if (row.scrollWidth <= row.clientWidth) { edges(); return; }
+  if (l - pad < row.scrollLeft) { row.scrollLeft = l - pad <= 12 ? 0 : l - pad; }
+  else if (r + pad > row.scrollLeft + row.clientWidth) { row.scrollLeft = r + pad >= row.scrollWidth - 12 ? row.scrollWidth : r + pad - row.clientWidth; }
+  edges();
+}
+function address() {
+  const p = new URLSearchParams();
+  p.set("screen", S.screen); p.set("state", S.state); p.set("refresh", S.refresh); p.set("tab", tabId()); p.set("frame", S.frame); p.set("theme", S.theme);
+  if (S.notes) { p.set("notes", "1"); }
+  if (S.long) { p.set("name", "long"); }
+  if (document.body.classList.contains("bare")) { p.set("bare", "1"); }
+  try { history.replaceState(history.state, "", `?${p}`); } catch (err) { /* opened from a place that refuses it */ }
+}
+function mark(focus) {
+  const ix = tabIx(), cur = tabsOf()[ix];
+  stage.querySelectorAll("[role=tab]").forEach((b, i) => { b.setAttribute("aria-selected", i === ix); b.tabIndex = i === ix ? 0 : -1; if (i === ix) { inSight(b); if (focus) { b.focus({ preventScroll: true }); } } });
+  stage.querySelectorAll(".pn").forEach((p, i) => { p.inert = i !== ix; p.tabIndex = i === ix ? 0 : -1; });
+  const fab = stage.querySelector(".fab");
+  if (fab) { fab.hidden = !cur.act; if (cur.act) { fab.setAttribute("aria-label", cur.act); fab.title = cur.act; } }
+  address();
+}
+let going = 0;
+const leftOf = (box) => box.children[tabIx()].offsetLeft - box.children[0].offsetLeft;
+function go(id, focus) {
+  S.tab[S.screen] = id; S.open = "";
+  if (stage.querySelector(".pop, .cmdp")) { render(); if (focus) { stage.querySelector(`#tab-${id}`).focus({ preventScroll: true }); } return; }
+  mark(focus);
+  const box = stage.querySelector(".panels"), smooth = phone() && !calm();
+  clearTimeout(going); going = setTimeout(() => { going = 0; }, smooth ? 600 : 50);
+  box.scrollTo({ left: leftOf(box), behavior: smooth ? "smooth" : "auto" });
+}
+function render(focus) {
+  document.documentElement.dataset.theme = S.theme;
+  const keep = focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.a ? sig(document.activeElement) : "");
+  mock.innerHTML = mockHtml();
+  stage.className = `stage t1${real() ? " real" : ""}`;
+  stage.innerHTML = frameHtml();
+  fit();
+  const box = stage.querySelector(".panels");
+  box.style.scrollSnapType = "none"; box.scrollLeft = leftOf(box); box.style.scrollSnapType = "";
+  inSight(stage.querySelector("[role=tab][aria-selected=true]"));
+  if (keep) { const el = [...document.querySelectorAll("[data-a]")].find((x) => sig(x) === keep); if (el) { el.focus({ preventScroll: true }); } }
+  address();
+}
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-a]");
+  if (!el) { if (S.open || S.opts) { S.open = ""; S.opts = false; render(); } return; }
+  const a = el.dataset.a, v = el.dataset.v;
+  if (el.tagName === "A") { ev.preventDefault(); }
+  if (a === "set") { S[el.dataset.k] = v; S.open = ""; render(); }
+  else if (a === "long") { S.long = !S.long; render(); }
+  else if (a === "refresh") {
+    if (S.busy) { return; }
+    S.busy = true; S.open = ""; render(S.refresh === "r3" ? "open||more" : "refresh||Refreshing");
+    setTimeout(() => { S.busy = false; S.at = "3:51 PM"; render(document.activeElement && document.activeElement.dataset.a === "refresh" ? "refresh||Refresh" : ""); }, 1400);
+  }
+  else if (a === "copy") {
+    const done = () => { el.dataset.done = ""; el.lastElementChild.textContent = "Copied"; setTimeout(() => { delete el.dataset.done; el.lastElementChild.textContent = "Copy"; }, 2000); };
+    const pre = el.closest(".nk-term").querySelector("pre");
+    const byHand = () => { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(el.dataset.text).then(done, byHand); } else { byHand(); }
+  }
+  else if (a === "notes") { S.notes = !S.notes; render(); }
+  else if (a === "opts") { S.opts = !S.opts; render(); }
+  else if (a === "tab") { go(v, el.getAttribute("role") !== "tab"); }
+  else if (a === "nudge") { const row = stage.querySelector(".tablist"); row.scrollBy({ left: Number(v) * 140, behavior: calm() ? "auto" : "smooth" }); }
+  else if (a === "open") { S.open = S.open === v ? "" : v; render(`open||${v}`); if (S.open === "more") { stage.querySelector(".pop button").focus(); } }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && (S.open || S.opts)) { const back = S.open ? (S.open === "commands" && S.refresh === "r3" ? "open||more" : `open||${S.open}`) : "opts||More options"; S.open = ""; S.opts = false; render(back); return; }
+  const tab = ev.target.closest && ev.target.closest("[role=tab]");
+  if (!tab) { return; }
+  const tabs = tabsOf(), ix = tabIx();
+  const to = { ArrowRight: Math.min(tabs.length - 1, ix + 1), ArrowLeft: Math.max(0, ix - 1), Home: 0, End: tabs.length - 1 }[ev.key];
+  if (to === undefined) { return; }
+  ev.preventDefault();
+  if (to !== ix) { go(tabs[to].id, true); }
+});
+// A swipe of the panel is the browser's own sideways scroll, snapped to a tab: the tab row follows where it stops.
+stage.addEventListener("scroll", (ev) => {
+  const el = ev.target;
+  if (!el.classList) { return; }
+  if (el.classList.contains("tablist")) { edges(); return; }
+  if (!el.classList.contains("panels") || going) { return; }
+  const ix = Math.round(el.scrollLeft / el.clientWidth), t = tabsOf()[ix];
+  if (t && t.id !== tabId()) { S.tab[S.screen] = t.id; mark(false); }
+}, true);
+addEventListener("resize", () => render());
+render();
+</script>
+</body>
+</html>
