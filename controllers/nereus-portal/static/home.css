@@ -24,8 +24,89 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
   flex: 1;
 }
 
-.home-body {
+/* One column at every width: the kit's side column of an item is not the Home's. */
+#home-split .home-body {
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+/* The groups (#4852): a whole row, two thirds or one third of it on a desktop, whole or half on a tablet, whole on a phone. */
+.home-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.home-stage {
+  position: relative;
+}
+
+/* Arrange (#4852): a quiet gear on the line of the first titles, 20 px high; its target is larger than what it draws. */
+.home-stage .home-gear {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  color: var(--nk-mono-muted);
+}
+
+.home-stage .home-gear[hidden] {
+  display: none;
+}
+
+.home-gear svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.home-gear:hover {
+  color: var(--nk-mono-text);
+}
+
+.home-stage[data-room] .home-gear:not([hidden]) + .home-groups {
+  padding-top: 36px;
+}
+
+/* A long title never runs under the gear. */
+.home-stage .home-group-title {
+  padding-right: 32px;
+}
+
+.home-group {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+#home-split:not([data-width~="600"]) .home-group {
+  gap: 12px;
+}
+
+#home-split[data-width~="600"] .home-groups {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#home-split[data-width~="600"] .home-group[data-span="whole"],
+#home-split[data-width~="600"] .home-empty {
+  grid-column: 1 / -1;
+}
+
+#home-split[data-width~="1008"] .home-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#home-split[data-width~="1008"] .home-group[data-span="two-thirds"] {
+  grid-column: span 2;
+}
+
+/* While the cards are arranged nothing is read for the person to see. */
+#home-split[data-arranging] .nk-refresh {
+  display: none;
 }
 
 #home-split:not([data-width~="600"]) .home-body {
@@ -34,8 +115,25 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
 }
 
 .home-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   color: var(--nk-mono-muted);
   font: 600 14px/20px system-ui, sans-serif;
+}
+
+.home-group-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nk-mono-text);
+  font-weight: 400;
+}
+
+.home-group-state .home-glyph svg {
+  width: 18px;
+  height: 18px;
 }
 
 .home-attention {
@@ -109,10 +207,32 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
 }
 
 .home-card {
-  flex: 1 1 320px;
+  flex: 2 1 320px;
 }
 
 #home-split:not([data-width~="600"]) .home-card {
+  flex-basis: 100%;
+}
+
+/* A card's size is a width, and a row of cards always fills its group: Attention at S is its sum alone. */
+.home-attention[data-span="L"],
+.home-card[data-span="L"] {
+  flex: 1 1 100%;
+}
+
+.home-attention[data-span="M"] {
+  flex: 2 1 320px;
+}
+
+.home-attention[data-span="S"] {
+  flex: 1 1 200px;
+}
+
+#home-split[data-width~="600"] .home-attention[data-span="S"] .home-parts:not([data-lead]) {
+  display: none;
+}
+
+#home-split:not([data-width~="600"]) .home-attention {
   flex-basis: 100%;
 }
 

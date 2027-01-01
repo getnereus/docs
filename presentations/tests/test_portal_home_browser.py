@@ -63,9 +63,9 @@ QUIET = {"api": api(), "status": WELL}
 UNREAD = {"api": api(decidable=DOWN), "status": WELL}
 
 
-def opened_home(opened, state, size="desktop", scheme="light", locale="en-US", person=None, start="/"):
+def opened_home(opened, state, size="desktop", scheme="light", locale="en-US", person=None, start="/", **more):
   width, height = SIZES[size]
-  page = opened([APPROVALS], width=width, height=height, scheme=scheme, locale=locale, person=person, start=start, script=FROZEN, **state)
+  page = opened([APPROVALS], width=width, height=height, scheme=scheme, locale=locale, person=person, start=start, script=FROZEN, **state, **more)
   page.locator("#home-split:not([data-loading])").wait_for()
   return page
 

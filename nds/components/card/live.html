@@ -31,6 +31,7 @@
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { cardBoard, foldingCard, shellTools } from "../../../controllers/nereus-portal/static/card.js";
+    import { groupBoard } from "../../../controllers/nereus-portal/static/card-groups.js";
     import { measure } from "../../../controllers/nereus-portal/static/split.js";
     import { stateChip } from "../../../controllers/nereus-portal/static/state.js";
 
@@ -45,8 +46,8 @@
     };
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.4.0 · approved by the owner on 2026-12-31"),
-      h("p", "", "New in 0.4.0: a card folds in a window too, with no board (windowed)."));
+    head.append(h("h1", "", "Card"), h("p", "", "Component · Alpha · 0.5.0 · approved by the owner on 2026-12-31"),
+      h("p", "", "New in 0.5.0: cards live in groups the person places, sizes and names (grouped, lifted)."));
 
     const CARDS = [
       { id: "week", name: "Week", more: " · resets Mon 00:00", figure: "58%", state: "Ready", body: "58% used. Inside the corridor, heading for 92%." },
@@ -175,6 +176,40 @@
       inside.append(all);
       windowed.append(h("h2", "", "In a window"), h("figcaption", "", "The same header, with no board and nothing to arrange. From 900 px inside, the window's cards are whole."), inside);
       demo.append(windowed);
+      // Cards in groups (#4852), on a stand-in of the Home's; what is arranged here is kept nowhere.
+      const ABOUT = { attention: ["Attention", ["S", "M", "L"]], approvals: ["Approvals", ["M", "L"]], requests: ["Your requests", ["M", "L"]], week: ["Week", ["S", "M", "L"]], today: ["Today", ["S", "M"]] };
+      const shipped = () => ({ groups: [
+        { key: "g1", name: "Needs you", width: "whole", cards: [{ card: "attention", size: "L" }, { card: "approvals", size: "M" }, { card: "requests", size: "M" }] },
+        { key: "g2", name: "Usage", width: "two-thirds", cards: [{ card: "week", size: "M" }, { card: "today", size: "S" }] },
+      ] });
+      const grouped = (title, words) => {
+        const part = h("figure"), around = h("div"), box = h("div");
+        around.append(box);
+        part.append(h("h2", "", title), h("figcaption", "", words), around);
+        demo.append(part);
+        measure(around);
+        let now = { layout: shipped(), own: false };
+        const board = groupBoard(box, {
+          lang: () => "en", cards: () => Object.keys(ABOUT), about: (card) => ({ name: ABOUT[card][0], line: "A Reef", sizes: ABOUT[card][1] }), shipped,
+          starts: () => [{ id: "usual", label: "The usual", layout: shipped() }], now: () => now, change: (next) => { now = next; }, done: () => {},
+        });
+        // Drawn with the page: the focus stays with who reads it.
+        const held = doc.activeElement;
+        board.start();
+        if (held) held.focus(); else doc.activeElement.blur();
+        return part;
+      };
+      grouped("Arrange, for cards in groups", "Drag a handle, or press the arrows on it; + and - change a size or a width. The menu has the rest.").dataset.ndsState = "grouped";
+      // A picture of a card half way: its copy raised, its place a gap.
+      const lifted = grouped("Lifted", "The copy follows the pointer and the others slide around the gap. Escape takes it back.");
+      lifted.dataset.ndsState = "lifted";
+      const gap = lifted.querySelector('[data-item="w:approvals"]'), copy = gap.cloneNode(true);
+      copy.classList.add("nk-group-ghost");
+      copy.toggleAttribute("data-up", true);
+      copy.inert = true;
+      Object.assign(copy.style, { position: "absolute", width: "260px", top: "150px", left: "40px" });
+      gap.toggleAttribute("data-gap", true);
+      gap.closest(".nk-arrange").append(copy);
       // An opened item's plain cards (#4012), two of them in a pair.
       const plain = (name, ...lines) => {
         const section = h("section", "nk-card");

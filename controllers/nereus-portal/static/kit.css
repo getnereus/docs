@@ -7149,6 +7149,276 @@ button.nk-tree-fold:active:not(:disabled) {
   cursor: default;
 }
 
+/* Arrange for cards in groups (#4852, card-groups.js): the .nk-arrange-bar of actions, the .nk-arrange-keys that say what the keys
+   do, and .nk-groups, a list of .nk-group (data-span one-third, two-thirds or whole), each a .nk-group-row over its
+   .nk-group-cards, of .nk-group-card (data-span S, M or L). The widths follow the data-width of the frame around them. */
+.nk-arrange-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-arrange-bar .nk-button {
+  flex: none;
+  width: auto;
+}
+
+.nk-arrange-bar .nk-button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.nk-arrange {
+  position: relative;
+}
+
+[data-width~="600"] .nk-arrange-short,
+[data-width]:not([data-width~="600"]) .nk-arrange-long {
+  display: none;
+}
+
+.nk-arrange-space {
+  flex: 1;
+}
+
+.nk-arrange-keys {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  color: var(--nk-mono-muted);
+  font: 400 12px/20px system-ui, sans-serif;
+}
+
+.nk-arrange-keys kbd {
+  padding: 0 4px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 4px;
+  color: var(--nk-mono-text);
+  font: 400 12px/16px ui-monospace, monospace;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-width~="600"] .nk-arrange-keys {
+    display: flex;
+  }
+}
+
+/* A row that slides while its width changes may pass the edge for a moment: it is cut there, with room for a focus ring. */
+.nk-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin: 12px -4px -4px;
+  padding: 4px;
+  overflow-x: clip;
+  list-style: none;
+}
+
+[data-width~="600"] .nk-groups {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-width~="600"] .nk-group[data-span="whole"] {
+  grid-column: 1 / -1;
+}
+
+[data-width~="1008"] .nk-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-width~="1008"] .nk-group[data-span="two-thirds"] {
+  grid-column: span 2;
+}
+
+.nk-group {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 16px;
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-text);
+  list-style: none;
+}
+
+[data-width~="600"] .nk-group {
+  padding: 8px;
+}
+
+.nk-group-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.nk-icon-action.nk-group-tool {
+  width: 44px;
+  height: 44px;
+  color: var(--nk-mono-text);
+}
+
+.nk-icon-action.nk-group-tool:disabled {
+  background: none;
+  opacity: 0.38;
+  cursor: default;
+}
+
+.nk-icon-action.nk-group-handle {
+  color: var(--nk-mono-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.nk-group-name {
+  flex: 1 1 80px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: 600 16px/24px system-ui, sans-serif;
+}
+
+.nk-group-name:hover,
+.nk-group-name:focus {
+  border-color: var(--nk-mono-outline, var(--nk-mono-muted));
+  background: var(--nk-mono-low);
+}
+
+.nk-group-name::placeholder {
+  color: var(--nk-mono-muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.nk-group-count {
+  display: none;
+  padding-right: 4px;
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.nk-group-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-card.nk-group-card {
+  flex: 1 1 100%;
+  padding: 4px;
+  list-style: none;
+}
+
+[data-width~="600"] .nk-group-card[data-span="S"] {
+  flex: 1 1 250px;
+}
+
+[data-width~="600"] .nk-group-card[data-span="M"] {
+  flex: 2 1 340px;
+}
+
+.nk-group-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+  font: 400 14px/20px system-ui, sans-serif;
+}
+
+.nk-group-words b {
+  font-weight: 600;
+}
+
+.nk-group-line,
+.nk-group-hint {
+  color: var(--nk-mono-muted);
+  font: 400 12px/16px system-ui, sans-serif;
+}
+
+.nk-group-hint {
+  margin: 0;
+  padding: 0 8px 4px;
+}
+
+.nk-group-cards:not(:empty) + .nk-group-hint,
+.nk-group[data-squash] :is(.nk-group-cards, .nk-group-hint) {
+  display: none;
+}
+
+.nk-group[data-squash] .nk-group-count {
+  display: inline;
+}
+
+/* Dragged, its place stays as an outlined gap and a lifted copy follows the pointer. */
+:is(.nk-group, .nk-card.nk-group-card)[data-gap] {
+  border-color: transparent;
+  background: transparent;
+  outline: 2px dashed var(--nk-mono-muted);
+  outline-offset: -2px;
+}
+
+[data-gap] > * {
+  opacity: 0;
+}
+
+.nk-group-ghost:is(.nk-group, .nk-card.nk-group-card) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  margin: 0;
+  border-color: var(--nk-primary);
+  pointer-events: none;
+}
+
+.nk-group-ghost[data-up] {
+  scale: 1.03;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+}
+
+.nk-group-ghost[data-out] {
+  opacity: 0.7;
+}
+
+html[data-card-drag],
+html[data-card-drag] * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nk-group-ghost {
+    transition: scale var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard, ease), box-shadow var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard, ease), opacity var(--md-sys-motion-duration-short4, 200ms) linear;
+  }
+
+  .nk-group-ghost[data-land] {
+    transition: translate var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard, ease), scale var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard, ease), box-shadow var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-standard, ease);
+  }
+}
+
+/* A menu whose entries have no known end scrolls inside the window. */
+.nk-menu[data-long] {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
 /* Dragged, the card floats over the others and a line shows where it lands. */
 .nk-card[data-dragging] {
   position: relative;

@@ -13,12 +13,14 @@
   "reset": "0.3.0",
   "per-form": "0.3.0",
   "windowed": "0.4.0",
+  "grouped": "0.5.0",
+  "lifted": "0.5.0",
   "plain": "0.2.0",
   "pair": "0.2.0"
  },
  "drawing": "<span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><b>Now</b>{icon:expand-more}</span> </span> <span class=\"nds-box nds-pad\"> <span class=\"nds-row\"><b>Steps</b>{icon:expand-more}</span> </span>",
  "maturity": "Alpha",
- "version": "0.4.0",
+ "version": "0.5.0",
  "approved": {
   "by": "owner",
   "date": "2026-12-31"
@@ -26,9 +28,10 @@
  "mockup": "docs/specs/0015-usage-m3/cards.html",
  "modules": [
   "controllers/nereus-portal/static/card.js",
+  "controllers/nereus-portal/static/card-groups.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "A card (kit.css's .nk-card) whose header is one button that folds its body away, and a board of them the person reorders (card.js's cardBoard). Arrange, at the end of the tabs' line, opens the mode: every card is its header with a handle, Move up and Move down, and the line holds Reset layout and Done. The order and the collapsed cards are kept per screen, or per tab, in this browser (localStorage nereus.cards.<screen>). The Usage screen's Week and Days use it first. An opened item's cards are plain when their order is part of what the item says: always open, in a fixed order, with no board; two that go together stand in a pair (.nk-card-pair), which shares their top and bottom edges side by side. An open Session's slide and clock use it first. The other cards of an opened item fold and reorder on a board, each with a one-line summary under its name and a dot for news while it is folded; the layout is the person's, the same on every item, one for the phone and one for the computer. In a window (the dialog) a card folds with no board (card.js's foldingCard): the same header and one-line summary, and from 900 px inside it folds no more.",
+ "summary": "A card (kit.css's .nk-card) whose header is one button that folds its body away, and a board of them the person reorders (card.js's cardBoard). Arrange, at the end of the tabs' line, opens the mode: every card is its header with a handle, Move up and Move down, and the line holds Reset layout and Done. The order and the collapsed cards are kept per screen, or per tab, in this browser (localStorage nereus.cards.<screen>). The Usage screen's Week and Days use it first. An opened item's cards are plain when their order is part of what the item says: always open, in a fixed order, with no board; two that go together stand in a pair (.nk-card-pair), which shares their top and bottom edges side by side. An open Session's slide and clock use it first. The other cards of an opened item fold and reorder on a board, each with a one-line summary under its name and a dot for news while it is folded; the layout is the person's, the same on every item, one for the phone and one for the computer. In a window (the dialog) a card folds with no board (card.js's foldingCard): the same header and one-line summary, and from 900 px inside it folds no more. Cards of many subjects on one page live in groups (card-groups.js's groupBoard): a group has an optional title and a width, a card a size, and Arrange places, sizes, adds and takes off both, with Undo. The Home uses it first.",
  "usage": {
   "when": [
    "A screen, or a tab of it, made of cards the person reads side by side and may want in another order.",
@@ -51,6 +54,8 @@
    "per-form: one layout for the phone and one for the computer; a change in one leaves the other as it was.",
    "plain: the title and the body, with no chevron and no handle.",
    "pair: two plain cards stacked, and side by side with the same edges where the element around them has 500 px.",
+   "grouped: Arrange for cards in groups: each group and each card is one row, with its handle, Move up, Move down and a menu for the size or the width, the group, and Remove or Merge.",
+   "lifted: a group or a card under the pointer is a raised copy; its place stays as an outlined gap and the others slide around it.",
    "windowed: a card of a window, with no board and no order to change: folded to its name and one line where the window is narrow, whole where it has 900 px."
   ],
   "content": [
@@ -67,6 +72,8 @@
    "Name the board per form factor (journey.phone, journey.desk) and give each its own folded cards.",
    "Say the news in the summary too; the dot only calls the eye to it.",
    "Redraw through the board's draw, so the focus stays on the control used.",
+   "Groups: one arrangement for the phone and the computer; a width and a size follow the window, and on a phone all take the whole row.",
+   "Groups: keep a card the person may not have now in its place, named in Arrange and drawn nowhere else.",
    "Measure the pair's parent with split.js's measure and the step 500; the kit reads its data-width.",
    "Where columns sit side by side, keep each card in its own column; on one column every card is in the one order."
   ],
@@ -75,7 +82,7 @@
    "Open or move a card by itself when news comes.",
    "Make a drag the only way to move a card; the handle's Up and Down arrows and the two buttons do the same.",
    "Put the collapse or the move behind a menu.",
-   "Keep the layout anywhere else in a screen; card.js reads and writes it."
+   "Keep the layout anywhere else in a screen; card.js, and card-groups.js for groups, read and write it."
   ]
  },
  "used-by": [

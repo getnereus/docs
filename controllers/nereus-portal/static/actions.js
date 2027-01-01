@@ -55,11 +55,19 @@ export function groupsOf(groups) {
 // The menu open now, at most one in a document: opening another closes it.
 let shown = null;
 
+// Closes the menu open now, if any, when what it acts on goes away; the focus is the caller's.
+export function closeMenu() {
+  if (shown) {
+    shown.close(null, false);
+  }
+}
+
 // Opens the kit's menu under its anchor (a ⋮, a chip), aligned to its right edge and above it when there is no room
 // under it, in the anchor's own root (a Reef's shadow root or the page). The first entry takes the focus; the arrows,
 // Home and End move it; Escape, Tab or a click elsewhere closes it and gives the focus back. Resolves with the id
 // picked, or null when the menu closed with no pick.
-export function menu(anchor, groups, { over = false } = {}) {
+// long: a list with no known end scrolls inside the window.
+export function menu(anchor, groups, { over = false, long = false } = {}) {
   if (shown) {
     shown.close(null);
   }
@@ -69,6 +77,7 @@ export function menu(anchor, groups, { over = false } = {}) {
   const host = anchor.closest("dialog[open]") || (root.nodeType === 11 ? root : doc.body);
   const sheet = doc.createElement("div");
   sheet.className = "nk-menu";
+  sheet.toggleAttribute("data-long", long);
   sheet.setAttribute("role", "menu");
   const label = anchor.getAttribute("aria-label") || anchor.textContent.trim();
   if (label) {
