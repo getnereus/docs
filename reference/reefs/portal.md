@@ -8,6 +8,8 @@ Nereus in the browser: a PWA that signs a person in, shows who they are and the 
 - [`nereus nereid apply nereus-portal`](../../specs/cli/reefs/portal.html#nereid-apply) The nereus-portal Nereid requires the authentication Reef
 - [`nereus mandate apply nereus-portal`](../../specs/cli/reefs/portal.html#mandate-apply) The publicUrl writes the HTTPRoute
 - [`curl https://portal.example.com/healthz`](../../specs/cli/reefs/portal.html#open) The PWA, its config, and the API behind the person's token
+- [`nereus portal widget list`](../../specs/cli/reefs/portal.html#widget-list) The widgets a person may put on their Home
+- [`nereus portal widget get usage/week`](../../specs/cli/reefs/portal.html#widget-get) One widget: what it says, reads and draws
 
 ## Examples
 
@@ -75,4 +77,39 @@ curl https://portal.example.com/healthz
 
 ``` { .text .output title="output" }
 ok
+```
+
+### widget-list
+
+Each installed Reef's widgets that the person may read, by the name a Home gives them, and the portal's own cards.
+
+```bash
+nereus portal widget list
+```
+
+``` { .text .output title="output" }
+WIDGET            TITLE      SIZES    REEF
+core/not-ready    Not ready  M, L     core
+portal/attention  Attention  S, M, L  portal
+portal/shortcuts  Shortcuts  M, L     portal
+usage/today       Today      S, M     usage
+usage/week        Week       S, M, L  usage
+```
+
+### widget-get
+
+A widget by the name a Home gives it; --output json and yaml give it as its Reef declares it.
+
+```bash
+nereus portal widget get usage/week
+```
+
+``` { .text .output title="output" }
+Widget:  usage/week
+Title:   Week
+About:   How much of the week is used and its pace.
+Sizes:   S, M, L
+Reef:    usage
+Drawn:   as stat
+Reads:   usage/windows/weekly
 ```

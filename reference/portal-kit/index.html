@@ -4532,6 +4532,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-reefs-widgets-for-the-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A Reef's widgets for the Home
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8960,6 +8971,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-reefs-widgets-for-the-home" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        A Reef's widgets for the Home
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-new-screen-fills-a-frame" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9489,6 +9511,13 @@
 <p>A screen never shows a namespace. A kind whose command asks for one gets no screen until it stops asking.</p>
 <p>The portal's own addresses come first: a Reef named like one of them (<code>settings</code>, <code>teams</code>) gets no screen.</p>
 <p>Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.</p>
+<h2 id="a-reefs-widgets-for-the-home">A Reef's widgets for the Home<a class="headerlink" href="#a-reefs-widgets-for-the-home" title="Permanent link">&para;</a></h2>
+<p>A Reef offers cards for a person's Home as data too: <code>spec.widgets</code> of its <code>Reef</code> document, <code>reefs/&lt;reef&gt;/widgets.yaml</code> (<a href="../../adr/0050-reef-widgets/">ADR 0050</a>). <code>nereus reef apply</code> checks it, and <code>GET /v1/portal/widgets</code> gives each person the ones they may read.</p>
+<p>A field may be <code>null</code>, or not there, in an answer: the week's forecast in its first hours, or today's goal on a day off. The widget then says less, never a gap or the word <code>null</code>:</p>
+<ul>
+<li><code>unit</code>, <code>line</code> or a line of <code>row</code> that names such a field is left out.</li>
+<li><code>figure</code> is what the widget is for: when it names such a field, as the week's once the window reset, the widget shows its <code>empty</code> text.</li>
+</ul>
 <h2 id="a-new-screen-fills-a-frame">A new screen fills a frame<a class="headerlink" href="#a-new-screen-fills-a-frame" title="Permanent link">&para;</a></h2>
 <p>A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup <code>docs/specs/portal-pattern/pattern-v2.html</code>).</p>
 <p><code>make frame-ratchet</code>, one of <code>make checks</code>, holds the rule (#2954). It reads each Reef module that defines a custom element, each section of the portal's <code>index.html</code> and its other pages, and fails with the file named.</p>

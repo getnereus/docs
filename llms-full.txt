@@ -9960,6 +9960,8 @@ Nereus in the browser: a PWA that signs a person in, shows who they are and the 
 - [`nereus nereid apply nereus-portal`](https://docs.getnereus.dev/specs/cli/reefs/portal.html#nereid-apply) The nereus-portal Nereid requires the authentication Reef
 - [`nereus mandate apply nereus-portal`](https://docs.getnereus.dev/specs/cli/reefs/portal.html#mandate-apply) The publicUrl writes the HTTPRoute
 - [`curl https://portal.example.com/healthz`](https://docs.getnereus.dev/specs/cli/reefs/portal.html#open) The PWA, its config, and the API behind the person's token
+- [`nereus portal widget list`](https://docs.getnereus.dev/specs/cli/reefs/portal.html#widget-list) The widgets a person may put on their Home
+- [`nereus portal widget get usage/week`](https://docs.getnereus.dev/specs/cli/reefs/portal.html#widget-get) One widget: what it says, reads and draws
 
 ## Examples
 
@@ -10027,6 +10029,41 @@ curl https://portal.example.com/healthz
 
 ``` { .text .output title="output" }
 ok
+```
+
+### widget-list
+
+Each installed Reef's widgets that the person may read, by the name a Home gives them, and the portal's own cards.
+
+```bash
+nereus portal widget list
+```
+
+``` { .text .output title="output" }
+WIDGET            TITLE      SIZES    REEF
+core/not-ready    Not ready  M, L     core
+portal/attention  Attention  S, M, L  portal
+portal/shortcuts  Shortcuts  M, L     portal
+usage/today       Today      S, M     usage
+usage/week        Week       S, M, L  usage
+```
+
+### widget-get
+
+A widget by the name a Home gives it; --output json and yaml give it as its Reef declares it.
+
+```bash
+nereus portal widget get usage/week
+```
+
+``` { .text .output title="output" }
+Widget:  usage/week
+Title:   Week
+About:   How much of the week is used and its pace.
+Sizes:   S, M, L
+Reef:    usage
+Drawn:   as stat
+Reads:   usage/windows/weekly
 ```
 
 # presentations
@@ -13840,6 +13877,15 @@ A screen never shows a namespace. A kind whose command asks for one gets no scre
 The portal's own addresses come first: a Reef named like one of them (`settings`, `teams`) gets no screen.
 
 Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.
+
+## A Reef's widgets for the Home
+
+A Reef offers cards for a person's Home as data too: `spec.widgets` of its `Reef` document, `reefs/<reef>/widgets.yaml` ([ADR 0050](https://docs.getnereus.dev/adr/0050-reef-widgets/)). `nereus reef apply` checks it, and `GET /v1/portal/widgets` gives each person the ones they may read.
+
+A field may be `null`, or not there, in an answer: the week's forecast in its first hours, or today's goal on a day off. The widget then says less, never a gap or the word `null`:
+
+- `unit`, `line` or a line of `row` that names such a field is left out.
+- `figure` is what the widget is for: when it names such a field, as the week's once the window reset, the widget shows its `empty` text.
 
 ## A new screen fills a frame
 

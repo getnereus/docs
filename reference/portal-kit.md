@@ -314,6 +314,15 @@ The portal's own addresses come first: a Reef named like one of them (`settings`
 
 Write a Web Component, as the rest of this page says, only for a screen that is not a list of kinds.
 
+## A Reef's widgets for the Home
+
+A Reef offers cards for a person's Home as data too: `spec.widgets` of its `Reef` document, `reefs/<reef>/widgets.yaml` ([ADR 0050](../adr/0050-reef-widgets.md)). `nereus reef apply` checks it, and `GET /v1/portal/widgets` gives each person the ones they may read.
+
+A field may be `null`, or not there, in an answer: the week's forecast in its first hours, or today's goal on a day off. The widget then says less, never a gap or the word `null`:
+
+- `unit`, `line` or a line of `row` that names such a field is left out.
+- `figure` is what the widget is for: when it names such a field, as the week's once the window reset, the widget shows its `empty` text.
+
 ## A new screen fills a frame
 
 A screen's root is a frame of the kit: today the Split below. The frame takes the whole content area of the shell, and its panes scroll (#2942, the mockup `docs/specs/portal-pattern/pattern-v2.html`).

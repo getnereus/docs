@@ -153,3 +153,64 @@ slides:
       accent: "token da pessoa"
       notes: |-
         **Os tokens ficam só na memória**, e o logout é RP-initiated, de volta para `/signed-out`. Toda resposta leva uma Content Security Policy cujo `connect-src` é o portal e o issuer, `nosniff` e `no-referrer`. A porta do controller, com o `/metrics`, nunca chega à rota.
+
+  - name: widget-list
+    act: use
+    topic: "portal widget list"
+    status: built
+    message: "The widgets a person may put on their Home"
+    accent: "their Home"
+    terminal:
+      steps:
+        - comment: "Each installed Reef's widgets that the person may read, by the name a Home gives them, and the portal's own cards"
+          run: "nereus portal widget list"
+          output: |-
+            WIDGET            TITLE      SIZES    REEF
+            core/not-ready    Not ready  M, L     core
+            portal/attention  Attention  S, M, L  portal
+            portal/shortcuts  Shortcuts  M, L     portal
+            usage/today       Today      S, M     usage
+            usage/week        Week       S, M, L  usage
+    notes: |-
+      **A Reef declares its widgets as data** in `widgets.yaml`, `spec.widgets` of its `Reef` (ADR 0050, #4853): what each one reads, says and measures, never markup or code. `nereus reef apply` refuses a wrong one with its cause and its fix, before anything changes.
+
+      **`GET /v1/portal/widgets` asks for each widget what the route it reads asks**: one the person may not read is left out and never named. A right that cannot be read is an error, never a shorter list. `--output json` gives each widget as its Reef declares it.
+    pt:
+      topic: "portal widget list"
+      message: "Os widgets que uma pessoa pode pôr na sua Home"
+      accent: "sua Home"
+      notes: |-
+        **Um Reef declara os seus widgets como dados** em `widgets.yaml`, o `spec.widgets` do seu `Reef` (ADR 0050, #4853): o que cada um lê, diz e mede, nunca markup nem código. O `nereus reef apply` recusa um errado com a causa e a correção, antes de mudar qualquer coisa.
+
+        **`GET /v1/portal/widgets` pergunta, para cada widget, o que a rota que ele lê pergunta**: um que a pessoa não pode ler fica de fora e nunca é nomeado. Um direito que não se consegue ler é um erro, nunca uma lista mais curta. `--output json` dá cada widget como o Reef o declara.
+
+  - name: widget-get
+    act: use
+    topic: "portal widget get"
+    status: built
+    message: "One widget: what it says, reads and draws"
+    accent: "One widget"
+    terminal:
+      steps:
+        - comment: "A widget by the name a Home gives it; --output json and yaml give it as its Reef declares it"
+          run: "nereus portal widget get usage/week"
+          output: |-
+            Widget:  usage/week
+            Title:   Week
+            About:   How much of the week is used and its pace.
+            Sizes:   S, M, L
+            Reef:    usage
+            Drawn:   as stat
+            Reads:   usage/windows/weekly
+        - comment: "A name no Reef has, and a widget the person may not read, get the same answer"
+          run: "nereus portal widget get audit/trail"
+          output: |-
+            ✗ widget audit/trail does not exist, or you may not read it: see 'nereus portal widget list'
+    notes: |-
+      **The answer comes from the same list** as `nereus portal widget list`, so a widget the person may not read is never told from one that does not exist.
+    pt:
+      topic: "portal widget get"
+      message: "Um widget: o que ele diz, lê e desenha"
+      accent: "Um widget"
+      notes: |-
+        **A resposta vem da mesma lista** do `nereus portal widget list`, então um widget que a pessoa não pode ler nunca se distingue de um que não existe.

@@ -24,7 +24,7 @@ The Nereid's contract today is `GET /` on its controller port (8080, inside the 
 - **A person sees who looks after an object, and chooses it only when there is a choice.** With more than one Nereid, the list names each object's Nereid and filters by it, and the form asks for the Mandate, with the default already chosen. With one, neither is drawn.
 - **A check refuses** a Nereid that breaks these rules, and a contract whose declared field its kind does not have.
 
-**The declaration is `spec.screen` of the `Reef` object**, shipped as a `Reef` document in the contract's folder (`screen.yaml`), which may hold nothing else. `nereus reef apply` checks it against the Reef's kinds, and `GET /v1/screens` gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and `required` of a form's fields, from the CRD.
+**The declaration is `spec.screen` of the `Reef` object**, shipped as a `Reef` document in the contract's folder (`screen.yaml`), which may hold `spec.widgets` beside it ([ADR 0050](0050-reef-widgets.md)) and nothing else. `nereus reef apply` checks it against the Reef's kinds, and `GET /v1/screens` gives it, for every installed Reef, with what a contract cannot know: the Reef's icon, the Mandates that serve each kind, and the type and `required` of a form's fields, from the CRD.
 
 - **The Reef:** `title`, `area` (its place in the menu) and `kinds`, a tab each.
 - **A kind:** `kind`, `in`, `title`, `one`, `command`, `empty`, `name`, `fields`, `row`, `facts`, `states`, `form`, `createWith`, `changeWith`, `fixed`, `note`, `delete` and `pieces`. No `form`, no Create; `fixed`, no Edit; no `delete`, no Delete.

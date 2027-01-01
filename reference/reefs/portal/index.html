@@ -4116,6 +4116,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#widget-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        widget-list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#widget-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        widget-get
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8890,6 +8912,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#widget-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        widget-list
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#widget-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        widget-get
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8929,6 +8973,10 @@
   The publicUrl writes the HTTPRoute</li>
 <li><a href="../../../specs/cli/reefs/portal.html#open"><code>curl https://portal.example.com/healthz</code></a><br>
   The PWA, its config, and the API behind the person's token</li>
+<li><a href="../../../specs/cli/reefs/portal.html#widget-list"><code>nereus portal widget list</code></a><br>
+  The widgets a person may put on their Home</li>
+<li><a href="../../../specs/cli/reefs/portal.html#widget-get"><code>nereus portal widget get usage/week</code></a><br>
+  One widget: what it says, reads and draws</li>
 </ul>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <h3 id="reef-apply">reef-apply<a class="headerlink" href="#reef-apply" title="Permanent link">&para;</a></h3>
@@ -8972,6 +9020,29 @@ Next steps:
 <div class="language-bash highlight"><pre><span></span><code>curl<span class="w"> </span>https://portal.example.com/healthz
 </code></pre></div>
 <div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>ok
+</code></pre></div>
+<h3 id="widget-list">widget-list<a class="headerlink" href="#widget-list" title="Permanent link">&para;</a></h3>
+<p>Each installed Reef's widgets that the person may read, by the name a Home gives them, and the portal's own cards.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>portal<span class="w"> </span>widget<span class="w"> </span>list
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>WIDGET            TITLE      SIZES    REEF
+core/not-ready    Not ready  M, L     core
+portal/attention  Attention  S, M, L  portal
+portal/shortcuts  Shortcuts  M, L     portal
+usage/today       Today      S, M     usage
+usage/week        Week       S, M, L  usage
+</code></pre></div>
+<h3 id="widget-get">widget-get<a class="headerlink" href="#widget-get" title="Permanent link">&para;</a></h3>
+<p>A widget by the name a Home gives it; --output json and yaml give it as its Reef declares it.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>portal<span class="w"> </span>widget<span class="w"> </span>get<span class="w"> </span>usage/week
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>Widget:  usage/week
+Title:   Week
+About:   How much of the week is used and its pace.
+Sizes:   S, M, L
+Reef:    usage
+Drawn:   as stat
+Reads:   usage/windows/weekly
 </code></pre></div>
 
 
