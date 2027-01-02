@@ -1,5 +1,6 @@
 # The NDS's refresh (#3510): the line over a list, and over an item alone, that says how old its data is and holds the
-# control that reads it again, with the pull on a phone. Approved by the owner on 2026-12-28.
+# control that reads it again, with the pull on a phone. Approved by the owner on 2026-12-28. Where a desktop has no line
+# over a table (#4911), the text of 0.1.2, approved by the owner on 2027-01-02.
 name: refresh
 title: Refresh
 kind: component
@@ -9,7 +10,7 @@ drawing: >-
   <span class="nds-row"><span class="nds-dot"></span><span class="nds-grow">Live, every 5 s</span>{icon:refresh}</span>
   </span>
 maturity: Beta
-version: 0.1.1
+version: 0.1.2
 approved:
   by: owner
   date: 2026-12-28
@@ -21,9 +22,14 @@ summary: >-
   One line (kit.css's .nk-refresh), drawn by the shell with refresh.js from the live state a screen declares: a dot, how
   old the data is and a round control. The control, Retry and, on a phone, a pull from the top call the screen's one
   refresh(). While it reads the control turns, marked aria-busy, and the data stays on screen, readable and tappable.
+  From 840 px on, a list drawn as a table and the Home have no line over them: the control is at the top right, where an
+  opened item has it, and the status line says when the data was read. The line comes back for a read that failed or for
+  a window that is offline.
 usage:
   when:
-    - Over the head of every list, and over a chosen item's body when its list is not beside it.
+    - Over the head of a list, but for a table and the Home from 840 px on.
+    - "At the top right, with no line, from 840 px on: a list drawn as a table and the Home, as an opened item in tabs."
+    - Over a chosen item's body when its list is not beside it and the item is not in tabs.
     - "A screen with a poll or a watch: the line says Live and the rhythm."
   not-when:
     - The first read of a screen; the kit's skeleton shows it (split.js's loading), the line saying Updating.

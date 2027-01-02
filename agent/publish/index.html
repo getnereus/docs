@@ -8713,6 +8713,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#taking-a-withdrawn-version-off-the-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Taking a withdrawn version off the record
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8986,6 +8997,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#taking-a-withdrawn-version-off-the-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Taking a withdrawn version off the record
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-same-file-on-public-pypi" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9156,7 +9178,7 @@
 <li><strong>A published version is never replaced:</strong> the same bytes change nothing, other bytes are refused: bump the version instead.</li>
 <li><strong>What is published</strong> is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.</li>
 <li><strong>The mark</strong> is <code>record.json</code>, which the first publish writes: it says the repository is the record of <code>pypi.getnereus.dev</code> and names its index pages. A repository with commits and without it is refused.</li>
-<li><strong>Its history</strong> is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in <code>packages/</code>, <code>simple/</code> or <code>record.json</code>; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.</li>
+<li><strong>Its history</strong> is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in <code>packages/</code>, <code>simple/</code>, <code>record.json</code> or <code>withdrawn.json</code>; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed. The one wheel that may be gone is a withdrawn one (below, "Taking a withdrawn version off the record").</li>
 <li><strong>The bytes</strong> are the same for the same tag while <code>HATCHLING</code> in the script stays the same: hatchling writes its own version into the wheel.</li>
 <li><strong>The public commit</strong> is unsigned, dated in UTC and by <code>Nereus &lt;noreply@getnereus.dev&gt;</code>, author and committer, whatever the checkout, the config or the environment say. Your git hooks run; a commit one of them changed is not pushed.</li>
 <li><strong>The repository</strong> is <code>pypi</code> beside this checkout's <code>origin</code>, so git uses the same credential; <code>NEREUS_PYPI_REMOTE</code> names another. A user or a token in that URL goes to git only, never to the output.</li>
@@ -9200,7 +9222,7 @@
 <ul>
 <li><strong>The files go first and the index pages last,</strong> each read back and compared with the record by sha256. A run that stops in the middle is finished by the next one; run again after that, it changes nothing.</li>
 <li><strong>A file under <code>packages/</code> with other bytes in the Bucket</strong> stops the run before anything is sent. An index page that changed is written as a new version, so a bucket without Object Lock, or with no default retention, is refused.</li>
-<li><strong>A file under <code>packages/</code> that the record lacks</strong> stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files.</li>
+<li><strong>A file under <code>packages/</code> that the record lacks</strong> stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files. A withdrawn file, by its path and its sha256, does not stop it: it is not sent, and the run says that the Bucket still holds its bytes.</li>
 <li><strong>The key</strong> is the Bucket's writer's, <code>access-key-id</code> and <code>secret-access-key</code> of its Secret. Give it by a file outside the repository that only you can read (<code>chmod 600</code>): <code>--key-file</code> or <code>NEREUS_PACKAGES_KEY_FILE</code> names it, and <code>scripts/registry/packages-fill --help</code> says its two lines. It is never an argument and never printed. A dry run needs it too.</li>
 <li><strong>The record</strong> is <code>getnereus/&lt;HOST&gt;</code> on GitHub, from a fork's checkout too; <code>--record</code> or <code>NEREUS_PACKAGES_RECORD</code> names another https or ssh URL, or a clone, which is read at the commit it has checked out.</li>
 <li><strong>A file over 100 MiB</strong> in the record is refused before the Bucket is read, and no proxy of the environment is used to reach the Bucket.</li>
@@ -9261,6 +9283,25 @@
 <li><strong>Deploying the rule before the Route</strong> makes the dashboard warn that the host has no proxied DNS record: choose "Ignore and deploy rule anyway", since the edge Reef makes the record.</li>
 <li><strong>The check:</strong> <code>curl -sI https://pypi.getnereus.dev/simple/</code>, twice, says <code>cache-control: public, max-age=300</code> and <code>cf-cache-status: HIT</code>.</li>
 <li><strong>No limit per address</strong> (owner, 2027-01-01): the Free plan has one rate limiting rule, and the login keeps it.</li>
+</ul>
+<h3 id="taking-a-withdrawn-version-off-the-record">Taking a withdrawn version off the record<a class="headerlink" href="#taking-a-withdrawn-version-off-the-record" title="Permanent link">&para;</a></h3>
+<p><code>nereus packages release withdraw</code> stops the host's answer, and <code>make sdk-withdraw</code> is the record's side of it (#4974): the version's files and links leave <code>getnereus/pypi</code>, and its <code>withdrawn.json</code> lists them, in one commit. It is a dry run unless <code>PUBLISH=1</code>, which waits for the owner's go.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>make<span class="w"> </span>sdk-withdraw<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.16.0<span class="w"> </span><span class="nv">REASON</span><span class="o">=</span>secret
+<span class="go">read git@github.com:getnereus/pypi.git on main; what a withdrawal of getnereus-nereid-sdk 0.16.0 changes there, in one commit:</span>
+<span class="go">  removed  packages/getnereus_nereid_sdk-0.16.0-py3-none-any.whl  sha256 627c...</span>
+<span class="go">  changed  simple/getnereus-nereid-sdk/index.html  its links to them gone</span>
+<span class="go">  added    withdrawn.json  1 more, reason secret, 1 in all</span>
+<span class="go">dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit; with make, PUBLISH=1)</span>
+<span class="go">what stays, and a person does:</span>
+<span class="go">  ...</span>
+</code></pre></div>
+<ul>
+<li><strong>The list is public:</strong> each file's path, its sha256 and one reason of <code>secret</code>, <code>personal-data</code>, <code>legal</code>, <code>other</code>. Never write what leaked in the repository, a commit's message included.</li>
+<li><strong>It is one way:</strong> <code>make sdk-publish</code> refuses an entry changed or removed later, a file taken off by another commit than the one that lists it, an entry for a file the history never held, and a withdrawn file that is back.</li>
+<li><strong>The version never comes back,</strong> in any spelling (<code>1.0</code>, <code>1.0.0</code>, <code>v1.0</code>) and as no wheel nor source archive: <code>make sdk-publish</code> and <code>make sdk-publish-pypi</code> refuse it, and <code>make packages-fill</code> never sends its files, a restore included.</li>
+<li><strong>Then <code>make packages-fill HOST=pypi</code>,</strong> so the Bucket gets the page without the link.</li>
+<li><strong>No byte is deleted.</strong> The Bucket keeps them until its Object Lock ends, unless the gateway's root credential removes them sooner. The record's git history keeps them too, in every clone and fork.</li>
+<li><strong>Do not rewrite that history yet:</strong> once its commits no longer hold the file, <code>make sdk-publish</code> refuses the record, since the list names what was never there. No command settles that today: ask the owner first.</li>
 </ul>
 <h3 id="the-same-file-on-public-pypi">The same file on public PyPI<a class="headerlink" href="#the-same-file-on-public-pypi" title="Permanent link">&para;</a></h3>
 <p>Public PyPI does not wait for <code>pypi.getnereus.dev</code> (owner, 2026-12-24). <code>make sdk-publish-pypi</code> takes the wheel from the record, the repository <code>make sdk-publish</code> pushes to, checks it and uploads that file, never another build (#4034). It is a dry run unless <code>PUBLISH=1</code>, which waits for the owner's go; <code>VERSION=0.N.0</code> names another version than the highest in the record; both count only on <code>make</code>'s command line.</p>

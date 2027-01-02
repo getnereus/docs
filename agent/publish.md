@@ -94,7 +94,7 @@ dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.
 - **A published version is never replaced:** the same bytes change nothing, other bytes are refused: bump the version instead.
 - **What is published** is read from a clone of the public repository. When it cannot be read, was changed by hand or is another repository, the script refuses; only a repository with no commit counts as empty.
 - **The mark** is `record.json`, which the first publish writes: it says the repository is the record of `pypi.getnereus.dev` and names its index pages. A repository with commits and without it is refused.
-- **Its history** is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in `packages/`, `simple/` or `record.json`; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed.
+- **Its history** is read too. Any wheel ever dropped, renamed or changed stops every publish, and so does somebody else's commit in `packages/`, `simple/`, `record.json` or `withdrawn.json`; one in other files is only reported, by its hash. A commit on top does not undo it: put the branch back to the commit before it. A history rewritten by a forced push is not noticed. The one wheel that may be gone is a withdrawn one (below, "Taking a withdrawn version off the record").
 - **The bytes** are the same for the same tag while `HATCHLING` in the script stays the same: hatchling writes its own version into the wheel.
 - **The public commit** is unsigned, dated in UTC and by `Nereus <noreply@getnereus.dev>`, author and committer, whatever the checkout, the config or the environment say. Your git hooks run; a commit one of them changed is not pushed.
 - **The repository** is `pypi` beside this checkout's `origin`, so git uses the same credential; `NEREUS_PYPI_REMOTE` names another. A user or a token in that URL goes to git only, never to the output.
@@ -146,7 +146,7 @@ $ (umask 077; kubectl get secret packages-pypi-bucket --namespace <namespace> --
 
 - **The files go first and the index pages last,** each read back and compared with the record by sha256. A run that stops in the middle is finished by the next one; run again after that, it changes nothing.
 - **A file under `packages/` with other bytes in the Bucket** stops the run before anything is sent. An index page that changed is written as a new version, so a bucket without Object Lock, or with no default retention, is refused.
-- **A file under `packages/` that the record lacks** stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files.
+- **A file under `packages/` that the record lacks** stops the run too: the record is older than the Bucket and would put old index pages back, or somebody else wrote to the Bucket. The message names the files. A withdrawn file, by its path and its sha256, does not stop it: it is not sent, and the run says that the Bucket still holds its bytes.
 - **The key** is the Bucket's writer's, `access-key-id` and `secret-access-key` of its Secret. Give it by a file outside the repository that only you can read (`chmod 600`): `--key-file` or `NEREUS_PACKAGES_KEY_FILE` names it, and `scripts/registry/packages-fill --help` says its two lines. It is never an argument and never printed. A dry run needs it too.
 - **The record** is `getnereus/<HOST>` on GitHub, from a fork's checkout too; `--record` or `NEREUS_PACKAGES_RECORD` names another https or ssh URL, or a clone, which is read at the commit it has checked out.
 - **A file over 100 MiB** in the record is refused before the Bucket is read, and no proxy of the environment is used to reach the Bucket.
@@ -189,6 +189,28 @@ One cache rule of the `getnereus.dev` zone, made by hand in Cloudflare's dashboa
 - **Deploying the rule before the Route** makes the dashboard warn that the host has no proxied DNS record: choose "Ignore and deploy rule anyway", since the edge Reef makes the record.
 - **The check:** `curl -sI https://pypi.getnereus.dev/simple/`, twice, says `cache-control: public, max-age=300` and `cf-cache-status: HIT`.
 - **No limit per address** (owner, 2027-01-01): the Free plan has one rate limiting rule, and the login keeps it.
+
+### Taking a withdrawn version off the record
+
+`nereus packages release withdraw` stops the host's answer, and `make sdk-withdraw` is the record's side of it (#4974): the version's files and links leave `getnereus/pypi`, and its `withdrawn.json` lists them, in one commit. It is a dry run unless `PUBLISH=1`, which waits for the owner's go.
+
+```console
+$ make sdk-withdraw VERSION=0.16.0 REASON=secret
+read git@github.com:getnereus/pypi.git on main; what a withdrawal of getnereus-nereid-sdk 0.16.0 changes there, in one commit:
+  removed  packages/getnereus_nereid_sdk-0.16.0-py3-none-any.whl  sha256 627c...
+  changed  simple/getnereus-nereid-sdk/index.html  its links to them gone
+  added    withdrawn.json  1 more, reason secret, 1 in all
+dry run: nothing was sent (--publish pushes it to git@github.com:getnereus/pypi.git, one commit; with make, PUBLISH=1)
+what stays, and a person does:
+  ...
+```
+
+- **The list is public:** each file's path, its sha256 and one reason of `secret`, `personal-data`, `legal`, `other`. Never write what leaked in the repository, a commit's message included.
+- **It is one way:** `make sdk-publish` refuses an entry changed or removed later, a file taken off by another commit than the one that lists it, an entry for a file the history never held, and a withdrawn file that is back.
+- **The version never comes back,** in any spelling (`1.0`, `1.0.0`, `v1.0`) and as no wheel nor source archive: `make sdk-publish` and `make sdk-publish-pypi` refuse it, and `make packages-fill` never sends its files, a restore included.
+- **Then `make packages-fill HOST=pypi`,** so the Bucket gets the page without the link.
+- **No byte is deleted.** The Bucket keeps them until its Object Lock ends, unless the gateway's root credential removes them sooner. The record's git history keeps them too, in every clone and fork.
+- **Do not rewrite that history yet:** once its commits no longer hold the file, `make sdk-publish` refuses the record, since the list names what was never there. No command settles that today: ask the owner first.
 
 ### The same file on public PyPI
 
