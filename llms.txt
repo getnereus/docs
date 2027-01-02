@@ -94,6 +94,7 @@
 - [messaging](https://docs.getnereus.dev/reference/reefs/messaging.md): Every command of the messaging Reef
 - [metrics](https://docs.getnereus.dev/reference/reefs/metrics.md): Every command of the metrics Reef
 - [notifications](https://docs.getnereus.dev/reference/reefs/notifications.md): Every command of the notifications Reef
+- [packages](https://docs.getnereus.dev/reference/reefs/packages.md): Every command of the packages Reef
 - [portal](https://docs.getnereus.dev/reference/reefs/portal.md): Every command of the portal Reef
 - [presentations](https://docs.getnereus.dev/reference/reefs/presentations.md): Every command of the presentations Reef
 - [registry](https://docs.getnereus.dev/reference/reefs/registry.md): Every command of the registry Reef

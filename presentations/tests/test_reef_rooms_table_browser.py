@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-import column_filter
+import table_filter
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -84,65 +84,42 @@ def test_the_rooms_are_a_table_of_what_the_kind_declares(lists_page, size):
 
 
 @pytest.mark.parametrize("size", [DESKTOP, (1024, 768), TABLET])
-def test_the_state_is_filtered_by_its_words_and_the_owner_by_its_path_or_its_id(lists_page, size):
-  """#4767: a Reef's kind says no more than its columns; the last one's box stays in the window."""
+def test_the_state_is_filtered_by_its_word_and_the_owner_by_its_path_or_its_id(lists_page, size):
+  """#4887: a Reef's kind says no more than its columns."""
   opened, expect = lists_page
   page, _ = rooms.opened_at(opened, size)
   names_are(page, expect, NAMES)
   at = page.locator(f"{AT} .nk-data-table")
   expect(page.locator(f"{AT} .nk-pane-head")).to_be_hidden()
-  column_filter.icon(at, "State").click()
-  box_of = column_filter.box(at)
-  expect(box_of.locator("label")).to_have_text(["Failed", "Opening", "Pending", "Ready"])
-  expect(box_of).to_be_in_viewport(ratio=1)
-  box_of.get_by_role("checkbox", name="Ready").check()
+  expect(table_filter.field(at)).to_have_accessible_name("Filter rooms, in every column")
+  table_filter.typed(at, "State", "ready")
   ready = [name for name, state in zip(NAMES, rooms.STATES, strict=True) if state == "Ready"]
   names_are(page, expect, ready)
-  deletes.shot(page, "table-state-box", size)
-  box_of.get_by_role("checkbox", name="Failed").press("Space")
-  names_are(page, expect, [name for name, state in zip(NAMES, rooms.STATES, strict=True) if state in ("Ready", "Failed")])
-  page.keyboard.press("Enter")
-  expect(column_filter.icon(at, "State")).to_be_focused()
-  column_filter.kept(at, expect, "State", "Failed, Ready")
-  column_filter.typed(at, "Owner", "prj-3c8v5n0w6d")
+  expect(at.locator(".nk-state-chip mark")).to_have_text(["Ready"] * len(ready))
+  table_filter.kept(at, expect, "State", "ready")
+  deletes.shot(page, "table-state-filter", size)
+  table_filter.typed(at, "Owner", "prj-3c8v5n0w6d")
   expect(strip(page)).to_contain_text(" of 5 rooms")
   expect(at.locator("tbody tr").first.locator("td:visible").nth(2)).to_have_text("project/prj-3c8v5n0w6d")
-  strip(page).get_by_role("button", name="Clear filters").click()
+  strip(page).get_by_role("button", name="Clear the filter").click()
   names_are(page, expect, NAMES)
 
 
-def test_a_read_keeps_the_box_open_with_its_text_its_values_and_the_focus(lists_page):
-  """#4767: the Rooms are read again while the person types; what is new passes the filter too, and a new state is offered."""
+def test_a_read_keeps_the_field_its_text_and_the_cursor(lists_page):
+  """The Rooms are read again while the person types; what is new passes the filter too."""
   opened, expect = lists_page
   page, stand = rooms.opened_at(opened, DESKTOP)
-  at = page.locator(f"{AT} .nk-data-table")
-  column_filter.icon(at, "Name").click()
-  field = column_filter.box(at).get_by_role("textbox")
-  page.keyboard.type("op")
+  field = table_filter.field(page.locator(f"{AT} .nk-data-table"))
+  field.click()
+  page.keyboard.type("name:op")
   names_are(page, expect, [each for each in NAMES if "op" in each])
-  field.evaluate("(node) => node.setSelectionRange(1, 1)")
-  # The header's room for the box (#4808): the rows are where they were after the read.
-  head, held = at.locator("thead th").first, column_filter.box(at).bounding_box()["height"]
-  page.wait_for_function("([head, held]) => head.offsetHeight > held", arg=[head.element_handle(), held])
-  tall = head.evaluate("(node) => node.offsetHeight")
+  field.evaluate("(node) => node.setSelectionRange(6, 6)")
   stand.items["rooms"] = [*stand.items["rooms"], rooms.opened_room("shop", rooms.WEB, "2026-11-20T09:30:00Z")]
   rooms.read_again(page)
   names_are(page, expect, sorted([*(each for each in NAMES if "op" in each), "shop"]))
-  expect(head).to_have_js_property("offsetHeight", tall)
   expect(field).to_be_focused()
   page.keyboard.type("x")
-  expect(field).to_have_value("oxp")
-  page.keyboard.press("Escape")
-  strip(page).get_by_role("button", name="Clear filters").click()
-  # One less state: the checkbox that has the focus keeps it, and what was ticked stays on offer.
-  column_filter.icon(at, "State").click()
-  ready = column_filter.box(at).get_by_role("checkbox", name="Ready")
-  ready.press("Space")
-  stand.items["rooms"] = [each for each, state in zip(rooms.ROOMS, rooms.STATES, strict=True) if state != "Failed"]
-  rooms.read_again(page)
-  expect(column_filter.box(at).locator("label")).to_have_text(["Opening", "Pending", "Ready"])
-  expect(ready).to_be_focused()
-  expect(ready).to_be_checked()
+  expect(field).to_have_value("name:oxp")
 
 
 def test_under_840_px_the_list_is_rows_with_no_tick_and_no_table(lists_page):
@@ -156,6 +133,29 @@ def test_under_840_px_the_list_is_rows_with_no_tick_and_no_table(lists_page):
   page.set_viewport_size({"width": 839, "height": 1100})
   expect(deletes.rows(page)).to_have_text(NAMES)
   expect(page.locator(f"{AT} .nk-data-table, {AT} .nk-data-table-tools")).to_have_count(0)
+
+
+def test_the_count_over_the_rows_goes_with_them(lists_page):
+  """A kind with nothing in it, and one the API refuses, have no count of a filter still on (#4887)."""
+  opened, expect = lists_page
+  page, stand = rooms.opened_at(opened, rooms.PHONE)
+  page.locator(f"{AT} .nk-find input").fill("ops")
+  count, every = page.locator(f"{AT} .nk-rows-said"), stand.items["rooms"]
+  expect(count).to_contain_text(f"1 of {len(every)} rooms")
+  # A column's word is marked in its own piece of the line alone (#4887), not in the owner's id too.
+  page.locator(f"{AT} .nk-find input").fill("messages-kept:3")
+  expect(page.locator(f"{AT} .nk-pane-row-meta mark")).to_have_text(["3"])
+  page.locator(f"{AT} .nk-find input").fill("ops")
+  expect(count).to_contain_text(f"1 of {len(every)} rooms")
+  stand.items["rooms"] = []
+  rooms.read_again(page)
+  expect(count).to_have_text("")
+  stand.items["rooms"] = every
+  rooms.read_again(page)
+  expect(count).to_contain_text(f"1 of {len(every)} rooms")
+  page.locator('#reef-tabs [data-own="peers"]').click()
+  expect(page.locator(f"{AT} .nk-find input")).to_have_value("")
+  expect(count).to_have_text("")
 
 
 def test_each_kind_has_its_own_table_and_one_nobody_deletes_has_no_tick(lists_page):
@@ -173,8 +173,8 @@ def test_each_kind_has_its_own_table_and_one_nobody_deletes_has_no_tick(lists_pa
   names_are(page, expect, rooms.SESSION_NAMES)
   # It has no state, and nothing to act on.
   expect(heads(page)).to_have_text(["Name", "Started", "Ended", "Messages"])
-  expect(page.locator(f"{AT} .nk-data-table input")).to_have_count(0)
-  expect(strip(page)).to_have_count(0)
+  expect(page.locator(f"{AT} .nk-data-table input[type=checkbox]")).to_have_count(0)
+  expect(strip(page).get_by_role("button")).to_have_count(0)
   page.locator('#reef-tabs [data-own="rooms"]').click()
   expect(page.locator(f'{AT} .nk-data-table th[aria-sort="ascending"]')).to_have_text("Owner")
   expect(box(page, "ops")).to_be_checked()
@@ -220,7 +220,7 @@ def test_a_kind_that_is_made_and_never_deleted_says_its_count_and_asks_for_no_ti
   monkeypatch.setitem(rooms.ENTRY, "screen", screen)
   page, _ = rooms.at_place(opened, DESKTOP, {rooms.SHOP["id"]: True}, rooms.SHOP)
   names_are(page, expect, NAMES)
-  expect(page.locator(f"{AT} .nk-data-table input")).to_have_count(0)
+  expect(page.locator(f"{AT} .nk-data-table input[type=checkbox]")).to_have_count(0)
   expect(strip(page).locator('[data-role="new-create"]')).to_be_visible()
   expect(strip(page).get_by_role("status")).to_have_text(f"{len(NAMES)} rooms")
 
@@ -230,7 +230,7 @@ def test_an_empty_kind_says_so_and_still_offers_a_new_one(lists_page):
   page, stand = rooms.at_place(opened, DESKTOP, {rooms.SHOP["id"]: True}, rooms.SHOP)
   stand.items["rooms"] = []
   rooms.read_again(page)
-  expect(page.locator(f"{AT} .nk-data-table-none")).to_have_text("No rooms yet. A room is where a team's agents claim, ask and leave notes.")
+  expect(page.locator(f"{AT} .nk-data-table-none")).to_have_text("No rooms yet. A room is where a team's agents claim, ask and leave notes.", use_inner_text=True)
   expect(page.locator(f'{AT} [data-role="new-create"]')).to_be_visible()
 
 
@@ -319,7 +319,7 @@ def test_the_table_comes_back_as_it_was_left(lists_page, way):
   page.route("**/v1/rooms/rooms", stand.answer)
   rooms.read_again(page)
   at = page.locator(f"{AT} .nk-data-table")
-  column_filter.typed(at, "Name", "room-")
+  table_filter.typed(at, "Name", "room-")
   heads(page).nth(0).click()
   page.locator(f'{AT} [data-act="next"]').click()
   shown = page.locator(f"{AT} .nk-data-table-foot [role=status]")
@@ -332,7 +332,7 @@ def test_the_table_comes_back_as_it_was_left(lists_page, way):
     # The stand's own route is the page's, so the reload reads the same Rooms.
     page.reload()
   expect(shown).to_have_text("Showing 26 to 30 of 30")
-  column_filter.kept(at, expect, "Name", "room-")
+  table_filter.kept(at, expect, "Name", "room-")
   expect(page.locator(f'{AT} .nk-data-table th[aria-sort="descending"]')).to_have_text("Name")
   expect(box(page, "room-2")).to_be_checked()
   expect(strip(page)).to_contain_text("1 selected")
@@ -454,13 +454,13 @@ def test_back_on_the_table_the_list_is_read_again_at_once(lists_page, way):
 
 
 @pytest.mark.parametrize("may", [False, "get list"])
-def test_who_only_reads_gets_no_tick_no_strip_and_no_delete(lists_page, may):
+def test_who_only_reads_gets_no_tick_no_command_and_no_delete(lists_page, may):
   opened, expect = lists_page
   page, stand = rooms.opened_at(opened, DESKTOP, may=may)
   known(page)
   names_are(page, expect, NAMES)
-  expect(page.locator(f"{AT} .nk-data-table input")).to_have_count(0)
-  expect(strip(page)).to_have_count(0)
+  expect(page.locator(f"{AT} .nk-data-table input[type=checkbox]")).to_have_count(0)
+  expect(strip(page).get_by_role("button")).to_have_count(0)
   # Asked once per owner, not per Room.
   assert sorted(each["owner"]["id"] for each in stand.asked if each["verb"] == "delete" and each["reef"] == "rooms") == sorted(each["id"] for each in (rooms.ORG, rooms.SHOP, rooms.BILLING))
   link(page, "ops").click()
@@ -663,7 +663,7 @@ def test_a_link_to_another_kind_and_back_finds_the_list_as_it_was_left(lists_pag
   heads(page).first.click()
   names_are(page, expect, sorted(rooms.SESSION_NAMES, reverse=True))
   at = page.locator(f"{AT} .nk-data-table")
-  column_filter.typed(at, "Name", "ops")
+  table_filter.typed(at, "Name", "ops")
   names_are(page, expect, [ops])
   link(page, ops).click()
   page.locator(f"{AT} a.nk-row", has_text="room/ops").click()
@@ -674,12 +674,12 @@ def test_a_link_to_another_kind_and_back_finds_the_list_as_it_was_left(lists_pag
   expect(page.locator("#app-step")).to_contain_text("1 of 1")
   page.go_back()
   names_are(page, expect, [ops])
-  column_filter.kept(at, expect, "Name", "ops")
+  table_filter.kept(at, expect, "Name", "ops")
   expect(page.locator(f"{AT} .nk-data-table th[aria-sort='descending']")).to_have_text("Name")
-  # Each kind has its own filters.
+  # Each kind has its own filter.
   page.locator("#reef-tabs [data-own]", has_text="Rooms").click()
   names_are(page, expect, NAMES)
-  column_filter.kept(at, expect, "Name", None)
+  table_filter.kept(at, expect, "Name", None)
 
 
 def test_a_contract_that_changes_leaves_one_new_and_one_display_options(lists_page):
@@ -718,7 +718,7 @@ def test_the_question_of_several_opens_only_over_the_table_it_was_asked_from(lis
 
 
 @pytest.mark.parametrize("may", [True, False])
-def test_no_checkbox_and_no_strip_show_before_can_i_answers(lists_page, may):
+def test_no_checkbox_shows_before_can_i_answers(lists_page, may):
   opened, expect = lists_page
   page, _ = rooms.opened_at(opened, DESKTOP)
   held = []
@@ -732,7 +732,7 @@ def test_no_checkbox_and_no_strip_show_before_can_i_answers(lists_page, may):
   page.route(f"**{deletes.CAN_I}", ask)
   page.reload()
   names_are(page, expect, NAMES)
-  shown = page.locator(f"{AT} .nk-data-table").locator(".nk-data-table-tick:visible, .nk-data-table-strip:visible")
+  shown = page.locator(f"{AT} .nk-data-table").locator(".nk-data-table-tick:visible")
   expect(shown).to_have_count(0)
   top = link(page, "ops").bounding_box()
   page.wait_for_timeout(300)
@@ -741,8 +741,8 @@ def test_no_checkbox_and_no_strip_show_before_can_i_answers(lists_page, may):
   for route in held:
     route.fulfill(status=200, json={"allowed": may})
   known(page)
-  # The page's checkbox, a row's each, and the strip; for who may, no row moved.
-  expect(shown).to_have_count(len(NAMES) + 2 if may else 0)
+  # The page's checkbox and a row's each; for who may, no row moved.
+  expect(shown).to_have_count(len(NAMES) + 1 if may else 0)
   if may:
     holds(page, """(screen, top) => screen.querySelector('.nk-data-table a[data-id="ops"]').getBoundingClientRect().top === top""", top["y"])
 

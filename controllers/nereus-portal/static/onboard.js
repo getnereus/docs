@@ -296,7 +296,7 @@ export function whyOf(done, lang) {
 
 // ---- What became of a write (#4546): the one rule of every screen.
 // The API's word for a failure that wrote nothing (api/authorization.py and the services). Any other text in changed says what was.
-const NOTHING_CHANGED = "Nothing was changed.";
+export const NOTHING_CHANGED = "Nothing was changed.";
 // Whether the API says that nothing was changed: in changed, which wins, else at the end of its message, where many refusals say it
 // alone (one's own User disabled, a team with members). The API takes it off where it is no longer true (halfway,
 // cli/src/nereus/onboarding_service.py), and never says it of a write whose answer was lost. The message goes from here once every

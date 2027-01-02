@@ -248,6 +248,38 @@ def test_refresh_says_it_reads_and_a_read_that_failed_says_so(lists_page, size):
   expect(line).to_be_hidden()
 
 
+# Where the dialog stands, and whether a command scrolls sideways.
+PLACED = """(box) => { const at = box.getBoundingClientRect();
+  return { left: at.left, right: innerWidth - at.right, top: at.top, bottom: innerHeight - at.bottom, width: at.width, focus: box.contains(box.getRootNode().activeElement),
+    wide: [...box.querySelectorAll("pre")].filter((pre) => pre.scrollWidth > pre.clientWidth).length }; }"""
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("size", [TABLET, DESKTOP, (1920, 1080)])
+def test_the_commands_are_a_large_dialog_in_the_middle_which_names_the_item(lists_page, size, scheme):
+  page, expect, _, _ = opened_room(lists_page, size=size, scheme=scheme)
+  button = page.locator(TOP).get_by_role("button", name="Commands")
+  button.click()
+  box = page.get_by_role("dialog", name="Commands")
+  expect(box.locator(".nk-form-dialog-head")).to_contain_text("ops")
+  box.evaluate("(node) => Promise.all(node.getAnimations().map((each) => each.finished))")
+  at = box.evaluate(PLACED)
+  assert abs(at["left"] - at["right"]) <= 1 and abs(at["top"] - at["bottom"]) <= 1, at
+  assert abs(at["width"] - min(1040, size[0] - 64)) <= 1, at
+  assert at["focus"], at
+  # Close is at the left of the header, before the title.
+  becomes(page, """() => { const box = document.querySelector(".nk-commands");
+    return box.querySelector("[data-act=close]").getBoundingClientRect().right <= box.querySelector("h2").getBoundingClientRect().left; }""", True)
+  if size[0] >= 1280:
+    assert at["wide"] == 0, at
+  page.mouse.move(8, size[1] / 2)
+  page.mouse.wheel(0, 600)
+  becomes(page, "() => [scrollX, scrollY, document.documentElement.scrollHeight - innerHeight]", [0, 0, 0])
+  page.keyboard.press("Escape")
+  expect(box).to_have_count(0)
+  expect(button).to_be_focused()
+
+
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", SIZES)
 def test_the_commands_open_from_the_top_right_an_option_a_line(lists_page, size, scheme):

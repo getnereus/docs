@@ -75,7 +75,7 @@
       <div class="menu-product"><div class="drawer-product">Nereus</div><div class="drawer-instance" id="drawer-instance"></div></div>
       <button type="button" class="menu-pin nk-panel-button" id="menu-pin" data-side="left" aria-controls="tabs" aria-expanded="true" data-label="menuFold"></button>
     </div>
-    <button type="button" class="menu-row" data-tab="home" aria-current="page"><span class="indicator"></span><span class="label" data-text="home"></span></button>
+    <button type="button" class="menu-row" data-tab="home"><span class="indicator"></span><span class="label" data-text="home"></span></button>
     <button type="button" class="menu-row" data-tab="status"><span class="indicator"></span><span class="label" data-text="status"></span></button>
     <div class="menu-foot" id="menu-foot">
       <button type="button" class="menu-account" id="menu-account" aria-expanded="false" aria-controls="account-menu">
@@ -440,6 +440,27 @@
     <section id="roles" hidden></section>
     <section id="profile" hidden></section>
     <section id="screen" hidden></section>
+    <!-- The skeleton of the screen asked for, while it is not known (#4512): app.js, opening(). -->
+    <template id="opening">
+      <div data-panel="opening" hidden>
+        <div class="nk-split" data-frame="split" data-pane="list" data-panes="one" data-loading aria-busy="true">
+          <div class="nk-pane-list">
+            <div class="status-error" role="alert" hidden>
+              <h2 data-text="openingFailed"></h2>
+              <p class="muted"></p>
+              <button type="button" class="secondary" data-text="retry"></button>
+            </div>
+            <div class="nk-pane-rows" aria-hidden="true" inert>
+              <div class="nk-pane-row"><span class="nk-pane-row-tile"></span><span class="nk-pane-row-name">placeholder</span><span class="nk-pane-row-meta">one line of its facts</span></div>
+              <div class="nk-pane-row"><span class="nk-pane-row-tile"></span><span class="nk-pane-row-name">another-one</span><span class="nk-pane-row-meta">one line of its facts</span></div>
+              <div class="nk-pane-row"><span class="nk-pane-row-tile"></span><span class="nk-pane-row-name">third-item</span><span class="nk-pane-row-meta">one line of its facts</span></div>
+              <div class="nk-pane-row"><span class="nk-pane-row-tile"></span><span class="nk-pane-row-name">a-longer-placeholder</span><span class="nk-pane-row-meta">one line of its facts</span></div>
+              <div class="nk-pane-row"><span class="nk-pane-row-tile"></span><span class="nk-pane-row-name">the-last</span><span class="nk-pane-row-meta">one line of its facts</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
 
     <section id="accept" class="accept" hidden aria-live="polite">
       <h1 id="accept-title" tabindex="-1"></h1>

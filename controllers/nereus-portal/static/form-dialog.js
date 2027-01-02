@@ -3,7 +3,7 @@
 // a table's header, names the action with the kind in bold; the form scrolls under it, over the way to save. It is actions.js's modal: the
 // focus stays in it, and goes back to what opened it. What was saved is told by the list it leaves to (a marked row and a snackbar),
 // never by the dialog; what was not is said over the form, which keeps all that was typed. Every text goes in as textContent.
-import { codeButtons, confirm, guard, modal, snack } from "./actions.js";
+import { codeButtons, commandList, confirm, guard, modal, snack } from "./actions.js";
 import { icon } from "./icons.js";
 import { signature } from "./refresh.js";
 
@@ -66,7 +66,8 @@ export async function landed(anchor, { said, action, open, read, row, stays = ()
 // yaml and words: a sheet's. touched(): whether leaving would lose something, which is asked first, lost being what it says is lost.
 // save() and feedback are a sheet's too: false keeps the form, which says what is wrong beside its fields; its promise ends in true, in
 // { held: true } (an approval holds it, for the caller to say), in a function that says in the form what it found, or in
-// { why, next, known, signin }: why nothing was saved, or, known being false, why nobody knows. Resolves true, "held", or false when it was left.
+// { why, next, known, signin }: why nothing was saved, or, known being false, why nobody knows. With no verb there is nothing to save, and
+// no foot. Resolves true, "held", or false when it was left.
 export function formDialog(anchor, { title, scope = "", size = "large", body, verb, busy, command, yaml, words = {}, save, feedback, touched = () => false, lost = "" }) {
   const doc = anchor.ownerDocument;
   const said = { ...wordsOf(doc), ...words };
@@ -117,7 +118,7 @@ export function formDialog(anchor, { title, scope = "", size = "large", body, ve
     const ok = button("ok", verb, "filled");
     ok.type = "submit";
     foot.append(status, cancel, ok);
-    form.append(fail, content, foot);
+    form.append(fail, content, ...(verb ? [foot] : []));
     box.append(head, form);
 
     shut.addEventListener("click", dismiss);
@@ -197,4 +198,13 @@ export function formDialog(anchor, { title, scope = "", size = "large", body, ve
     });
     return content.querySelector("input:not([readonly]), select, textarea") || shut;
   });
+}
+
+// An opened item's Commands (#4909): the same dialog, headed by the item's name, with its commands and no foot. On a phone it stays the
+// panel it was (kit.css's .nk-commands). commands and words: commandList's, and words: { commands, close }. Resolves once it closes.
+export function commandsDialog(anchor, commands, { name, words }) {
+  const body = commandList(anchor.ownerDocument, commands, words);
+  const shown = formDialog(anchor, { title: ["", words.commands], scope: name, body, words: { close: words.close } });
+  body.closest("dialog").classList.add("nk-commands");
+  return shown;
 }

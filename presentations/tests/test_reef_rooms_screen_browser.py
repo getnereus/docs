@@ -15,7 +15,7 @@ import re
 import pytest
 import yaml
 
-import column_filter
+import table_filter
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -645,6 +645,22 @@ def test_a_room_is_created_at_the_project_of_the_bar(lists_page, size, lang):
   expect(page.locator(f"{SCREEN_AT} [data-fresh]")).to_contain_text("support")
 
 
+@pytest.mark.parametrize("size", SIZES)
+def test_a_new_room_shows_in_a_list_whose_filter_would_hide_it(lists_page, size):
+  """#4887: the filter is the table's on a phone too, where no table is drawn."""
+  opened, expect = lists_page
+  page, _ = at_place(opened, size, {SHOP["id"]: True}, SHOP)
+  field = page.locator(f"{SCREEN_AT} .nk-find input:visible")
+  field.fill("ops")
+  expect(deletes.rows(page)).to_have_text(["ops"])
+  sheet = new_room(page)
+  sheet.locator('[name="name"]').fill("support")
+  send(sheet)
+  expect(sheet).to_have_count(0)
+  expect(page.locator(f"{SCREEN_AT} [data-fresh]")).to_contain_text("support")
+  expect(field).to_have_value("")
+
+
 @pytest.mark.parametrize("lang", sorted(MAKE))
 @pytest.mark.parametrize("size", SIZES)
 def test_with_all_projects_a_new_room_is_the_organization_s_and_the_form_says_so(lists_page, size, lang):
@@ -901,7 +917,7 @@ def test_an_owner_shows_by_its_path_and_one_outside_the_tree_by_its_id(lists_pag
   start = "^" if size != DESKTOP else "^(far|near|whole)"
   expect(meta).to_have_text([re.compile(f"{start}organization/{GLOBEX['id']}"), re.compile(f"{start}project/acme/shop/web"), re.compile(f"{start}organization/acme")])
   if size == DESKTOP:
-    column_filter.typed(screen.locator(".nk-data-table"), "Owner", "shop/web")
+    table_filter.typed(screen.locator(".nk-data-table"), "Owner", "shop/web")
   else:
     screen.locator(".nk-find input").fill("shop/web")
   expect(deletes.rows(page)).to_have_text(["near"])
@@ -1084,9 +1100,9 @@ def test_the_sessions_are_listed_with_no_state_and_no_sort_by_it(lists_page, siz
     expect(screen.locator(".nk-data-table th", has_text="State")).to_have_count(0)
   # Neither its rows nor its table's columns hold the word.
   if size == DESKTOP:
-    column_filter.typed(screen.locator(".nk-data-table"), "Name", "pending")
+    table_filter.typed(screen.locator(".nk-data-table"), "Name", "pending")
     expect(deletes.rows(page)).to_have_count(0)
-    column_filter.typed(screen.locator(".nk-data-table"), "Name", "")
+    table_filter.typed(screen.locator(".nk-data-table"), "Name", "")
   else:
     page.get_by_label("Filter sessions").fill("pending")
     expect(deletes.rows(page)).to_have_count(0)

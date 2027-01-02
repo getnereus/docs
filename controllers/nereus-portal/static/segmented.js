@@ -7,14 +7,13 @@
 (() => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const chosen = (group) => group.querySelector(':scope > [aria-pressed="true"]');
-  const ending = new WeakMap();
 
   const rest = (button) => {
-    window.clearTimeout(ending.get(button));
     button.removeAttribute("data-slide");
-    button.style.removeProperty("--nk-from-left");
-    button.style.removeProperty("--nk-from-right");
+    button.style.removeProperty("--nk-from");
   };
+  // The slide's own end, never a timer: on a busy phone it starts late, and a timer would cut it (#4935).
+  const ended = (event) => event.animationName === "nk-segment-slide" && rest(event.currentTarget);
 
   // In the capture phase: the screen's handler has not moved the press yet.
   document.addEventListener("click", (event) => {
@@ -27,25 +26,29 @@
     const root = group.getRootNode();
     const place = [...root.querySelectorAll(".nk-segmented")].indexOf(group);
     const options = group.children.length;
-    const was = { at: [...group.children].indexOf(from), left: from.offsetLeft, right: from.offsetLeft + from.offsetWidth };
+    const at = [...group.children].indexOf(from);
+    let middle = from.offsetLeft + from.offsetWidth / 2;
     // Still sliding: the next slide starts where its fill is now.
     if (from.hasAttribute("data-slide")) {
-      const fill = window.getComputedStyle(from, "::before");
-      was.left += parseFloat(fill.left);
-      was.right -= parseFloat(fill.right);
+      middle += new DOMMatrix(window.getComputedStyle(from, "::before").transform).e;
     }
     // Before the next paint, after every handler of the click. A screen that drew the choice anew has it at the same place.
     window.requestAnimationFrame(() => {
       const now = group.isConnected ? group : root.querySelectorAll(".nk-segmented")[place];
       const to = now && now.children.length === options ? chosen(now) : null;
-      if (!to || [...now.children].indexOf(to) === was.at) {
+      // A pick that hides its own choice has nothing to slide, now or when it shows again.
+      if (!to || [...now.children].indexOf(to) === at || !to.getClientRects().length) {
         return;
       }
       [...now.children].forEach(rest);
-      to.style.setProperty("--nk-from-left", `${was.left - to.offsetLeft}px`);
-      to.style.setProperty("--nk-from-right", `${to.offsetLeft + to.offsetWidth - was.right}px`);
+      // The fill has the new option's width from its first frame, and only its place moves: over the middle of the option
+      // before, inside the frame when the two are not as wide.
+      const [first, last] = [now.firstElementChild, now.lastElementChild];
+      const left = Math.max(first.offsetLeft, Math.min(middle - to.offsetWidth / 2, last.offsetLeft + last.offsetWidth - to.offsetWidth));
+      to.style.setProperty("--nk-from", `${left - to.offsetLeft}px`);
+      to.addEventListener("animationend", ended);
+      to.addEventListener("animationcancel", ended);
       to.setAttribute("data-slide", "");
-      ending.set(to, window.setTimeout(() => rest(to), 300));
     });
   }, true);
 })();

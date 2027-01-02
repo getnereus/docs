@@ -8,7 +8,7 @@ import pytest
 
 import test_portal_navigation_browser as navigation
 from test_portal_navigation_browser import portal_page  # noqa: F401 (the fixture)
-from test_portal_settings_browser import settings
+from test_portal_settings_browser import APPROVALS, NOTIFICATIONS, settings
 
 SIZES = [(360, 680), (390, 844), (1280, 800)]
 PATH = "**/v1/status/release/flux?range="
@@ -21,19 +21,18 @@ SLIDE = """(at) => {
   found.currentTime = at;
   const button = found.effect.target;
   const fill = getComputedStyle(button, "::before");
-  return { left: button.offsetLeft + parseFloat(fill.left), width: parseFloat(fill.width), fill: fill.backgroundColor,
-           duration: found.effect.getTiming().duration };
+  const moved = fill.transform === "none" ? new DOMMatrix() : new DOMMatrix(fill.transform);
+  return { left: button.offsetLeft + parseFloat(fill.left) + moved.e, width: parseFloat(fill.width), height: parseFloat(fill.height),
+           radius: fill.borderRadius, scale: [moved.a, moved.d], fill: fill.backgroundColor, duration: found.effect.getTiming().duration,
+           moves: [...new Set(found.effect.getKeyframes().flatMap(Object.keys))].filter((key) => !["offset", "computedOffset", "easing", "composite"].includes(key)) };
 }"""
 
-# A click and the frame after it, in one turn of the page: the slide is 200 ms and a round trip to Python would lose it.
-# The 300 ms timer that takes the slide off (segmented.js) is not set for this click: on a loaded machine it would fire
-# between two reads of the held animation.
+# A click and the frame after it, in one turn of the page, with the slide held at its start: it is 200 ms, and a round trip
+# to Python on a loaded machine would lose it.
 PRESS = """async (button) => {
-  const real = window.setTimeout;
-  window.setTimeout = (run, ms, ...rest) => (ms === 300 ? 0 : real(run, ms, ...rest));
   button.click();
   await new Promise((resolve) => requestAnimationFrame(resolve));
-  window.setTimeout = real;
+  document.getAnimations().filter((each) => each.animationName === "nk-segment-slide").forEach((each) => each.pause());
 }"""
 
 
@@ -93,6 +92,32 @@ def test_the_fill_slides_from_the_period_before_to_the_one_touched(portal_page, 
   assert abs(end["left"] - now["left"]) <= 1 and abs(end["width"] - now["width"]) <= 1, (end, now)
 
 
+@pytest.mark.parametrize("wanted", ["1h", "24h", "7d"])
+def test_the_fill_is_one_capsule_from_the_start_to_the_end(portal_page, wanted):
+  """#4935: only transform moves, so the compositor draws the slide while the charts redraw, and nothing deforms it."""
+  page, expect = nereid(portal_page, 360, 800, touch=True)
+  page.locator('#nereid [data-range="5m"]').evaluate(PRESS)
+  expect(page.locator('#nereid [data-range="5m"]')).to_have_attribute("aria-pressed", "true")
+  page.evaluate("document.getAnimations().filter((each) => each.animationName === 'nk-segment-slide').forEach((each) => each.finish())")
+  expect(page.locator("#nereid [data-slide]")).to_have_count(0)
+  new = page.locator(f'#nereid [data-range="{wanted}"]')
+  new.evaluate(PRESS)
+  shapes = [page.evaluate(SLIDE, at) for at in (0, 60, 199.9)]
+  assert all(shapes), "no fill slides"
+  assert {key for shape in shapes for key in shape["moves"]} == {"transform"}, shapes
+  assert len({json.dumps([shape[key] for key in ("width", "height", "radius", "scale")]) for shape in shapes}) == 1, shapes
+  assert shapes[0]["scale"] == [1, 1] and shapes[0]["height"] == 44
+  # A capsule, as its frame, not a circle; and the same box as the option's own background, which takes its place at rest.
+  assert shapes[0]["width"] >= 1.3 * shapes[0]["height"] and float(shapes[0]["radius"].removesuffix("px")) >= 22, shapes[0]
+  assert abs(shapes[0]["width"] - box(new)["width"]) < 0.51
+
+
+def test_a_touch_paints_no_rectangle_over_the_option(portal_page):
+  """#4935: a phone's browser paints its own highlight, a blue rectangle, over what a finger touched."""
+  page, expect = nereid(portal_page, 360, 800, touch=True)
+  expect(page.locator('#nereid [data-range="7d"]')).to_have_css("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)")
+
+
 # From before the portal's first script: every slide of a choice and every line whose shape is rewritten in place (a move; a
 # draw replaces the card, which writes no attribute of one on the page).
 MOVES = """window.__moves = [];
@@ -131,14 +156,79 @@ def test_a_second_press_starts_where_the_fill_is(portal_page):
 
 
 def test_the_slide_is_taken_off_when_it_ends(portal_page):
+  """By its own end, never by a clock: on a busy phone the slide starts late, and a timer would cut it (#4935)."""
   page, expect = nereid(portal_page)
-  had = page.locator('#nereid [data-range="7d"]').evaluate("""async (button) => {
-    button.click();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    return button.hasAttribute("data-slide");
-  }""")
-  assert had
+  page.locator('#nereid [data-range="7d"]').evaluate(PRESS)
+  page.wait_for_timeout(500)
+  sliding = page.evaluate(SLIDE, 100)
+  assert sliding is not None, "the slide was cut before its end"
+  page.evaluate("document.getAnimations().filter((each) => each.animationName === 'nk-segment-slide').forEach((each) => each.finish())")
   expect(page.locator("#nereid [data-slide]")).to_have_count(0)
+
+
+def test_a_slide_cut_short_leaves_nothing_behind(portal_page):
+  """A choice hidden while its fill slides does not slide again when it shows (#4935)."""
+  page, expect = nereid(portal_page)
+  page.locator('#nereid [data-range="7d"]').evaluate(PRESS)
+  expect(page.locator("#nereid [data-slide]")).to_have_count(1)
+  page.evaluate("document.querySelector('#nereid .nk-segmented').style.display = 'none'")
+  expect(page.locator("#nereid [data-slide]")).to_have_count(0)
+  page.evaluate("document.querySelector('#nereid .nk-segmented').style.display = ''")
+  running = page.evaluate(SLIDE, 0)
+  assert running is None
+
+
+# What passes its place in each choice on screen: an option its frame, a word its option, a frame the window.
+PAST = """() => [...document.querySelectorAll(".nk-segmented")].filter((group) => group.getClientRects().length).flatMap((group) => {
+  const frame = group.getBoundingClientRect();
+  return [...group.children].flatMap((option) => {
+    const words = document.createRange();
+    words.selectNodeContents(option);
+    const [word, box] = [words.getBoundingClientRect(), option.getBoundingClientRect()];
+    const past = [box.right - frame.right, frame.left - box.left, word.right - box.right, box.left - word.left, frame.right - innerWidth];
+    return past.some((each) => each > 0.5) ? [[option.textContent, past.map(Math.round)]] : [];
+  });
+})"""
+
+
+@pytest.mark.parametrize("width", [360, 1280, 1920])
+def test_no_option_of_the_wall_s_settings_passes_its_frame(portal_page, width):
+  """#4935: its Items choice has seven options, under a finger too."""
+  opened, expect = portal_page
+  page = navigation.home(opened([], width=width, height=1080, touch=True, api=navigation.with_tenancy()))
+  page.evaluate("location.hash = '#/wall/environments'")
+  page.locator("#wall-settings").click()
+  expect(page.locator("#wall-items button")).to_have_count(7)
+  expect(page.locator("#wall-items button").last).to_be_visible()
+  past = page.evaluate(PAST)
+  assert past == []
+
+
+@pytest.mark.parametrize("width", [320, 360])
+@pytest.mark.parametrize("locale", ["pt-BR", "en-US"])
+def test_no_word_of_preferences_passes_its_option(portal_page, width, locale):
+  """#4935: in Portuguese "Automático" is twice as wide as the other themes."""
+  opened, expect = portal_page
+  page = opened([NOTIFICATIONS, APPROVALS], width=width, height=800, locale=locale, touch=True)
+  page.evaluate("location.hash = '#/profile/preferences'")
+  expect(page.locator("#profile .nk-segmented").first).to_be_visible()
+  past = page.evaluate(PAST)
+  assert past == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_an_option_answers_the_finger_before_it_is_released(portal_page, scheme):
+  """#4935: its word takes the chosen one's ink, with no shape of its own beside the fill."""
+  page, expect = nereid(portal_page, 360, 800, scheme)
+  ink = page.locator('#nereid [data-range="1h"]').evaluate("(b) => getComputedStyle(b).color")
+  new = page.locator('#nereid [data-range="7d"]')
+  expect(new).not_to_have_css("color", ink)
+  new.hover()
+  page.mouse.down()
+  expect(new).to_have_css("color", ink)
+  expect(new).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+  page.mouse.up()
+  expect(new).to_have_attribute("aria-pressed", "true")
 
 
 def test_a_period_whose_answer_fails_is_said_and_the_retry_draws_it_whole(portal_page):
@@ -175,16 +265,16 @@ def test_a_choice_the_screen_draws_anew_slides_too(portal_page):
   """Preferences draws its card again on a pick (settings.js): the fill still comes from the option before."""
   opened, expect = portal_page
   page = settings(opened, width=390, height=844)
-  # Read and pressed in one turn of the page: the card is drawn again when data comes, and a button read before that is gone.
+  # Read, pressed and read again in one turn of the page: the card is drawn again when data comes, and its buttons are gone.
   picked = page.evaluate(f"""async () => {{
     const group = document.querySelector("#profile .nk-segmented");
     const old = group.querySelector(':scope > [aria-pressed="true"]');
     const other = [...group.querySelectorAll(':scope > [aria-pressed="false"]')].at(-1);
     const picked = {{ left: old.offsetLeft, value: other.dataset.value }};
     await ({PRESS})(other);
-    return picked;
+    return {{ ...picked, start: ({SLIDE})(0) }};
   }}""")
-  start = page.evaluate(SLIDE, 0)
+  start = picked["start"]
   assert start is not None, "no fill slides"
   assert abs(start["left"] - picked["left"]) <= 1, (start, picked)
   chosen = page.locator("#profile .nk-segmented >> nth=0").locator(f'[data-value="{picked["value"]}"]')

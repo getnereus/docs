@@ -37,7 +37,7 @@
     const ITEMS = Array.from({ length: 60 }, (_, at) => ({ name: `role-${at + 1}`, from: at % 3 ? "The platform" : "Created here", rules: (at * 7) % 11 + 1 }));
 
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.12.0 · proposed by ellie on 2026-12-31"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
+    head.append(h("h1", "", "Data table"), h("p", "", "Component · Alpha · 0.14.0 · proposed by ellie on 2027-01-01"), h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
@@ -46,7 +46,7 @@
       // On the page before its states are drawn: a checkbox that is not says nothing when it is pressed.
       main.append(demo);
       // One frame of a list, as split.js leaves it on a desktop; here at any width, to be seen.
-      const stage = (state, title, { items = ITEMS, sort = null, filters = null, first = false, ticks = [], gone = "", makes = [], width = "" } = {}) => {
+      const stage = (state, title, { items = ITEMS, sort = null, query = "", first = false, ticks = [], gone = "", makes = [], width = "" } = {}) => {
         const section = h("section");
         const frame = h("div", "nk-split");
         Object.assign(frame.dataset, { list: "table", panes: "one", pane: "list" });
@@ -68,7 +68,7 @@
           },
           columns: [
             { id: "name", label: () => "Name", value: (each) => each.name },
-            { id: "from", label: () => "From", value: (each) => each.from, choose: (each) => each.from },
+            { id: "from", label: () => "From", value: (each) => each.from },
             { id: "rules", label: () => "Rules", value: (each) => each.rules, text: (each) => `${each.rules} ${each.rules === 1 ? "rule" : "rules"}` },
           ],
         });
@@ -79,8 +79,8 @@
         demo.append(section);
         measure(frame);
         const draw = (left) => table.draw({ items: left, label: title, loading: first, empty: "No role of your own yet.", actions: [...makes, { id: "role", label: "New role", main: true }] });
-        if (filters) {
-          table.restore({ filters });
+        if (query) {
+          table.restore({ query });
         }
         draw(items);
         for (const id of ticks) {
@@ -121,12 +121,8 @@
       zebra.dataset.zebra = "on";
       stage("empty", "Empty", { items: [] }).dataset.ndsState = "empty";
       stage("loading", "Loading", { first: true }).dataset.ndsState = "loading";
-      stage("filtered", "Filtered by two columns", { filters: [["name", { text: "role-1" }], ["from", { values: [["Created here", "Created here"]] }]] }).dataset.ndsState = "filtered";
-      const open = stage("filter-open", "A column's filter open", { filters: [["from", { values: [["Created here", "Created here"]] }]] });
-      open.dataset.ndsState = "filter-open";
-      open.querySelector('[data-act="filter"][data-id="from"]').click();
-      // The page is read from its top, whatever box is open under it.
-      doc.activeElement.blur();
+      stage("filtered", "Filtered by a column and by a word in any", { query: "from:created role-1" }).dataset.ndsState = "filtered";
+      stage("none-found", "Nothing found", { query: "gives" }).dataset.ndsState = "none-found";
     }
   </script>
 </body>

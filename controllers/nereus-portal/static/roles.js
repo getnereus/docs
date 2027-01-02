@@ -11,6 +11,7 @@
 // there is: the screen says "nobody has it" only to who may list every Binding. Every text through textContent.
 
 import { dataTable } from "./data-table.js";
+import { dotted, rowsFilter, writeLine } from "./table-filter.js";
 import { landed } from "./form-dialog.js";
 import { itemHeader } from "./item-header.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
@@ -37,7 +38,7 @@ const ROOMY = 760;
 const TEXTS = {
   en: {
     roles: "Roles", list: "The roles", item: "The chosen role", widen: "Hide the list", narrow: "Show the list", close: "Close", allRoles: "All Roles",
-    filter: "Filter roles", noMatch: "No role matches the filter.",
+    noMatch: "No role matches the filter.",
     groupOwn: "Created here", groupPlatform: "From the platform", noOwn: "No role of your own yet.", platformHidden: "You may not see the platform's roles.",
     reach: { all: "gives everything", allButConnect: "gives everything but connect" }, ruleCount: (n) => `${n} ${n === 1 ? "rule" : "rules"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "nobody has it", waitShort: (n) => `${n} ${n === 1 ? "waits" : "wait"}`, waitCount: (n) => `${n} ${n === 1 ? "waits" : "wait"} for approval`,
     colName: "Name", colFrom: "From", colGives: "Gives", colBindings: "Bindings", colPlace: "Can be given", fromOwn: "Created here", fromPlatform: "The platform", everything: "Everything", everythingButConnect: "Everything but connect",
@@ -56,7 +57,7 @@ const TEXTS = {
   },
   "pt-BR": {
     roles: "Papéis", list: "Os papéis", item: "O papel escolhido", widen: "Esconder a lista", narrow: "Mostrar a lista", close: "Fechar", allRoles: "Todos os Papéis",
-    filter: "Filtrar papéis", noMatch: "Nenhum papel passa pelo filtro.",
+    noMatch: "Nenhum papel passa pelo filtro.",
     groupOwn: "Criados aqui", groupPlatform: "Da plataforma", noOwn: "Nenhum papel seu ainda.", platformHidden: "Você não pode ver os papéis da plataforma.",
     reach: { all: "dá tudo", allButConnect: "dá tudo, menos conectar" }, ruleCount: (n) => `${n} ${n === 1 ? "regra" : "regras"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "ninguém tem", waitShort: (n) => `${n} ${n === 1 ? "espera" : "esperam"}`, waitCount: (n) => `${n} ${n === 1 ? "espera" : "esperam"} aprovação`,
     colName: "Nome", colFrom: "Origem", colGives: "Dá", colBindings: "Bindings", colPlace: "Pode ser dado", fromOwn: "Criado aqui", fromPlatform: "A plataforma", everything: "Tudo", everythingButConnect: "Tudo, menos conectar",
@@ -104,16 +105,9 @@ export async function mayList(fetcher, token, me) {
 // What a role gives, as a filter reads it: what each rule says and the rule itself.
 const ruleTexts = (role, lang) => role.rules.flatMap((rule) => [ruleWords(rule, lang), exact(rule)]);
 
-// Whether the filter leaves a role: by name, by what a rule says and by the rule itself.
-export function matches(role, query, lang) {
-  const typed = query.trim().toLowerCase();
-  return !typed || [role.name, ...ruleTexts(role, lang)].some((each) => each.toLowerCase().includes(typed));
-}
-
-// The roles the filter leaves, those made here and the platform's.
-export function groupsOf(roles, query, lang) {
-  const found = roles.filter((role) => matches(role, query, lang));
-  return [found.filter((role) => !role.platform), found.filter((role) => role.platform)];
+// The roles in two groups, those made here and the platform's.
+export function groupsOf(roles) {
+  return [roles.filter((role) => !role.platform), roles.filter((role) => role.platform)];
 }
 
 export function rolesScreen(deps) {
@@ -138,7 +132,7 @@ export function rolesScreen(deps) {
     return node;
   };
   const state = {
-    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, query: "", all: null, kinds: null, asking: false, writing: false, fresh: null, given: null, making: false,
+    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, all: null, kinds: null, asking: false, writing: false, fresh: null, given: null, making: false,
     live: { updated: null, reading: false, failed: false },
   };
   let pick = null;
@@ -150,20 +144,12 @@ export function rolesScreen(deps) {
   const list = h("section", "nk-pane-list");
   list.id = "roles-list";
   const head = h("div", "nk-pane-head");
-  const find = h("label", "nk-find");
-  find.setAttribute("role", "search");
-  const findIcon = h("span", "nk-find-icon");
-  findIcon.setAttribute("aria-hidden", "true");
-  findIcon.append(deps.icon("search"));
-  const filter = h("input");
-  filter.id = "roles-filter";
-  filter.type = "search";
-  filter.autocomplete = "off";
-  filter.spellcheck = false;
-  find.append(findIcon, filter);
-  head.append(find);
   const rows = h("div", "nk-pane-rows");
   rows.id = "roles-rows";
+  // The table's filter, over the rows of a phone (#4887).
+  const over = rowsFilter(doc, { id: "roles-filter", lang: deps.lang, rows, filter: () => table.filter, redraw: () => draw() });
+  const filter = over.input;
+  head.append(over.node);
   list.append(head, rows);
   const one = h("section", "nk-pane-item");
   one.id = "roles-one";
@@ -184,7 +170,7 @@ export function rolesScreen(deps) {
     things: (n) => t().things(n), select: { acts: (ticked) => tickedActs(ticked), madeOf: (role) => role.made },
     columns: [
       { id: "name", label: () => t().colName, value: (role) => role.name, marks: (role) => [...(state.fresh === role.name ? [freshChip()] : []), ...(role.held ? [heldChip(t())] : []), ...(table.why(role) ? [missedChip(table.why(role))] : [])] },
-      { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn), choose: (role) => (role.platform ? "platform" : "own") },
+      { id: "from", label: () => t().colFrom, value: (role) => (role.platform ? t().fromPlatform : t().fromOwn) },
       { id: "gives", label: () => t().colGives, value: (role) => (reachOf(role.rules) ? Infinity : role.rules.length), text: (role) => ({ all: t().everything, allButConnect: t().everythingButConnect })[reachOf(role.rules)] || t().ruleCount(role.rules.length), find: (role) => ruleTexts(role, deps.lang()).join("\n") },
       { id: "bindings", label: () => t().colBindings, value: (role) => (state.bindings ? givenBy(role) : null), text: (role) => holdersWords(role, t()) },
       { id: "place", wide: true, label: () => t().colPlace, value: (role) => (role.owner ? cap(placed(role.owner).below) : t().anywhere) },
@@ -244,7 +230,7 @@ export function rolesScreen(deps) {
   const bringTable = () => {
     const kept = brought ? null : deps.trail.view("roles");
     brought = true;
-    if (kept && frame.table()) {
+    if (kept) {
       table.restore(kept);
     }
   };
@@ -359,8 +345,8 @@ export function rolesScreen(deps) {
   const listedRow = (name) => {
     if (frame.table()) {
       table.reveal(name);
-    } else if (!matches(roleOf(name), state.query, deps.lang())) {
-      state.query = filter.value = "";
+    } else if (!table.filter.keeps(roleOf(name))) {
+      table.clearFilter();
       draw();
     }
     return rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(name)}"]`);
@@ -426,7 +412,7 @@ export function rolesScreen(deps) {
       }
     }
   });
-  const shownNames = () => (frame.table() ? table.ids() : groupsOf(state.roles || [], state.query, deps.lang()).flat().map((each) => each.name));
+  const shownNames = () => (frame.table() ? table.ids() : groupsOf((state.roles || []).filter(table.filter.keeps)).flat().map((each) => each.name));
   // Whether the person may delete a role from the list, asked of can-i as it is ticked: null until the first answer, which then holds while
   // it is asked again. The platform's own are never deleted here; what the API refuses is told once it did.
   const answers = new Map();
@@ -681,10 +667,9 @@ export function rolesScreen(deps) {
     name.append(...(state.fresh === role.name ? [freshChip()] : []), ...(role.held ? [heldChip(words)] : []));
     const count = state.bindings ? givenBy(role) : null;
     const waiting = heldBy(role).length - (count || 0);
-    const meta = [
-      words.reach[reachOf(role.rules)] || words.ruleCount(role.rules.length), ...(count ? [words.bindingCount(count)] : count === 0 && !waiting && may("list", "bindings") ? [words.nobodyShort] : []), ...(waiting ? [words.waitShort(waiting)] : []),
-    ].join(" · ");
-    row.append(tile, name, h("span", "nk-pane-row-meta", meta));
+    const held = [...(count ? [words.bindingCount(count)] : count === 0 && !waiting && may("list", "bindings") ? [words.nobodyShort] : []), ...(waiting ? [words.waitShort(waiting)] : [])];
+    const meta = dotted([["gives", words.reach[reachOf(role.rules)] || words.ruleCount(role.rules.length)], ...held.map((each) => ["bindings", each])]);
+    row.append(tile, name, writeLine(h("span", "nk-pane-row-meta"), meta));
     return swipeRow(doc, row, actionsOf(role, words), (id, from, back) => run(id, role, back || from));
   }
 
@@ -717,13 +702,12 @@ export function rolesScreen(deps) {
 
   function drawList(words) {
     list.setAttribute("aria-label", words.list);
-    filter.placeholder = words.filter;
-    filter.setAttribute("aria-label", words.filter);
     if (frame.table()) {
       drawTable(words);
       return;
     }
     if (!state.loaded) {
+      over.draw();
       // The skeleton's rows: placeholder words, every box at its size.
       rows.replaceChildren(...["role-one", "role-two", "role-three"].map((name) => {
         const row = button("nk-pane-row", null, { kind: "placeholder" });
@@ -735,11 +719,12 @@ export function rolesScreen(deps) {
       return;
     }
     const roles = state.roles || [];
-    const [own, platform] = groupsOf(roles, state.query, deps.lang());
+    const [own, platform] = groupsOf(roles.filter(table.filter.keeps));
     const group = (title, found, none) => (found.length || none ? [h("h3", "nk-group-title", title), ...(found.length ? found.map((role) => rowOf(role, words)) : [h("p", "nk-pane-none", none)])] : []);
-    rows.replaceChildren(...(state.query.trim() && !own.length && !platform.length ? [h("p", "nk-pane-none", words.noMatch)] : [
+    rows.replaceChildren(...(table.filter.words().length && !own.length && !platform.length ? [h("p", "nk-pane-none", words.noMatch)] : [
       ...group(words.groupOwn, own, roles.some((each) => !each.platform) ? "" : words.noOwn), ...group(words.groupPlatform, platform, roles.some((each) => each.platform) ? "" : words.platformHidden),
     ]));
+    over.draw(own.length + platform.length, roles.length);
     swipeList(rows).hint("roles");
   }
 
@@ -1002,11 +987,6 @@ export function rolesScreen(deps) {
       run(act.dataset.role, pick, act);
     }
   });
-  filter.addEventListener("input", () => {
-    state.query = filter.value;
-    draw();
-  });
-
   // Read again every 30 seconds while it shows, unless Settings turned it off.
   const due = () => !section.hidden && doc.visibilityState === "visible" && deps.polls() && state.loaded && !state.live.reading && !state.writing;
   view.setInterval(() => due() && load(), EVERY * 1000);

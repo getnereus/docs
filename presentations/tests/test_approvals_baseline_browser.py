@@ -168,7 +168,7 @@ def approvals_page():
 
 @pytest.fixture
 def still_page(request):
-  """For a baseline of any screen (#2954): opened(stand, size, scheme, now, start) opens the portal served by a stand (its
+  """For a baseline of any screen (#2954): opened(stand, size, scheme, now, start, touch) opens the portal served by a stand (its
   url, its close) at a size and a scheme, in English and UTC, the clock frozen at now and motion reduced; any request to
   another origin is aborted. At the end: no page error, no CSP violation, nothing outside; and when the test failed, what each
   page was at (page_state.py)."""
@@ -178,10 +178,10 @@ def still_page(request):
   with sync_api.sync_playwright() as playwright:
     browser = navigation.chromium(playwright)
 
-    def opened(stand, size, scheme, now, start=""):
+    def opened(stand, size, scheme, now, start="", touch=False):
       stands.append(stand)
       context = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1, color_scheme=scheme, locale="en-US",
-                                    timezone_id="UTC", reduced_motion="reduce")
+                                    timezone_id="UTC", reduced_motion="reduce", has_touch=touch)
       outside = []
 
       def route(request_route):

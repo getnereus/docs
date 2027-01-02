@@ -3380,6 +3380,8 @@
       
         
       
+        
+      
     
     
     
@@ -3947,6 +3949,40 @@
     
   
   notifications
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  packages
 
     
   </span>
@@ -9081,7 +9117,7 @@
 </tr>
 <tr>
 <td>packages</td>
-<td>The files of a public package host, each proved by its sha256 against the host's public record before it is served, with the opt-in <code>eupompe</code> Nereid (<a href="https://github.com/getnereus/nereus/issues/4890">#4890</a> (the packages Reef's Nereid)); no kind yet, and not on the instance. <a href="../../adr/0045-packages-reef/">ADR 0045</a></td>
+<td>The files of a public package host, each proved by its sha256 against the host's public record before it is served, with the opt-in <code>eupompe</code> Nereid (<a href="https://github.com/getnereus/nereus/issues/4890">#4890</a> (the packages Reef's Nereid)). Its kinds <code>Server</code>, <code>Package</code> and <code>Release</code> say where a package is served and which version is published, read with no credential before it is said (<a href="https://github.com/getnereus/nereus/issues/4933">#4933</a> (the packages Reef has its three kinds)); no file is pushed, no Route made and no version yanked by them yet. <a href="../../adr/0045-packages-reef/">ADR 0045</a></td>
 <td><span class="chip built">built</span></td>
 </tr>
 <tr>

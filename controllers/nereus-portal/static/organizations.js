@@ -457,16 +457,16 @@ export function sorter({ key, dir }, counts) {
 }
 
 // The rows the tree shows, in order: each Project's children under it, sorted among themselves, so the hierarchy stays.
-// A folded Project hides its children. A filter shows the Projects whose name holds it with their ancestors, unfolded,
-// the ancestors that do not match marked dim. Each row: { id, name, depth, kids, open, match }.
-export function treeRows(tree, { query = "", folded = new Set(), sort = SORT_DEFAULT, counts = new Map() } = {}) {
-  const typed = String(query || "").trim().toLowerCase();
+// A folded Project hides its children. A filter shows the Projects whose name holds it, or that keeps(node) says it finds, with their
+// ancestors, unfolded, the ancestors that do not match marked dim. Each row: { id, name, depth, kids, open, match }.
+export function treeRows(tree, { query = "", folded = new Set(), sort = SORT_DEFAULT, counts = new Map(), keeps = (node) => node.name.toLowerCase().includes(String(query).trim().toLowerCase()) } = {}) {
+  const typed = String(query || "").trim();
   const byId = new Map(tree.map((node) => [node.id, node]));
   let shown = null;
   if (typed) {
     shown = new Set();
     for (const node of tree) {
-      if (node.name.toLowerCase().includes(typed)) {
+      if (keeps(node)) {
         for (let at = node; at && !shown.has(at.id); at = byId.get(at.parent)) {
           shown.add(at.id);
         }
@@ -480,7 +480,7 @@ export function treeRows(tree, { query = "", folded = new Set(), sort = SORT_DEF
     for (const node of kids) {
       const hasKids = tree.some((each) => each.parent === node.id);
       const open = Boolean(typed) || !folded.has(node.id);
-      rows.push({ id: node.id, name: node.name, depth, kids: hasKids, open, match: !typed || node.name.toLowerCase().includes(typed) });
+      rows.push({ id: node.id, name: node.name, depth, kids: hasKids, open, match: !typed || keeps(node) });
       if (hasKids && open) {
         walk(node.id, depth + 1);
       }
@@ -1254,7 +1254,9 @@ export function organizationsScreen(deps) {
     const column = folds(projects());
     kept.set(KEPT.folds, column ? "1" : null);
     return treeNodes(doc, found.map((each) => {
-      const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, numbers.get(each.id)), each.id === chosen, each.id === active() ? activeTag(itemTextOf(deps.lang())) : null);
+      // One text: this list's own filter marks no column.
+      const meta = projectMeta(words, numbers.get(each.id)).map(([, text]) => text).join("");
+      const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, meta, each.id === chosen, each.id === active() ? activeTag(itemTextOf(deps.lang())) : null);
       if (!each.row.match) {
         row.setAttribute("data-dim", "");
       }

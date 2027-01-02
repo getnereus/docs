@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-import column_filter
+import table_filter
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -56,7 +56,7 @@ def head(page, name):
 
 
 def filtered(page, text):
-  column_filter.typed(page.locator(TABLE), "Name", text)
+  table_filter.typed(page.locator(TABLE), "Name", text)
 
 
 def tab(page, name):
@@ -105,7 +105,7 @@ def test_the_sort_and_the_filter_are_over_the_whole_tree(still_page):
   filtered(page, "payments-api")
   projects.rows_are(expect, page, [API, HOOKS])
   filtered(page, "nothing")
-  expect(page.locator(f"{TABLE} .nk-data-table-none")).to_have_text("Nothing matches the filters.")
+  expect(page.locator(f"{TABLE} .nk-data-table-none")).to_contain_text("Nothing matches the filter.")
 
 
 def test_the_active_project_s_table_is_what_is_under_it_and_says_which_it_is(still_page):
@@ -239,16 +239,6 @@ def test_a_list_that_was_not_read_says_no_count(still_page):
   expect(page.locator(f"{STRIP} [role=status]")).to_have_text("")
 
 
-def test_a_project_s_teams_with_no_command_have_no_strip(still_page):
-  """Nothing to tick and nothing to make: the strip is not there for its count alone."""
-  opened, expect = still_page
-  stand = org.org_stand()
-  stand.can[("teams", PAY)] = (200, {"allowed": False})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
-  expect(page.locator(f"{TABLE} tbody tr")).to_have_count(2)
-  expect(page.locator(STRIP)).to_have_count(0)
-
-
 @pytest.mark.parametrize("way", ["arrow", "browser", "reload"])
 def test_the_table_comes_back_as_it_was_left(still_page, way):
   opened, expect = still_page
@@ -280,7 +270,7 @@ def test_the_table_comes_back_as_it_was_left(still_page, way):
     page.locator("#app-back").click()
   at(page, expect, stand, "#/projects")
   expect(first).to_have_text("p-35")
-  column_filter.kept(page.locator(TABLE), expect, "Name", "p-")
+  table_filter.kept(page.locator(TABLE), expect, "Name", "p-")
   expect(box(page, "prj-many000034")).to_be_checked()
   expect(page.locator(STRIP)).to_contain_text("1 selected")
   expect(link(page, "prj-many000025")).to_be_focused()
@@ -298,7 +288,7 @@ def test_a_reload_of_the_list_keeps_its_filter_and_its_page(still_page):
   expect(first).to_have_text("p-26")
   page.reload()
   expect(first).to_have_text("p-26")
-  column_filter.kept(page.locator(TABLE), expect, "Name", "p-")
+  table_filter.kept(page.locator(TABLE), expect, "Name", "p-")
 
 
 def test_a_ticked_project_outside_the_active_one_is_not_said_gone(still_page):

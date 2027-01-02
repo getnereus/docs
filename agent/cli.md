@@ -17,6 +17,7 @@ A new command, or a change to one, goes into its Reef's deck first, and the issu
 | **Mandate** | Binds one Reef to one Nereid, top-level. It may override the Nereid's target parameters with `--param` (a Nereid may serve several vaults); `--default` makes it the Reef's default; `--match <key>=<value>` picks it for the requests whose keys equal the values, the most specific match winning (ADR 0017, #1598). | Class |
 | **tenancy** | The Reef that holds whose a thing is (ADR 0015): `tenancy.getnereus.dev/v1alpha1`, its kinds from each instance's `reefs/tenancy/` (here `Organization`, the boundary, and `Project`), every kind a node with `spec.parent: {kind, name}`. Its commands are ideas in [its deck](../specs/cli/reefs/tenancy.html) (#569) until #573 builds them. | none |
 | **catalog** | The Reef that says what Nereus has (ADR 0016): `catalog.getnereus.dev/v1alpha1`, its kinds `Workload` (what runs, the default kind, so `nereus catalog list` is `nereus catalog workload list`), `Package` (what is published), the configurable `WorkloadType` and `PackageType`, and `Template` (its `render` is the delivery deck's). Every entry names its `owner` and a Workload its `audience`; `source.ref` is structured as Flux's (`--ref <field>=<value>`, repeatable, never one string); `--audience none` is `audience: []`. Its commands are ideas in [its deck](../specs/cli/reefs/catalog.html) (#570) until #574 builds them. Every verb goes through the Nereus API (`/v1/catalog/{workloads,packages,workloadtypes,packagetypes}`, #3648), never the kubeconfig; `check` is a dry run of each entry there, with the file's types given. | none |
+| **packages** | The Reef that says where packages are served and which version is published (ADR 0045, #4933): `packages.getnereus.dev/v1alpha1`, its kinds `Package` (what is packaged, on one Server; the default kind, so `nereus packages list` is `nereus packages package list`), `Server` (a URL that never changes, who may read it and the backend behind it) and `Release` (a version of some Packages, a candidate and then published). The catalog's `Package` is another group's kind and leaves with a later step of ADR 0045 |
 | **delivery** | The Reef that takes a Workload to an Environment (ADR 0020): `delivery.getnereus.dev/v1alpha1`, its kind `Delivery` (the default kind), one per pair. `nereus workload deploy` writes it, and the Nereid `kubernetes` resolves the image's digest and writes a `Release`. Its commands are planned in [its deck](../specs/cli/reefs/delivery.html) until #845 builds them. | none |
 | **database** | The first resource Reef (ADR 0017, #653): `database.getnereus.dev/v1alpha1`, its kind `Database` (the default kind, so `nereus database create`) with `owner: {kind, id}` in the tenancy tree, which must exist, `engine` (`postgres`) and optionally `roleAdmin` (`--role-admin`, #3695: its user creates and drops roles of its own, never a superuser), in the nereus namespace only; the Nereid `cloudnative-pg` of its default Mandate `cloudnative-pg` (applied by the `internal-developer-platform` profile) writes in `status.binding.secret` the Secret of the connection. Every verb goes through the Nereus API (`/v1/database/databases`, #3647), never the kubeconfig. | none |
 | **messaging** | A resource Reef (ADR 0017, #1597, the first cut of #576): `messaging.getnereus.dev/v1alpha1`, its kinds `Topic` and `Queue` (no default kind, so `nereus messaging topic create` and `nereus messaging queue create`; the agents' sessions moved to the rooms Reef, #2076) with `owner: {kind, id}` in the tenancy tree, `engine` (`nats`) and `deletionPolicy` (`retain`, the default, or `delete`), in the nereus namespace only; the Nereid `nats` of the admin's default Mandate (`--param jetstream=true`) runs NATS next to it and writes in `status.binding.secret` the Secret `<name>-topic` or `<name>-queue`. A Topic has an id (ADR 0039, #2557): `metadata.name` is `tpc-<10 base32>`, its NAME in `spec.name` is unique under its owner and guarded by a `NameClaim` of core; `get` and `delete` take the id, a path of NAMEs or an unambiguous NAME, and the routes are `POST /v1/messaging/topics`, `/topics/{id}` and `?path=`. One resolver serves every kind with an id (#2785): `cli/src/nereus/resolver.py` and `api/identified_routes.py`; `--project`/`--organization` narrow a NAME (`?path=&owner=`), the config's current owner breaks an ambiguity until #1942, the ambiguity names each candidate by path and id, an id the caller may not read answers the same 404 as a missing one (`Asks.unseen`), and an owner may be written as its path from the root. | none |
@@ -99,6 +100,11 @@ nereus catalog workload-type create|list|get|delete <type> [--runs always|once] 
 nereus catalog package-type create|list|get|delete <type> [--registry <registry>]
 nereus catalog apply --from-file catalog/ [--dry-run]
 nereus catalog check
+nereus packages [package] create|list|get|delete <package> [--owner <kind>/<name>] [--type <type>] [--server <server>] [--name <name on the server>] [--content image|chart|files] [--audience <audience>] [--repository <url>] [--ref <field>=<value>] [--path <path>]
+nereus packages server create|list|get|delete <server> [--owner <kind>/<name>] [--type <type>] [--url <url>] [--access public|private] [--backend static|proxy|registry|scm|external] [--bucket <bucket>] [--record <url>] [--registry <registry>] [--backend-mandate <mandate>] [--mandate <mandate>] [--confirm <server>]
+nereus packages release create|list|get|delete <release> [--version <version>] [--package <package>] [--owner <kind>/<name>]
+nereus packages release publish <release> [--timeout <seconds>] [--dry-run]
+nereus packages apply --from-file packages.yaml [--dry-run] [--confirm <server>]
 
 # The delivery reef (ADR 0020, planned in its deck until #845): deploy never guesses the
 # target; workload list is the catalog's, delivery list is what was deployed
@@ -176,8 +182,9 @@ nereus config set check_interval 24h
 | --- | --- |
 | `-a` | `--access`, `--agent`, `--alias`, `--all`, `--allow-http`, `--allow-namespace`, `--app`, `--approvers`, `--at-registrar`, `--audience`, `--initial-admin` |
 | `-A` | `--access-expires`, `--approve-access`, `--arg` |
-| `-b` | `--back`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
-| `-c` | `--channels-unset`, `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
+| `-b` | `--back`, `--backend`, `--background`, `--branch`, `--build`, `--by-user`, `--requested-by` |
+| `-B` | `--bucket` |
+| `-c` | `--channels-unset`, `--chart`, `--check`, `--checkpoint`, `--cloud`, `--commit`, `--confirm`, `--content`, `--context`, `--continue`, `--create-cluster`, `--cursor`, `--secret-value` |
 | `-d` | `--decidable`, `--dry-run`, `--from-folder`, `--use-device-code` |
 | `-D` | `--decided`, `--default`, `--description`, `--discard`, `--dockerfile`, `--domain` |
 | `-E` | `--allow-environment`, `--endpoint`, `--engine`, `--environment`, `--event`, `--expires` |
@@ -191,17 +198,17 @@ nereus config set check_interval 24h
 | `-k` | `--key`, `--key-file`, `--key-type`, `--kind`, `--kinds`, `--read-key`, `--vkey` |
 | `-l` | `--deletion-policy`, `--label`, `--limit`, `--list`, `--local` |
 | `-L` | `--audit-log`, `--object-lock` |
-| `-m` | `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
+| `-m` | `--backend-mandate`, `--email`, `--machine`, `--match`, `--max-age`, `--messaging-url`, `--mine` |
 | `-M` | `--mandate` |
 | `-n` | `--name`, `--nameservers`, `--namespace`, `--naming-override`, `--nereid`, `--resource` |
 | `-N` | `--display-name`, `--installation-name`, `--nameservers-from`, `--no-wait`, `--no-wake` |
 | `-O` | `--off`, `--once`, `--only-changes`, `--orange`, `--org`, `--organization`, `--outside-reach` |
-| `-p` | `--as-person`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |
+| `-p` | `--as-person`, `--package`, `--param`, `--permission`, `--permission-mode`, `--position`, `--presentation`, `--product`, `--profile`, `--purge-unused` |
 | `-P` | `--ingress-port`, `--path`, `--prefix`, `--publish` |
 | `-q` | `--questions`, `--queue` |
 | `-r` | `--reason`, `--red`, `--reef`, `--refresh`, `--region`, `--remove`, `--replace`, `--repository`, `--resume`, `--role`, `--role-admin`, `--room`, `--rule`, `--runs` |
-| `-R` | `--re`, `--reads`, `--ready`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
-| `-s` | `--check-slo`, `--scope`, `--secret-name`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
+| `-R` | `--re`, `--reads`, `--ready`, `--record`, `--ref`, `--rehearsal`, `--resets-at`, `--restore`, `--retention` |
+| `-s` | `--check-slo`, `--scope`, `--secret-name`, `--server`, `--session`, `--skip`, `--sort-by`, `--source`, `--speaker`, `--subject` |
 | `-S` | `--secret`, `--set`, `--since`, `--staff` |
 | `-t` | `--start`, `--table`, `--team`, `--timeout`, `--title`, `--tolerance`, `--topic`, `--trigger` |
 | `-T` | `--talk`, `--target`, `--tmux`, `--to`, `--type` |

@@ -20,7 +20,7 @@
   "controllers/nereus-portal/static/kit.css",
   "controllers/nereus-portal/static/segmented.js"
  ],
- "summary": "Two to five short options in one rounded frame (kit.css's .nk-segmented), the chosen one filled with Material's secondary container, as a chosen chip. A pick applies at once, its fill sliding to it from the option before (segmented.js, 200 ms; still under reduced motion), with no Save, and the choice is one group with a name for a screen reader.",
+ "summary": "Two to five short options of one width in one rounded frame (kit.css's .nk-segmented), the chosen one filled with Material's secondary container, as a chosen chip. A pick applies at once, its fill, one capsule, sliding to it from the option before (segmented.js, 200 ms; still under reduced motion), with no Save, and the choice is one group with a name for a screen reader.",
  "usage": {
   "when": [
    "One of two to five options, each a word or two, that the person sees all at once."

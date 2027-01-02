@@ -23,7 +23,7 @@
  "summary": "What stands over a list's rows (kit.css's .nk-pane-head): a summary line, the filter field and the chips. A button at the right end of the line folds the field and the chips, so the rows go up about 90 px on a phone. The choice is one for every list and stays on the device. Folded with a filter on, the head names the filter in a button that opens it again. The button's three lines turn into an arrow while the filter is open, and the field and the chips go up under the line and come down from it with the list, in one piece.",
  "usage": {
   "when": [
-   "Every list of rows with a filter field, at every width: unfolded at first. Over a data table only the chips are left of it, and each column filters in its own header (#4767)."
+   "Every list of rows with a filter field, at every width: unfolded at first. Over a data table only the chips are left of it, and the filter is in the table's strip (#4887)."
   ],
   "not-when": [
    "A list with no filter field: its head has nothing to fold.",

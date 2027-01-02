@@ -3375,6 +3375,8 @@
       
         
       
+        
+      
     
     
     
@@ -3942,6 +3944,40 @@
     
   
   notifications
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reefs/packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  packages
 
     
   </span>
@@ -9182,7 +9218,7 @@
 <span class="gp">$ </span>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>pypi<span class="w"> </span>--hostname<span class="w"> </span>pypi.getnereus.dev<span class="w"> </span>--endpoint<span class="w"> </span>packages/pypi
 </code></pre></div>
 <ol>
-<li><code>nereus nereid get eupompe --output yaml</code>: its Ready condition says <code>Serving</code>. Any other reason names the file, the key or the Bucket that is missing. The table says <code>NotConformant</code> instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (<code>contracts.REEFS_WITHOUT_KINDS</code>, the owner's to change); the host answers all the same. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says <code>NotPublished</code>: run the same apply again once the Nereid is Ready.</li>
+<li><code>nereus nereid get eupompe --output yaml</code>: its Ready condition says <code>Serving</code>. Any other reason names the file, the key or the Bucket that is missing. The table says <code>NotConformant</code> instead of Ready on an instance whose Reef has no kind yet (before #4933, the packages Reef has its three kinds); the host answers all the same, and <code>nereus reef apply packages</code>, then <code>nereus nereid apply eupompe --reef packages</code>, bring the kinds with nothing taken down. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says <code>NotPublished</code>: run the same apply again once the Nereid is Ready.</li>
 <li>The DNS record, which the edge Reef's Mandate makes when it has an API token.</li>
 <li>From a machine with no credential, the <code>sdk-check</code> line the publish printed, and a few paths that must answer <code>404</code>: <code>/v1/whoami</code>, <code>/realms/nereus</code>, <code>/packages/</code>.</li>
 </ol>

@@ -31,6 +31,7 @@ import {
   childOf, parentOf, projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { dataTable } from "./data-table.js";
+import { dotted, rowsFilter, writeLine } from "./table-filter.js";
 import { stepperIn } from "./stepper.js";
 import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
 import { nodeEditor, textOf as editTextOf } from "./node-edit.js";
@@ -63,7 +64,6 @@ const TEXTS = {
     back: "Back",
     tabProjects: "Projects",
     tabs: { environments: "Environments", teams: "Teams", "sub-projects": "Sub-projects" },
-    filter: { projects: "Filter Projects", environments: "Filter environments", teams: "Filter teams", "sub-projects": "Filter sub-projects" },
     collapseAll: "Collapse all",
     expandAll: "Expand all",
     expandOne: (name) => `Expand ${name}`,
@@ -168,7 +168,6 @@ const TEXTS = {
     back: "Voltar",
     tabProjects: "Projetos",
     tabs: { environments: "Environments", teams: "Times", "sub-projects": "Subprojetos" },
-    filter: { projects: "Filtrar Projetos", environments: "Filtrar environments", teams: "Filtrar times", "sub-projects": "Filtrar subprojetos" },
     collapseAll: "Recolher tudo",
     expandAll: "Expandir tudo",
     expandOne: (name) => `Expandir ${name}`,
@@ -571,6 +570,7 @@ export function itemsOf(deps, nodes, at) {
     button.append(deps.icon(icon));
     return button;
   };
+  // meta, its line: a text, or the pieces of one (table-filter.js).
   const rowButton = (id, kind, tileNode, name, meta, current, extra = null) => {
     const row = h("button", "nk-pane-row");
     row.type = "button";
@@ -585,8 +585,8 @@ export function itemsOf(deps, nodes, at) {
     if (extra) {
       nameNode.append(extra);
     }
-    const metaNode = h("span", "nk-pane-row-meta", meta);
-    metaNode.title = meta;
+    const metaNode = writeLine(h("span", "nk-pane-row-meta"), typeof meta === "string" ? [[null, meta]] : meta);
+    metaNode.title = metaNode.textContent;
     row.append(rowTile, nameNode, metaNode);
     return row;
   };
@@ -597,7 +597,7 @@ export function itemsOf(deps, nodes, at) {
   // Its line says what it serves and when it expires (#3586); first is the opened Project, on its own tab.
   const envRow = (id, env, current, first = null) => {
     const words = textOf(deps.lang());
-    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, `${servesLine(env, at().tree, words, first)} · ${expiryLine(env, words)}`, current);
+    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, dotted([["serves", servesLine(env, at().tree, words, first)], ["expires", expiryLine(env, words)]]), current);
     row.querySelector(".nk-pane-row-meta").before(envChip(env));
     return row;
   };
@@ -629,11 +629,11 @@ export function itemsOf(deps, nodes, at) {
   };
 
   // A Project's line in a list: its sub-projects (when it has any), its Environments (once read) and its teams.
-  const projectMeta = (words, numbers) => [
-    ...(numbers.subs ? [words.subCount(numbers.subs)] : []),
-    ...(numbers.envs === null ? [] : [words.envCount(numbers.envs)]),
-    words.teamCount(numbers.teams),
-  ].join(" · ");
+  const projectMeta = (words, numbers) => dotted([
+    ...(numbers.subs ? [["subs", words.subCount(numbers.subs)]] : []),
+    ...(numbers.envs === null ? [] : [["envs", words.envCount(numbers.envs)]]),
+    ["teams", words.teamCount(numbers.teams)],
+  ]);
 
   // The Projects' rows swiped (#3430, the NDS's list row): Edit, New environment, Make active and Delete, as the item offers
   // them. Called once per draw, since at() counts the whole tree, it answers what wraps each row; act(role, project, from)
@@ -834,7 +834,7 @@ export function projectsScreen(deps) {
     closed: new Set(), focusOpen: null, focusBack: false, opening: null, focusItem: null, notice: null, loading: null,
     // live: what the shell's refresh line says (#3510, refresh.js); held: the item chosen when a read ended, { view, id }.
     live: { on: false, updated: null, reading: false, failed: false }, held: null,
-    ui: { query: new Map(), folded: new Set(), sort: sortOf(kept.get(KEPT.sort)) },
+    ui: { folded: new Set(), sort: sortOf(kept.get(KEPT.sort)) },
   };
   let pick = null;
 
@@ -849,17 +849,6 @@ export function projectsScreen(deps) {
   listNotice.id = "projects-list-notice";
   listNotice.dataset.tone = "error";
   listNotice.setAttribute("role", "alert");
-  const find = h("label", "nk-find");
-  find.setAttribute("role", "search");
-  const findIcon = h("span", "nk-find-icon");
-  findIcon.setAttribute("aria-hidden", "true");
-  findIcon.append(deps.icon("search"));
-  const filter = h("input");
-  filter.id = "projects-filter";
-  filter.type = "search";
-  filter.autocomplete = "off";
-  filter.spellcheck = false;
-  find.append(findIcon, filter);
   const chips = h("div", "nk-chips");
   chips.id = "projects-chips";
   chips.setAttribute("role", "group");
@@ -871,9 +860,12 @@ export function projectsScreen(deps) {
   sortChip.id = "projects-sort";
   sortChip.setAttribute("aria-haspopup", "menu");
   chips.append(foldAll, sortChip);
-  head.append(listNotice, find, chips);
   const rows = h("div", "nk-pane-rows");
   rows.id = "projects-rows";
+  // The table's filter, over the rows of a phone (#4887).
+  const over = rowsFilter(doc, { id: "projects-filter", lang: deps.lang, rows, filter: () => tableNow().filter, redraw: () => draw() });
+  const filter = over.input;
+  head.append(listNotice, over.node, chips);
   list.append(head, rows);
 
   const one = h("section", "nk-pane-item");
@@ -958,7 +950,6 @@ export function projectsScreen(deps) {
   const subProjectParent = () => (state.route.project ? opened() : chosenProject());
   const counts = () => countsOf(tree(), state.data.envs, state.data.teams);
   const scopedCounts = () => countsOf(scoped(), state.data.envs, state.data.teams);
-  const query = () => state.ui.query.get(viewKey()) || "";
   const teamsHere = () => (subject() && state.data.teams ? teamsOfProject(state.data.teams, subject().id) : []);
   const envsHere = () => (subject() && state.data.envs ? envRowsOf(state.data.envs, subject().id) : []);
   const kidsHere = () => (subject() ? childrenOf(tree(), subject().id) : []);
@@ -968,25 +959,29 @@ export function projectsScreen(deps) {
     const read = readOf(team);
     return read && read.ok ? read.members : [];
   };
-  const matches = (typed, ...texts) => !typed || texts.some((each) => String(each || "").toLowerCase().includes(typed));
+  // The table's own filter, over the rows of the tab shown (#4887): its columns read these numbers and paths.
+  const filterNow = () => {
+    numbers = counts();
+    paths = pathsOf(tree());
+    return tableNow().filter;
+  };
 
   // The rows of the tab shown, filtered, each { id, ... }: the tree's rows on the Projects tab (a Project the filter hides
   // still opens by its URL).
   function rowsNow() {
-    const typed = query().trim().toLowerCase();
+    const { keeps, text } = filterNow();
     const tab = state.route.tab;
     if (!state.route.project) {
-      const shown = treeRows(scoped(), { query: typed, folded: state.ui.folded, sort: state.ui.sort, counts: scopedCounts() });
+      const shown = treeRows(scoped(), { query: text(), keeps, folded: state.ui.folded, sort: state.ui.sort, counts: scopedCounts() });
       return [...shown.map((row) => ({ id: row.id, project: byId(row.id), row })), ...scoped().filter((node) => !shown.some((row) => row.id === node.id)).map((node) => ({ id: node.id, project: node, hidden: true }))];
     }
     if (tab === "environments") {
-      return statuses.rows(viewKey(), envsHere(), state.route.item, (env) => envMatches(env, typed, tree(), textOf(deps.lang())));
+      return statuses.rows(viewKey(), envsHere(), state.route.item, keeps);
     }
     if (tab === "teams") {
-      return teamsHere().filter((team) => matches(typed, team.name, leadOf(membersOfTeam(team)))).map((team) => ({ id: team.id, team }));
+      return teamsHere().filter(keeps).map((team) => ({ id: team.id, team }));
     }
-    const numbers = counts();
-    const kids = kidsHere().filter((kid) => matches(typed, kid.name));
+    const kids = kidsHere().filter(keeps);
     const sorter = (a, b) => {
       const sign = state.ui.sort.dir === "desc" ? -1 : 1;
       if (state.ui.sort.key === "name") {
@@ -1245,7 +1240,7 @@ export function projectsScreen(deps) {
     ],
     environments: () => [
       { id: "name", label: () => t().fields.name, value: (env) => env.name, hint: (env) => t().openEnvTitle(env.name) },
-      { id: "state", label: () => t().table.state, value: envState, choose: (env) => (t().states[env.state] ? env.state : env.phase), chip: (env) => stateChip(doc, env.state, envState(env)) },
+      { id: "state", label: () => t().table.state, value: envState, chip: (env) => stateChip(doc, env.state, envState(env)) },
       { id: "serves", wide: true, label: () => t().table.serves, value: (env) => servesLine(env, tree(), t(), subject() && subject().id), find: (env) => env.serves.map((id) => pathOf(tree(), id).join("/")).join("\n") },
       // Sorted by when; one with no end comes last.
       { id: "expires", label: () => t().table.expires, value: (env) => Date.parse(env.expiresAt) || Infinity, text: (env) => expiryLine(env, t()) },
@@ -1339,9 +1334,6 @@ export function projectsScreen(deps) {
     const message = state.notice || state.data.refusals.projects || state.data.refusals.teams || (state.route.project && tab === "environments" ? state.data.envsRefusal : null);
     listNotice.textContent = message || "";
     listNotice.hidden = !message;
-    filter.placeholder = words.filter[tab];
-    filter.setAttribute("aria-label", words.filter[tab]);
-    filter.value = query();
     // Collapse all belongs to the tree, Sort to the tree and the sub-projects, Live and Expired to the Environments.
     const isTree = !state.route.project;
     const isEnvs = !isTree && tab === "environments";
@@ -1360,6 +1352,7 @@ export function projectsScreen(deps) {
       return;
     }
     if (!state.data.tree) {
+      over.draw();
       // The skeleton's rows: placeholder words, every box at its size.
       rows.replaceChildren(...["payments", "checkout", "platform"].map((name) => {
         const row = rowButton(name, "placeholder", letters(name), name, words.teamCount(1), false);
@@ -1375,7 +1368,7 @@ export function projectsScreen(deps) {
       return;
     }
     const chosen = pick ? pick.id : null;
-    const typed = query().trim();
+    const typed = filterNow().text().trim();
     const found = rowsNow().filter((each) => !each.hidden);
     const nodes = [];
     if (isTree) {
@@ -1402,7 +1395,7 @@ export function projectsScreen(deps) {
       for (const each of found) {
         const members = membersOfTeam(each.team);
         const lead = leadOf(members);
-        const meta = [lead ? words.leadOf(lead) : words.noLead, words.memberCount(members.length)].join(" · ");
+        const meta = dotted([["lead", lead ? words.leadOf(lead) : words.noLead], ["members", words.memberCount(members.length)]]);
         nodes.push(rowButton(each.id, "team", deps.icon("groups"), each.team.name, meta, each.id === chosen));
       }
     } else {
@@ -1418,6 +1411,8 @@ export function projectsScreen(deps) {
       nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : (isEnvs && statuses.none(viewKey(), envsHere(), state.route.item, words)) || words.none[tab](name)));
     }
     rows.replaceChildren(...nodes);
+    const left = isTree ? found.filter((each) => each.row.match) : found;
+    over.draw(left.length, (isTree ? scoped() : isEnvs ? statuses.rows(viewKey(), envsHere(), state.route.item, () => true).filter((each) => !each.hidden) : tab === "teams" ? teamsHere() : kidsHere()).length);
     swipeList(rows).hint(viewKey());
   }
 
@@ -1721,7 +1716,7 @@ export function projectsScreen(deps) {
   });
 
   // ---- Events.
-  // Where back returns: this tab, its item and its filter (kept per view in state.ui.query).
+  // Where back returns: this tab, its item and its filter (the table's own).
   const here = () => hashOf({ tab: state.route.tab, project: state.route.project, item: state.route.item || (pick ? pick.id : null) });
   const openProject = (id) => {
     state.notice = null;
@@ -1783,10 +1778,6 @@ export function projectsScreen(deps) {
     state.closed.delete(viewKey());
     split.settle(one);
     go(hashOf({ tab: state.route.tab, project: state.route.project, item: row.dataset.id }));
-  });
-  filter.addEventListener("input", () => {
-    state.ui.query.set(viewKey(), filter.value);
-    draw();
   });
   foldAll.addEventListener("click", () => {
     if (state.ui.folded.size) {
@@ -1875,8 +1866,7 @@ export function projectsScreen(deps) {
           for (let node = byId(id); node; node = byId(node.parent)) {
             state.ui.folded.delete(node.id);
           }
-          state.ui.query.delete(`${to.project || ""}/${to.tab || "projects"}`);
-          tableOf(to.project || null, to.tab || "projects").clearFilters();
+          tableOf(to.project || null, to.tab || "projects").clearFilter();
           go(hashOf(to));
         }
       }
@@ -1985,7 +1975,6 @@ export function projectsScreen(deps) {
         state.org = org;
         state.project = project;
         state.notice = null;
-        state.ui.query.clear();
         state.ui.folded.clear();
         forgetTables();
         if (org) {

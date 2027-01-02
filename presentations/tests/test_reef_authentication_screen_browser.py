@@ -1,8 +1,8 @@
 """The authentication Reef's Tokens in the real portal (#3746), drawn by static/reef-screen.js from the declaration this repository ships
-(reefs/authentication/screen.yaml), on a stand-in API: the list with its states, an opened Token with its facts, the name of the
-Secret that holds it and why it is not Ready; who has no right to change one only reads it, and no value of a token is there to show; a
-read that fails says why. Create, Edit and Delete are in test_reef_authentication_screen_form_browser.py, and what the module does for
-any Reef in test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
+(reefs/authentication/screen.yaml), on a stand-in API: the list with its states, a table from a tablet on; an opened Token in tabs, with its
+sentence, its facts, the name of the Secret that holds it and why it is not Ready; who has no right to change one only reads it, and no value of
+a token is there to show; a read that fails says why. Edit and Delete are in test_reef_authentication_screen_form_browser.py, New token and the
+ones given to a Workload in test_new_token_browser.py, and what the module does for any Reef in test_reef_screen_browser.py. At 390 x 844, 412 x 640 and 1440 x 900.
 NEREUS_UPDATE_BASELINES=1 writes the baselines again (docs/agent/decks.md); NEREUS_SHOTS=<folder> keeps a picture of each step. Skips
 when there is no browser."""
 import copy
@@ -99,6 +99,19 @@ def opened_at(opened, size, name="", scheme="light", reads=None):
   return page, stand
 
 
+def panel(page, name):
+  """One of an opened Token's tabs, pressed when it is not the one that shows."""
+  if name != "overview":
+    page.locator(f"{SCREEN_AT} .nk-itab-list [role=tab]").last.click()
+  found = page.locator(f'{SCREEN_AT} .nk-itab-panel[data-panel="{name}"]:not([inert])')
+  found.wait_for()
+  return found
+
+
+def pair(box, label):
+  return box.locator(".nk-itab-pairs div", has=box.page.locator("dt", has_text=re.compile(f"^{label}$"))).locator("dd")
+
+
 def read_again(page):
   page.evaluate("(at) => document.querySelector(at).refresh()", "nereus-reef-screen:not([hidden])")
 
@@ -126,10 +139,13 @@ def test_the_tokens_are_listed_with_their_states_their_repository_and_what_they_
   page, _ = opened_at(opened, size)
   screen = page.locator(SCREEN_AT)
   expect(deletes.rows(page)).to_have_text(NAMES)
-  expect(screen.locator(".nk-pane-row .nk-state-chip")).to_have_text(STATES)
-  expect(screen.locator(".nk-pane-row-meta")).to_have_text([
-    "example/app · contents=read", "example/docs · contents=read, metadata=read", "example/app · contents=read", "example/app · contents=read, packages=write",
-    "example-labs/tools · contents=read"])
+  expect(screen.locator(":is(.nk-pane-row, .nk-data-table tbody) .nk-state-chip")).to_have_text(STATES)
+  if size == DESKTOP:
+    expect(screen.locator(".nk-data-table tbody tr").nth(1)).to_contain_text(re.compile("mirror-docs.*Platform.*example/docs.*contents=read, metadata=read", re.DOTALL))
+  else:
+    expect(screen.locator(".nk-pane-row-meta")).to_have_text([
+      "example/app · contents=read", "example/docs · contents=read, metadata=read", "example/app · contents=read", "example/app · contents=read, packages=write",
+      "example-labs/tools · contents=read"])
   deletes.shot(page, "tokens", size)
 
 
@@ -138,13 +154,15 @@ def test_a_token_says_what_it_reaches_until_when_and_what_holds_it(lists_page, s
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "mirror-docs")
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-item-title")).to_contain_text("mirror-docs")
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Repository", "Permissions", "Expires"])
-  expect(screen.locator(".nk-facts dd")).to_have_text(["example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026")])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Name", "Repository", "Permissions", "Expires", "Secret that holds it", "Mandate", "Created"])
-  expect(screen.locator(".nk-about dd")).to_have_text([
-    "mirror-docs", "example/docs", "contents=read, metadata=read", re.compile("Dec 24, 2026"), "token-mirror-docs", "github", re.compile("Dec 22, 2026")])
-  expect(screen.locator(".nk-item-head .nk-notice")).to_be_hidden()
+  expect(page.get_by_role("heading", name="mirror-docs").filter(visible=True).first).to_be_visible()
+  expect(screen.locator(".nk-itab-list [role=tab]")).to_have_text(["Overview", "Details"])
+  overview = panel(page, "overview")
+  expect(overview.locator(".nk-itab-lead")).to_have_text(re.compile("^It is for example/docs, with contents=read, metadata=read. Each one works for one hour: this one until Dec 24, 2026"))
+  expect(overview.locator(".nk-itab-notice")).to_have_count(0)
+  deletes.shot(page, "token", size)
+  details = panel(page, "details")
+  for label, value in (("Repository", "example/docs"), ("Permissions", "contents=read, metadata=read"), ("Expires", re.compile("Dec 24, 2026")), ("Secret that holds it", "token-mirror-docs"), ("Mandate", "github"), ("Created", re.compile("Dec 22, 2026"))):
+    expect(pair(details, label)).to_have_text(value)
   expect(screen).not_to_contain_text(re.compile(rf"namespace|{SYSTEM}", re.IGNORECASE), use_inner_text=True)
   # No action for who has no right to one.
   expect(screen.locator('[data-act="delete"]')).to_have_count(0)
@@ -152,7 +170,7 @@ def test_a_token_says_what_it_reaches_until_when_and_what_holds_it(lists_page, s
     expect(screen.get_by_role("button", name=word)).to_have_count(0)
   expect(page.locator(".nk-fab:visible")).to_have_count(0)
   assert {"verb": "delete", "reef": "authentication", "kinds": "tokens"} in stand.asked and stand.sent == []
-  deletes.shot(page, "token", size)
+  deletes.shot(page, "token-details", size)
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -161,14 +179,19 @@ def test_a_token_that_was_not_minted_says_why(lists_page, size, name, reason, me
   opened, expect = lists_page
   page, _ = opened_at(opened, size, name)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Failed")
-  notice = screen.locator(".nk-item-head .nk-notice")
-  expect(notice).to_have_text(message)
+  expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Failed")
+  overview = panel(page, "overview")
+  # What it is claims no time of one that has none; the notice says what is wrong.
+  expect(overview.locator(".nk-itab-lead")).to_have_text(re.compile("^It is for example.* Each one works for one hour.$"))
+  notice = overview.locator(".nk-itab-notice")
+  expect(notice).to_contain_text("It could not be made: it has no credential to give.")
+  expect(notice).to_contain_text(message)
   expect(notice).to_have_attribute("data-tone", "error")
-  expect(screen.locator(".nk-facts dd").last).to_have_text("Not minted")
-  # Nothing holds one that was not minted.
-  expect(screen.locator(".nk-about dt", has_text="Secret that holds it")).to_have_count(0)
   deletes.shot(page, f"token-{name}", size)
+  details = panel(page, "details")
+  expect(pair(details, "Expires")).to_have_text("Not minted")
+  # Nothing holds one that was not minted.
+  expect(details.locator("dt", has_text="Secret that holds it")).to_have_count(0)
 
 
 @pytest.mark.parametrize("reason, message", [("MandateNotReady", NOT_READY), ("Unreachable", UNREACHABLE)])
@@ -179,12 +202,15 @@ def test_a_token_its_nereid_tries_again_is_on_its_way_and_keeps_the_one_it_has(l
   stand.named("catalog")["status"]["conditions"][0].update(status="False", reason=reason, message=message)
   read_again(page)
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-item-head .nk-state-chip")).to_have_text("Pending")
-  notice = screen.locator(".nk-item-head .nk-notice")
-  expect(notice).to_have_text(message)
-  expect(notice).to_have_attribute("data-tone", "neutral")
-  expect(screen.locator(".nk-facts dd").last).to_have_text(re.compile("Dec 24, 2026"))
-  expect(screen.locator(".nk-about dd", has_text="token-catalog")).to_have_count(1)
+  expect(screen.locator(".nk-itab-head .nk-state-chip")).to_have_text("Pending")
+  overview = panel(page, "overview")
+  notice = overview.locator(".nk-itab-notice")
+  expect(notice).to_contain_text("Not renewed yet: the one it has works until Dec 24, 2026")
+  expect(notice).to_contain_text(message)
+  expect(notice).not_to_have_attribute("data-tone", "error")
+  details = panel(page, "details")
+  expect(pair(details, "Expires")).to_have_text(re.compile("Dec 24, 2026"))
+  expect(pair(details, "Secret that holds it")).to_have_text("token-catalog")
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -211,11 +237,13 @@ def test_the_screen_in_portuguese(lists_page, size):
   page, stand = opened_at(opened, size, "catalog")
   page.evaluate("() => { for (const each of document.querySelectorAll('nereus-reef-screen')) each.lang = 'pt-BR'; }")
   screen = page.locator(SCREEN_AT)
-  expect(screen.locator(".nk-facts dt")).to_have_text(["Repositório", "Permissões", "Expira"])
-  expect(screen.locator(".nk-about dt")).to_have_text(["Nome", "Repositório", "Permissões", "Expira", "Secret que o guarda", "Mandate", "Criação"])
+  expect(panel(page, "overview").locator(".nk-itab-lead")).to_have_text(re.compile("^É para example/app, com contents=read. Cada um funciona por uma hora: este até "))
   deletes.shot(page, "token-pt", size)
+  details = panel(page, "details")
+  for label in ("Repositório", "Permissões", "Expira", "Secret que o guarda", "Mandate"):
+    expect(pair(details, label)).to_have_count(1)
   page.evaluate("() => { location.hash = '#/authentication/tokens/tools'; }")
-  expect(screen.locator(".nk-facts dd").last).to_have_text("Não emitido")
+  expect(panel(page, "overview").locator(".nk-itab-notice")).to_contain_text("Não foi possível emitir: não tem credencial para dar.")
   stand.reads = (200, {"items": []})
   read_again(page)
   expect(screen.locator(".nk-pane-rows")).to_contain_text("Um token é uma credencial de uma hora para um repositório, renovada sozinha.")
@@ -225,7 +253,7 @@ def test_the_screen_in_portuguese(lists_page, size):
 @pytest.mark.parametrize("size", [PHONE, DESKTOP])
 @pytest.mark.parametrize("name", ["", "tools"])
 def test_the_screen_matches_its_baseline(lists_page, name, size, scheme):
-  """The list, which on a desktop opens its first, and one that was not minted with its notice."""
+  """The list, a table on a desktop, and one that was not minted with its notice."""
   opened, _ = lists_page
   page, _ = opened_at(opened, size, name, scheme=scheme)
   baseline.matches(page, lists.name_of("reef-authentication-item" if name else "reef-authentication", size, scheme))

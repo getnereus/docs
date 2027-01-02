@@ -3382,6 +3382,8 @@
       
         
       
+        
+      
     
     
     
@@ -4286,6 +4288,40 @@
     
   
   notifications
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  packages
 
     
   </span>
@@ -9531,6 +9567,7 @@ Next steps:
 
   nereus authentication token get source --workload hello --environment dev
 </code></pre></div>
+<p>In the portal it is <strong>New token</strong>, on the Authentication screen, under <strong>Security</strong>: it asks for the name, the repository, the permissions, the Workload and the Environment, and shows this command. Who may not create one sees no button.</p>
 <p>A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.</p>
 <p>The Mandate's <code>allow</code> names <code>nereus-system</code> for these tokens, as in <code>--param allow=nereus-system:example/app:contents=read</code>. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.</p>
 <h3 id="token-create-variable">token-create-variable<a class="headerlink" href="#token-create-variable" title="Permanent link">&para;</a></h3>
@@ -9581,8 +9618,9 @@ Nothing changed (--dry-run).
 catalog  nereus-system  example/app  contents=read  github   1h       Ready
 source   hello@dev      example/app  contents=read  github   52m      Ready
 </code></pre></div>
-<p>The portal lists these Tokens under <strong>Security</strong>, in <strong>Authentication</strong>, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.</p>
-<p>These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and <code>--namespace</code> lists those of another namespace here.</p>
+<p>The portal lists these Tokens under <strong>Security</strong>, in <strong>Authentication</strong>, the platform's own and those given to a Workload. An opened one says what it reaches, when it expires and why it is not Ready, never its value.</p>
+<p>One given to a Workload says <code>hello@dev</code> to who may see that Workload and that Environment, and to anyone else only that it is given. <strong>New token</strong> makes one. It never changes: who may deletes it.</p>
+<p>One of the platform's own is made here, and edited and deleted there too. Opened, it also names the Secret that holds it. One of another namespace is not in the portal: <code>--namespace</code> lists it here.</p>
 <h3 id="invitation-create">invitation-create<a class="headerlink" href="#invitation-create" title="Permanent link">&para;</a></h3>
 <p>Into the team of the Project payments, as a backend member: the link goes to one person.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>invitation<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>

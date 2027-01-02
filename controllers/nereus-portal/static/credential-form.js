@@ -1,7 +1,7 @@
-// New reader and New writer (#3741), in the dialog of a New screen (form-dialog.js; the forms of the mockup
-// docs/specs/portal-pattern/workload-secrets.html): a credential on one Topic or one Queue, given to one Workload in one Environment (#4722).
-// A Reader starts from its Topic and a Writer from its Queue, which is all the API's Writer takes. The opened item has the action
-// (reef-screen.js), and says what it made.
+// New reader, New writer (#3741) and New token (#3746), in the dialog of a New screen (form-dialog.js; the forms of the mockups
+// docs/specs/portal-pattern/workload-secrets.html and security-reefs.html): a credential on one Topic, one Queue or one repository, given to one
+// Workload in one Environment (#4722). A Reader starts from its Topic and a Writer from its Queue, which is all the API's Writer takes: the opened
+// item has the action (reef-screen.js), and says what it made. A Token starts from nothing: its list has the action.
 //
 // The API decides everything (nereus.workload_credentials): who may, which Environment takes one, whether the Topic does; a refusal is said
 // in its words. The Workloads and the Environments are only suggested, from what the person may read: what was typed and not chosen is
@@ -9,10 +9,10 @@
 import { field, mark } from "./actions.js";
 import { formDialog, rescope } from "./form-dialog.js";
 import { icon } from "./icons.js";
-import { CHECK_FOR } from "./onboard.js";
+import { CHECK_FOR, NOTHING_CHANGED } from "./onboard.js";
 import { flag } from "./reef-form.js";
 import { sentenceOf } from "./reef-read.js";
-import { FOLDER, NAME, objectName, offOf, placesOf, workloadChoices } from "./reef-secrets.js";
+import { FOLDER, NAME, faultOf, objectName, offOf, placesOf, proposed, workloadChoices } from "./reef-secrets.js";
 import { creates, failureOf, reasonOf, refusalLine, sameSpec, textOf as roleWords, unreadOf } from "./role-form.js";
 import { searchList } from "./search-list.js";
 import { shellWord } from "./teams.js";
@@ -20,6 +20,10 @@ import { shellWord } from "./teams.js";
 // What a Writer publishes on, as the API takes it from a person (messaging_service.py: SUBJECT; test_credential_form.mjs holds the two to one answer):
 // every subject, '*', is the platform's own Writer's alone.
 export const SUBJECT = /^[A-Za-z0-9_-]+$/;
+// What a Token takes (token_service.py: REPOSITORY, PERMISSION_NAME and LEVELS; the same test), and the key of its credential a variable holds.
+export const REPOSITORY = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
+export const PERMISSION = /^([a-z][a-z_]{0,63})=(read|write|admin)$/;
+const KEY = "token";
 
 // Whose a credential in a list is, as the API says it (status.givenTo): { workload, environment, name }, null for one given to no Workload and
 // for one whose Workload or Environment the person may not see, of which it says status.given alone (unseen).
@@ -35,8 +39,9 @@ export const GIVEN = {
   flags: (object) => `${shellWord(givenTo(object).name)} ${flag("workload", givenTo(object).workload)} ${flag("environment", givenTo(object).environment)}`,
   address: (object) => objectName(givenTo(object)),
 };
+const REEFS = { readers: "messaging", writers: "messaging", tokens: "authentication" };
 // What the API asks of who creates or deletes one: both on the whole installation, whatever its Topic's or its Queue's owner.
-export const rightsTo = (verb, plural) => [{ verb, reef: "messaging", kinds: plural }, { verb, reef: "secrets", kinds: "bindings" }];
+export const rightsTo = (verb, plural) => [{ verb, reef: REEFS[plural], kinds: plural }, { verb, reef: "secrets", kinds: "bindings" }];
 
 const LISTS = { workloads: "/v1/catalog/workloads", deliveries: "/v1/delivery/deliveries", environments: "/v1/environment/environments" };
 // How long a refusal may be: the API's name the object, which a card's line has no room for.
@@ -52,6 +57,16 @@ const TEXTS = {
       label: "New writer", title: ["New ", "Writer"], from: "Queue", on: (name) => `for Queue ${name}`, fromHelp: "The queue it publishes on.", discards: "The writer is not created.",
       saved: (name, who, where) => `Writer ${name} created for ${who} in ${where}`, failed: (name) => ["Writer ", name, " was not created"], unknown: (name) => ["Writer ", name, " may not have been created"],
     },
+    tokens: {
+      label: "New token", title: ["New ", "Token"], on: () => "for one Workload", discards: "The token is not created.",
+      saved: (name, who, where) => `Token ${name} created for ${who} in ${where}`, failed: (name) => ["Token ", name, " was not created"], unknown: (name) => ["Token ", name, " may not have been created"],
+    },
+    repository: "Repository", repositoryHelp: "One repository, as account/name.", repositoryMissing: "Type a repository.", repositoryInvalid: "A repository is account/name, such as example/app.",
+    permissions: "Permissions", permissionsHelp: "One per line, each read, write or admin.", permissionsMissing: "Type a permission, such as contents=read.", permissionsInvalid: (line) => `"${line}" is no permission: write contents=read, with read, write or admin.`, permissionsTwice: (name) => `${name} is there twice: keep one.`,
+    mandate: "Mandate", mandateHelp: "Who mints it.", mandateMissing: "Choose a Mandate.", searchMandates: "Search the Mandates", noMandate: (typed) => `No Mandate matches "${typed}".`, mints: (nereid, chief) => (chief ? `${nereid}, the default` : nereid),
+    reads: "Its code reads the token from a file. The token is renewed every hour: each renewal changes the file in place, and nothing restarts.",
+    only: "My code only reads environment variables", variable: "Variable", variableHelp: "Empty, its code reads the file.",
+    restarts: (name) => `Its code reads the token from the variable ${name}. The token is renewed every hour, and each renewal restarts the Workload.`,
     at: (where) => `in Environment ${where}`, create: "Create", creating: "Creating…", open: "Open", fresh: "New",
     name: "Name", nameHelp: "The folder where its code finds the credential.", nameMissing: "Type a name.", nameInvalid: "A name takes lowercase letters, digits and '-', at most 63.",
     workload: "Workload", workloadHelp: "Only its code gets the credential.", searchWorkloads: "Search the Workloads", workloadMissing: "Choose a Workload.", noWorkload: (typed) => `No Workload matches "${typed}".`,
@@ -77,6 +92,16 @@ const TEXTS = {
       label: "Novo escritor", title: ["Novo ", "escritor"], from: "Fila", on: (name) => `para a fila ${name}`, fromHelp: "A fila em que ele publica.", discards: "O escritor não é criado.",
       saved: (name, who, where) => `Escritor ${name} criado para ${who} em ${where}`, failed: (name) => ["O escritor ", name, " não foi criado"], unknown: (name) => ["O escritor ", name, " pode não ter sido criado"],
     },
+    tokens: {
+      label: "Novo token", title: ["Novo ", "token"], on: () => "para um Workload", discards: "O token não é criado.",
+      saved: (name, who, where) => `Token ${name} criado para ${who} em ${where}`, failed: (name) => ["O token ", name, " não foi criado"], unknown: (name) => ["O token ", name, " pode não ter sido criado"],
+    },
+    repository: "Repositório", repositoryHelp: "Um repositório, como conta/nome.", repositoryMissing: "Digite um repositório.", repositoryInvalid: "Um repositório é conta/nome, como example/app.",
+    permissions: "Permissões", permissionsHelp: "Uma por linha, cada uma read, write ou admin.", permissionsMissing: "Digite uma permissão, como contents=read.", permissionsInvalid: (line) => `"${line}" não é uma permissão: escreva contents=read, com read, write ou admin.`, permissionsTwice: (name) => `${name} está duas vezes: deixe uma.`,
+    mandate: "Mandate", mandateHelp: "Quem o emite.", mandateMissing: "Escolha um Mandate.", searchMandates: "Busque os Mandates", noMandate: (typed) => `Nenhum Mandate combina com "${typed}".`, mints: (nereid, chief) => (chief ? `${nereid}, o padrão` : nereid),
+    reads: "O código dele lê o token de um arquivo. O token é renovado a cada hora: cada renovação muda o arquivo no lugar, e nada reinicia.",
+    only: "Meu código só lê variáveis de ambiente", variable: "Variável", variableHelp: "Vazia, o código dele lê o arquivo.",
+    restarts: (name) => `O código dele lê o token da variável ${name}. O token é renovado a cada hora, e cada renovação reinicia o Workload.`,
     at: (where) => `no ambiente ${where}`, create: "Criar", creating: "Criando…", open: "Abrir", fresh: "Novo",
     name: "Nome", nameHelp: "A pasta onde o código dele encontra a credencial.", nameMissing: "Digite um nome.", nameInvalid: "Um nome leva letras minúsculas, dígitos e '-', até 63.",
     workload: "Workload", workloadHelp: "Só o código dele recebe a credencial.", searchWorkloads: "Busque os Workloads", workloadMissing: "Escolha um Workload.", noWorkload: (typed) => `Nenhum Workload combina com "${typed}".`,
@@ -96,39 +121,68 @@ const TEXTS = {
 };
 export const textOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
 
-// ---- What is sent, and the command that does the same. asked: { name, workload, environment, subject }; source: the id of its Topic or its Queue.
+// ---- What is sent, and the command that does the same. asked: { name, workload, environment }, a Writer's subject, and a Token's { repository,
+// permissions (as typed), mandate, variable }; source: the id of its Topic or its Queue.
 
-export const pathOf = (plural, { name, workload, environment }) => `/v1/messaging/${plural}/${encodeURIComponent(objectName({ name, workload, environment }))}?environment=${encodeURIComponent(environment)}`;
-export const specOf = (plural, source, { subject }) => (plural === "readers" ? { topic: source } : { queue: source, subject });
-export function commandOf(plural, source, { name, workload, environment, subject }) {
-  const filled = (id, value) => (value ? flag(id, value) : `--${id} <${id}>`);
-  const what = plural === "readers" ? [flag("topic", source)] : [flag("queue", source), filled("subject", subject)];
-  return [`nereus messaging ${plural === "readers" ? "reader" : "writer"} create ${name ? shellWord(name) : "<name>"}`, ...what, filled("workload", workload), filled("environment", environment)].join(" ");
+// What a person typed, a permission a line: { given: { name: level }, wrong: the first line that is none, twice: the first name said again }.
+export function permissionsIn(text) {
+  const [given, lines] = [{}, String(text || "").split(/[\n,]/).map((each) => each.trim()).filter(Boolean)];
+  let [wrong, twice] = ["", ""];
+  for (const line of lines) {
+    const [, name, level] = PERMISSION.exec(line) || [];
+    wrong ||= name ? "" : line;
+    twice ||= name && Object.hasOwn(given, name) ? name : "";
+    if (name) {
+      given[name] = level;
+    }
+  }
+  return { given, wrong, twice };
+}
+
+export const pathOf = (plural, { name, workload, environment }) => `/v1/${REEFS[plural]}/${plural}/${encodeURIComponent(objectName({ name, workload, environment }))}?environment=${encodeURIComponent(environment)}`;
+export const specOf = (plural, source, { subject, repository, permissions, mandate }) => ({
+  readers: () => ({ topic: source }), writers: () => ({ queue: source, subject }),
+  tokens: () => ({ repository, permissions: permissionsIn(permissions).given, ...(mandate ? { mandate } : {}) }),
+})[plural]();
+export function commandOf(plural, source, { name, workload, environment, subject, repository, permissions, mandate, variable }) {
+  const filled = (id, value, hole = `<${id}>`) => (value ? flag(id, value) : `--${id} ${hole}`);
+  const given = Object.entries(permissionsIn(permissions).given).map(([id, level]) => flag("permission", `${id}=${level}`));
+  const what = {
+    readers: () => [flag("topic", source)], writers: () => [flag("queue", source), filled("subject", subject)],
+    tokens: () => [filled("repository", repository, "<account>/<name>"), ...(given.length ? given : ["--permission <permission>=<level>"]), ...(mandate ? [flag("mandate", mandate)] : [])],
+  }[plural]();
+  return [`nereus ${REEFS[plural]} ${plural.slice(0, -1)} create ${name ? shellWord(name) : "<name>"}`, ...what, filled("workload", workload), filled("environment", environment),
+    ...(variable ? [flag("variable", `${variable}=${KEY}`)] : [])].join(" ");
 }
 
 // Where a refusal of the API turns from what happened to what to do in a terminal: everything from there on is left out (refusalOf) and said in the
 // form's words (nextOf).
-const FOR_A_TERMINAL = /: (?:see|run|wait for)\b.*$/;
+const FOR_A_TERMINAL = /(?:: (?:see|run|wait for|remove it, then run|name a Mandate of)\b|, see ').*$/;
 // What the API says comes next, by the word the form keeps its own line under (TEXTS, next), the first that fits.
 const NEXT = [
   [/: wait for\b/, "wait"], [/: run the same command again\b/, "again"], [/: run that command again\b|\. Take it back\b|\. To remove it\b/, "another"],
   [/: run the command again once it is gone\b/, "going"], [/: run the command again\b/, "retry"], [/: run '/, "admin"],
 ];
+// A Token's refusals that only who looks after the installation can end: of its Mandate, of its Nereid, or of that one's right.
+const ADMIN = ["NoDefaultMandate", "MandateNotFound", "WrongReef", "NotServed", "NereidRefused", "PolicyKept", "GrantConflict", "ChartOutdated"];
+// A 503 of a Token whose own words say that none was written (tokens.py), which the shared rule of a 5xx does not know (onboard.js, sure).
+const UNWRITTEN = /\bNo Token was written\.\s*$/;
 
-// The API's words of a refusal, as a person reads them: with neither the path of the object before them nor the command to run after them, and the
-// Topic by the name the portal shows, whose id the API says. What to run is a list of commands at the end of a sentence (": run '…', then '…'").
+// The API's words of a refusal, as a person reads them: with neither the path of the object before them nor the command to run after them, a
+// flag as a word, no namespace, and the Topic by the name the portal shows, whose id the API says. What to run is a list of commands at the end of a sentence (": run '…', then '…'").
 // A name (hello@dev/billing) keeps its own first letter.
 export function refusalOf(found, source, ours) {
-  const said = String(found.message || "").split("\n")[0].replace(/^messaging\/\S+: /, "").replace(/^messaging\/(?:readers|writers)\/(?=\S)/, "").replace(FOR_A_TERMINAL, "");
-  const shown = source.called && source.called !== source.id ? said.replaceAll(source.id, source.called) : said;
+  const said = String(found.message || "").split("\n")[0].replace(/^(?:messaging|authentication)\/\S+: /, "").replace(/^(?:messaging\/(?:readers|writers)|authentication\/tokens)\/(?=\S)/, "").replace(FOR_A_TERMINAL, "")
+    .replace(/ (?:in|of) namespace [a-z0-9-]+/g, "").replace(/(^|\s)--(?=[a-z])/g, "$1");
+  const shown = source?.called && source.called !== source.id ? said.replaceAll(source.id, source.called) : said;
   const line = /^[^\s@]*@/.test(shown) ? shown : shown && shown[0].toUpperCase() + shown.slice(1);
   return sentenceOf(!line || /[.!?]$/.test(line) ? line : `${line}.`, ours, REFUSAL_MOST);
 }
 
 // The next step the API names, in the form's words; "" when it names none that a person here can take.
-export function nextOf({ message }, words) {
+export function nextOf({ message, code }, words) {
   const [line] = String(message || "").split("\n");
-  const [, step] = NEXT.find(([pattern]) => pattern.test(line)) || [];
+  const [, step] = ADMIN.includes(code) ? [code, "admin"] : NEXT.find(([pattern]) => pattern.test(line)) || [];
   return step ? words.next[step] : "";
 }
 
@@ -138,10 +192,88 @@ export function offered(workload, { deliveries, environments }, lang) {
   return places.length ? places : (environments || []).map((each) => ({ value: each.metadata.name, title: each.metadata.name, line: offOf(each, lang), off: Boolean(offOf(each, lang)) }));
 }
 
-// ---- The form. Opens it from anchor. source: { id, called }, the Topic or the Queue it is opened from, and the name a person reads; cli: the words
-// of the command; ask({ url, body }, wait): the API's answer, a read with no body; signin(); unsure(): a lost write may have left something the
+// The Mandate a Token goes through unless the person says another ({ name, nereid, default }, as GET /v1/screens gives them): the default, or the
+// only one, which then goes with the Token. Of several with no default there is none: the person chooses.
+const chiefOf = (mandates) => mandates.find((each) => each.default === true) || (mandates.length === 1 ? mandates[0] : null);
+
+// What a Token asks beside its name and its Workload: { before, after, the nodes around the Workload; boxes: [[box, input]]; asked(); faults(), as the
+// form's; named(name), told of its name }.
+function tokenFields({ doc, h, words, lang, mandates, textBox, changed }) {
+  const [repositoryBox, repository] = textBox({ name: "repository", label: words.repository, help: words.repositoryHelp, placeholder: "example/app" });
+  const [permissionsBox, line] = textBox({ name: "permissions", label: words.permissions, help: words.permissionsHelp, placeholder: "contents=read" });
+  const permissions = Object.assign(h("textarea", "nk-field-input"), { name: line.name, rows: 3, required: true, placeholder: line.placeholder, autocomplete: "off", spellcheck: false });
+  for (const name of ["aria-describedby", "autocapitalize"]) {
+    permissions.setAttribute(name, line.getAttribute(name));
+  }
+  line.replaceWith(permissions);
+  const chief = chiefOf(mandates);
+  const mandate = mandates.length > 1 ? searchList(doc, {
+    name: "mandate", label: words.mandate, required: true, help: words.mandateHelp, placeholder: words.searchMandates, lead: "shield", none: words.noMandate,
+    items: () => mandates.map((each) => ({ id: each.name, sub: typeof each.nereid === "string" ? words.mints(each.nereid, each.default === true) : "" })), pick: () => changed(mandate.box),
+  }) : null;
+  if (chief) {
+    mandate?.set(chief.name);
+  }
+  const shownMandate = !mandate && chief && chief.default !== true ? field(doc, { name: "mandate", label: words.mandate, value: chief.name, readonly: true, help: words.mandateHelp }) : null;
+  const mandateNow = () => (mandate ? mandate.input.value.trim() : chief?.name || "");
+
+  // A file unless the person asks: what each does every hour is said where it is chosen.
+  const [variableBox, variable] = textBox({ name: "variable", label: words.variable, help: words.variableHelp, required: false });
+  const reads = h("p", "nk-field-help");
+  reads.setAttribute("role", "status");
+  const only = h("details", "reef-variables", "", h("summary", "", words.only), variableBox);
+  const variableNow = () => (only.open ? variable.value.trim() : "");
+  let [typed, folder] = [false, ""];
+  const speak = () => {
+    const now = variableNow() ? words.restarts(variableNow()) : words.reads;
+    if (reads.textContent !== now) {
+      reads.textContent = now;
+    }
+  };
+  // The name the form proposes follows the Token's until the person types one.
+  const propose = () => {
+    if (!typed) {
+      variable.value = FOLDER.test(folder) ? proposed(folder, KEY) : "";
+      mark(variableBox, "");
+    }
+    speak();
+  };
+  variable.addEventListener("input", () => {
+    typed = true;
+    speak();
+  });
+  only.addEventListener("toggle", () => {
+    propose();
+    changed(variableBox);
+  });
+  speak();
+
+  const wrongIn = (text) => {
+    const { given, wrong, twice } = permissionsIn(text);
+    return wrong ? words.permissionsInvalid(wrong) : twice ? words.permissionsTwice(twice) : Object.keys(given).length ? "" : words.permissionsMissing;
+  };
+  return {
+    before: [repositoryBox, permissionsBox, mandate?.node || shownMandate].filter(Boolean), after: [h("div", "credential-reads", "", reads, only)],
+    boxes: [[repositoryBox, repository], [permissionsBox, permissions], [variableBox, variable], ...(mandate ? [[mandate.box, mandate.input]] : [])],
+    asked: () => ({ repository: repository.value.trim(), permissions: permissions.value, mandate: chief?.default === true && mandateNow() === chief.name ? "" : mandateNow(), variable: variableNow() }),
+    typed: () => Boolean(repository.value.trim() || permissions.value.trim() || variableNow() || mandateNow() !== (chief?.name || "")),
+    named: (name) => {
+      folder = name;
+      propose();
+    },
+    faults: () => [
+      [repositoryBox, repository, !repository.value.trim() ? words.repositoryMissing : REPOSITORY.test(repository.value.trim()) ? "" : words.repositoryInvalid],
+      [permissionsBox, permissions, wrongIn(permissions.value)],
+      ...(mandate ? [[mandate.box, mandate.input, mandates.some((each) => each.name === mandateNow()) ? "" : words.mandateMissing]] : []),
+    ],
+    last: () => [[variableBox, variable, variableNow() ? faultOf(variableNow(), [], [], lang) : ""]],
+  };
+}
+
+// ---- The form. Opens it from anchor. source: { id, called }, the Topic or the Queue it is opened from, and the name a person reads, null for a
+// Token; mandates: a Token's (chiefOf); cli: the words of the command; ask({ url, body }, wait): the API's answer, a read with no body; signin(); unsure(): a lost write may have left something the
 // lists have not. Resolves { uid, title, where, said, action, fresh }, or null when nothing was made.
-async function newCredential(plural, anchor, { lang, source, cli, ask, signin, unsure }) {
+async function newCredential(plural, anchor, { lang, source = null, mandates = [], cli, ask, signin, unsure }) {
   const doc = anchor.ownerDocument;
   const [words, told] = [textOf(lang), roleWords(lang)];
   const own = words[plural];
@@ -162,7 +294,8 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
     if (kept) {
       return { ok: false, status: 409, code: "Kept", message: null };
     }
-    const found = await ask({ url, body }, wait);
+    const answer = await ask({ url, body }, wait);
+    const found = !answer.ok && UNWRITTEN.test(String(answer.message || "")) ? { ...answer, changed: NOTHING_CHANGED } : answer;
     const object = found.ok && found.body ? found.body.object : null;
     if (object && !body && ["Unfinished", "Deleting"].includes((object.status || {}).phase)) {
       return { ok: false, status: 404, code: "NotFound", message: null };
@@ -170,7 +303,8 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
     if (object && object.metadata) {
       made.set(url, object.metadata.uid);
     }
-    return found;
+    // What its code reads it from is of its binding, beside the object: one made as a file is not the one asked for as a variable.
+    return object && !body ? { ...found, body: { ...found.body, object: { ...object, spec: { ...object.spec, variables: found.body.variables || [] } } } } : found;
   };
   const ui = { doc, h, button, ask: sends, words: () => told, deps: { lang: () => lang, icon: (name) => icon(doc, name), token: () => "", again: signin } };
 
@@ -185,7 +319,8 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
   };
   const [nameBox, name] = textBox({ name: "name", label: words.name, help: words.nameHelp });
   const [subjectBox, subject] = plural === "writers" ? textBox({ name: "subject", label: words.subject, help: words.subjectHelp }) : [null, { value: "" }];
-  const from = field(doc, { name: "source", label: own.from, value: source.called, readonly: true, help: own.fromHelp });
+  const from = source && field(doc, { name: "source", label: own.from, value: source.called, readonly: true, help: own.fromHelp });
+  const more = plural === "tokens" ? tokenFields({ doc, h, words, lang, mandates, textBox, changed }) : null;
 
   // What the lists gave: { items, state }, by name; none while they are on their way.
   let known = {};
@@ -258,9 +393,9 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
     speak();
   };
   const where = h("div", "", "", environment.node, hint);
-  form.append(refusal.node, nameBox, workload.node, where, note, from, ...(subjectBox ? [subjectBox] : []));
+  form.append(...[refusal.node, nameBox, ...(more?.before || []), workload.node, where, note, from, subjectBox, ...(more?.after || [])].filter(Boolean));
 
-  const asked = () => ({ name: name.value.trim(), workload: typed(workload), environment: typed(environment), subject: subject.value.trim() });
+  const asked = () => ({ name: name.value.trim(), workload: typed(workload), environment: typed(environment), subject: subject.value.trim(), ...more?.asked() });
   function speak() {
     const now = asked();
     const places = workload.value() && known.deliveries?.state === "read" ? placesOf(now.workload, items("deliveries"), items("environments"), lang) : null;
@@ -271,7 +406,7 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
       hint.textContent = line;
     }
     hint.hidden = !line;
-    rescope(form, NAME.test(now.environment) ? words.at(now.environment) : own.on(source.called));
+    rescope(form, NAME.test(now.environment) ? words.at(now.environment) : own.on(source?.called));
   }
   function changed(box) {
     mark(box, "");
@@ -283,9 +418,10 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
     changed(list.box);
     list.input.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  for (const [box, input] of [[nameBox, name], [subjectBox, subject], [workload.box, workload.input], [environment.box, environment.input]].filter(([each]) => each)) {
+  for (const [box, input] of [[nameBox, name], [subjectBox, subject], [workload.box, workload.input], [environment.box, environment.input], ...(more?.boxes || [])].filter(([each]) => each)) {
     input.addEventListener("input", () => changed(box));
   }
+  name.addEventListener("input", () => more?.named(name.value.trim()));
 
   // Every field that may be wrong: [its box, its input, why].
   const faults = () => {
@@ -293,22 +429,24 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
     const why = (value, pattern, missing, invalid) => (!value ? missing : pattern.test(value) ? "" : invalid);
     return [
       [nameBox, name, why(now.name, FOLDER, words.nameMissing, words.nameInvalid)],
+      ...(more?.faults() || []),
       [workload.box, workload.input, why(now.workload, NAME, words.workloadMissing, words.notOne)],
       [environment.box, environment.input, why(now.environment, NAME, words.environmentMissing, words.notOne)],
       ...(subjectBox ? [[subjectBox, subject, why(now.subject, SUBJECT, words.subjectMissing, words.subjectInvalid)]] : []),
+      ...(more?.last() || []),
     ];
   };
 
   // By its address: two Workloads may each have one of this name.
   const tries = creates(ui, {
-    at: (url) => url, create: (url, spec) => ({ url, body: { spec } }), apply: () => ({ kept: true }),
+    at: (url) => url, create: (url, { variables, ...spec }) => ({ url, body: { spec, ...(variables.length ? { variables: Object.fromEntries(variables.map((each) => [each, KEY])) } : {}) } }), apply: () => ({ kept: true }),
     // The lists say a name of the API's own, so none tells whether it was there: only one made since the try is this form's (since).
     listed: () => false, same: (sent, kept, since) => since && sameSpec(sent, kept),
   });
   let done = null;
   const send = async () => {
     const now = asked();
-    const wanted = { name: pathOf(plural, now), spec: specOf(plural, source.id, now), now };
+    const wanted = { name: pathOf(plural, now), spec: { ...specOf(plural, source?.id, now), variables: now.variable ? [now.variable] : [] }, now };
     const { done: saved, other, unread, found } = await tries.send(wanted);
     if (saved) {
       done = { uid: made.get(wanted.name) || "", said: own.saved(now.name, now.workload, now.environment), action: words.open, fresh: words.fresh };
@@ -338,8 +476,8 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
   };
 
   const closed = formDialog(anchor, {
-    title: own.title, scope: own.on(source.called), size: "fit", body: form, verb: words.create, busy: words.creating, lost: own.discards, words: { ...cli, cancel: told.cancel, close: told.close },
-    touched: () => Object.values(asked()).some(Boolean), command: () => commandOf(plural, source.id, asked()),
+    title: own.title, scope: own.on(source?.called), size: "fit", body: form, verb: words.create, busy: words.creating, lost: own.discards, words: { ...cli, cancel: told.cancel, close: told.close },
+    touched: () => (more?.typed() ?? false) || ["name", "workload", "environment", "subject"].some((each) => asked()[each]), command: () => commandOf(plural, source?.id, asked()),
     feedback: () => ({ failed: own.failed(name.value.trim()), unknown: own.unknown(name.value.trim()) }),
     save: () => {
       refusal.say("");
@@ -362,12 +500,14 @@ async function newCredential(plural, anchor, { lang, source, cli, ask, signin, u
   return done;
 }
 
-// The actions of an opened item: from, the kind that has it; gives, the kind it makes; questions, what the API asks of who makes one, each on the whole
+// The actions of an opened item: from, the kind that has it, null for one that starts from nothing, whose list has it; gives, the kind it makes; questions, what the API asks of who makes one, each on the whole
 // installation (api/messaging_routes.py, given).
 const giver = (plural, from) => ({
-  id: `new ${plural.slice(0, -1)}`, plural, from, gives: `messaging/${plural}`, icon: "add",
+  id: from ? `new ${plural.slice(0, -1)}` : "create", plural, from, gives: `${REEFS[plural]}/${plural}`, icon: "add",
   questions: rightsTo("create", plural),
   label: (lang) => textOf(lang)[plural].label,
   create: (...all) => newCredential(plural, ...all),
 });
-export const GIVERS = [giver("readers", "messaging/topics"), giver("writers", "messaging/queues")];
+export const GIVERS = [giver("readers", "messaging/topics"), giver("writers", "messaging/queues"), giver("tokens", null)];
+// The one that makes a kind's objects from its list, none for the others.
+export const giverOf = (reef, plural) => GIVERS.find((each) => !each.from && each.gives === `${reef}/${plural}`);

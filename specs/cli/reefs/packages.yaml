@@ -1,0 +1,211 @@
+deck:
+  name: packages
+  title: "The packages Reef"
+  subtitle: "Every command of the packages Reef: what is packaged, where it is served and which version is published"
+  accent: "where it is served"
+  pt:
+    title: "O Reef packages"
+    subtitle: "Todos os comandos do Reef packages: o que é empacotado, onde é servido e que versão está publicada"
+    accent: "onde é servido"
+
+acts:
+  - name: opening
+    title: "Opening"
+    pt: {title: "Abertura"}
+  - name: setup
+    title: "Setup"
+    question: "Who looks after the Servers?"
+    pt: {title: "Preparação", question: "Quem cuida dos Servers?"}
+  - name: use
+    title: "Use"
+    question: "How does a version reach who installs it?"
+    pt: {title: "Uso", question: "Como uma versão chega a quem instala?"}
+
+slides:
+  - name: cover
+    act: opening
+    cover: true
+    message: "The packages Reef"
+    notes: |-
+      **Three kinds, one question each** (ADR 0045 (the packages Reef)): a `Package` is what is packaged, a `Server` where it is served, a `Release` which files make a version. In this step (#4933 (the packages Reef has its three kinds)) their Nereid writes only their status: it makes no Route and pushes no file.
+    pt:
+      message: "O Reef packages"
+      notes: |-
+        **Três kinds, uma pergunta cada** (ADR 0045 (o Reef packages)): um `Package` é o que é empacotado, um `Server` onde é servido, um `Release` que arquivos fazem uma versão. Neste passo (#4933 (o Reef packages tem os seus três kinds)) a Nereid deles só escreve o status: não cria Route e não envia arquivo.
+
+  - name: reef-apply
+    act: setup
+    topic: "reef apply"
+    status: built
+    message: "The {reef:packages} Reef: Package, Server and Release"
+    accent: "Package, Server and Release"
+    terminal:
+      steps:
+        - comment: "Opt-in, and the same command upgrades a Reef applied before it had kinds"
+          run: "nereus reef apply packages"
+          output: |-
+            ✓ core/reefs/packages 0.1.0 created (packages.getnereus.dev/v1alpha1: packages, releases, servers)
+
+            Next steps:
+
+              nereus packages --help
+              nereus nereid apply <nereid> --reef packages
+        - comment: "A Server goes through a Mandate, as every Reef's kinds do"
+          run: "nereus mandate create packages-eupompe"
+          options: ["--reef packages", "--nereid eupompe", "--default"]
+    notes: |-
+      **`nereus packages <verb>` is `nereus packages package <verb>`:** Package is the Reef's default kind (ADR 0013). `nereus catalog package` is another Reef's kind and stays as it is. **The upgrade never stops a host:** the eupompe Nereid serves its files with or without the kinds, and a failure in the kinds never changes what it serves.
+    pt:
+      topic: "reef apply"
+      message: "O Reef {reef:packages}: Package, Server e Release"
+      accent: "Package, Server e Release"
+      notes: |-
+        **O `nereus packages <verbo>` é o `nereus packages package <verbo>`:** Package é o kind default do Reef (ADR 0013). O `nereus catalog package` é kind de outro Reef e fica como está. **O upgrade nunca para um host:** a Nereid eupompe serve os arquivos com ou sem os kinds, e uma falha nos kinds nunca muda o que ela serve.
+
+  - name: server-create
+    act: use
+    topic: "server create"
+    status: built
+    message: "A Server is a URL that never changes"
+    accent: "never changes"
+    terminal:
+      steps:
+        - comment: "A public one needs the right to create a Route too"
+          run: "nereus packages server create pypi"
+          options: ["--owner project/core", "--type pypi", "--url https://pypi.example.com", "--access public", "--backend static", "--bucket packages-pypi", "--record https://github.com/example/pypi"]
+          output: |-
+            ✓ server pypi created (mandate: packages-eupompe, nereid: eupompe)
+
+            Next steps:
+
+              nereus packages server get pypi
+        - run: "nereus packages server get pypi"
+          output: |-
+            NAME  OWNER         TYPE  URL                       ACCESS  BACKEND  STATUS   AGE
+            pypi  project/core  pypi  https://pypi.example.com  public  static   Serving  1m
+            route: edge/routes/pypi (made by hand: no Nereid of this reef changes or deletes it)
+            ready: Serving: https://pypi.example.com is served by packages/pypi, through a Route made by hand
+        - comment: "A backend its Nereid does not serve is said, never Ready"
+          run: "nereus packages server list"
+          reference: true
+          output: |-
+            NAME      OWNER         TYPE  URL                       ACCESS  BACKEND   STATUS            AGE
+            pypi      project/core  pypi  https://pypi.example.com  public  static    Serving           3d
+            pypi-org  project/core  pypi  https://pypi.org          public  external  BackendNotServed  3d
+    notes: |-
+      **The type and the url never change; the backend and the access may.** A backend is `static`, `proxy`, `registry`, `scm` or `external`, and the eupompe Nereid serves `static` alone. **A private Server needs a backend that asks for a credential**, so `static` and `proxy` are refused. The Route is still made by hand: the one on the same hostname and endpoint is found, and said as not the Nereid's.
+    pt:
+      topic: "server create"
+      message: "Um Server é uma URL que nunca muda"
+      accent: "nunca muda"
+      notes: |-
+        **O type e a url nunca mudam; o backend e o access podem.** Um backend é `static`, `proxy`, `registry`, `scm` ou `external`, e a Nereid eupompe só serve o `static`. **Um Server privado precisa de um backend que peça credencial**, então `static` e `proxy` são recusados. A Route ainda é feita à mão: a do mesmo hostname e endpoint é achada, e dita como não sendo da Nereid.
+
+  - name: create
+    act: use
+    topic: "package create, list"
+    status: built
+    message: "A Package says what, and on which Server"
+    accent: "on which Server"
+    terminal:
+      steps:
+        - run: "nereus packages create example-sdk"
+          options: ["--owner project/core", "--type pypi", "--server pypi", "--name example-sdk", "--audience people"]
+          output: |-
+            ✓ package example-sdk created
+
+            Next steps:
+
+              nereus packages package get example-sdk
+        - comment: "LATEST is the newest version published and read, never a candidate"
+          run: "nereus packages list"
+          output: |-
+            NAME         OWNER         TYPE  SERVER  LATEST  AGE
+            example-sdk  project/core  pypi  pypi    0.16.0  3d
+    notes: |-
+      **The same thing served in two places is two Packages:** the server and the type never change. The name has no host, tag or digest. A Package of type `oci` says what it holds, `--content image`, `chart` or `files`. `--audience none` says nobody installs it. **Naming another owner's Server asks for the right to change it,** as a Release does for each of its Packages, again at the publish: to read one is not enough.
+    pt:
+      topic: "package create, list"
+      message: "Um Package diz o quê, e em que Server"
+      accent: "em que Server"
+      notes: |-
+        **A mesma coisa servida em dois lugares são dois Packages:** o server e o type nunca mudam. O nome não tem host, tag nem digest. Um Package do type `oci` diz o que guarda, `--content image`, `chart` ou `files`. O `--audience none` diz que ninguém instala. **Citar o Server de outro owner pede o direito de mudá-lo,** como um Release pede para cada Package seu, de novo no publish: ler não basta.
+
+  - name: release
+    act: use
+    topic: "release create, publish"
+    status: built
+    message: "A Release is a candidate, then published"
+    accent: "a candidate"
+    terminal:
+      steps:
+        - comment: "With no --owner, the first package's owner"
+          run: "nereus packages release create example-sdk-0-16-0"
+          options: ["--version 0.16.0", "--package example-sdk"]
+          output: |-
+            ✓ release example-sdk-0-16-0 created (candidate)
+
+            Next steps:
+
+              nereus packages release get example-sdk-0-16-0
+        - comment: "It waits until its Nereid read each file with no credential"
+          run: "nereus packages release publish example-sdk-0-16-0"
+          output: |-
+            ✓ release example-sdk-0-16-0 published: 1 package, anonymous read verified
+
+            Next steps:
+
+              nereus packages release get example-sdk-0-16-0
+        - comment: "No file is pushed: one that is not in the record is refused"
+          run: "nereus packages release publish example-sdk-0-17-0"
+          reference: true
+          output: |-
+            ✗ packages/releases/example-sdk-0-17-0 cannot be published: NotInRecord: the record holds no file of example-sdk 0.17.0
+              This publishes files its server's record already holds, and pushes none: put them in the record, then wait for it to be Ready:
+              nereus packages release get example-sdk-0-17-0
+              Nothing was changed.
+    notes: |-
+      **Published means read:** the Nereid fetches each file with no credential and compares its sha256 with the record's. A read with no answer is `Unreachable`, never a file that is missing. **A published Release is never deleted or taken back:** correct a mistake with a new version. **A version of a Package is one Release's:** a second one is refused, without naming the first. Yanking one, and pushing the files, are not built.
+    pt:
+      topic: "release create, publish"
+      message: "Um Release é candidato, depois publicado"
+      accent: "candidato"
+      notes: |-
+        **Publicado quer dizer lido:** a Nereid busca cada arquivo sem credencial e compara o sha256 com o do registro. Uma leitura sem resposta é `Unreachable`, nunca um arquivo que falta. **Um Release publicado nunca é apagado nem volta atrás:** corrija um erro com uma versão nova. **Uma versão de um Package é de um só Release:** um segundo é recusado, sem dizer o nome do primeiro. Fazer yank de um, e enviar os arquivos, não existem ainda.
+
+  - name: change
+    act: use
+    topic: "apply, delete"
+    status: built
+    message: "What cannot be called back asks for the name"
+    accent: "asks for the name"
+    terminal:
+      steps:
+        - comment: "One file with the three kinds: Servers first, then Packages, then Releases"
+          run: "nereus packages apply"
+          options: ["--from-file packages.yaml"]
+          output: |-
+            ✓ packages/servers/pypi created
+            ✓ packages/packages/example-sdk created
+
+            Next steps:
+
+              nereus packages server list
+              nereus packages package list
+        - comment: "A private Server made public, in a script"
+          run: "nereus packages apply"
+          reference: true
+          options: ["--from-file oci.yaml"]
+          output: |-
+            ✗ packages/servers/oci: anyone will read every package of https://oci.example.com, and a copy already taken cannot be called back. Give the server's name to confirm: --confirm oci. Nothing was changed.
+        - comment: "A Server with Packages stays, and they are named"
+          run: "nereus packages server delete pypi"
+          options: ["--confirm pypi"]
+    notes: |-
+      **The API refuses, never the CLI** (ADR 0018): a Server with Packages is not deleted, an empty one asks for its name since its address stops being looked after, and a private one made public asks for its name and for the right to create a Route. An agent's MCP tool never confirms. **A Package with a published Release is not deleted either**, and the answer names each Release the person may read. **Two Servers never have one url.**
+    pt:
+      topic: "apply, delete"
+      message: "O que não volta atrás pede o nome"
+      accent: "pede o nome"
+      notes: |-
+        **Quem recusa é a API, nunca o CLI** (ADR 0018): um Server com Packages não é apagado, um vazio pede o seu nome porque o endereço deixa de ser cuidado, e um privado que vira público pede o nome e o direito de criar uma Route. A tool MCP de um agente nunca confirma. **Um Package com um Release publicado também não é apagado**, e a resposta diz o nome de cada Release que a pessoa pode ler. **Dois Servers nunca têm a mesma url.**

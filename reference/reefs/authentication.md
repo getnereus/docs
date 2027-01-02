@@ -250,6 +250,8 @@ Next steps:
   nereus authentication token get source --workload hello --environment dev
 ```
 
+In the portal it is **New token**, on the Authentication screen, under **Security**: it asks for the name, the repository, the permissions, the Workload and the Environment, and shows this command. Who may not create one sees no button.
+
 A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.
 
 The Mandate's `allow` names `nereus-system` for these tokens, as in `--param allow=nereus-system:example/app:contents=read`. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.
@@ -326,9 +328,11 @@ catalog  nereus-system  example/app  contents=read  github   1h       Ready
 source   hello@dev      example/app  contents=read  github   52m      Ready
 ```
 
-The portal lists these Tokens under **Security**, in **Authentication**, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.
+The portal lists these Tokens under **Security**, in **Authentication**, the platform's own and those given to a Workload. An opened one says what it reaches, when it expires and why it is not Ready, never its value.
 
-These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and `--namespace` lists those of another namespace here.
+One given to a Workload says `hello@dev` to who may see that Workload and that Environment, and to anyone else only that it is given. **New token** makes one. It never changes: who may deletes it.
+
+One of the platform's own is made here, and edited and deleted there too. Opened, it also names the Secret that holds it. One of another namespace is not in the portal: `--namespace` lists it here.
 
 ### invitation-create
 

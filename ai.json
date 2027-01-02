@@ -855,6 +855,11 @@
       "md": "reference/reefs/notifications.md",
       "title": "notifications"
     },
+    "reference/reefs/packages/": {
+      "goal": "Every command of the packages Reef",
+      "md": "reference/reefs/packages.md",
+      "title": "packages"
+    },
     "reference/reefs/portal/": {
       "goal": "Every command of the portal Reef",
       "md": "reference/reefs/portal.md",

@@ -101,7 +101,7 @@ def test_the_list_names_it_by_its_workload_in_its_environment(lists_page, size, 
     expect(deletes.rows(page)).to_have_text([hidden])
   else:
     table = page.locator(f"{SCREEN_AT} .nk-data-table")
-    messaging.column_filter.typed(table, "Environment", "dev")
+    messaging.table_filter.typed(table, "Environment", "dev")
     expect(row(page, TITLE)).to_have_count(1)
     expect(row(page, hidden)).to_have_count(0)
 

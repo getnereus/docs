@@ -1,7 +1,7 @@
-"""Create, Edit and Delete of the platform's Tokens in the real portal (#3746), from the form and the lines this repository ships
+"""Edit and Delete of the platform's own Tokens in the real portal (#3746), from the form and the lines this repository ships
 (reefs/authentication/screen.yaml), on a stand-in API that writes a Token by its name alone: what is sent, the command shown, the
 Mandate and what the form does not ask for kept, a refusal at its box, and no action for who has no right. No text names a namespace, and
-none holds a token's value. The stand-in is the forms' own (test_reef_screen_form_browser.py), which also holds what a form does for any
+none holds a token's value. What the portal makes is given to a Workload: test_new_token_browser.py. The stand-in is the forms' own (test_reef_screen_form_browser.py), which also holds what a form does for any
 Reef; the objects are those of test_reef_authentication_screen_browser.py. In English and in Portuguese, at 390 x 844, 412 x 640 and
 1440 x 900. NEREUS_SHOTS=<folder> keeps a picture of each step. Skips when there is no browser."""
 import copy
@@ -33,10 +33,10 @@ ALL = ("create", "apply", "delete")
 FORM = {"repository": {"type": "string", "required": True}, "permission": {"type": "object", "items": "string", "enum": ["read", "write", "admin"], "required": True}}
 GITHUB = {"name": "github", "nereid": "github", "default": True}
 SAID = {
-  "en": {"new": "New token", "edit": "Edit catalog", "created": "release-notes created", "saved": "catalog saved", "locked": "It cannot change.", "labels": ["Name", "Repository", "Permissions"],
+  "en": {"edit": "Edit catalog", "saved": "catalog saved", "locked": "It cannot change.", "labels": ["Name", "Repository", "Permissions"],
          "helps": ["The platform's own token, in lowercase letters, digits and '-'.", "One repository, as account/name.", "One per line, each read, write or admin."],
          "ask": "Delete catalog?", "lines": "Its credential is deleted with it. One already copied works until its hour ends.", "deleted": "catalog deleted"},
-  "pt-BR": {"new": "Criar token", "edit": "Editar catalog", "created": "Item criado: release-notes", "saved": "Item salvo: catalog", "locked": "Este campo não muda.", "labels": ["Nome", "Repositório", "Permissões"],
+  "pt-BR": {"edit": "Editar catalog", "saved": "Item salvo: catalog", "locked": "Este campo não muda.", "labels": ["Nome", "Repositório", "Permissões"],
             "helps": ["Um token da própria plataforma, em letras minúsculas, dígitos e '-'.", "Um repositório, como conta/nome.", "Uma por linha, cada uma read, write ou admin."],
             "ask": "Apagar catalog?", "lines": "Sua credencial é apagada com ele. Uma já copiada funciona até o fim da sua hora.", "deleted": "Item apagado: catalog"},
 }
@@ -101,38 +101,6 @@ def command(page, sheet, expect, line):
 
 @pytest.mark.parametrize("lang", LANGS)
 @pytest.mark.parametrize("size", SIZES)
-def test_a_token_is_created_by_its_name_and_opens(lists_page, size, lang):
-  opened, expect = lists_page
-  page, stand = opened_at(opened, size, lang=lang)
-  words = SAID[lang]
-  sheet = forms.create(page)
-  expect(sheet.locator(".nk-sheet-title")).to_have_text(words["new"])
-  expect(sheet.locator(".nk-field-label")).to_have_text(words["labels"])
-  expect(sheet.locator(".nk-field-help")).to_have_text(words["helps"])
-  expect(sheet.locator('[name="repository"]')).to_have_attribute("placeholder", "example/app")
-  expect(sheet.locator('[name="permission"]')).to_have_attribute("placeholder", "contents=read")
-  no_namespace(expect, sheet)
-  forms.fits(page, expect, sheet)
-  fill(sheet, name="release-notes", repository="example/app", permission="contents=read\npackages=write")
-  sheet.locator('[name="name"]').scroll_into_view_if_needed()
-  forms.shot(page, f"token-create-{lang}-{size[0]}")
-  command(page, sheet, expect, "nereus authentication token create release-notes --repository example/app --permission contents=read --permission packages=write")
-  sheet.locator('[data-act="yaml"]').click()
-  expect(page.locator(".nk-cli pre")).to_contain_text("name: release-notes")
-  no_namespace(expect, page.locator(".nk-cli pre"))
-  page.keyboard.press("Escape")
-  forms.save(sheet)
-  expect(sheet).to_have_count(0)
-  assert stand.sent == [("release-notes", {"spec": {"repository": "example/app", "permissions": {"contents": "read", "packages": "write"}}, "mustNotExist": True})]
-  assert stand.marks == [(True, True)]
-  # On the instance, wherever the bar is: a Token has no owner.
-  assert {"verb": "create", "reef": "authentication", "kinds": "tokens"} in stand.asked
-  expect(page.locator(".nk-outcome-said")).to_contain_text(words["created"])
-  expect(page).to_have_url(re.compile("#/authentication/tokens/release-notes$"))
-
-
-@pytest.mark.parametrize("lang", LANGS)
-@pytest.mark.parametrize("size", SIZES)
 def test_an_edit_changes_what_it_reaches_and_keeps_the_rest(lists_page, size, lang):
   opened, expect = lists_page
   page, stand = opened_at(opened, size, "catalog", lang)
@@ -179,15 +147,14 @@ def test_a_delete_says_what_goes_and_what_still_works(lists_page, size, lang):
 @pytest.mark.parametrize("held, field, words", [
   (forms.refusal(400, "Invalid", "--repository takes one repository as <account>/<name>, not 'app'"), "repository", "Repository takes one repository as <account>/<name>, not 'app'"),
   (forms.refusal(400, "Invalid", "--permission takes name=level, the level read, write or admin, not 'contents=owner'"), "permission", "Permissions takes name=level, the level read, write or admin, not 'contents=owner'"),
-  (forms.refusal(409, "AlreadyExists", "authentication/tokens/release-notes already exists in namespace nereus-system: see 'nereus authentication token get release-notes'"), "name", "This name is taken: choose another."),
   # No box is at fault alone: over the form.
   (forms.refusal(422, "NoDefaultMandate", "reef authentication has no default Mandate. To name one or make one, run:\n  nereus mandate create"), None, "reef authentication has no default Mandate"),
 ])
 def test_a_refusal_is_said_where_it_belongs_and_keeps_what_was_typed(lists_page, size, held, field, words):
   opened, expect = lists_page
-  page, stand = opened_at(opened, size, held=[held])
-  sheet = forms.create(page)
-  asked = {"name": "release-notes", "repository": "app", "permission": "contents=owner"}
+  page, stand = opened_at(opened, size, "catalog", held=[held])
+  sheet = forms.edit(page)
+  asked = {"repository": "app", "permission": "contents=owner"}
   fill(sheet, **asked)
   forms.save(sheet)
   if field:
@@ -205,9 +172,9 @@ def test_a_refusal_is_said_where_it_belongs_and_keeps_what_was_typed(lists_page,
 
 def test_a_permission_with_no_level_is_never_sent(lists_page):
   opened, expect = lists_page
-  page, stand = opened_at(opened, PHONE)
-  sheet = forms.create(page)
-  fill(sheet, name="release-notes", repository="example/app")
+  page, stand = opened_at(opened, PHONE, "catalog")
+  sheet = forms.edit(page)
+  fill(sheet, permission="")
   forms.save(sheet)
   expect(forms.error_of(sheet, "permission")).to_have_text("Permissions is required.")
   fill(sheet, permission="contents")
@@ -215,18 +182,6 @@ def test_a_permission_with_no_level_is_never_sent(lists_page):
   expect(forms.error_of(sheet, "permission")).not_to_have_text("Permissions is required.")
   expect(forms.error_of(sheet, "permission")).to_be_visible()
   assert stand.sent == []
-
-
-def test_a_mandate_that_is_no_default_goes_with_a_new_token(lists_page):
-  """The default Mandate of the Reef may be the sign-in's, which mints no Token."""
-  opened, expect = lists_page
-  page, stand = opened_at(opened, PHONE, mandates=[{**GITHUB, "default": False}])
-  sheet = forms.create(page)
-  fill(sheet, name="release-notes", repository="example/app", permission="contents=read")
-  command(page, sheet, expect, "nereus authentication token create release-notes --repository example/app --permission contents=read --mandate github")
-  forms.save(sheet)
-  expect(sheet).to_have_count(0)
-  assert stand.sent[0][1]["spec"] == {"repository": "example/app", "permissions": {"contents": "read"}, "mandate": "github"}
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -240,12 +195,10 @@ def test_a_delete_that_is_refused_says_why_and_the_token_stays(lists_page, size)
 
 
 @pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("may", [(), ("create",), ("apply",), ("delete",), (503, {})])
+@pytest.mark.parametrize("may", [(), ("apply",), ("delete",), (503, {})])
 def test_each_right_draws_its_own_and_who_has_none_sees_no_action(lists_page, size, may):
   opened, expect = lists_page
   page, _ = opened_at(opened, size, may=may)
-  expect(page.locator(".nk-fab:visible")).to_have_count(int("create" in may))
   page.evaluate("() => { location.hash = '#/authentication/tokens/catalog'; }")
-  expect(page.locator(f"{SCREEN_AT} .nk-item-title")).to_contain_text("catalog")
-  for verb, act in (("apply", "edit"), ("delete", "delete")):
-    expect(page.locator(f'{SCREEN_AT} [data-act="{act}"]')).to_have_count(int(verb in may))
+  expect(page.locator(f"{SCREEN_AT} .nk-itab-lead")).to_contain_text("example/app")
+  assert [each for each in deletes.acts(page) if each in ("Edit", "Delete")] == [word for verb, word in (("apply", "Edit"), ("delete", "Delete")) if verb in may]

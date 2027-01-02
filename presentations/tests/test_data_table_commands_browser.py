@@ -165,6 +165,8 @@ def test_more_is_used_by_the_keys_alone(still_page):
   more = strip(page, "projects").get_by_role("button", name="More", exact=True)
   page.locator('#projects-list > .nk-refresh [data-act="refresh"]').focus()
   page.keyboard.press("Tab")
+  expect(strip(page, "projects").get_by_role("textbox")).to_be_focused()
+  page.keyboard.press("Tab")
   expect(more).to_be_focused()
   page.keyboard.press("Enter")
   expect(page.get_by_role("menuitem").first).to_be_focused()
@@ -200,7 +202,7 @@ def test_a_list_nobody_ticks_has_its_commands_in_a_strip_too(still_page):
 
 def test_more_is_said_in_portuguese(still_page):
   from playwright.sync_api import expect
-  page = many(still_page, 840)
+  page = many(still_page, 1024)
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   more = strip(page, "projects").get_by_role("button", name="Mais", exact=True)
   expect(more).to_be_visible()
@@ -234,20 +236,21 @@ ALONE = """async (width) => {
 def test_the_selection_s_sentence_shortens_last_and_is_still_read_whole(still_page):
   from playwright.sync_api import expect
   page = opened_at(still_page, "roles", 1440)
-  page.evaluate(ALONE, 700)
+  page.evaluate(ALONE, 862)
   box = page.locator("#alone")
-  said = box.get_by_role("status").first
+  said = box.locator(".nk-data-table-said")
   whole = "2 selected · 2 of 2 can be deleted"
   short = box.locator(".nk-data-table-strip[data-short]")
   expect(box.locator(".nk-data-table-strip button:visible")).to_have_text(["Clear selection", "Close them", "Delete 2 rooms"])
   expect(short).to_have_count(0)
   # First the other commands leave, then the words.
-  box.evaluate("(node) => { node.style.width = '640px'; }")
+  box.evaluate("(node) => { node.style.width = '802px'; }")
   expect(box.locator(".nk-data-table-strip button:visible")).to_have_text(["Clear selection", "More", "Delete 2 rooms"])
   expect(short).to_have_count(0)
-  box.evaluate("(node) => { node.style.width = '500px'; }")
+  box.evaluate("(node) => { node.style.width = '662px'; }")
   expect(short).to_have_count(1)
   expect(said).to_have_text(whole)
+  expect(box.locator(".nk-data-table-strip [role=status]")).to_have_text(whole)
   expect(said).to_have_attribute("title", whole)
   expect(said.locator("span").nth(1)).to_have_css("clip-path", "inset(50%)")
   page.wait_for_function(f"(strip) => ({INSIDE})(strip)", arg=box.locator(".nk-data-table-strip").element_handle(), timeout=5000)
@@ -260,7 +263,7 @@ def test_the_selection_s_sentence_shortens_last_and_is_still_read_whole(still_pa
   page.evaluate("() => window.failed()")
   expect(said).to_contain_text("Not deleted: peer ana.doto still uses it")
   expect(short).to_have_count(0)
-  box.evaluate("(node) => { node.style.width = '1000px'; }")
+  box.evaluate("(node) => { node.style.width = '1200px'; }")
   expect(box.locator(".nk-data-table-strip button:visible")).to_have_text(["Clear selection", "Close them", "Delete 2 rooms"])
 
 

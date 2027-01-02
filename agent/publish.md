@@ -166,7 +166,7 @@ The `eupompe` Nereid (#4890, [`controllers/eupompe`](https://github.com/getnereu
    $ nereus edge route create pypi --hostname pypi.getnereus.dev --endpoint packages/pypi
    ```
 
-4. `nereus nereid get eupompe --output yaml`: its Ready condition says `Serving`. Any other reason names the file, the key or the Bucket that is missing. The table says `NotConformant` instead of Ready, since the Reef has no kind yet and the CLI does not know it as one with none by design (`contracts.REEFS_WITHOUT_KINDS`, the owner's to change); the host answers all the same. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says `NotPublished`: run the same apply again once the Nereid is Ready.
+4. `nereus nereid get eupompe --output yaml`: its Ready condition says `Serving`. Any other reason names the file, the key or the Bucket that is missing. The table says `NotConformant` instead of Ready on an instance whose Reef has no kind yet (before #4933, the packages Reef has its three kinds); the host answers all the same, and `nereus reef apply packages`, then `nereus nereid apply eupompe --reef packages`, bring the kinds with nothing taken down. When the apply times out, for example with the Bucket still empty, the endpoint is not published and the Route says `NotPublished`: run the same apply again once the Nereid is Ready.
 5. The DNS record, which the edge Reef's Mandate makes when it has an API token.
 6. From a machine with no credential, the `sdk-check` line the publish printed, and a few paths that must answer `404`: `/v1/whoami`, `/realms/nereus`, `/packages/`.
 

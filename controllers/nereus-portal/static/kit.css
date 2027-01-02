@@ -49,8 +49,8 @@
      element.tab(id) and element.act(id). In the .nk-side column a card's .nk-tiles stay two in a row.
      data-list="table" (#4687) is a frame of one pane at every width whose list is a table on a desktop: .nk-data-table, the
      bordered card data-table.js draws in .nk-pane-rows, with its Display
-     options, the sliders, at the end of its foot (.nk-data-table-display, #4754). .nk-data-table-strip on top says what is ticked (#4688)
-     and holds the list's commands (#4766), .nk-data-table-tools or, on the ticked rows, .nk-data-table-acts; [data-away] left for More; a cell
+     options, the sliders, at the end of its foot (.nk-data-table-display, #4754). .nk-data-table-strip on top has the filter, .nk-data-table-find
+     (#4887), says how many items there are or what is ticked (#4688) and holds the list's commands (#4766), .nk-data-table-tools or, on the ticked rows, .nk-data-table-acts; [data-away] left for More; a cell
      with data-tick holds the checkbox (.nk-data-table-tick) and a row with data-ticked is ticked. .nk-several is the .nk-dialog that
      deletes several at once (delete-several.js).
    - .nk-pane-list: the list's pane, with its own scroll: .nk-pane-head (.nk-pane-summary, one line of a .nk-dot in the
@@ -81,7 +81,7 @@
      .nk-card-part the title of a part of the card's list.
    - .nk-itab-* (#4867, item-tabs.js): an opened item in tabs joined to their panel, in a .nk-pane-item[data-tabs]: .nk-itab-head (the name, its
      state, .nk-itab-acts), .nk-itab-row with the .nk-itab of each tab, and .nk-itab-panels, whose .nk-itab-panel alone scrolls; in a panel, .nk-itab-hub,
-     -notice, -pairs, -block and -table. .nk-commands is its Commands panel (actions.js, commandsPanel).
+     -notice, -pairs, -block and -table. .nk-commands is its Commands (form-dialog.js, commandsDialog).
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
      chip, then its .nk-card-body. A .nk-card-summary (data-tone warn or error, #4429) is the line under the name, seen
@@ -4552,6 +4552,13 @@ a.nk-card-row-head:hover {
   white-space: nowrap;
 }
 
+/* One made of several parts (#3746) takes the lines it needs. */
+.nk-pane-row-name[data-wraps] {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .nk-pane-row-name mark {
   background: none;
   color: inherit;
@@ -5628,7 +5635,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 /* The data table (#4687, the NDS's data-table, static/data-table.js): on a frame whose list is a table (split.js's data-list) the
-   head is the chips of the list, when it has any, over a bordered card of one-line rows: each column filters in its own header (#4767).
+   head is the chips of the list, when it has any, over a bordered card of one-line rows: its filter is in the card's strip (#4887).
    The card scrolls inside: its header and its foot stay in sight. */
 .nk-split[data-list="table"] > .nk-pane-list {
   background: var(--nk-mono-surface);
@@ -5727,9 +5734,14 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
-.nk-data-table-said:focus-visible {
-  outline: 2px solid var(--nk-mono-text);
-  outline-offset: 2px;
+/* What a reader hears of the count, once it rests (static/table-filter.js). */
+.nk-data-table-aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Why each of several failed: a line of its own under the rest of the strip. */
@@ -5756,7 +5768,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
-/* The strip too tight for its sentence even with More (#4766): the first part alone is seen, and the whole is still read aloud. */
+/* The strip too tight for its sentence even with More (#4766): the first part alone is seen; the whole is read aloud. */
 .nk-data-table-strip[data-short] .nk-data-table-said > span + span {
   position: absolute;
   width: 1px;
@@ -5775,24 +5787,93 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   margin-left: auto;
 }
 
-/* Nobody answered yet whether a row may be ticked (#4694): their room, and nothing in it but the strip's tone. */
-.nk-data-table[data-asked] :is(.nk-data-table-strip, .nk-data-table-tick) {
+/* Nobody answered yet whether a row may be ticked (#4694): their room, and nothing in it. */
+.nk-data-table[data-asked] .nk-data-table-tick {
   visibility: hidden;
 }
 
-/* What is made waits for no answer about the ticks. */
-.nk-data-table[data-asked] .nk-data-table-tools {
-  position: relative;
-  z-index: 1;
-  visibility: visible;
+/* The one filter of the table (#4887, static/table-filter.js), the kit's field as the approved mockup shapes it; the strip gives it its width. */
+.nk-data-table-find {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--nk-find-width, 340px);
+  max-width: 100%;
+  padding: 0 4px 0 12px;
+  border-color: var(--nk-mono-outline);
+  border-radius: 18px;
+  background: var(--nk-mono-low);
+  font-size: 14px;
+  cursor: text;
 }
 
-.nk-data-table[data-asked] .nk-data-table-strip::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -1px;
-  background: var(--nk-table-edge);
-  visibility: visible;
+.nk-data-table-find svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nk-data-table-find input::placeholder {
+  color: var(--nk-mono-muted);
+  opacity: 1;
+}
+
+.nk-data-table-find kbd {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 4px;
+  color: var(--nk-mono-muted);
+  font: 11px/16px var(--nk-mono-font);
+}
+
+.nk-data-table-find:not(:focus-within) kbd {
+  display: none;
+}
+
+.nk-data-table-find button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nk-data-table-find button:hover {
+  background: var(--nk-table-head);
+  color: var(--nk-mono-text);
+}
+
+/* The words found, in the table and in the same list's rows on a phone, and how many rows are left over those. */
+.nk-data-table mark,
+.nk-split[data-list="rows"] .nk-pane-row mark {
+  border-radius: 2px;
+  background: var(--nk-secondary-container);
+  color: var(--nk-on-secondary-container);
+  text-decoration: inherit;
+}
+
+.nk-rows-said {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 4px 16px;
+  color: var(--nk-mono-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nk-rows-said:has(> span:first-child:empty) {
+  padding: 0;
+}
+
+.nk-split[data-list="table"] .nk-rows-said {
+  display: none;
 }
 
 .nk-data-table-strip :is([hidden], [data-away]) {
@@ -5845,11 +5926,6 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   text-align: left;
 }
 
-/* While a text filter's box is open the header holds it, so it covers no row (#4808, static/column-filter.js): at once, with no motion. */
-.nk-data-table thead th {
-  padding-bottom: var(--nk-filter-room, 0);
-}
-
 .nk-data-table th:is(:first-child:not([data-tick]), [data-tick] + th) {
   width: 30%;
 }
@@ -5887,16 +5963,22 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   width: 26%;
 }
 
-/* The sort and, right beside it, the column's filter (#4767, static/column-filter.js). */
+/* A column's header: its name, pressed anywhere to sort, and the icon that writes the column in the filter (#4887). What the pointer brings,
+   the keyboard brings with the focus and a touch screen has always; a column that sorts or filters keeps its mark. */
 .nk-data-table-head {
   display: flex;
   align-items: center;
-  gap: 4px;
   padding-right: 8px;
+}
+
+.nk-data-table th:not([data-tick]):is(:hover, :focus-within) {
+  background: var(--nk-mono-pick);
+  color: var(--nk-mono-text);
 }
 
 .nk-data-table th button {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
@@ -5922,9 +6004,19 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   border-radius: var(--nk-small);
 }
 
-.nk-data-table th button.nk-data-table-filter[data-on] {
+.nk-data-table th[data-filtered] button.nk-data-table-filter {
   background: var(--nk-primary);
   color: var(--nk-on-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nk-data-table th:not(:hover, :focus-within, [data-filtered]) .nk-data-table-filter {
+    opacity: 0;
+  }
+}
+
+.nk-data-table th[aria-sort="none"]:not(:hover, :focus-within) [data-act="sort"] > svg {
+  display: none;
 }
 
 .nk-data-table th button svg {
@@ -5934,14 +6026,17 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   fill: currentColor;
 }
 
-.nk-data-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {
+.nk-data-table th:is([aria-sort="ascending"], [aria-sort="descending"], [data-filtered]) {
   color: var(--nk-mono-text);
   font-weight: 700;
 }
 
-.nk-data-table th button:hover {
-  background: var(--nk-table-edge);
-  color: var(--nk-mono-text);
+.nk-data-table th button.nk-data-table-filter:hover {
+  background: var(--nk-table-head);
+}
+
+.nk-data-table th[data-filtered] button.nk-data-table-filter:hover {
+  background: var(--nk-primary);
 }
 
 .nk-data-table td {
@@ -6011,6 +6106,19 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 
 .nk-data-table-name > * {
   flex: none;
+}
+
+/* A name made of several parts (#3746) takes the lines it needs, its marks after it. */
+.nk-data-table-name:has(> [data-wraps]) {
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding-block: 8px;
+}
+
+.nk-data-table td a[data-wraps] {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .nk-data-table td a {
@@ -6102,7 +6210,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   font: 400 13px/20px var(--nk-mono-font);
 }
 
-/* The columns a narrow frame leaves out, never one the table is sorted or filtered by. */
+/* The columns a narrow frame leaves out, never one the table is sorted by or the filter names. */
 .nk-split:not([data-width~="1008"]) .nk-data-table [data-wide]:not([data-sorted], [data-filtered]) {
   display: none;
 }
@@ -6120,6 +6228,15 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   padding: 48px 24px;
   color: var(--nk-mono-muted);
   text-align: center;
+}
+
+:is(.nk-data-table-none, .nk-pane-none) [data-act="unfilter"] {
+  width: auto;
+  margin-left: 12px;
+}
+
+.nk-data-table-none .nk-button[hidden] {
+  display: none;
 }
 
 .nk-data-table-foot {
@@ -6252,59 +6369,86 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   outline-offset: 1px;
 }
 
-/* What a column's filter opens: a text to find or its values to tick, over the page, so the card cuts none of it. */
-.nk-data-table-box {
-  position: fixed;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  box-sizing: border-box;
-  width: 248px;
-  padding: 12px;
-  overflow: auto;
-  border: 1px solid var(--nk-mono-line);
-  border-radius: 12px;
-  background: var(--nk-mono-low);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 12%);
-  color: var(--nk-mono-text);
-  font: 400 14px/20px system-ui, sans-serif;
+.nk-data-table input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--nk-mono-text);
+  outline-offset: 2px;
 }
 
-.nk-data-table-values label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.nk-data-table-values input {
-  flex: none;
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  min-height: 0;
-  margin: 0;
-  accent-color: var(--nk-primary);
-}
-
-.nk-data-table-box > .nk-button {
-  justify-self: end;
+/* Over the rows of a phone the field is a finger's, whatever the pointer. */
+.nk-pane-head .nk-data-table-find {
   width: auto;
-  min-height: 32px;
-  padding: 0 12px;
+  height: 44px;
+  border-radius: 22px;
 }
 
-.nk-data-table-box :is(input[type="checkbox"], .nk-button):focus-visible {
-  outline: 2px solid var(--nk-mono-text);
-  outline-offset: 2px;
+.nk-pane-head .nk-data-table-find input {
+  font-size: 16px;
 }
 
-.nk-data-table input:focus-visible {
-  outline: 2px solid var(--nk-mono-text);
-  outline-offset: 2px;
+.nk-pane-head .nk-data-table-find button {
+  width: 44px;
+  height: 44px;
+}
+
+.nk-pane-head .nk-data-table-find kbd {
+  display: none;
+}
+
+/* Under the sentence, which has the whole width. */
+.nk-pane-none [data-act="unfilter"] {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  margin: 12px auto 0;
+}
+
+/* A finger has 44 px of each control of the table. */
+@media (pointer: coarse) {
+  .nk-data-table-find {
+    height: 44px;
+    border-radius: 22px;
+  }
+
+  .nk-data-table-find input {
+    font-size: 16px;
+  }
+
+  .nk-data-table-find kbd {
+    display: none;
+  }
+
+  .nk-data-table-find button,
+  .nk-data-table th button.nk-data-table-filter {
+    width: 44px;
+    height: 44px;
+  }
+
+  .nk-data-table th,
+  .nk-data-table th button,
+  .nk-data-table td,
+  .nk-data-table-tick {
+    height: 44px;
+  }
+
+  .nk-data-table-head {
+    padding-right: 0;
+  }
+
+  .nk-data-table:not([data-own]) td a {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+
+  .nk-data-table th[aria-sort="none"] [data-act="sort"] > svg {
+    display: none;
+  }
+
+  .nk-data-table :is(.nk-data-table-strip, .nk-data-table-none, .nk-data-table-foot) .nk-button,
+  .nk-data-table .nk-data-table-foot select,
+  .nk-data-table .nk-data-table-display {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* What became of each of several deleted at once (delete-several.js), in the list of the question. */
@@ -6599,11 +6743,14 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
    it (a segmented choice on a phone) goes under the label instead of squeezing it to a word per line. */
 /* The segmented choice (nds/components/segmented): two to five short options in one rounded frame, the chosen one
    filled with the teal of a chosen chip (#4670). A pick slides that fill from the option before (#4904, segmented.js,
-   which says where it starts). */
+   which says where it starts). Every option is as wide as the widest while there is room, so the fill is one capsule
+   that only changes place (#4935). */
 .nk-segmented {
   position: relative;
   isolation: isolate;
-  display: inline-flex;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, 1fr);
   flex: none;
   max-width: 100%;
   padding: 2px;
@@ -6620,18 +6767,31 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   background: none;
   color: var(--nereus-on-surface-variant);
   font: var(--nereus-label-large);
+  /* The fill answers the touch: the browser's own highlight is a rectangle over the capsule (#4935). */
+  -webkit-tap-highlight-color: transparent;
+}
+/* Under the finger the word takes the chosen one's ink at once, with no second shape beside the fill (#4935). */
+.nk-segmented button:active {
+  color: var(--nk-on-secondary-container);
 }
 .nk-segmented button[aria-pressed="true"] {
   background: var(--nk-secondary-container);
   color: var(--nk-on-secondary-container);
 }
-/* A finger's height on a phone and under a finger (#4904). */
+/* A finger's height on a phone and under a finger (#4904), and wide enough to stay a capsule at that height (#4935). */
 @media (max-width: 599px), (pointer: coarse) {
   .nk-segmented button {
+    min-width: 60px;
     min-height: 44px;
   }
+  /* Five or more have no room for that. */
+  .nk-segmented button:first-child:nth-last-child(n + 5),
+  .nk-segmented button:first-child:nth-last-child(n + 5) ~ button {
+    min-width: 48px;
+  }
 }
-/* On its way the fill is a piece of its own, behind every option's words and over the frame. */
+/* On its way the fill is a piece of its own, behind every option's words and over the frame. It moves by transform alone,
+   which the compositor draws while the page's thread redraws the charts (#4935). */
 @media (prefers-reduced-motion: no-preference) {
   .nk-segmented button[data-slide][aria-pressed="true"] {
     position: relative;
@@ -6651,8 +6811,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
   }
   @keyframes nk-segment-slide {
     from {
-      left: var(--nk-from-left);
-      right: var(--nk-from-right);
+      transform: translateX(var(--nk-from));
     }
   }
 }
@@ -6662,7 +6821,7 @@ progress.nk-meter[data-level="error"]::-moz-progress-bar {
 }
 
 .nk-setting > .nk-setting-text {
-  flex-basis: 10em;
+  flex-basis: 11em;
 }
 
 .nk-picker-scope {
@@ -10036,58 +10195,11 @@ mark.nk-message-hit {
   display: none;
 }
 
-/* An item's Commands (actions.js, commandsPanel): under the top bar at its right on a desktop, and nearly the whole window on a phone. */
-.nk-commands {
-  position: fixed;
-  inset: 56px 8px 8px;
-  box-sizing: border-box;
-  width: auto;
-  max-width: none;
-  height: auto;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--nk-mono-line);
-  border-radius: 16px;
-  background: var(--nk-mono-low);
-  color: var(--nk-mono-text);
-  box-shadow: 0 10px 28px -12px var(--md-sys-color-scrim, #000);
-}
-
-.nk-commands[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.nk-commands::backdrop {
-  background: none;
-}
-
-.nk-commands-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 8px 0 16px;
-}
-
-.nk-commands-head > h2 {
-  margin: 0;
-  font: 700 16px/24px system-ui, sans-serif;
-}
-
-.nk-commands-head > .nk-icon-action {
-  width: 44px;
-  height: 44px;
-}
-
+/* An item's Commands (#4909, form-dialog.js's commandsDialog): the large dialog of a New screen, without a foot, and on a phone a panel
+   of its own, nearly the whole window, Close at its right. */
 .nk-commands-body {
   display: grid;
   gap: 20px;
-  min-height: 0;
-  padding: 4px 12px 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .nk-commands-body h3 {
@@ -10113,15 +10225,45 @@ mark.nk-message-hit {
   min-height: 44px;
 }
 
-@media (min-width: 600px) {
-  .nk-commands {
-    inset: 56px 12px auto auto;
-    width: 500px;
-    max-height: calc(100vh - 72px);
+@media (max-width: 599px) {
+  .nk-form-dialog.nk-commands {
+    inset: 56px 8px 8px;
+    width: auto;
+    height: auto;
+    border: 1px solid var(--nk-mono-line);
+    border-radius: 16px;
+    box-shadow: 0 10px 28px -12px var(--md-sys-color-scrim, #000);
   }
 
-  .nk-commands-body {
-    padding: 4px 16px 16px;
+  .nk-form-dialog.nk-commands::backdrop {
+    background: none;
+  }
+
+  .nk-commands .nk-form-dialog-head {
+    min-height: 0;
+    padding: 8px 8px 0 16px;
+    border: 0;
+    background: none;
+  }
+
+  .nk-commands .nk-form-dialog-head .nk-icon-action {
+    order: 1;
+  }
+
+  .nk-commands .nk-form-dialog-title {
+    font: 700 16px/24px system-ui, sans-serif;
+  }
+
+  .nk-commands .nk-form-dialog-title b {
+    font-weight: inherit;
+  }
+
+  .nk-commands .nk-form-dialog-scope {
+    display: none;
+  }
+
+  .nk-commands .nk-form-dialog-body {
+    padding: 4px 12px 16px;
   }
 }
 

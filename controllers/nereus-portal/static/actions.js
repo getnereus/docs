@@ -779,38 +779,24 @@ export function commandModal(anchor, command, words = {}, { yaml = null, view = 
 }
 
 // An item's Commands (#4867, nds/patterns/item-tabs): each command with what it is for, in the terminal, a comment before it and one
-// option a line. commands: [{ title, line, command, comment }], words: { commands, copy, copied, selected, close }. At the top right on a desktop, the whole width on
-// a phone. Resolves once it closes, and the focus goes back to from.
-export function commandsPanel(from, commands, words) {
-  const doc = from.ownerDocument;
+// option a line, one under the other, for the dialog that holds them (form-dialog.js's commandsDialog). commands:
+// [{ title, line, command, comment }], words: { copy }.
+export function commandList(doc, commands, words) {
   const made = (tag, className, text = "") => {
     const node = doc.createElement(tag);
     node.className = className;
     node.textContent = text;
     return node;
   };
-  return modal(from, (box, close) => {
-    box.className = "nk-commands";
-    box.setAttribute("aria-label", words.commands);
-    const shut = made("button", "nk-icon-action");
-    shut.type = "button";
-    shut.append(icon(doc, "close"));
-    shut.setAttribute("aria-label", words.close);
-    shut.title = words.close;
-    shut.addEventListener("click", () => close(false));
-    const head = made("header", "nk-commands-head");
-    head.append(made("h2", "", words.commands), shut);
-    const body = made("div", "nk-commands-body");
-    for (const { title, line, command, comment } of commands) {
-      const shown = terminal(doc, command, "bash", comment);
-      shown.querySelector(".nk-term-copy").setAttribute("aria-label", `${words.copy}: ${title}`);
-      const part = made("section", "");
-      part.append(made("h3", "", title), made("p", "", line), shown);
-      body.append(part);
-    }
-    box.append(head, body);
-    return shut;
-  });
+  const body = made("div", "nk-commands-body");
+  for (const { title, line, command, comment } of commands) {
+    const shown = terminal(doc, command, "bash", comment);
+    shown.querySelector(".nk-term-copy").setAttribute("aria-label", `${words.copy}: ${title}`);
+    const part = made("section", "");
+    part.append(made("h3", "", title), made("p", "", line), shown);
+    body.append(part);
+  }
+  return body;
 }
 
 // A command in the place of a form (#3743), for what only the CLI does, in a dialog opened on demand (form-dialog.js): { body, foot }. body:

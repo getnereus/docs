@@ -11,7 +11,7 @@ import importlib.util
 import pathlib
 import re
 
-import column_filter
+import table_filter
 import pytest
 import yaml
 
@@ -503,9 +503,9 @@ def test_the_readers_and_the_writers_are_listed_by_their_environment_and_filtere
     # A table is narrowed by its Environment column, those in none by the words the column says.
     table = screen.locator(".nk-data-table")
     for said, kept in (("dev", [here]), (NO_ENVIRONMENT, [nowhere]), ("", names)):
-      column_filter.typed(table, "Environment", said)
+      table_filter.typed(table, "Environment", said)
       expect(deletes.rows(page)).to_have_text(kept)
-      column_filter.kept(table, expect, "Environment", said)
+      table_filter.kept(table, expect, "Environment", said)
   else:
     chips = screen.locator('.nk-chip[data-id^="environment-"]:visible')
     expect(chips).to_have_text(["All", "dev", "staging", NO_ENVIRONMENT])

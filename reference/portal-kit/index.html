@@ -3380,6 +3380,8 @@
       
         
       
+        
+      
     
     
     
@@ -3947,6 +3949,40 @@
     
   
   notifications
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reefs/packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  packages
 
     
   </span>
@@ -9220,7 +9256,7 @@
 </tr>
 <tr>
 <td>Segmented choice</td>
-<td><code>.nk-segmented</code> with <code>role="group"</code> and a name: a <code>&lt;button aria-pressed&gt;</code> per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal, which slides to it from the one pressed before (<code>static/segmented.js</code>, on a page that loads it)</td>
+<td><code>.nk-segmented</code> with <code>role="group"</code> and a name: a <code>&lt;button aria-pressed&gt;</code> per option, two to five short words, all as wide as the widest while there is room, applied at once; the chosen one wears a chosen chip's teal, which slides to it from the one pressed before (<code>static/segmented.js</code>, on a page that loads it)</td>
 </tr>
 <tr>
 <td>Switch</td>
@@ -9395,7 +9431,7 @@
 <li><strong>A tab per kind that names it:</strong> each <code>reference</code> with <code>used</code> whose <code>to</code> is this kind, counted.</li>
 <li><strong>Details:</strong> every field, what the item points at, and its lists.</li>
 </ul>
-<p>Each <code>command</code> is a part of the panel Commands, at the top right. The open tab is in the address (<code>?tab=</code>).</p>
+<p>Each <code>command</code> is a part of Commands, the terminal at the top right: a large dialog headed by the item's name, and on a phone a panel. The open tab is in the address (<code>?tab=</code>).</p>
 <div class="language-yaml highlight"><pre><span></span><code><span class="nt">sentence</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ready</span><span class="p">:</span><span class="w">                       </span><span class="c1"># at most two sentences, each a list of wordings</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">en</span><span class="p">:</span><span class="w"> </span><span class="s">"Keeps</span><span class="nv"> </span><span class="s">messages</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">{max-age}."</span><span class="p p-Indicator">,</span><span class="nt"> pt-BR</span><span class="p">:</span><span class="w"> </span><span class="s">"Guarda</span><span class="nv"> </span><span class="s">mensagens</span><span class="nv"> </span><span class="s">por</span><span class="nv"> </span><span class="s">{max-age}."</span><span class="p p-Indicator">}</span>
@@ -9661,7 +9697,7 @@
 </tr>
 <tr>
 <td>Data table</td>
-<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise. With <code>select</code> (#4688) its rows are ticked: <code>.nk-data-table-strip</code>, on top of the card and always there, says what is ticked. With none ticked it says how many items there are, in the words of the table's <code>things(n)</code>, also in a list with no <code>select</code> whose strip is there for its commands (#4782). The strip's right end is the one place of the list's commands (#4766): <code>.nk-data-table-tools</code>, the <code>actions</code> that make something, or <code>.nk-data-table-acts</code>, what acts on the ticked rows, the main one last; what does not fit goes into a More button, as in the item's bar, and then the strip's sentence shortens; while rows are ticked it has <code>data-ticks</code> and a ground of its own; with <code>offers(item)</code> (#4694) only a row the person may act on has a checkbox, and a page with none has a strip only for its commands. Where the items drawn are a part of what exists, <code>draw</code> takes the whole as <code>every</code> (#4695), and a tick outside the list is said as not in it, never as gone. A column's <code>chip(item)</code> draws a state chip as the cell, and <code>fit</code> gives each column the width its longest words ask for. On the first column <code>lead(item)</code> (#4695) gives the names above an item, drawn quiet before its own in the same link, and <code>hint(item)</code> the link's title, where it goes. <code>deleteSeveral</code> of <code>static/delete-several.js</code> asks with the names, with <code>lineOf</code> what goes with each, sends one call each and says what became of each; with <code>none</code> it only says why nothing ticked can go, with no Delete. Each column filters in its own header (#4767, <code>static/column-filter.js</code>): <code>.nk-data-table-filter</code>, the icon beside the sort, opens <code>.nk-data-table-box</code> with a text to find, with or without its accents, in what the cell says, and in the column's <code>find(item)</code> when it has words the cell has no room for; a column with <code>choose(item)</code>, a value's key that no language changes, offers its values to tick instead. While a text's box is open the header grows by its height (<code>--nk-filter-room</code>, set by the table), so the box covers no row, and ArrowDown goes to the first name found (#4808). The table owns the filters, keeps them with its state, says <code>4 of 5 Projects</code> and offers Clear filters in the strip; a screen declares its columns, has no filter code for the table, and its <code>.nk-find</code> field shows with the rows alone, each side of 840 px with the filter it shows. <code>clearFilters()</code> shows every item, and <code>rest()</code> is what takes the focus when what held it is gone. With <code>own</code> (#4689) it is a list of the opened item's, in its card. The rows that stay have the themes' tones (#4754): <code>--nereus-table-edge</code> for the strip and the foot, <code>--nereus-table-head</code>, <code>--nereus-table-stripe</code> for a zebra row and <code>--nereus-table-rule</code> for the lines under the header and over the foot, from the first moment of a read; a theme without them gets the kit's greys. At the right end of the foot <code>.nk-data-table-display</code>, the sliders, opens Display options: a screen draws none of it. <code>onChange</code> hears each change, <code>state()</code> is what the table shows and <code>restore(saved)</code> brings it back: a screen keeps it with <code>trail.keepView(name, value)</code> and reads it once with <code>trail.view(name)</code> (<code>back.js</code>), so a reload finds the table's page, sort, filters and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view</td>
+<td><code>dataTable(document, {...})</code> of <code>static/data-table.js</code> (#4687, NDS <code>data-table</code>) draws <code>.nk-data-table</code> in <code>.nk-pane-rows</code>; the screen draws it while <code>frame.table()</code> says so, and its rows otherwise. With <code>select</code> (#4688) its rows are ticked: <code>.nk-data-table-strip</code>, on top of the card and always there, says what is ticked. With none ticked it says how many items there are, in the words of the table's <code>things(n)</code>, also in a list with no <code>select</code> (#4782). The strip's right end is the one place of the list's commands (#4766): <code>.nk-data-table-tools</code>, the <code>actions</code> that make something, or <code>.nk-data-table-acts</code>, what acts on the ticked rows, the main one last; what does not fit goes into a More button, as in the item's bar, and then the strip's sentence shortens; while rows are ticked it has <code>data-ticks</code> and a ground of its own; with <code>offers(item)</code> (#4694) only a row the person may act on has a checkbox, and a page with none has no checkboxes. Where the items drawn are a part of what exists, <code>draw</code> takes the whole as <code>every</code> (#4695), and a tick outside the list is said as not in it, never as gone. A column's <code>chip(item)</code> draws a state chip as the cell, and <code>fit</code> gives each column the width its longest words ask for. On the first column <code>lead(item)</code> (#4695) gives the names above an item, drawn quiet before its own in the same link, and <code>hint(item)</code> the link's title, where it goes. <code>deleteSeveral</code> of <code>static/delete-several.js</code> asks with the names, with <code>lineOf</code> what goes with each, sends one call each and says what became of each; with <code>none</code> it only says why nothing ticked can go, with no Delete. The filter is one field at the strip's start (#4887, <code>static/table-filter.js</code>), <code>.nk-data-table-find</code>: each word typed must be found, with or without its accents, in what a cell says or in the column's <code>find(item)</code>, when it has words the cell has no room for, and is marked with a <code>mark</code>. <code>column:word</code> asks one column alone, named by its label as one word (<code>can-be-given:</code>) or by its id, in any language; the column's <code>.nk-data-table-filter</code>, in its header, writes it in the field, and its header has <code>data-filtered</code> while the field names it. <code>/</code> goes to the field from anywhere in the table, and from a column's header writes that column; ArrowDown and Enter go from it to the first row, and Escape clears it from the field, a row or a header, after a menu, a dialog or the ticks. Another language writes the column's name again. The table owns the text, keeps it with its state and says <code>4 of 5 Projects</code>; a screen declares its columns and has no filter code for the table. Where the list is rows, <code>rowsFilter(document, { id, lang, rows, filter, redraw })</code> of <code>static/table-filter.js</code> is the same field for the <code>.nk-pane-head</code>, on the same text, which the table's <code>filter</code> holds: <code>filter.keeps(item)</code> says which rows to draw, and <code>draw(left, all)</code>, once they are in place, marks the words (a column's own only in its piece of the row's line, which <code>writeLine(node, dotted([[column, text], ...]))</code> writes), says how many are left in <code>.nk-rows-said</code> over them and, with none, puts Clear the filter in the <code>.nk-pane-none</code>; with no number, for a list that is not there, it says nothing. <code>clearFilter()</code> shows every item, and <code>rest()</code> is what takes the focus when what held it is gone. With <code>own</code> (#4689) it is a list of the opened item's, in its card. The rows that stay have the themes' tones (#4754): <code>--nereus-table-edge</code> for the strip and the foot, <code>--nereus-table-head</code>, <code>--nereus-table-stripe</code> for a zebra row and <code>--nereus-table-rule</code> for the lines under the header and over the foot, from the first moment of a read; a theme without them gets the kit's greys. At the right end of the foot <code>.nk-data-table-display</code>, the sliders, opens Display options: a screen draws none of it. <code>onChange</code> hears each change, <code>state()</code> is what the table shows and <code>restore(saved)</code> brings it back: a screen keeps it with <code>trail.keepView(name, value)</code> and reads it once with <code>trail.view(name)</code> (<code>back.js</code>), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view</td>
 </tr>
 <tr>
 <td>List's pane</td>
@@ -9790,6 +9826,7 @@
 <ul>
 <li><strong>The skeleton needs the boxes.</strong> The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from <code>placeholder()</code> of <code>environments.js</code>, Status from <code>placeholder()</code> and <code>detailPlaceholder()</code> of <code>status.js</code>, through the same code that draws the data.</li>
 <li><strong>Never on a refresh.</strong> A frame that already shows data keeps it while it reads again.</li>
+<li><strong>The shell has one of its own, for a screen it does not know yet</strong> (#4512). A link to a Reef's screen opens before the portal has read which Reefs are installed: until then the shell shows the title, where it has the word of that address, and the kit's skeleton in the place of a list's rows (the template <code>opening</code> of <code>index.html</code>). It never shows Status or the Home in between, and the address stays as it was asked. The same rows wait in the screen's panel until its module is read. When the read fails, Try again takes their place.</li>
 <li><strong>Draw the data first, then take the attribute away.</strong> <code>loading(frame, false)</code> reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.</li>
 </ul>
 <table>

@@ -693,6 +693,8 @@ def test_an_old_route_of_an_organization_me_does_not_list_switches_to_none(still
   opened, expect = still_page
   stand = Stand()
   page = opened(stand, DESK, "light", NOW, f"#/organizations/org-zzzzzzzzzz/teams/{PAYMENTS}")
+  # The end of the start, however slow the machine: the address is changed before the Teams are shown (#4512).
+  page.locator("#teams:not([hidden])").wait_for(timeout=120000)
   expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")
   expect(page.locator("#app-title")).to_have_text("payments")
   # The Organization /v1/me does not list is never kept as the current one.

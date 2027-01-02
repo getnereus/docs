@@ -5,15 +5,15 @@
  "line": "A kind's list on a desktop, sorted, paged, and acted on by ticking rows.",
  "drawing": "<span class=\"nds-box\"> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> <span class=\"nds-row\"><span class=\"nds-grow\"><span class=\"nds-bar\"></span></span><span class=\"nds-grow\"><span class=\"nds-bar nds-short\"></span></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.12.0",
+ "version": "0.14.0",
  "proposed": {
   "by": "ellie",
-  "date": "2026-12-31"
+  "date": "2027-01-01"
  },
  "mockup": "docs/specs/portal-pattern/desktop-table.html",
  "modules": [
   "controllers/nereus-portal/static/data-table.js",
-  "controllers/nereus-portal/static/column-filter.js",
+  "controllers/nereus-portal/static/table-filter.js",
   "controllers/nereus-portal/static/item-header.js",
   "controllers/nereus-portal/static/delete-several.js",
   "controllers/nereus-portal/static/split.js",
@@ -22,7 +22,7 @@
   "controllers/nereus-portal/static/prefs.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "A bordered card of one-line rows at the whole width of the frame. A header sorts by its column and filters by it, the foot pages, and a name is the link to the item's own screen. A checkbox ticks a row, and a strip on top of the card says what is ticked. The strip's right end holds the list's commands: what makes something, or what acts on the ticked rows. A frame asks for it with splitFrame's list \"table\"; in a window under 840 px the same list is rows.",
+ "summary": "A bordered card of one-line rows at the whole width of the frame. A header sorts by its column, one field over them all filters, the foot pages, and a name is the link to the item's own screen. A checkbox ticks a row, and a strip on top of the card says what is ticked. The strip's right end holds the list's commands: what makes something, or what acts on the ticked rows. A frame asks for it with splitFrame's list \"table\"; in a window under 840 px the same list is rows.",
  "usage": {
   "when": [
    "A screen that lists the items of a kind, in a window of 840 px or more.",
@@ -42,8 +42,8 @@
    "gone-selected: a ticked item that a read no longer brings stays counted, said as gone, until the selection is cleared, and one that exists outside the list drawn as not in it; one made again under its name is another, and not ticked.",
    "own: a list of the opened item's, inside its card (#4689): each text whole, on as many lines as it takes, no link, and a foot only past 25 rows.",
    "zebra: every second row on a ground of its own, on until turned off in Display options; a row under the pointer has lines above and below, a ticked one its bar.",
-   "filtered: the icons of the columns that filter are filled, the strip says how many are left of how many (4 of 5 roles) and offers Clear filters, also with no row left; a list whose strip is not there gets it while a filter is on.",
-   "filter-open: the box under a column's icon, a text to type or, for a column of a few known words, its values to tick; the rows change while the person types. The header grows to hold a text's box, so the row it finds is whole and one press opens it: the rows move once as it opens and once as it closes, never by a letter typed. A box of values is over the rows, as is any box in a window too short for it and a row.",
+   "filtered: each word typed is found in any column, or in the one it names (from:platform), and is marked in the rows; the strip says how many are left of how many (4 of 5 roles). A column the field names has its icon filled and its name in bold, also with no pointer on it.",
+   "none-found: no row holds every word; one sentence where the rows would be, with Clear the filter.",
    "empty: no item at all, said in one sentence where the rows would be.",
    "loading: the first read, three rows of the kit's skeleton between the strip, the headers and the foot, which have their tones from the first moment; the foot's words come with the rows."
   ],
@@ -51,9 +51,10 @@
    "At the right end of the foot, the sliders, named Display options in a tooltip and for a screen reader: a menu over the foot with how every table looks, kept in this browser; today Zebra rows alone. A table of one page keeps its foot for them; an item's own short list has no foot, and follows the same choice.",
    "The rows that stay have tones of their own, told from the data in both themes (--nereus-table-edge, -head, -stripe and -rule): the strip and the foot one, the header row another, a zebra row a third, a line under the header and over the foot.",
    "The first column: the item's name, a link, with a chip after it only for a state that asks for something. In a tree (#4695) the names above the item come before its own, quiet, in the same link (payments / payments-api), and are cut before it; the sort by name follows the whole path.",
-   "Beside each header's sort, a small icon (24 px) that opens the column's filter, named Filter by State, and Filter by State, now Ready once it filters, in its tooltip too. The filters of several columns apply together, with the chips over the table. The values offered are those of the items read, in the screen's words.",
-   "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters.",
-   "The strip: how many items there are when none is ticked (5 roles, or 2 of 5 roles with Clear filters beside it), also in a list whose rows are never ticked, which is not told to tick them; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened.",
+   "First in the strip, the filter: one field (Filter roles), 340 px wide or what the strip has left, never under 150, with Esc said and a button that clears once it has a text. A word is found with or without its accents, in any case; words apart must all hold, with the chips over the table.",
+   "In each column's header an icon named Filter by State, and Filter by State, a filter is on once the field names it. It writes the column in the field (state:), or selects the word it has there. It shows with the pointer on the header or the focus in it, and always on a touch screen or while it filters. A column is written by its label, as one word, or by its id; a word with a : that names no column is searched as it is.",
+   "A cell: a few words, a number or a state chip, one line; what is cut shows whole in its tooltip. A name made of several parts, as hello@dev/source (#3746), is never cut: it takes the lines it needs. Where the columns are declared by the kind (fit, #4694) each is as wide as its longest words ask, up to 32 letters.",
+   "The strip: how many items there are when none is ticked (5 roles, or 2 of 5 roles with a filter on), also in a list whose rows are never ticked; else how many are, then what the person should know of them. Too tight even with More, it shortens to its first part (2 selected), the whole in its tooltip and for a screen reader; why something was not deleted is never shortened.",
    "The count is of the rows a chip over the table chose: with no live Environment and 2 expired, 0 Environments under Live and 2 Environments under Expired. A Project's Environments and Teams say no count when they could not be read.",
    "The strip's right end, the list's commands as small buttons (32 px): with nothing ticked those that make something, with rows ticked those on the selection, the main one last. What does not fit goes into More, the item header's way and word.",
    "The foot: rows per page, which rows show and of how many, the pages, and at its left one sentence on what the list lacks. In a frame under 1008 px it is one line in every language: which rows show is the numbers alone (1 to 25 of 60), the whole sentence for a screen reader."
@@ -64,15 +65,18 @@
    "Ask can-i of a row as it is ticked, and leave out of an action those it says no to, counted; or, where the rights are asked ahead, of the page's rows, and give a checkbox only to those it allows, with no checkboxes when there is none; until the first answer keep their room, empty.",
    "List the names before several are deleted, then what became of each; those that failed stay ticked with why, which the strip says in words.",
    "Mark the column a narrow frame can do without as wide; one that sorts or filters the table stays.",
-   "Close a column's box on Enter, Escape and a press outside, with the focus back on its icon, and keep it, its text and the focus across a read.",
-   "Go from the text of a filter to the first name found on ArrowDown, which closes the box; with no row found the focus stays in the text.",
-   "Say on the column what its filter does (choose, for values to tick; find, for words the cell has no room for); a screen has no filter code of its own.",
+   "Keep the field, its text, its cursor and the focus across a read.",
+   "Go to the filter with / from anywhere in the table, and from it to the first row with ArrowDown or Enter; ArrowUp on the first row goes back, and / on a column's header writes that column. Escape clears the filter from the field, a row or a header, with the focus where it was; a menu, a dialog and the ticks each take it first, and on an empty field it goes to the first row.",
+   "On a phone, where the same list is rows, give them the same field (rowsFilter, static/table-filter.js), 44 px high, with its keys, its marks, its Clear the filter and the count over them. It is one text on both sides of 840 px.",
+   "Read the count aloud once the typing rests, from one place; the foot's rows are read aloud when the person turns the page.",
+   "Write a column of the filter again in the language chosen, so that it still names it.",
+   "Say on the column the words the filter reads beside the cell's own (find); a screen has no filter code of its own.",
    "Fill one button in the strip, the kind's own New; the buttons are the actions of the screen's heading, which the shell draws as the FAB (fab) once the list is rows."
   ],
   "dont": [
    "Give a row an action of its own; an item is changed in its own screen, and the strip acts on the ticked ones.",
-   "Hide the strip when nothing is ticked and something may be; the rows would move at the first tick. Only a list with nothing to tick and no command has none.",
-   "Put a command of the list, or a filter's field, over the table; the strip and the headers are their places. Only chips that choose which items are listed, as Live and Expired, stand there.",
+   "Hide the strip, which has the filter in every list; the rows would move when it comes.",
+   "Put a command of the list, or its filter, over the table; the strip is their place. Only chips that choose which items are listed, as Live and Expired, stand there.",
    "Show an unread value as zero or as nobody; its cell has a dash.",
    "Disable the page button that was just pressed; at an end it keeps the focus and does nothing."
   ]

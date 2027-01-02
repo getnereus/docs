@@ -6489,6 +6489,8 @@ Next steps:
   nereus authentication token get source --workload hello --environment dev
 ```
 
+In the portal it is **New token**, on the Authentication screen, under **Security**: it asks for the name, the repository, the permissions, the Workload and the Environment, and shows this command. Who may not create one sees no button.
+
 A new token replaces the file every hour, and nothing restarts. A token already read works until its hour ends, also after a delete.
 
 The Mandate's `allow` names `nereus-system` for these tokens, as in `--param allow=nereus-system:example/app:contents=read`. That entry is for every token given to any Workload, in every Environment, and for the platform's own: it cannot name one Workload.
@@ -6565,9 +6567,11 @@ catalog  nereus-system  example/app  contents=read  github   1h       Ready
 source   hello@dev      example/app  contents=read  github   52m      Ready
 ```
 
-The portal lists these Tokens under **Security**, in **Authentication**, where who may creates, edits and deletes them. An opened one says what it reaches, when it expires, the Secret that holds it by name and why it is not Ready.
+The portal lists these Tokens under **Security**, in **Authentication**, the platform's own and those given to a Workload. An opened one says what it reaches, when it expires and why it is not Ready, never its value.
 
-These are the platform's own. A Token given to a Workload, or of another namespace, is not in the portal: the CLI creates and deletes it, and `--namespace` lists those of another namespace here.
+One given to a Workload says `hello@dev` to who may see that Workload and that Environment, and to anyone else only that it is given. **New token** makes one. It never changes: who may deletes it.
+
+One of the platform's own is made here, and edited and deleted there too. Opened, it also names the Secret that holds it. One of another namespace is not in the portal: `--namespace` lists it here.
 
 ### invitation-create
 
@@ -10177,6 +10181,154 @@ nereus notifications preference set \
 Next steps:
 
   nereus notifications preference get
+```
+
+# packages
+
+Source: https://docs.getnereus.dev/reference/reefs/packages.md
+
+Every command of the packages Reef: what is packaged, where it is served and which version is published.
+
+## Commands
+
+- [`nereus reef apply packages`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#reef-apply) The packages Reef: Package, Server and Release
+- [`nereus packages server create pypi`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#server-create) A Server is a URL that never changes
+- [`nereus packages create example-sdk`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#create) A Package says what, and on which Server
+- [`nereus packages release create example-sdk-0-16-0`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#release) A Release is a candidate, then published
+- [`nereus packages apply`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#change) What cannot be called back asks for the name
+
+## Examples
+
+### reef-apply
+
+Opt-in, and the same command upgrades a Reef applied before it had kinds.
+
+```bash
+nereus reef apply packages
+```
+
+``` { .text .output title="output" }
+✓ core/reefs/packages 0.1.0 created (packages.getnereus.dev/v1alpha1: packages, releases, servers)
+
+Next steps:
+
+  nereus packages --help
+  nereus nereid apply <nereid> --reef packages
+```
+
+### server-create
+
+A public one needs the right to create a Route too.
+
+```bash
+nereus packages server create pypi \
+  --owner project/core \
+  --type pypi \
+  --url https://pypi.example.com \
+  --access public \
+  --backend static \
+  --bucket packages-pypi \
+  --record https://github.com/example/pypi
+```
+
+``` { .text .output title="output" }
+✓ server pypi created (mandate: packages-eupompe, nereid: eupompe)
+
+Next steps:
+
+  nereus packages server get pypi
+```
+
+A backend its Nereid does not serve is said, never Ready.
+
+```bash
+nereus packages server list
+```
+
+``` { .text .output title="output" }
+NAME      OWNER         TYPE  URL                       ACCESS  BACKEND   STATUS            AGE
+pypi      project/core  pypi  https://pypi.example.com  public  static    Serving           3d
+pypi-org  project/core  pypi  https://pypi.org          public  external  BackendNotServed  3d
+```
+
+### create
+
+```bash
+nereus packages create example-sdk \
+  --owner project/core \
+  --type pypi \
+  --server pypi \
+  --name example-sdk \
+  --audience people
+```
+
+``` { .text .output title="output" }
+✓ package example-sdk created
+
+Next steps:
+
+  nereus packages package get example-sdk
+```
+
+### release
+
+With no --owner, the first package's owner.
+
+```bash
+nereus packages release create example-sdk-0-16-0 \
+  --version 0.16.0 \
+  --package example-sdk
+```
+
+``` { .text .output title="output" }
+✓ release example-sdk-0-16-0 created (candidate)
+
+Next steps:
+
+  nereus packages release get example-sdk-0-16-0
+```
+
+No file is pushed: one that is not in the record is refused.
+
+```bash
+nereus packages release publish example-sdk-0-17-0
+```
+
+``` { .text .output title="output" }
+✗ packages/releases/example-sdk-0-17-0 cannot be published: NotInRecord: the record holds no file of example-sdk 0.17.0
+  This publishes files its server's record already holds, and pushes none: put them in the record, then wait for it to be Ready:
+  nereus packages release get example-sdk-0-17-0
+  Nothing was changed.
+```
+
+### change
+
+One file with the three kinds: Servers first, then Packages, then Releases.
+
+```bash
+nereus packages apply \
+  --from-file packages.yaml
+```
+
+``` { .text .output title="output" }
+✓ packages/servers/pypi created
+✓ packages/packages/example-sdk created
+
+Next steps:
+
+  nereus packages server list
+  nereus packages package list
+```
+
+A private Server made public, in a script.
+
+```bash
+nereus packages apply \
+  --from-file oci.yaml
+```
+
+``` { .text .output title="output" }
+✗ packages/servers/oci: anyone will read every package of https://oci.example.com, and a copy already taken cannot be called back. Give the server's name to confirm: --confirm oci. Nothing was changed.
 ```
 
 # portal
@@ -13823,7 +13975,7 @@ this.root.innerHTML = `${kit}<link rel="stylesheet" href="${new URL("screen.css"
 | Fold | `.nk-fold`: a text button that opens folded rows ("Show 2 expired") |
 | Buttons | `.nk-button` (outlined), `.nk-button[data-tone="error"]` (outlined, an action that ends something: Sign out, #2952), `.nk-button[data-variant="text"]`, `.nk-button[data-variant="filled"]`, `.nk-button[data-variant="tonal"]` (the second of two actions, `data-tone="ok"` for the one that finishes), `data-size="large"` for one or two actions pressed without looking (`data-confirm="true"` while it asks for a second press, #4178; 96 px high, 72 px from a window of 840 px; #4012, `nds/components/button`), `.nk-fab`; a `.nk-button[aria-busy="true"]` turns a ring before its words while its write runs, and a disabled one is dimmed (#3516, NDS AF1) |
 | Settings row | `.nk-setting`: a label and a line, with a control at the end, or under the label when the row is too narrow for both |
-| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, applied at once; the chosen one wears a chosen chip's teal, which slides to it from the one pressed before (`static/segmented.js`, on a page that loads it) |
+| Segmented choice | `.nk-segmented` with `role="group"` and a name: a `<button aria-pressed>` per option, two to five short words, all as wide as the widest while there is room, applied at once; the chosen one wears a chosen chip's teal, which slides to it from the one pressed before (`static/segmented.js`, on a page that loads it) |
 | Switch | `.nk-switch`: a `button` with `role="switch"` and `aria-checked`, the control of an on-or-off setting (#2951) |
 | Refresh line | `.nk-refresh` (#3510, the NDS's `refresh`): a dot, `.nk-refresh-text` saying how old the data is, `.nk-refresh-retry` after a failure and a `.nk-icon-action` that turns while `aria-busy`; `data-state` is `live`, `manual`, `updating`, `failed` or `offline`. `.nk-refresh-pull` is the pull's mark on a phone. The shell draws both (`refresh.js`) from a screen's `live`, `liveFrame` and `refresh()`; a screen draws none |
 | FAB and speed dial | `.nk-fab-menu` (#3509, the NDS's `fab`): a `.nk-fab-menu-items` (`role="menu"`) of `.nk-fab-menu-item` choices (a label each, 44 px, no icon) over its `.nk-fab`, always the round 56 × 56 plus with no label; `data-open` turns the plus into a close in ink over a scrim; `.nk-fab[aria-busy="true"]` shows a spinner. The extended FAB of #3153 is retired (owner, 2026-12-20). The shell draws it from a screen's `actions`, and leaves it out while the screen says `list: "table"` (#4690); a screen draws none |
@@ -13921,7 +14073,7 @@ A kind that declares its `sentence` opens in tabs instead (#4867, `static/item-t
 - **A tab per kind that names it:** each `reference` with `used` whose `to` is this kind, counted.
 - **Details:** every field, what the item points at, and its lists.
 
-Each `command` is a part of the panel Commands, at the top right. The open tab is in the address (`?tab=`).
+Each `command` is a part of Commands, the terminal at the top right: a large dialog headed by the item's name, and on a phone a panel. The open tab is in the address (`?tab=`).
 
 ```yaml
 sentence:
@@ -14191,7 +14343,7 @@ Another element with widths of its own gets them from `measure(element, steps)`,
 | Piece | Markup |
 | --- | --- |
 | Frame | `.nk-split` with `data-pane` (`list` or `item`), `data-panes` (`one` or `two`), `data-wide`, `data-width` (the widths reached), `data-density` (`comfortable` or `compact`) and, when asked for with `splitFrame(frame, { list: "table" })`, `data-list` (`table` or `rows`, #4687): one pane at every width, the list a table where two would fit |
-| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked. With none ticked it says how many items there are, in the words of the table's `things(n)`, also in a list with no `select` whose strip is there for its commands (#4782). The strip's right end is the one place of the list's commands (#4766): `.nk-data-table-tools`, the `actions` that make something, or `.nk-data-table-acts`, what acts on the ticked rows, the main one last; what does not fit goes into a More button, as in the item's bar, and then the strip's sentence shortens; while rows are ticked it has `data-ticks` and a ground of its own; with `offers(item)` (#4694) only a row the person may act on has a checkbox, and a page with none has a strip only for its commands. Where the items drawn are a part of what exists, `draw` takes the whole as `every` (#4695), and a tick outside the list is said as not in it, never as gone. A column's `chip(item)` draws a state chip as the cell, and `fit` gives each column the width its longest words ask for. On the first column `lead(item)` (#4695) gives the names above an item, drawn quiet before its own in the same link, and `hint(item)` the link's title, where it goes. `deleteSeveral` of `static/delete-several.js` asks with the names, with `lineOf` what goes with each, sends one call each and says what became of each; with `none` it only says why nothing ticked can go, with no Delete. Each column filters in its own header (#4767, `static/column-filter.js`): `.nk-data-table-filter`, the icon beside the sort, opens `.nk-data-table-box` with a text to find, with or without its accents, in what the cell says, and in the column's `find(item)` when it has words the cell has no room for; a column with `choose(item)`, a value's key that no language changes, offers its values to tick instead. While a text's box is open the header grows by its height (`--nk-filter-room`, set by the table), so the box covers no row, and ArrowDown goes to the first name found (#4808). The table owns the filters, keeps them with its state, says `4 of 5 Projects` and offers Clear filters in the strip; a screen declares its columns, has no filter code for the table, and its `.nk-find` field shows with the rows alone, each side of 840 px with the filter it shows. `clearFilters()` shows every item, and `rest()` is what takes the focus when what held it is gone. With `own` (#4689) it is a list of the opened item's, in its card. The rows that stay have the themes' tones (#4754): `--nereus-table-edge` for the strip and the foot, `--nereus-table-head`, `--nereus-table-stripe` for a zebra row and `--nereus-table-rule` for the lines under the header and over the foot, from the first moment of a read; a theme without them gets the kit's greys. At the right end of the foot `.nk-data-table-display`, the sliders, opens Display options: a screen draws none of it. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filters and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
+| Data table | `dataTable(document, {...})` of `static/data-table.js` (#4687, NDS `data-table`) draws `.nk-data-table` in `.nk-pane-rows`; the screen draws it while `frame.table()` says so, and its rows otherwise. With `select` (#4688) its rows are ticked: `.nk-data-table-strip`, on top of the card and always there, says what is ticked. With none ticked it says how many items there are, in the words of the table's `things(n)`, also in a list with no `select` (#4782). The strip's right end is the one place of the list's commands (#4766): `.nk-data-table-tools`, the `actions` that make something, or `.nk-data-table-acts`, what acts on the ticked rows, the main one last; what does not fit goes into a More button, as in the item's bar, and then the strip's sentence shortens; while rows are ticked it has `data-ticks` and a ground of its own; with `offers(item)` (#4694) only a row the person may act on has a checkbox, and a page with none has no checkboxes. Where the items drawn are a part of what exists, `draw` takes the whole as `every` (#4695), and a tick outside the list is said as not in it, never as gone. A column's `chip(item)` draws a state chip as the cell, and `fit` gives each column the width its longest words ask for. On the first column `lead(item)` (#4695) gives the names above an item, drawn quiet before its own in the same link, and `hint(item)` the link's title, where it goes. `deleteSeveral` of `static/delete-several.js` asks with the names, with `lineOf` what goes with each, sends one call each and says what became of each; with `none` it only says why nothing ticked can go, with no Delete. The filter is one field at the strip's start (#4887, `static/table-filter.js`), `.nk-data-table-find`: each word typed must be found, with or without its accents, in what a cell says or in the column's `find(item)`, when it has words the cell has no room for, and is marked with a `mark`. `column:word` asks one column alone, named by its label as one word (`can-be-given:`) or by its id, in any language; the column's `.nk-data-table-filter`, in its header, writes it in the field, and its header has `data-filtered` while the field names it. `/` goes to the field from anywhere in the table, and from a column's header writes that column; ArrowDown and Enter go from it to the first row, and Escape clears it from the field, a row or a header, after a menu, a dialog or the ticks. Another language writes the column's name again. The table owns the text, keeps it with its state and says `4 of 5 Projects`; a screen declares its columns and has no filter code for the table. Where the list is rows, `rowsFilter(document, { id, lang, rows, filter, redraw })` of `static/table-filter.js` is the same field for the `.nk-pane-head`, on the same text, which the table's `filter` holds: `filter.keeps(item)` says which rows to draw, and `draw(left, all)`, once they are in place, marks the words (a column's own only in its piece of the row's line, which `writeLine(node, dotted([[column, text], ...]))` writes), says how many are left in `.nk-rows-said` over them and, with none, puts Clear the filter in the `.nk-pane-none`; with no number, for a list that is not there, it says nothing. `clearFilter()` shows every item, and `rest()` is what takes the focus when what held it is gone. With `own` (#4689) it is a list of the opened item's, in its card. The rows that stay have the themes' tones (#4754): `--nereus-table-edge` for the strip and the foot, `--nereus-table-head`, `--nereus-table-stripe` for a zebra row and `--nereus-table-rule` for the lines under the header and over the foot, from the first moment of a read; a theme without them gets the kit's greys. At the right end of the foot `.nk-data-table-display`, the sliders, opens Display options: a screen draws none of it. `onChange` hears each change, `state()` is what the table shows and `restore(saved)` brings it back: a screen keeps it with `trail.keepView(name, value)` and reads it once with `trail.view(name)` (`back.js`), so a reload finds the table's page, sort, filter and ticks. What is kept is the signed-in account's alone: another one on the same tab never gets it. The scroll is not kept: the row last seen is scrolled into view |
 | List's pane | `.nk-pane-list`, with its own scroll: `.nk-pane-head`, `.nk-pane-rows` and an optional `.nk-pane-foot` |
 | List's head | `.nk-pane-summary` (a `.nk-dot` in the tone, a `b` title, `.nk-pane-summary-line` and a refresh `.nk-icon-action`), `.nk-find` (the filter field) and `.nk-chips` with a `.nk-chip-count` in each chip. The field and the chips fold with the button `splitFrame` adds to a head, right under its `.nk-pane-list`, that holds a filter field when the frame is made; with no `.nk-pane-summary` the refresh line takes the button (#4013, `static/list-head.js`, `nds/components/list-head`), and the first chip of a group is its default. The two are moved into a `.nk-filter-fold`, which goes up and comes down with the list (#4400), so a screen finds them by id or class, never as children of the head. A summary drawn again whole goes in a `.nk-pane-summary-text` inside the `.nk-pane-summary` |
 | Row | `.nk-pane-row`, a `button` or a link, `aria-current="true"` when chosen: `.nk-pane-row-tile`, `.nk-pane-row-name`, a `.nk-state-chip` (or a `.nk-item-state`) and `.nk-pane-row-meta`, one line; `.nk-group-title` over each group and `.nk-pane-none` when nothing matches |
@@ -14274,6 +14426,7 @@ settle(pane);           // a row was chosen: the pane fades in
 
 - **The skeleton needs the boxes.** The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from `placeholder()` of `environments.js`, Status from `placeholder()` and `detailPlaceholder()` of `status.js`, through the same code that draws the data.
 - **Never on a refresh.** A frame that already shows data keeps it while it reads again.
+- **The shell has one of its own, for a screen it does not know yet** (#4512). A link to a Reef's screen opens before the portal has read which Reefs are installed: until then the shell shows the title, where it has the word of that address, and the kit's skeleton in the place of a list's rows (the template `opening` of `index.html`). It never shows Status or the Home in between, and the address stays as it was asked. The same rows wait in the screen's panel until its module is read. When the read fails, Try again takes their place.
 - **Draw the data first, then take the attribute away.** `loading(frame, false)` reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.
 
 | While `data-loading` is set | On arrival |
@@ -16319,7 +16472,7 @@ A chip says how far a feature is: `built` is code on `main`, `planned` has an is
 | catalog | `Workload`, `Package`, `WorkloadType` and `PackageType`. [ADR 0016](https://docs.getnereus.dev/adr/0016-catalog-reef/) | [built] |
 | database | A PostgreSQL per Database. [ADR 0017](https://docs.getnereus.dev/adr/0017-resource-reefs/) | [built] |
 | storage | An S3 Bucket and its binding Secret: a SeaweedFS bucket with a key of its own (the opt-in `seaweedfs` Nereid), a Versity Gateway bucket, write-once with S3 Object Lock when the Bucket asks (the opt-in `versity` Nereid, placed by the capability `storage.<domain>/object-lock`), or the reference Nereid's placeholder; with `--read-key`, a second key that only reads ([#4120](https://github.com/getnereus/nereus/issues/4120) (a Bucket has a second key that only reads)). [#3600](https://github.com/getnereus/nereus/issues/3600), [#3601](https://github.com/getnereus/nereus/issues/3601) | [built] |
-| packages | The files of a public package host, each proved by its sha256 against the host's public record before it is served, with the opt-in `eupompe` Nereid ([#4890](https://github.com/getnereus/nereus/issues/4890) (the packages Reef's Nereid)); no kind yet, and not on the instance. [ADR 0045](https://docs.getnereus.dev/adr/0045-packages-reef/) | [built] |
+| packages | The files of a public package host, each proved by its sha256 against the host's public record before it is served, with the opt-in `eupompe` Nereid ([#4890](https://github.com/getnereus/nereus/issues/4890) (the packages Reef's Nereid)). Its kinds `Server`, `Package` and `Release` say where a package is served and which version is published, read with no credential before it is said ([#4933](https://github.com/getnereus/nereus/issues/4933) (the packages Reef has its three kinds)); no file is pushed, no Route made and no version yanked by them yet. [ADR 0045](https://docs.getnereus.dev/adr/0045-packages-reef/) | [built] |
 | data | A `Product` per ODCS v3.2.0 contract, checked by the Nereus API (the official JSON Schema, an owner Team, a classification on every column, no servers block), and an `Access` to read one, held by a Gate until an approver of the owner Team grants it, with the reference Nereid only; its credential comes from the Nereid of the product's tables. `nereus data product describe` prints its fields in one compact answer, each column with its type, description and allowed values, the same through the API and the MCP tool `data_product_describe`, with no row and so with no `Access`. `nereus data send` sends its records through the Nereus API, which checks each against the contract and names a refused one by its line. `nereus data query` runs the fixed queries of `nereus-checks` for whoever holds a granted `Access` of their own, and for nobody else; `nereus data read` gives the rows of a product's table, a page of at most 100 at a time, by the same rule. `nereus data event` sends and lists what its runs do now, on a Topic of the messaging Reef, and the query `running` adds them up; the portal's Checks screen shows them live, and the runs already recorded in its History tab. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | tables | A `Table` per table of a data `Product`: its columns the contract's, its database the Mandate's, its rows only what `nereus data send` brings; one that holds rows is deleted only with its name given again. In a PostgreSQL `Database` with the opt-in `panope` Nereid, which also gives each `Granted` `Access` a role that only reads, and ends it with its open sessions; the reference Nereid makes no table. [ADR 0043](https://docs.getnereus.dev/adr/0043-data-reefs/) | [built] |
 | messaging | Topics and queues on NATS. [ADR 0019](https://docs.getnereus.dev/adr/0019-messaging-reef/) | [built] |

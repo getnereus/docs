@@ -10,7 +10,7 @@ import pathlib
 
 import pytest
 
-import column_filter
+import table_filter
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -271,8 +271,8 @@ def test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it(still_page,
 
 
 def filtered(page, text):
-  """The table's own filter by name (#4767)."""
-  column_filter.typed(page.locator("#roles-rows .nk-data-table"), "Name", text)
+  """The table's own filter by name (#4887)."""
+  table_filter.typed(page.locator("#roles-rows .nk-data-table"), "Name", text)
 
 
 def many_stand(count=60):
@@ -381,7 +381,7 @@ def test_a_reload_brings_the_table_back_as_it_was_left(still_page):
       page.evaluate('() => window.history.replaceState(null, "", window.location.href)')
     page.reload()
     expect(status).to_have_text("Showing 26 to 50 of 60 (64 in all)")
-    column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-")
+    table_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-")
     expect(page.locator("#roles-rows [data-kind=role]").first).to_have_text("role-35")
     expect(tick(page, "role-30")).to_be_checked()
     expect(tick(page, "role-31")).not_to_be_checked()
@@ -438,11 +438,11 @@ def test_a_table_kept_is_never_another_account_s(still_page, way):
     page.reload()
   page.locator("#roles-split:not([data-loading])").wait_for()
   if way == "the same account":
-    column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-3")
+    table_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", "role-3")
     expect(strip(page).get_by_role("button", name="Delete 3 roles")).to_be_visible()
     return
-  expect(said(page)).to_have_text("64 roles · Tick rows to act on them")
-  column_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", None)
+  expect(said(page)).to_have_text("64 roles")
+  table_filter.kept(page.locator("#roles-rows .nk-data-table"), expect, "Name", None)
   expect(strip(page).get_by_role("button", name="Delete")).to_have_count(0)
   for word in ("role-3", "sub-ana"):
     page.wait_for_function(NOT_IN_THE_TAB, arg=word)
@@ -729,7 +729,7 @@ def deletes_of(stand):
 def test_the_strip_is_always_there_and_says_what_is_ticked(still_page, scheme):
   opened, expect = still_page
   page = opened_on(opened, roles_stand(own=[*OWN, *MINE[1:]]), DESK, scheme=scheme)
-  expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
+  expect(said(page)).to_have_text("8 roles")
   expect(strip(page).locator("button:visible")).to_have_text(["New binding", "New role"])
   top = page.locator("#roles-rows .nk-data-table-scroll").bounding_box()["y"]
   tick(page, "auditor").check()
@@ -746,7 +746,7 @@ def test_the_strip_is_always_there_and_says_what_is_ticked(still_page, scheme):
   page.evaluate("document.activeElement && document.activeElement.blur()")
   baseline.matches(page, baseline.split_name("roles-ticked", DESK, scheme))
   strip(page).get_by_role("button", name="Clear selection").click()
-  expect(said(page)).to_have_text("8 roles · Tick rows to act on them")
+  expect(said(page)).to_have_text("8 roles")
   expect(page.locator("#roles-rows tbody input:checked")).to_have_count(0)
   expect(page.locator("#roles-rows thead input")).to_be_focused()
 
@@ -773,12 +773,12 @@ def test_the_header_ticks_the_page_and_the_ticks_stay_across_a_page_a_sort_a_fil
   expect(said(page)).to_contain_text("2 selected")
   filtered(page, "role-0")
   expect(tick(page, "role-02")).to_be_checked()
-  expect(said(page)).to_have_text("2 selected · 1 hidden by the filter · 2 of 2 can be deleted")
-  # No row is left and the header's checkbox takes no focus: what the strip says does.
+  expect(said(page)).to_have_text("2 selected · 1 hidden by the filter · 2 of 2 can be deleted · 9 of 64 roles")
+  # No row is left and the header's checkbox takes no focus: the filter's field does.
   filtered(page, "no such role")
-  expect(said(page)).to_have_text("2 selected · 2 hidden by the filter · 2 of 2 can be deleted")
+  expect(said(page)).to_have_text("2 selected · 2 hidden by the filter · 2 of 2 can be deleted · 0 of 64 roles")
   strip(page).get_by_role("button", name="Clear selection").click()
-  expect(said(page)).to_be_focused()
+  expect(strip(page).get_by_role("textbox")).to_be_focused()
 
 
 def test_a_read_moves_no_row_while_one_is_ticked_and_the_gone_one_stays_counted(still_page):
@@ -917,7 +917,7 @@ def test_several_that_all_go_end_in_the_green(still_page):
   page.locator('.nk-several [data-act="ok"]').click()
   green(page, expect, "Roles auditor, shipper deleted")
   names_are(page, expect, ["administrator", "builder", "developer", "environment-deployer", "team-lead"])
-  expect(said(page)).to_have_text("5 roles · Tick rows to act on them")
+  expect(said(page)).to_have_text("5 roles")
   expect(row(page, "builder")).to_be_focused()
   assert deletes_of(stand) == ["auditor", "shipper"]
 
@@ -931,7 +931,7 @@ def test_one_ticked_is_asked_about_as_in_its_own_screen(still_page):
   expect(dialog.locator(".nk-dialog-title")).to_have_text("Delete shipper?")
   dialog.locator('[data-act="ok"]').click()
   green(page, expect, "Role shipper deleted")
-  expect(said(page)).to_have_text("6 roles · Tick rows to act on them")
+  expect(said(page)).to_have_text("6 roles")
 
 
 def test_can_i_is_asked_of_a_role_as_it_is_ticked_once_per_owner(still_page):
@@ -1042,13 +1042,20 @@ def test_a_long_name_many_bindings_and_markup_stay_inside_and_are_text(still_pag
   page.wait_for_function("() => window.bad === undefined")
 
 
-def test_the_filter_reads_names_and_what_a_rule_says(still_page):
+@pytest.mark.parametrize("size", [PHONE, DESK])
+def test_the_filter_reads_names_and_what_a_rule_says(still_page, size):
+  """Also by its column, and though no row shows a rule's words."""
   opened, expect = still_page
-  page = opened_on(opened, roles_stand(), PHONE)
-  page.locator("#roles-filter").fill("deliveries")
-  names_are(page, expect, ["release-manager"])
-  page.locator("#roles-filter").fill("nothing like it")
-  expect(page.locator("#roles-rows .nk-pane-none")).to_have_text("No role matches the filter.")
+  page = opened_on(opened, roles_stand(), size)
+  field = page.locator("#roles-list .nk-data-table-find input:visible")
+  found = page.locator("#roles-rows [data-kind=role]" if size == PHONE else "#roles-rows tbody tr")
+  for text in ("deliveries", "gives:deliveries"):
+    field.fill(text)
+    expect(found).to_have_count(1)
+    expect(found).to_contain_text("release-manager")
+  field.fill("nothing like it")
+  expect(found).to_have_count(0)
+  expect(page.locator("#roles-rows")).to_contain_text("No role matches the filter." if size == PHONE else "Nothing matches the filter.")
 
 
 def test_with_no_role_of_your_own_the_table_says_it_and_none_opens_alone(still_page):
@@ -1165,7 +1172,7 @@ def test_the_screen_speaks_portuguese(still_page):
   page.locator("#app-back").click()
   expect(page.locator("#roles-rows thead th[aria-sort]")).to_have_text(["Nome", "Origem", "Dá", "Bindings", "Pode ser dado"])
   expect(page.locator("#roles-rows .nk-data-table-foot")).to_contain_text("Mostrando 1 a 6 de 6")
-  expect(said(page)).to_have_text("6 papéis · Marque linhas para agir sobre elas")
+  expect(said(page)).to_have_text("6 papéis")
 
 
 # ---- New role, Edit role and Delete.
