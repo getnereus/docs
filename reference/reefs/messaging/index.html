@@ -9349,6 +9349,7 @@ Next steps:
 
   nereus messaging topic get tpc-7k3m9q2x4p
 </code></pre></div>
+<p>The portal shows the Reef under <strong>Network</strong>, in <strong>Messaging</strong>: a tab each for its topics, queues, readers and writers, with what each one is, what uses it and why it is not Ready.</p>
 <h3 id="topic-get">topic-get<a class="headerlink" href="#topic-get" title="Permanent link">&para;</a></h3>
 <p>Every detail of one topic.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>topic<span class="w"> </span>get<span class="w"> </span>orders
@@ -9490,6 +9491,7 @@ Next steps:
 
   nereus messaging reader get audit-feed --workload hello --environment dev
 </code></pre></div>
+<p>In the portal it is <strong>New reader</strong>, on an opened topic of the Messaging screen: it asks for the name, the Workload and the Environment, and shows this command. Who may not create one sees no button.</p>
 <h3 id="reader-get">reader-get<a class="headerlink" href="#reader-get" title="Permanent link">&para;</a></h3>
 <p>Every detail of one reader.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>reader<span class="w"> </span>get<span class="w"> </span>audit-feed<span class="w"> </span><span class="se">\</span>
@@ -9549,6 +9551,7 @@ Next steps:
 
   nereus messaging writer get billing --workload hello --environment dev
 </code></pre></div>
+<p>In the portal it is <strong>New writer</strong>, on the Writers tab of an opened queue of the Messaging screen: it asks for the subject too, and shows this command. Who may not create one sees no button.</p>
 <h3 id="writer-create-variable">writer-create-variable<a class="headerlink" href="#writer-create-variable" title="Permanent link">&para;</a></h3>
 <p>The Workload hello, in the Environment dev, publishes on the queue jobs with two variables.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>messaging<span class="w"> </span>writer<span class="w"> </span>create<span class="w"> </span>billing<span class="w"> </span><span class="se">\</span>

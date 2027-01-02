@@ -521,10 +521,10 @@ def test_the_readers_and_the_writers_are_listed_by_their_environment_and_filtere
 @pytest.mark.parametrize("plural, name, facts, fields, points, fixed", [
   ("readers", "dev/audit-feed", [("Topic", "orders"), ("Environment", "dev"), ("Secret", "audit-feed-reader")],
    [("Name", "dev/audit-feed"), ("Environment", "dev"), ("Topic", "orders"), ("Secret", "audit-feed-reader"), ("Mandate", "nats"), ("Created", re.compile("Dec 20, 2026"))],
-   ("topic/orders", "The topic it reads", f"#/messaging/topics/{ORDERS}"), "The CLI creates a reader, and it never changes."),
+   ("topic/orders", "The topic it reads", f"#/messaging/topics/{ORDERS}"), "A reader is created from its topic, and never changes."),
   ("writers", "staging/checkout", [("Queue", "jobs"), ("Its subject", "All of it"), ("Environment", "staging")],
    [("Name", "staging/checkout"), ("Environment", "staging"), ("Queue", "jobs"), ("Its subject", "All of it"), ("Secret", "checkout-writer"), ("Mandate", "nats"), ("Created", re.compile("Dec 21, 2026"))],
-   ("queue/jobs", "The queue it publishes on", "#/messaging/queues/jobs"), "The CLI creates a writer, and it never changes."),
+   ("queue/jobs", "The queue it publishes on", "#/messaging/queues/jobs"), "A writer is created from its queue, and never changes."),
 ])
 def test_one_opens_with_what_it_uses_and_the_name_of_its_secret(lists_page, size, plural, name, facts, fields, points, fixed):
   opened, expect = lists_page
@@ -646,9 +646,9 @@ def test_one_in_no_environment_opens_with_no_action_and_names_the_command(lists_
 
 @pytest.mark.parametrize("size", [PHONE, SHORT, DESKTOP])
 @pytest.mark.parametrize("plural, name, meta, facts, values, fixed, words, empty", [
-  ("readers", "dev/audit-feed", "dev · lê orders", ["Tópico", "Ambiente", "Secret"], ["orders", "dev", "audit-feed-reader"], "A CLI cria um leitor, e ele nunca muda.",
+  ("readers", "dev/audit-feed", "dev · lê orders", ["Tópico", "Ambiente", "Secret"], ["orders", "dev", "audit-feed-reader"], "Um leitor é criado a partir do seu tópico, e nunca muda.",
    "O código que lê por ele para. O tópico orders guarda as suas mensagens.", "Um leitor deixa o código de um Ambiente ler um tópico."),
-  ("writers", "staging/checkout", "staging · escreve em jobs · Todos", ["Fila", "O subject dele", "Ambiente"], ["jobs", "Todos", "staging"], "A CLI cria um escritor, e ele nunca muda.",
+  ("writers", "staging/checkout", "staging · escreve em jobs · Todos", ["Fila", "O subject dele", "Ambiente"], ["jobs", "Todos", "staging"], "Um escritor é criado a partir da sua fila, e nunca muda.",
    "O código que publica por ele para. A fila jobs guarda as suas mensagens.", "Um escritor deixa o código de um Ambiente publicar em uma fila."),
 ])
 def test_the_readers_and_the_writers_in_portuguese(lists_page, size, plural, name, meta, facts, values, fixed, words, empty):

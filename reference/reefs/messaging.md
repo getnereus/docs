@@ -79,6 +79,8 @@ Next steps:
   nereus messaging topic get tpc-7k3m9q2x4p
 ```
 
+The portal shows the Reef under **Network**, in **Messaging**: a tab each for its topics, queues, readers and writers, with what each one is, what uses it and why it is not Ready.
+
 ### topic-get
 
 Every detail of one topic.
@@ -281,6 +283,8 @@ Next steps:
   nereus messaging reader get audit-feed --workload hello --environment dev
 ```
 
+In the portal it is **New reader**, on an opened topic of the Messaging screen: it asks for the name, the Workload and the Environment, and shows this command. Who may not create one sees no button.
+
 ### reader-get
 
 Every detail of one reader.
@@ -363,6 +367,8 @@ Next steps:
 
   nereus messaging writer get billing --workload hello --environment dev
 ```
+
+In the portal it is **New writer**, on the Writers tab of an opened queue of the Messaging screen: it asks for the subject too, and shows this command. Who may not create one sees no button.
 
 ### writer-create-variable
 

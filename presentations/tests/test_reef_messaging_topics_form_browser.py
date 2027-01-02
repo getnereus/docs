@@ -151,7 +151,7 @@ def test_two_topics_of_one_name_are_made_told_apart_and_each_edited_and_deleted_
   go(page)
   make(page, expect, second, "project/acme/billing")
   assert stand.sent == [("POST", "topics", {"name": "orders", "spec": {"owner": SHOP, "maxAge": "30d"}}), ("POST", "topics", {"name": "orders", "spec": {"owner": BILLING}})]
-  assert [each["owner"] for each in stand.asked if each["verb"] == "create" and each["reef"] == "messaging"][-2:] == [SHOP, BILLING]
+  assert [each["owner"] for each in stand.asked if each["verb"] == "create" and (each["reef"], each["kinds"]) == ("messaging", "topics")][-2:] == [SHOP, BILLING]
 
   go(page)
   expect(deletes.rows(page)).to_have_text(["orders", "orders"])

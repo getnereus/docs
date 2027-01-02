@@ -12,6 +12,7 @@
 import { askBy, busy, commandButton, commandModal, commandsPanel, confirm, createBy, deleteBy, field, legend, menu, modal, putBy, questionBy, refused, settle as settled, sheet, snack } from "./actions.js";
 import { dataTable } from "./data-table.js";
 import { deleteSeveral } from "./delete-several.js";
+import { GIVEN, GIVERS, givenTo, rightsTo, unseen } from "./credential-form.js";
 import { landed } from "./form-dialog.js";
 import { icon } from "./icons.js";
 import { itemHeader } from "./item-header.js";
@@ -45,7 +46,7 @@ export { said, valueAt };
 
 const TEXT = {
   en: {
-    yes: "Yes", no: "No", name: "Name", environment: "Environment", nowhere: "Not in an Environment", allows: { only: "The platform only", platform: "the platform", others: "others not shown" }, keeps: (what) => `It also allows ${what}: that stays.`, where: "Where it runs", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created",
+    yes: "Yes", no: "No", name: "Name", environment: "Environment", nowhere: "Not in an Environment", unseen: "Given to a Workload you may not see", unseenText: "It is given to a Workload you may not see.", allows: { only: "The platform only", platform: "the platform", others: "others not shown" }, keeps: (what) => `It also allows ${what}: that stays.`, where: "Where it runs", owner: "Owner", mandate: "Mandate", nereid: "Nereid", created: "Created",
     states: { ready: "Ready", pending: "Pending", failed: "Failed", rejected: "Rejected", expired: "Expired", deleting: "Deleting" },
     list: (many) => `The list of ${many.toLowerCase()}`, item: (one) => `The chosen ${one}`,
     filter: (many) => `Filter ${many.toLowerCase()}`, sort: (field) => `Sort: ${field}`, sortLabel: (field, dir) => `Sort: ${field}, ${dir}`,
@@ -93,7 +94,7 @@ const TEXT = {
   },
   // A contract's words come with no gender, so no sentence here agrees with one.
   "pt-BR": {
-    yes: "Sim", no: "Não", name: "Nome", environment: "Ambiente", nowhere: "Fora de um Ambiente", allows: { only: "Só a plataforma", platform: "a plataforma", others: "outros não mostrados" }, keeps: (what) => `Ele também permite ${what}: isso continua.`, where: "Onde ele roda", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação",
+    yes: "Sim", no: "Não", name: "Nome", environment: "Ambiente", nowhere: "Fora de um Ambiente", unseen: "Dado a um Workload que você não pode ver", unseenText: "Ele foi dado a um Workload que você não pode ver.", allows: { only: "Só a plataforma", platform: "a plataforma", others: "outros não mostrados" }, keeps: (what) => `Ele também permite ${what}: isso continua.`, where: "Onde ele roda", owner: "Dono", mandate: "Mandate", nereid: "Nereid", created: "Criação",
     states: { ready: "Pronto", pending: "Pendente", failed: "Falhou", rejected: "Rejeitado", expired: "Expirado", deleting: "Apagando" },
     list: (many) => `A lista: ${many}`, item: () => "O item escolhido",
     filter: (many) => `Filtrar ${many}`, sort: (field) => `Ordem: ${field}`, sortLabel: (field, dir) => `Ordem: ${field}, ${dir}`,
@@ -364,9 +365,11 @@ const OBJECT_ID = /^[a-z]{3}-[0-9a-hjkmnp-tv-z]{10}$/;
 
 const metaName = (object) => valueAt(object, ".metadata.name");
 
-// The Environment an object of a kind in one sits in, null for one in none, and for any other kind.
-const placeIn = (object, kind) => (kind.scoped && matches(NAME, valueAt(object, WHERE.path)) ? valueAt(object, WHERE.path) : null);
+// The Environment an object of a kind in one sits in, or the one of the Workload it was given to (#3741), null for one in none, and for any other kind.
+const placeIn = (object, kind) => (!kind.scoped ? null : matches(NAME, valueAt(object, WHERE.path)) ? valueAt(object, WHERE.path) : givenTo(object)?.environment ?? null);
 const nowhere = (object, kind) => Boolean(kind.scoped) && !placeIn(object, kind);
+// What is said of one in no Environment: that it is in none, or that the person may not see whose it is.
+const nowhereSaid = (object, lang) => (unseen(object) ? wordsOf(lang).unseen : wordsOf(lang).nowhere);
 
 // What tells an object from the others of its kind, here and in its address: its own name, with its Environment before it, which another of
 // its name does not share. One in no Environment is told by its uid, since nothing it shows tells two apart.
@@ -378,7 +381,7 @@ export const idOf = (object, kind) => (placeIn(object, kind) ? `${placeIn(object
 // id (ADR 0039), its NAME, which another owner's may share; one made before ids has its own name alone. A piece of a kind in an
 // Environment may say another (hello@shop-dev/smtp).
 // The piece that says how a person and the CLI name this object, none for most.
-const flagged = (object, kind) => kind.pieces.find((each) => each.called?.(object));
+const flagged = (object, kind) => kind.pieces.find((each) => each.called?.(object)) ?? (kind.scoped && givenTo(object) ? GIVEN : undefined);
 
 function nameShown(object, kind) {
   const name = String(metaName(object) ?? "");
@@ -465,18 +468,18 @@ export function metaOf(object, kind, context, several = false) {
   const lines = kind.row.map((text) => filled(text, object, kind, context)).filter((line) => line !== null);
   const [first] = kind.fields;
   const facts = lines.length ? lines : first.none ? [said(first.none, context.lang)] : [];
-  return [nowhere(object, kind) ? wordsOf(context.lang).nowhere : null, several ? named(object, kind, "nereid", context) : null, ...facts].filter((line) => line !== null).join(" · ");
+  return [nowhere(object, kind) ? nowhereSaid(object, context.lang) : null, several ? named(object, kind, "nereid", context) : null, ...facts].filter((line) => line !== null).join(" · ");
 }
 
-const labelled = (kind, id, context) => {
+const labelled = (kind, id, context, object) => {
   const field = kind.fields.find((each) => each.id === id);
-  return { label: field ? said(field.label, context.lang) : wordsOf(context.lang)[id], none: field && field.none ? said(field.none, context.lang) : id === ENVIRONMENT ? wordsOf(context.lang).nowhere : null };
+  return { label: field ? said(field.label, context.lang) : wordsOf(context.lang)[id], none: field && field.none ? said(field.none, context.lang) : id === ENVIRONMENT ? nowhereSaid(object, context.lang) : null };
 };
 
 // The header's facts, [label, value]; one with no value and no none is left out.
 export function factsOf(object, kind, context) {
   return kind.facts.map((id) => {
-    const { label, none } = labelled(kind, id, context);
+    const { label, none } = labelled(kind, id, context, object);
     return [label, named(object, kind, id, context) ?? none];
   }).filter(([, value]) => value !== null);
 }
@@ -491,7 +494,7 @@ export function columnsOf(kind, several = false) {
     const time = field?.as === "time" ? field.path : id === "created" && !field ? ".metadata.creationTimestamp" : null;
     return {
       id: `fact-${id}`, wide: at >= COLUMNS_NARROW, label: (context) => labelled(kind, id, context).label,
-      text: (object, context) => named(object, kind, id, context) ?? labelled(kind, id, context).none ?? "",
+      text: (object, context) => named(object, kind, id, context) ?? labelled(kind, id, context, object).none ?? "",
       value: (object, context) => {
         const raw = field || time ? valueAt(object, time || field.path) : null;
         return time ? Date.parse(raw) || null : typeof raw === "number" ? raw : named(object, kind, id, context);
@@ -518,7 +521,7 @@ export function fieldsOf(object, kind, context, told = []) {
   // A piece may give a field another label here, a line after it, or leave it out.
   const { labels = {}, after = {}, without = [] } = kind.pieces.find((each) => each.fields)?.fields(object, context) || {};
   const line = (id) => {
-    const { label: declared, none } = labelled(kind, id, context);
+    const { label: declared, none } = labelled(kind, id, context, object);
     const label = own(labels, id) ?? declared;
     const field = kind.fields.find((each) => each.id === id);
     const text = named(object, kind, id, whole);
@@ -624,7 +627,7 @@ const nereidRow = (nereid, reef, context) => ({ icon: "shield", title: nereid, l
 export function pointsOf(object, kind, reef, around, context) {
   const rows = [];
   // A list of Environments points at each.
-  const named = pointing(kind, context.lang).flatMap((field) => (listsThem(kind, field) ? namesListed(object, kind).slice(0, ROWS_MOST) : [valueOf(object, { path: field.path, as: "reference" }, context)]).map((value) => [field, value]));
+  const named = pointing(kind, context.lang).flatMap((field) => (listsThem(kind, field) ? namesListed(object, kind).slice(0, ROWS_MOST) : [field.path === WHERE.path ? placeIn(object, kind) : valueOf(object, { path: field.path, as: "reference" }, context)]).map((value) => [field, value]));
   for (const [field, value] of named) {
     if (value === null) {
       continue;
@@ -650,7 +653,7 @@ export function usedOf(object, kind, reef, around, context) {
     for (const from of each.kinds) {
       for (const field of from.fields.filter((one) => one.used && one.to === `${reef.name}/${kind.plural}`)) {
         for (const user of (around.items(each.name, from.plural) || []).filter((one) => names(valueAt(one, field.path), object, kind))) {
-          rows.push({ icon: each.icon, title: `${said(from.one, context.lang)}/${nameShown(user, from)}`, hash: hashFor(each, from.plural, idOf(user, from)), line: said(field.used, context.lang) });
+          rows.push({ icon: each.icon, title: `${said(from.one, context.lang)}/${nameShown(user, from)}`, hash: hashFor(each, from.plural, idOf(user, from)), line: [said(field.used, context.lang), ...(unseen(user) ? [wordsOf(context.lang).unseen] : [])].join(" · ") });
         }
       }
     }
@@ -805,7 +808,7 @@ export const writeAt = (reef, kind, name, create, dryRun = false) => {
   const asks = [...(kind.environments ? ["environment=*"] : []), ...(create ? ["create=true"] : []), ...(dryRun ? ["dryRun=true"] : [])].join("&");
   return `/v1/${reef.name}/${kind.plural}/${name}${asks && `?${asks}`}`;
 };
-export const objectAt = (reef, kind, object) => `/v1/${reef.name}/${kind.plural}/${metaName(object)}${kind.scoped ? `?environment=${placeIn(object, kind) ?? ""}` : ""}`;
+export const objectAt = (reef, kind, object) => `/v1/${reef.name}/${kind.plural}/${kind.scoped && givenTo(object) ? GIVEN.address(object) : metaName(object)}${kind.scoped ? `?environment=${placeIn(object, kind) ?? ""}` : ""}`;
 // Whether a hash is the Reef's own address, with no kind: #/scm or #/scm/.
 const isReefs = (hash, reef) => hash === `#/${reef.name}` || hash === `#/${reef.name}/`;
 const isScoped = (reef, tab) => Boolean(reef.kinds.find((kind) => kind.plural === tab)?.scoped);
@@ -854,6 +857,9 @@ export function yamlOf(object) {
 
 // The filter of what is in no Environment: no Environment's name.
 const NOWHERE = "-";
+const UNSEEN = "?";
+// What an object of a kind in an Environment is filtered by.
+const groupOf = (object, kind) => placeIn(object, kind) ?? (unseen(object) ? UNSEEN : NOWHERE);
 // The tabs every opened item in tabs has (#4867); the others come from what its Reefs declare.
 const OVERVIEW = "overview";
 const DETAILS = "details";
@@ -1223,7 +1229,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #sorted() {
     const [kind, context, { key, dir }] = [this.#kind(), this.#context(), this.#sort()];
     // By its name, then by its Environment, where the shown name begins with this one.
-    const name = (each) => (kind.scoped ? `${metaName(each)} ${placeIn(each, kind) ?? "\uffff"}` : nameShown(each, kind));
+    const name = (each) => (kind.scoped ? `${givenTo(each)?.name ?? metaName(each)} ${placeIn(each, kind) ?? "\uffff"}` : nameShown(each, kind));
     const by = { name, state: (each) => stateOf(each, kind, context).word, created: (each) => Date.parse(valueAt(each, ".metadata.creationTimestamp")) || null }[key];
     return [...(this.#list().items || [])].sort(compare(by, dir, name));
   }
@@ -1237,8 +1243,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // The Environments to choose from, the empty name first for all, and none when every object is in the same one.
   #environments() {
     const kind = this.#kind();
-    const all = kind.scoped ? [...new Set((this.#list().items || []).map((each) => placeIn(each, kind) ?? NOWHERE))].sort() : [];
-    return all.length > 1 ? [...all.filter((each) => each !== NOWHERE), ...all.filter((each) => each === NOWHERE)] : [];
+    const all = kind.scoped ? [...new Set((this.#list().items || []).map((each) => groupOf(each, kind)))].sort() : [];
+    return all.length > 1 ? [...all.filter((each) => ![UNSEEN, NOWHERE].includes(each)), ...[UNSEEN, NOWHERE].filter((each) => all.includes(each))] : [];
   }
 
   // The item open: the one asked for, else, beside its list, the first, unless the person closed it.
@@ -1325,6 +1331,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     this.#ui = { ...this.#ui, view, name };
     if (this.trail && this.#seen()) {
       history.replaceState(history.state, "", hashFor(this.reef, this.#ui.tab, name, view === OVERVIEW ? "" : view));
+    }
+    // Where the + makes what the open tab lists, another tab has another +, or none.
+    if (this.#givers(this.#kind(), chosen).length) {
+      this.#declare(chosen);
     }
   }
 
@@ -1422,7 +1432,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     }
     const chosen = this.#chosen();
     const turn = this.#turns(chosen);
-    this.#fresh = chosen ? null : this.#fresh;
+    // What was just made stays marked while the person is where it was made: on the list, or in the item it was made from (inside).
+    this.#fresh = (this.#fresh?.inside ?? "") === this.#keyOf(chosen) ? this.#fresh : null;
     const { frame, split } = this.#parts;
     if (this.#view && this.#view.key !== this.#keyOf(chosen)) {
       this.#endView();
@@ -1650,7 +1661,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         // Alone on a phone, a view and an item in tabs have the tabs' place too; and nothing is created from them.
         tabs: alone || ((this.#view || this.#tabbed(chosen)) && !frame.two()) ? [] : this.#kinds().map((kind) => ({ id: kind.plural, label: said(kind.title, this.lang), count: (this.#lists.get(kind.plural)?.items || { length: null }).length })),
         tab: this.#ui.tab,
-        actions: this.#view || (this.#tabbed(chosen) && !frame.two()) ? [] : this.#makes(),
+        actions: this.#view ? [] : [...this.#gives(chosen).map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon })), ...(this.#tabbed(chosen) && !frame.two() ? [] : this.#makes())],
         list: frame.table() ? "table" : "rows",
         // An item in tabs (#4867) has its name and its buttons in its own header; the bar has its kind's name, refresh and Commands.
         item: this.#tabbed(chosen) ? { kind: title, commands: this.#runs.length > 0 } : null,
@@ -1674,6 +1685,16 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #makes() {
     const kind = this.#kind();
     return this.#mayCreate() ? [{ id: "create", label: makerOf(kind)?.fresh(this.lang) || formWords(this.lang).create(said(kind.one, this.lang)), icon: "add" }] : [];
+  }
+
+  // What the open item gives a Workload (#3741, credential-form.js), for who may: a Topic's Reader, a Queue's Writer. The API asks for every right of it.
+  #givers(kind, object) {
+    return object ? GIVERS.filter((each) => each.from === `${this.reef.name}/${kind.plural}` && targetOf({ to: each.gives }, this.#around().reefs)?.kind.served && this.#mayAll(each.questions)) : [];
+  }
+
+  // Those of the shell's +, which a phone has: of an item in tabs, the one whose objects the open tab lists. Over a table it is a button, of that tab or of the bar.
+  #gives(chosen) {
+    return this.#parts.frame.table() ? [] : this.#givers(this.#kind(), chosen).filter((each) => !this.#tabbed(chosen) || this.#ui.view === each.plural);
   }
 
   // ---- The list.
@@ -1700,7 +1721,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const by = kind.scoped ? ENVIRONMENT : "nereid";
     const nereids = kind.scoped ? [] : this.#nereids();
     const choices = kind.scoped ? this.#environments() : nereids;
-    const chipName = (name) => (name === NOWHERE ? words.nowhere : name);
+    const chipName = (name) => ({ [NOWHERE]: words.nowhere, [UNSEEN]: words.unseen })[name] ?? name;
     // One that is gone since it was chosen filters nothing.
     const chosen = choices.includes(this.#ui[by]) ? this.#ui[by] : "";
     const [nereid, environment] = kind.scoped ? ["", chosen] : [chosen, ""];
@@ -1731,7 +1752,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     } else {
       const open = this.#chosen();
       const found = this.#sorted().map((each) => ({ each, name: nameShown(each, kind), state: stateOf(each, kind, context), meta: metaOf(each, kind, context, nereids.length > 0) }))
-        .filter(({ each, name, state, meta }) => (!nereid || valueAt(each, ".status.nereid") === nereid) && (!environment || (placeIn(each, kind) ?? NOWHERE) === environment) && this.#matches(each, name, state, meta));
+        .filter(({ each, name, state, meta }) => (!nereid || valueAt(each, ".status.nereid") === nereid) && (!environment || groupOf(each, kind) === environment) && this.#matches(each, name, state, meta));
       rows.replaceChildren(...(found.length ? found.map((row) => this.#row(row, row.each === open)) : [this.#h("p", "nk-pane-none", words.noMatch(many, one, chipName(chosen)))]));
     }
   }
@@ -1889,13 +1910,13 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const mayEdit = mayApply && !older;
     const may = this.#mayDelete(kind, object);
     const pieces = this.#offered(kind, object);
-    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: usedOf(object, kind, this.reef, around, context), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, { ...context, items: around.items }, levels ? ["name", ...levels.alone] : []) };
+    const cards = { roomy: pane.dataset.width !== "", gap: gapOf(kind, this.reef, around), used: this.#marked(usedOf(object, kind, this.reef, around, context)), lists: listsOf(object, kind, context), points: pointsOf(object, kind, this.reef, around, context), fields: fieldsOf(object, kind, { ...context, items: around.items }, levels ? ["name", ...levels.alone] : []) };
     cards.own = this.#own?.key;
     cards.mayEdit = mayEdit;
     cards.pieces = kind.pieces.map((each) => [each.id, each.read(object, this.lang, (value, as) => valueOf({ value }, { path: ".value", as }, context))]).filter(([, read]) => read);
     // What to do in the place of an edit is said to who may do it: not to who only reads (the pattern's mockup).
-    cards.fixed = nowhere(object, kind) ? words.away(kind.command) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : mayEdit && kind.note ? said(kind.note, this.lang) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
-    const acts = [mayEdit ? "edit" : "", ...pieces.map((each) => each.id), may ? "delete" : ""].join();
+    cards.fixed = nowhere(object, kind) ? (unseen(object) ? words.unseenText : words.away(kind.command)) : older ? (mayApply ? words.byCli(kind.command) : null) : this.#byHand(kind, object) ? words.byCli(kind.command) : mayEdit && kind.note ? said(kind.note, this.lang) : may || !kind.deletes.length ? fixedOf(object, kind, context) : null;
+    const acts = [mayEdit ? "edit" : "", ...pieces.map((each) => each.id), may ? "delete" : "", ...this.#givers(kind, object).map((each) => each.id), this.#parts.frame.table() ? "table" : ""].join();
     // The owner as shown, not every path there is; and the facts, where a name may come after the object.
     const facts = factsOf(object, kind, context);
     const state = stateOf(object, kind, context);
@@ -1975,10 +1996,21 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       const line = stands === "read" ? (users.length ? said(field.used, this.lang) : words.none(many)) : { refused: words.refused(many), failed: words.unreadUse }[stands] || words.readsUse;
       return {
         id: own.some((each) => each.id === from.plural) || [OVERVIEW, DETAILS].includes(from.plural) ? `${reef.name}-${from.plural}` : from.plural, label: many, count: stands === "read" ? users.length : null, line, scoped: from.scoped, stateless: from.stateless,
-        rows: users.map((each) => ({ name: nameShown(each, from), hash: hashFor(reef, from.plural, idOf(each, from)), where: placeIn(each, from) || "", state: stateOf(each, from, context) })).sort((a, b) => a.name.localeCompare(b.name)),
+        rows: users.map((each) => ({ name: nameShown(each, from), hash: hashFor(reef, from.plural, idOf(each, from)), where: placeIn(each, from) ?? (unseen(each) ? words.unseen : ""), state: stateOf(each, from, context) })).sort((a, b) => a.name.localeCompare(b.name)),
+        gives: `${reef.name}/${from.plural}`,
       };
     });
-    return [...own, ...naming];
+    return [...own, ...naming.map((each) => ({ ...each, rows: this.#marked(each.rows) }))];
+  }
+
+  // The rows of an item's users, each { hash }, with the one just made from this item first and marked.
+  #marked(rows) {
+    const { inside, tab, name: uid, word } = this.#fresh || {};
+    const kind = inside && this.#kinds().find((each) => each.plural === tab);
+    const made = kind && (this.#lists.get(tab)?.items || []).find((each) => uid && valueAt(each, ".metadata.uid") === uid);
+    const hash = made && hashFor(this.reef, tab, idOf(made, kind));
+    const row = hash && rows.find((each) => each.hash === hash);
+    return row ? [{ ...row, fresh: word }, ...rows.filter((each) => each !== row)] : rows;
   }
 
   // A kind's users, a row each: the name opens it.
@@ -1987,9 +2019,10 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       return [this.#h("p", "nk-card-foot", line)];
     }
     const heads = [words.sortFields.name, ...(stateless ? [] : [words.sortFields.state]), ...(scoped ? [words.environment] : [])];
-    const table = tableOf(this.ownerDocument, label, heads, rows.slice(0, ROWS_MOST).map(({ name, hash, where, state }) => [
-      this.#opens(hash, name), ...(stateless ? [] : [state ? stateChip(this.ownerDocument, state.key, state.word) : ""]), ...(scoped ? [where] : []),
+    const table = tableOf(this.ownerDocument, label, heads, rows.slice(0, ROWS_MOST).map(({ name, hash, where, state, fresh }) => [
+      fresh ? this.#h("span", "nk-itab-made", this.#opens(hash, name), this.#h("span", "nk-fresh", fresh)) : this.#opens(hash, name), ...(stateless ? [] : [state ? stateChip(this.ownerDocument, state.key, state.word) : ""]), ...(scoped ? [where] : []),
     ]));
+    table.querySelector(".nk-itab-made")?.closest("tr").setAttribute("data-fresh", "");
     return [table, ...(rows.length > ROWS_MOST ? [this.#h("p", "nk-card-foot", words.more(rows.length - ROWS_MOST))] : [])];
   }
 
@@ -2033,7 +2066,13 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       // What watches the item, in the first tab of its own card, which shows the same at rest.
       const act = at === 0 && nodes.size && views.length ? views[0] : null;
       const button = act && { id: act.id, label: act.label(this.lang), icon: act.icon, run: () => this.#fill(act, kind, object) };
-      fill(each.id, panelHead(doc, button ? each.sub : "", button), ...(nodes.has(each.id) ? [nodes.get(each.id)] : this.#usersOf(each, words)));
+      const giver = this.#parts.frame.table() && this.#givers(kind, object).find((one) => one.gives === each.gives);
+      const made = giver && { id: giver.id, label: giver.label(this.lang), icon: giver.icon, run: (from) => this.#give(giver, object, from) };
+      const head = panelHead(doc, button ? each.sub : made && each.rows.length ? each.line : "", button || made);
+      if (made) {
+        head.querySelector("button").dataset.variant = "filled";
+      }
+      fill(each.id, head, ...(nodes.has(each.id) ? [nodes.get(each.id)] : this.#usersOf(each, words)));
     });
     fill(DETAILS, ...this.#detailsOf(cards, { state, why, tone }, words));
   }
@@ -2094,7 +2133,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     const own = pieces.map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, danger: !each.reads && !each.makes, run: (from) => (each.view ? this.#fill(each, kind, object) : each.reads ? this.#look(each, kind, object, from) : each.makes ? this.#make(each, kind, object, from) : this.#ask(each, kind, object, from)) }));
     const remove = { id: "delete", label: deletionWords(this.lang).remove, icon: "delete", danger: true, run: (from) => this.#delete(kind, object, from) };
     const had = this.ownerDocument.activeElement;
-    const others = [...own.filter((each, at) => pieces[at].leads), ...(mayEdit ? [edit] : []), ...own.filter((each, at) => !pieces[at].leads), ...(may ? [remove] : [])];
+    const gives = shown || !this.#parts.frame.table() ? [] : this.#givers(kind, object).map((each) => ({ id: each.id, label: each.label(this.lang), icon: each.icon, run: (from) => this.#give(each, object, from) }));
+    const others = [...gives, ...own.filter((each, at) => pieces[at].leads), ...(mayEdit ? [edit] : []), ...own.filter((each, at) => !pieces[at].leads), ...(may ? [remove] : [])];
     this.#commands = shown ? [...others.filter((each) => each !== remove), ...shown, ...(may ? [remove] : [])] : [...others, ...this.#parts.shown];
     // An item in tabs has them in its own header (#headActs).
     if (shown) {
@@ -2121,7 +2161,8 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   #deletion(kind, object) {
     const question = deletionQuestion(this.reef, kind, object);
     const piece = kind.pieces.find((each) => each.deletion);
-    return question && (piece ? piece.deletion(object, this.#around()) : [question]);
+    // One given to a Workload is deleted as the CLI does, by both rights its create takes.
+    return question && (kind.scoped && givenTo(object) ? rightsTo("delete", kind.plural) : piece ? piece.deletion(object, this.#around()) : [question]);
   }
 
   // Whether can-i allows every one of the questions, each asked at once; of one that is a list, any will do. No for none to ask.
@@ -2209,8 +2250,13 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
       commandsPanel(from, this.#runs, { ...wordsOf(this.lang).command, commands: wordsOf(this.lang).commands });
     } else if (from) {
       this.#commands.find((each) => each.id === id)?.run(from);
-    } else if (id === "create") {
-      this.#create(this.ownerDocument.getElementById("shell-fab") || this.#parts.pane);
+    } else {
+      const [plus, giver] = [this.ownerDocument.getElementById("shell-fab") || this.#parts.pane, this.#gives(this.#chosen()).find((each) => each.id === id)];
+      if (giver) {
+        this.#give(giver, this.#chosen(), plus);
+      } else if (id === "create") {
+        this.#create(plus);
+      }
     }
   }
 
@@ -2240,6 +2286,55 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
     return this.#fresh?.tab === tab && this.#fresh.name === name ? [this.#h("span", "nk-fresh", this.#fresh.word)] : [];
   }
 
+  // What a form of its own asks of the API: a read, or with a body a write.
+  async #sends({ url, body }, wait) {
+    const done = await asked(() => (body ? putBy(this.api, url, body) : this.api.get(url)), { url }, wait);
+    // The place is gone, or no longer the person's to see: the right to create there is too.
+    if (body && (done.status === 403 || done.code === "OwnerNotFound")) {
+      this.#askAgain(() => true);
+    }
+    if (done.code === "OwnerNotFound") {
+      this.placeGone?.();
+    }
+    return done;
+  }
+
+  // The form of what the open item gives a Workload (#3741). The item says what it made: its row among the ones that use it, marked and with the
+  // focus, and a notice opens it.
+  async #give(giver, object, from) {
+    if (this.#asking) {
+      return;
+    }
+    this.#asking = true;
+    const [lang, kind, inside] = [this.lang, this.#kind(), this.#keyOf(object)];
+    let made = null;
+    try {
+      made = await giver.create(from.isConnected ? from : this.#parts.pane, {
+        lang, source: { id: metaName(object), called: nameShown(object, kind) }, cli: wordsOf(lang).command, ask: (...all) => this.#sends(...all),
+        signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })), unsure: () => this.#read(),
+      });
+    } finally {
+      this.#asking = false;
+    }
+    if (!made) {
+      this.#giveBack(from, giver.id);
+      return;
+    }
+    const stays = () => this.#seen() && this.#keyOf(this.#chosen()) === inside;
+    const { uid, fresh: word } = made;
+    this.#fresh = stays() ? { inside, tab: giver.plural, name: uid, word } : this.#fresh;
+    const open = () => {
+      const of = this.#kinds().find((each) => each.plural === giver.plural);
+      const found = (this.#lists.get(of.plural)?.items || []).find((each) => uid && valueAt(each, ".metadata.uid") === uid);
+      // One the lists do not give is looked for among its kind's.
+      this.#open(of.plural, found ? idOf(found, of) : "");
+    };
+    await landed(this.#parts.pane, {
+      said: made.said, action: made.action, open, read: this.#read(), stays,
+      row: () => this.#parts.body.querySelector("a[data-fresh], [data-fresh] a"),
+    });
+  }
+
   // The form a piece makes its kind's object in (a Room's, #4872), a dialog of its own: the list says what it made, its row marked and
   // with the focus, and a notice opens it. One that waits for an approval is told as waiting, and marked as nothing.
   async #compose(piece, kind, from, place) {
@@ -2254,17 +2349,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         lang, place, paths: this.owners ? this.owners() : {}, apiVersion: kind.form.apiVersion, cli: wordsOf(lang).command, taken: (this.#lists.get(kind.plural)?.items || []).map(metaName),
         may: async (owner) => (await asked(() => questionBy(this.api, CAN_I, creationQuestion(this.reef, kind, owner)), {}, CHECK_FOR)).body?.allowed === true,
         at: (name, create) => writeAt(this.reef, kind, name, create),
-        ask: async ({ url, body }, wait) => {
-          const done = await asked(() => (body ? putBy(this.api, url, body) : this.api.get(url)), { url }, wait);
-          // The place is gone, or no longer the person's to see: the right to create there is too.
-          if (body && (done.status === 403 || done.code === "OwnerNotFound")) {
-            this.#askAgain(() => true);
-          }
-          if (done.code === "OwnerNotFound") {
-            this.placeGone?.();
-          }
-          return done;
-        },
+        ask: (...all) => this.#sends(...all),
         signin: () => this.dispatchEvent(new CustomEvent("nereus-signin", { detail: {} })),
         unsure: () => this.#read(),
       });
@@ -3002,11 +3087,12 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
   // address of its own (the NDS's page) such a row opens nothing. A redraw finds the row that had the focus by its card and
   // its address (keepFocus).
   // lines, for more than one; state, whose chip takes the arrow's place.
-  #linkRow({ icon: glyph, title, line, lines = [line], hash, state = null }, card) {
+  #linkRow({ icon: glyph, title, line, lines = [line], hash, state = null, fresh = "" }, card) {
     const here = hash && placeOf(hash, this.reef);
     const opens = here || (hash && this.trail);
-    const row = this.#h(opens ? "a" : "div", "nk-row", this.#h("span", "nk-row-icon", icon(this.ownerDocument, glyph)), this.#h("div", "nk-row-text", this.#h("div", "nk-row-title", title), ...lines.map((each) => this.#h("div", "nk-row-line", each))),
+    const row = this.#h(opens ? "a" : "div", "nk-row", this.#h("span", "nk-row-icon", icon(this.ownerDocument, glyph)), this.#h("div", "nk-row-text", this.#h("div", "nk-row-title", title, fresh ? this.#h("span", "nk-fresh", fresh) : null), ...lines.map((each) => this.#h("div", "nk-row-line", each))),
       state ? this.#h("span", "nk-row-end", stateChip(this.ownerDocument, state.key, state.word)) : opens ? this.#h("span", "nk-row-end", icon(this.ownerDocument, "chevron-right")) : null);
+    row.toggleAttribute("data-fresh", Boolean(fresh));
     if (opens) {
       row.href = hash;
       row.dataset.id = `${card} ${hash}`;

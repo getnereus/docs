@@ -80,6 +80,7 @@
   "controllers/nereus-portal/static/role-form.js",
   "controllers/nereus-portal/static/binding-form.js",
   "controllers/nereus-portal/static/reef-value.js",
-  "controllers/nereus-portal/static/room-form.js"
+  "controllers/nereus-portal/static/room-form.js",
+  "controllers/nereus-portal/static/credential-form.js"
  ]
 }

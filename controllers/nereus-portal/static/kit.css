@@ -1510,6 +1510,7 @@ button.nk-row {
 
 /* What was just made, in the list it was made from: the row, and a word on it, since colour alone says nothing. */
 .nk-data-table tbody tr[data-fresh] > td,
+.nk-itab-table tr[data-fresh],
 .nk-pane-row[data-fresh],
 .nk-row[data-fresh] {
   background: var(--nereus-fresh, var(--nk-mono-high));
@@ -9896,10 +9897,12 @@ mark.nk-message-hit {
 }
 
 .nk-itab-table td {
+  min-width: 0;
   padding: 0;
   color: var(--nk-mono-muted);
   font-size: 13px;
   line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .nk-itab-table td:first-child {
@@ -9909,11 +9912,27 @@ mark.nk-message-hit {
   font-size: 14px;
 }
 
+/* A finger's height around as many lines as its name takes, which its row does not grow by. */
 .nk-itab-table td:first-child .nk-itab-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  display: inline-block;
+  padding: 12px 0;
   margin: -12px 0;
+}
+
+/* The one just made: its mark after its name, and under it when they do not fit one line. */
+.nk-itab-made {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.nk-itab-made > .nk-itab-link {
+  min-width: 0;
+}
+
+.nk-itab-made > .nk-fresh {
+  margin-inline-start: 0;
 }
 
 .nk-pane-item[data-width~="760"] .nk-itab-head {

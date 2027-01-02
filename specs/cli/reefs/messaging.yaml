@@ -165,6 +165,8 @@ slides:
             orders    tpc-7k3m9q2x4p  -     getnereus     nereus/triton  nats    nats     -        -          True
             room-ops  room-ops        ops   getnereus     nereus/triton  -       nats     30d      16M        True
             team-ops  tpc-q2x4p7k3m9  -     getnereus     nereus/triton  nats    nats     30d      16M        True
+    reference: |-
+      The portal shows the Reef under **Network**, in **Messaging**: a tab each for its topics, queues, readers and writers, with what each one is, what uses it and why it is not Ready.
     dependsOn: [apply-nats]
     notes: |-
       **A topic has an id and a NAME** (ADR 0039, #2557): the id, `tpc-<10 base32>`, is generated at create, never changes and names it in the cluster; the NAME (`orders`) is yours, unique under its owner, so two owners each have their `events`. The same NAME again under one owner is refused, naming the id it has. `get` and `delete` take the id, the path of NAMEs (`getnereus/triton/orders`) or the NAME alone when only one owner you may see has it; `--project` (or `--organization`) narrows a NAME to one owner's, and the current owner of `nereus config set owner` picks one when several have it (#2785). A NAME under several owners is refused, naming each by its path and its id; an id you may not see answers as one that does not exist. `list --owner` shows one owner's, and `--owner` takes the owner's path from the root too (`project/getnereus/triton`).
@@ -532,6 +534,8 @@ slides:
             Next steps:
 
               nereus messaging reader get audit-feed --workload hello --environment dev
+    reference: |-
+      In the portal it is **New reader**, on an opened topic of the Messaging screen: it asks for the name, the Workload and the Environment, and shows this command. Who may not create one sees no button.
     dependsOn: [reader-create]
     notes: |-
       **`--workload` and `--environment` take the place of `--namespace`** (#4724): the credential reaches that Workload alone, and nobody copies a Secret. The code opens `uri` in its folder, laid out as the Service Binding specification 1.1.0 says, signs in with `username` and `password`, and names its inbox after `inboxPrefix`. It pulls from `stream` through `consumer`, with `apiPrefix` in the place of `$JS.API`.
@@ -696,6 +700,8 @@ slides:
             Next steps:
 
               nereus messaging writer get billing --workload hello --environment dev
+    reference: |-
+      In the portal it is **New writer**, on the Writers tab of an opened queue of the Messaging screen: it asks for the subject too, and shows this command. Who may not create one sees no button.
     dependsOn: [writer-create]
     notes: |-
       **`--workload` and `--environment` take the place of `--namespace`** (#4723): the credential reaches that Workload alone, and nobody copies a Secret. The code opens `uri` in its folder, laid out as the Service Binding specification 1.1.0 says, with `username` and `password`, and names its inbox after `inboxPrefix`.

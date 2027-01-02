@@ -48,8 +48,8 @@ const TEXTS = {
 };
 const textsOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
 
-const NAME = /^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/;
-const FOLDER = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+export const NAME = /^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/;
+export const FOLDER = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const ROOT = "$SERVICE_BINDING_ROOT";
 // A variable's name, and those the platform or Kubernetes sets, as the API takes them (nereus.workload_bindings; a test holds the two to one answer).
 export const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
