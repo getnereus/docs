@@ -17,7 +17,7 @@
     .nds-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px; }
     .nds-demo h2.nds-title { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-stage { display: flex; flex-direction: column; height: 640px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-    .nds-stage > nereus-reef-screen { flex: 1; min-height: 0; }
+    .nds-stage > :is(nereus-reef-screen, .nk-pane-item) { flex: 1; min-height: 0; }
     .nds-stage > .app-item { align-self: flex-end; padding: 4px 8px 0; }
   </style>
 </head>
@@ -28,11 +28,13 @@
     <section><h2 class="nds-title">Failed: what it means for the person and why, with a way to Details, whose tab has a mark</h2><div class="nds-stage" data-nds-state="failed"></div></section>
     <section><h2 class="nds-title">Not ready: what is still being done</h2><div class="nds-stage" data-nds-state="not-ready"></div></section>
     <section><h2 class="nds-title">Empty: it is Ready, and nothing uses it yet</h2><div class="nds-stage" data-nds-state="empty"></div></section>
+    <section><h2 class="nds-title">Failed inside: an Environment of a Project failed, with a way to their tab, which has the mark</h2><div class="nds-stage" data-nds-state="failed-inside"></div></section>
     <section><h2 class="nds-title">Refreshing: the icon turns and says so, and the item stays as it is</h2><div class="nds-stage" data-nds-state="refreshing"></div></section>
   </template>
   <script type="module">
     import { about, framedTheme, gallery } from "../../nds.js";
     import { ELEMENT, declarationOf } from "../../../controllers/nereus-portal/static/reef-screen.js";
+    import { hubOf, itemTabs, noticeOf } from "../../../controllers/nereus-portal/static/item-tabs.js";
     import { itemTop } from "../../../controllers/nereus-portal/static/item-top.js";
 
     const doc = document;
@@ -92,7 +94,23 @@
       return { get: async (path) => new Response(JSON.stringify({ items: path.includes("queues") ? [orders] : writers }), { status: 200 }) };
     }
 
-    const head = h("header", "nds-head", h("h1", "", "Item in tabs"), h("p", "", "Pattern · Alpha · 0.3.0 · proposed by ellie on 2027-01-02"));
+    // An opened Project (#4869): no kind of a Reef, so the same pieces draw it here.
+    function project() {
+      const tabs = itemTabs(doc, { ids: "tabs-project", picked: () => {} });
+      const failed = "1 Environment failed";
+      const all = [["overview", "Overview", null, ""], ["environments", "Environments", 2, "1 failed: pay-dev"], ["teams", "Teams", 2, "payments, on-call"],
+        ["subprojects", "Subprojects", 1, "ledger"], ["details", "Details", null, "Inside example, not active"]]
+        .map(([id, label, count, line]) => ({ id, label, count, line, alert: id === "environments" ? failed : "" }));
+      tabs.head({ name: "payments", state: { key: "failed", word: "Failed" }, acts: [h("button", "nk-button nk-itab-edit", "Edit")] });
+      tabs.draw({ tabs: all, tab: "", item: "payments" });
+      const open = (id) => tabs.go(id, { focus: true });
+      tabs.panel("overview").append(noticeOf(doc, { tone: "error", title: `${failed}.`, text: "pay-dev", more: { label: "See Environments", run: () => open("environments") } }), hubOf(doc, all.slice(1), open));
+      const pane = h("section", "nk-pane-item", h("div", "nk-item-body", ...tabs.nodes));
+      pane.dataset.tabs = "";
+      return pane;
+    }
+
+    const head = h("header", "nds-head", h("h1", "", "Item in tabs"), h("p", "", "Pattern · Alpha · 0.4.0 · proposed by ellie on 2027-01-02"));
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
     } else {
@@ -100,6 +118,10 @@
       main.append(head, demo);
       for (const stage of demo.querySelectorAll("[data-nds-state]")) {
         const state = stage.dataset.ndsState;
+        if (state === "failed-inside") {
+          stage.append(project());
+          continue;
+        }
         const screen = Object.assign(doc.createElement(ELEMENT), { id: `tabs-${state}`, reef, api: standIn(state), start: { tab: "queues", name: "orders" }, lang: "en", admin: () => false });
         const icons = h("div", "app-item");
         const top = itemTop(doc, icons, { refresh: () => screen.refresh?.(), commands: (from) => screen.act("commands", from) });

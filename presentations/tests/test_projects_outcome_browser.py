@@ -98,7 +98,7 @@ def opened_at(opened, stand, size, route, language, ready):
     page.evaluate(f"window.localStorage.setItem('nereus.language', '{language}')")
     page.reload()
     page.locator(f"html[lang={language}]").wait_for(state="attached")
-  if size == DESK and ready == KNOWN and "/open/" not in route:
+  if size == DESK and ready == KNOWN and "?tab=" not in route:
     # A desktop asks only for what the screen shows (#4695): the table of Projects offers no Edit, a Project's Overview no New.
     ready = ready.replace("[data-can-edit=known]" if route == "#/projects" else "[data-rights=known]", "")
   page.locator(ready).first.wait_for(state="attached")
@@ -106,9 +106,9 @@ def opened_at(opened, stand, size, route, language, ready):
 
 
 def entry(page, words):
-  """The FAB's entry: the one it has, or the dial's; over a table of the Projects screen on a desktop, its button (#4695)."""
+  """The FAB's entry: the one it has, or the dial's; on a desktop the button over the Projects' table (#4695) or in an opened Project's tab (#4869)."""
   if page.viewport_size["width"] >= 840 and "#/projects" in page.url:
-    page.locator("#projects-list .nk-data-table-tools [data-role]", has_text=words).click()
+    page.locator("#projects-list .nk-data-table-tools [data-role]:visible, #projects .nk-itab-panel:not([inert]) .nk-itab-panel-head button", has_text=words).click()
     return
   fab = page.locator("#shell-fab")
   fab.wait_for()
@@ -185,7 +185,7 @@ ACTS = {
   "new-project": Act("#/projects", KNOWN, named({"en": "New Project", "pt-BR": "Novo Projeto"}), ("POST", PROJECTS), titles(
     ("Project {} created", "Project {} was not created", "Project {} may not have been created"),
     ("Projeto {} criado", "Projeto {} não foi criado", "Projeto {} talvez não tenha sido criado"), "refunds"), (NAME, "refunds"), unsent=NOT_THERE.format("refunds")),
-  "new-sub-project": Act(f"#/projects/open/{PAY}/sub-projects", KNOWN, named({"en": "New sub-project", "pt-BR": "Novo subprojeto"}), ("POST", PROJECTS), titles(
+  "new-sub-project": Act(f"#/projects/projects/{PAY}?tab=subprojects", KNOWN, named({"en": "New sub-project", "pt-BR": "Novo subprojeto"}), ("POST", PROJECTS), titles(
     ("Sub-project {} created", "Sub-project {} was not created", "Sub-project {} may not have been created"),
     ("Subprojeto {} criado", "Subprojeto {} não foi criado", "Subprojeto {} talvez não tenha sido criado"), "refunds"), (NAME, "refunds"), unsent=NOT_THERE.format("refunds")),
   "new-project-of-an-organization": Act(org.OPENED, "#org-rows [data-kind=project]", named({"en": "New Project", "pt-BR": "Novo Projeto"}), ("POST", PROJECTS), titles(

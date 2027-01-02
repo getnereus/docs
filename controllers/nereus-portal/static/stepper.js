@@ -10,9 +10,10 @@ const WORDS = {
 };
 const wordsOf = (lang) => WORDS[String(lang || "").slice(0, 2)] || WORDS.en;
 const NAME_MOST = 200;
-const ADDRESS = /^#\/[\w./~%-]{1,300}$/;
+const ADDRESS = /^#\/[\w./~%-]{1,300}(?:\?tab=[a-z-]{1,40})?$/;
 
-// What a screen declares, read as untrusted: a place of a total, and each side an address of the portal with the item's name, or null.
+// What a screen declares, read as untrusted: a place of a total, and each side an address of the portal, on a tab of the item or not,
+// with the item's name, or null.
 export function stepperOf(value) {
   const { at, of, before, after } = value && typeof value === "object" ? value : {};
   if (!Number.isInteger(at) || !Number.isInteger(of) || at < 1 || at > of) {

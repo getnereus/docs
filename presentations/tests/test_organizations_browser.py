@@ -488,9 +488,9 @@ def test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_
   still(page)
   baseline.matches(page, name("project", size))
   page.locator('#org-one [data-role="open"]').click()
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{PAY}")
   expect(page.locator('#tabs [data-tab="projects"]')).to_have_attribute("aria-current", "page")
-  expect(page.locator("#app-title")).to_have_text("payments")
+  expect(page.locator("#projects .nk-itab-head h1")).to_have_text("payments")
   page.locator("#app-back").click()
   page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/projects/{PAY}")
   expect(page.locator('#tabs [data-tab="organizations"]')).to_have_attribute("aria-current", "page")
@@ -535,7 +535,7 @@ def left_while_reading(opened, expect, stand, kind, item, role, read, gone=False
     rows = stand.projects if kind == "projects" else stand.teams
     rows[:] = [each for each in rows if each["metadata"]["name"] != item]
   page.locator(f'#org-one [data-role="{role}"]').click()
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/{kind}/open/{item}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{item}" if kind == "projects" else f"#/{kind}/open/{item}")
   page.go_back()
   page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/{kind}/{item}")
   again = page.locator(f'#org-one [data-role="{role}"][data-{"project" if kind == "projects" else "team"}="{item}"]')
@@ -581,11 +581,11 @@ def test_a_step_back_kept_for_one_project_or_team_never_leads_another_back(still
   page = opened_on(opened, stand, DESK, route=f"{OPENED}/projects/{PAY}")
   item_ready(page, "payments")
   page.locator('#org-one [data-role="open"]').click()
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}")
+  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/projects/{PAY}")
   page.go_back()
   page.wait_for_function("(want) => window.location.hash === want", arg=f"{OPENED}/projects/{PAY}")
-  page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/open/{CHECKOUT}")
-  expect(page.locator("#app-title")).to_have_text("checkout")
+  page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/projects/{CHECKOUT}")
+  expect(page.locator("#projects .nk-itab-head h1")).to_have_text("checkout")
   page.locator("#app-back").click()
   page.wait_for_function("(want) => window.location.hash === want", arg="#/projects")
   page.evaluate("(hash) => { window.location.hash = hash; }", f"{OPENED}/teams/{ONCALL}")
@@ -857,13 +857,14 @@ CRUMB_FITS = """(width) => {
   const parts = [...document.querySelectorAll("#context-crumb .context-part")].filter((el) => el.checkVisibility());
   const names = [...document.querySelectorAll("#context-crumb .context-part-name")].filter((el) => el.checkVisibility());
   const row = width >= 840;
-  const title = box(document.getElementById("app-title")), search = box(document.getElementById("jump-open"));
+  // An opened Project has its name in its own header (#4869): the bar has the way back there.
+  const named = box(document.getElementById("app-title")), title = named.width ? named : box(document.getElementById("app-back")), search = box(document.getElementById("jump-open"));
   // A pixel of room for the sub-pixel widths the flex layout gives.
   return parts.length > 1 && (row ? head.left >= path.right - 1 && Math.abs(head.top - path.top) <= 1 : head.top >= path.bottom - 1)
     && parts.every((el) => { const b = box(el); return b.left >= start - 1 && b.right <= end + 1 && b.top >= path.top - 1 && b.bottom <= path.bottom + 1 && b.width >= 44 && b.height >= 44; })
     && names.every((el) => el.scrollWidth <= el.clientWidth + 1)
     && title.width > 0 && title.top >= head.top - 1 && title.bottom <= head.bottom + 1 && title.right <= search.left + 1
-    && parseFloat(getComputedStyle(document.getElementById("app-title")).fontSize) >= (row ? 17 : 20)
+    && (!named.width || parseFloat(getComputedStyle(document.getElementById("app-title")).fontSize) >= (row ? 17 : 20))
     && search.width >= 44 && search.height >= 44 && search.right <= width && search.top >= head.top - 1 && search.bottom <= head.bottom + 1
     && !shows("jump") && document.scrollingElement.scrollWidth <= width;
 }"""
@@ -1302,7 +1303,7 @@ def test_on_a_phone_with_the_drawer_an_item_keeps_the_menu_button_and_the_keyboa
   expect(page.locator("#menu")).to_be_visible()
   expect(page.locator("#avatar")).to_be_hidden()
   page.locator(f'#projects-rows [data-id="{PAY}"]').click()
-  page.locator("#projects-name", has_text="payments").wait_for()
+  page.locator("#projects .nk-itab-head h1", has_text="payments").wait_for()
   page.locator("#app-bar[data-back]").wait_for()
   expect(page.locator("#app-back")).to_be_visible()
   expect(page.locator("#menu")).to_be_visible()

@@ -825,7 +825,7 @@ def test_a_read_moves_no_row_while_one_is_ticked_and_the_gone_one_stays_counted(
   expect(tick(page, "shipper")).to_be_focused()
   expect(tick(page, "shipper")).to_be_checked()
   # The person's own refresh sorts it again.
-  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
+  page.locator("#app-item [data-act=refresh]").evaluate("node => node.click()")
   names_are(page, expect, ["aaa-new", *[each for each in before if each != "auditor"]])
   expect(said(page)).to_have_text("2 selected · 1 no longer exists")
 
@@ -878,7 +878,7 @@ def test_a_role_made_again_under_its_name_is_never_deleted_by_the_tick_of_the_on
 
   # Seen by a read: the tick is gone, and the new one is not ticked.
   again("auditor", "uid-second")
-  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("node => node.click()")
+  page.locator("#app-item [data-act=refresh]").evaluate("node => node.click()")
   expect(said(page)).to_have_text("3 selected · 1 no longer exists · 2 of 2 can be deleted")
   expect(tick(page, "auditor")).not_to_be_checked()
   # Seen by none: made again while the question is open.

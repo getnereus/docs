@@ -520,9 +520,9 @@ this.dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, composed: 
 | `step` | the id of a view of its own that a phone's back leaves (a room's Live), or nothing | nothing | `element.step(id)`, `""` when it was left |
 | `stepper` | on a desktop, the opened item's place in its table's order (#4689, NDS NV7): `{at, of, before, after}`, each side `{hash, name}` or `null` at an end; `stepperIn(ids, id, hashOf)` of `static/stepper.js` makes it | "5 of 6" beside the title, with a link to the item before and after; a step takes the item's place in the browser's entry | nothing: the address changes |
 | `commands` | the opened item's buttons while its list is a table (#4691), up to ten `{id, label, icon, danger}`; send `[]` when it is rows, or has no item | the NDS item header's bar in the row under the top bar, after the tabs and a line: the item's own in the order sent, the destructive ones after them, Delete last, then `yaml` and `command`; what does not fit goes under More | `element.act(id, from)`, `from` the button pressed, for a dialog's or a menu's anchor |
-| `tag` | one short thing to say of the opened item that is no state of its own (#4695, "Not the active Project"): `{text, title, quiet}`, or nothing | a tag beside the name from a window of 840 px, given up before the name is cut | nothing |
+| `tag` | one short thing to say of the opened item that is no state of its own (#4695): `{text, title, quiet}`, or nothing | a tag beside the name from a window of 840 px, given up before the name is cut | nothing |
 | `find` | the name of a search that a view of the screen's has of its own (a live room's, #4485), or nothing | the bar's search icon with that name, which opens that search; Ctrl K stays the portal's own | `element.find()` |
-| `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame`; else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
+| `live` | `{on, every, updated, reading, failed, event}` (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (`true`, or `"ended"` when the sign-in ended). A screen that follows a stream adds `event`, when its last event came, and the chip reads "Live · event 4 s ago" (#4436) | the refresh line, for an element that also gives its frame as `liveFrame` (from 840 px, over a table, `list: "table"`, the top bar's refresh and the status line's time instead, #4911); else the status bar's chip, which stops saying Live after two missed beats of `every` | `element.refresh()` |
 
 A tab's `mark` (#4757) says that something behind it failed, seen from the other tabs too:
 
@@ -533,8 +533,6 @@ tabs: [{ id: "overview", label: "Overview", mark: { tone: "failed", label: "1 En
 `failed` is the only tone, and `label`, up to 40 characters of plain text, is the icon's title and part of the tab's accessible name.
 
 A mark of any other shape, or with no words, is not drawn. It takes no room of the row, so no tab moves as it comes or goes.
-
-An opened Project's Overview has one while a live Environment of it is failed. A phone has no Overview tab, so no mark there.
 
 After a read that failed, the mark stays with the list of the read before, as the Overview does, and the refresh line says the read failed; a list never read, or refused, has none.
 

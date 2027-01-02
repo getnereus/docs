@@ -21,10 +21,10 @@ const MOVE_MS = 500;
 // What a step belongs to: an opened Organization, Project or team with all its tabs and items, a section of the profile (#4373), one Environment, or one Nereid whatever its range (#4851). ""
 // for any other hash: a list has no step.
 export function openedOf(hash) {
-  // A Project's Overview is the opened Project too (#4695): on a desktop it is the first of its tabs.
-  const overview = /^#\/projects\/projects\/([^/]+)$/.exec(hash || "");
-  if (overview) {
-    return `#/projects/open/${overview[1]}`;
+  // An opened Project by its address, whatever its tab (#4869), is the one its address of before opens.
+  const project = /^#\/projects\/projects\/([^/?]+)(?:\?|$)/.exec(hash || "");
+  if (project) {
+    return `#/projects/open/${project[1]}`;
   }
   const nereid = /^#\/nereids\/[^/]+\/[^/]+(?=\/|$)/.exec(hash || "");
   if (nereid) {

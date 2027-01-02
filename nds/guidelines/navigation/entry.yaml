@@ -52,39 +52,35 @@ journeys:
     start: "#/projects"
     clicks:
       - '#projects-rows [data-id="{payments}"]'
-      - '#projects-one [data-role="open"]'
-      - '#reef-tabs [data-own="teams"]'
-      - '#projects-rows [data-id="{oncall}"]'
-      - '#projects-one [data-role="open-team"]'
+      - '#projects-item-tab-teams'
+      - '#projects-item-panel-teams a[data-id="{oncall}"]'
     opens: "#/teams/open/{oncall}"
     says: on the Teams screen
-    back: ["#/projects/open/{payments}/teams/{oncall}"]
+    back: ["#/projects/projects/{payments}?tab=teams"]
   - name: a team opened from a Project's table of teams
     size: desktop
     start: "#/projects"
     clicks:
       - '#projects-rows a[data-id="{payments}"]'
-      - '#reef-tabs [data-own="teams"]'
-      - '#projects-rows a[data-id="{oncall}"]'
+      - '#projects-item-tab-teams'
+      - '#projects-item-panel-teams a[data-id="{oncall}"]'
     opens: "#/teams/open/{oncall}"
     says: on the Teams screen
-    back: ["#/projects/open/{payments}/teams/{oncall}"]
+    back: ["#/projects/projects/{payments}?tab=teams"]
   - name: an Environment opened from a Project
     size: phone
-    start: "#/projects/open/{payments}"
-    clicks:
-      - '#projects-rows [data-id="shared-qa"]'
-      - '#projects-one [data-role="env-screen"]'
+    start: "#/projects/projects/{payments}?tab=environments"
+    clicks: ['#projects-item-panel-environments a[data-id="shared-qa"]']
     opens: "#/environments/shared-qa"
     says: Open in Environments
-    back: ["#/projects/open/{payments}/environments/shared-qa"]
+    back: ["#/projects/projects/{payments}?tab=environments"]
   - name: an Environment opened from a Project's table of Environments
     size: desktop
-    start: "#/projects/open/{payments}"
-    clicks: ['#projects-rows a[data-id="shared-qa"]']
+    start: "#/projects/projects/{payments}?tab=environments"
+    clicks: ['#projects-item-panel-environments a[data-id="shared-qa"]']
     opens: "#/environments/shared-qa"
     says: Open in Environments
-    back: ["#/projects/open/{payments}/environments/shared-qa"]
+    back: ["#/projects/projects/{payments}?tab=environments"]
   - name: an Environment opened from an Organization
     start: "#/organizations/open/{organization}/environments/shared-qa"
     clicks: ['#org-one [data-role="env-screen"]']

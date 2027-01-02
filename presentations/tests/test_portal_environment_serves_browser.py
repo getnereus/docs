@@ -443,7 +443,7 @@ def test_m3_who_may_not_create_the_missing_team_is_told_to_ask_with_the_link_to_
   box = link.bounding_box()
   assert box["x"] >= 0 and box["x"] + box["width"] <= size[0] and box["height"] >= (44 if size[0] < 600 else 36), box
   link.click()
-  page.wait_for_function("() => window.location.hash === '#/projects/open/prj-website/teams'")
+  page.wait_for_function("() => window.location.hash === '#/projects/projects/prj-website?tab=teams'")
 
 
 def test_m3_nothing_is_offered_while_can_i_is_asked(portal_page):

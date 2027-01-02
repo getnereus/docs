@@ -60,25 +60,24 @@ def shown(opened, expect, stand, size, route="#/projects", lang="en"):
   return page
 
 
-def entries(page):
-  return page.locator("#shell-fab-items .nk-fab-menu-item")
-
-
 def over(page):
-  """The buttons over the table (#4695)."""
-  return page.locator("#projects-list .nk-data-table-tools [data-role]")
+  """The buttons over the table (#4695), or the open tab's own of an opened Project (#4869)."""
+  return page.locator("#projects-list .nk-data-table-tools [data-role]:visible, #projects .nk-itab-panel:not([inert]) .nk-itab-panel-head button")
 
 
-def pick(page, expect, wanted, label):
-  """Opens the dial, which holds wanted in that order, and picks label; on a desktop label's button, the one over the table."""
+def own(page, project):
+  """A name in the Subprojects tab: a link of its table, or of its lines on a phone."""
+  return page.locator(f'#projects-item-panel-subprojects a[data-id="{project}"]')
+
+
+def pick(page, expect, label):
+  """Presses the one button there is for it: on a phone the +, on a desktop the one over the table or in the tab's panel."""
   if page.viewport_size["width"] >= 840:
     expect(over(page)).to_have_text([label])
     over(page).click()
     return
+  expect(page.locator("#shell-fab")).to_have_attribute("aria-label", label)
   page.locator("#shell-fab").click()
-  expect(entries(page)).to_have_text(wanted)
-  shot(page, "dial")
-  entries(page).filter(has_text=label).click()
 
 
 def rows_of(page):
@@ -93,12 +92,7 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
   page = shown(opened, expect, stand, size, lang=lang)
   en = lang == "en"
   label = "New Project" if en else "Novo Projeto"
-  if size == PHONE:
-    # Nothing chosen beside the list: New Project alone, which acts at the first tap.
-    expect(page.locator("#shell-fab")).to_have_attribute("aria-label", label)
-    page.locator("#shell-fab").click()
-  else:
-    pick(page, expect, [label], label)
+  pick(page, expect, label)
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New Project in example" if en else "Novo Projeto em example")
   expect(sheet.locator(".nk-field-label").first).to_contain_text("Project name" if en else "Nome do Projeto")
@@ -112,7 +106,7 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page).to_have_url(f"{stand.url}/#/projects/projects/{MADE}")
-  expect(page.locator("#projects-name" if size == PHONE else "#app-title")).to_have_text("refunds")
+  projects.titled(page, expect, "refunds")
   expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created" if en else "Projeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
   page.locator("#app-back").click()
@@ -128,11 +122,11 @@ def test_new_project_from_the_list_creates_it_in_the_organization_and_chooses_it
 def test_new_sub_project_on_an_opened_project_creates_it_under_it_and_lists_it(still_page, size, lang):
   opened, expect = still_page
   stand = stand_with(PAY)
-  page = shown(opened, expect, stand, size, route=f"#/projects/open/{PAY}/sub-projects", lang=lang)
+  page = shown(opened, expect, stand, size, route=f"#/projects/projects/{PAY}?tab=subprojects", lang=lang)
   en = lang == "en"
-  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("2")
-  mine = ["New sub-project", "New Project"] if en else ["Novo subprojeto", "Novo Projeto"]
-  pick(page, expect, mine, mine[0])
+  count = projects.tab(page, "subprojects").locator(".nk-itab-count")
+  expect(count).to_have_text("2")
+  pick(page, expect, "New sub-project" if en else "Novo subprojeto")
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New sub-project in payments" if en else "Novo subprojeto em payments")
   sheet.locator('input[name="name"]').fill("refunds")
@@ -144,37 +138,27 @@ def test_new_sub_project_on_an_opened_project_creates_it_under_it_and_lists_it(s
   expect(page.locator(".nk-cli")).to_have_count(0)
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects/{MADE}")
-  if size == PHONE:
-    expect(page.locator("#projects-name")).to_have_text("refunds")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}?tab=subprojects")
   expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created" if en else "Subprojeto refunds criado")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": PAY}}}]
-  if size == PHONE:
-    page.locator("#app-back").click()
-  expect(page.locator(f'#projects-rows {"" if size == PHONE else "a"}[data-id="{MADE}"]')).to_be_visible()
-  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("3")
+  expect(own(page, MADE)).to_be_visible()
+  expect(page.locator("#projects-item-panel-subprojects [data-fresh]")).to_contain_text("refunds")
+  expect(count).to_have_text("3")
 
 
-def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_page):
-  """Its parent folded and a filter typed: the new one still shows, chosen."""
+def test_a_sub_project_made_in_a_project_folded_in_the_tree_shows_in_its_tab_and_then_under_it(still_page):
   opened, expect = still_page
   stand = stand_with(API)
   page = shown(opened, expect, stand, PHONE)
-  page.locator("#projects-fold-all").click()
-  expect(rows_of(page)).to_have_count(2)
-  page.locator("#projects-filter").fill("payments-api")
   page.locator(f'#projects-rows [data-id="{API}"]').click()
-  expect(page.locator("#projects-name")).to_have_text("payments-api")
-  expect(page.locator("#projects")).to_have_attribute("data-rights", "known")
-  pick(page, expect, ["New environment", "New sub-project", "New Project"], "New sub-project")
+  projects.tab(page, "subprojects").click()
+  pick(page, expect, "New sub-project")
   sheet = page.locator(".nk-sheet")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New sub-project in payments-api")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator("#projects-name")).to_have_text("refunds")
-  expect(page.locator("#projects-item-line")).to_have_text("Project of example · in payments › payments-api")
+  expect(own(page, MADE)).to_be_visible()
   page.locator("#app-back").click()
-  expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
   expect(page.locator(f'#projects-rows [data-node="{MADE}"]')).to_have_attribute("data-depth", "2")
   assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Project", "id": API}}}]
 
@@ -182,16 +166,16 @@ def test_new_sub_project_of_the_project_chosen_on_the_tree_shows_under_it(still_
 def test_a_new_sub_project_shows_in_a_table_that_was_filtered(still_page):
   """The table's filter would hide it (#4887): the table shows every one again, and the strip says so."""
   opened, expect = still_page
-  page = shown(opened, expect, stand_with(PAY), DESK, route=f"#/projects/open/{PAY}/sub-projects")
-  table = page.locator("#projects-rows .nk-data-table")
+  page = shown(opened, expect, stand_with(PAY), DESK, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  table = page.locator("#projects-item-panel-subprojects .nk-data-table")
   table_filter.typed(table, "Name", "ledger")
-  expect(rows_of(page)).to_have_count(1)
+  expect(table.locator("a[data-kind=project]")).to_have_count(1)
   over(page).click()
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(f'#projects-rows [data-id="{MADE}"]')).to_be_visible()
-  expect(rows_of(page)).to_have_count(3)
+  expect(own(page, MADE)).to_be_visible()
+  expect(table.locator("a[data-kind=project]")).to_have_count(3)
   table_filter.kept(table, expect, "Name", None)
 
 
@@ -200,16 +184,16 @@ def test_new_project_with_an_active_project_leaves_the_list_and_says_where_it_is
   opened, expect = still_page
   stand = stand_with(PAY)
   page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}")
-  page.locator("#projects-one .nk-item-bar .nk-item-more").click()
-  page.locator('.nk-menu [role="menuitem"]', has_text="Make active").click()
+  projects.from_more(page, "Make active")
+  page.locator("#app-back").click()
   expect(rows_of(page)).to_have_count(4)
-  pick(page, expect, ["New environment", "New sub-project", "New Project"], "New Project")
+  pick(page, expect, "New Project")
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   sheet.locator('[data-act="ok"]').click()
   expect(sheet).to_have_count(0)
   expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
-  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
+  expect(page).to_have_url(f"{stand.url}/#/projects")
   expect(rows_of(page)).to_have_count(4)
 
 
@@ -217,10 +201,10 @@ def test_new_project_with_an_active_project_leaves_the_list_and_says_where_it_is
 def test_without_the_right_there_is_no_entry(still_page, size):
   opened, expect = still_page
   stand = stand_with(organization=False)
-  page = shown(opened, expect, stand, size, route=f"#/projects/open/{PAY}/sub-projects")
+  page = shown(opened, expect, stand, size, route=f"#/projects/projects/{PAY}?tab=subprojects")
   expect(page.locator("#shell-fab-zone")).to_be_hidden()
   if size == DESK:
-    expect(page.locator("#projects-rows .nk-data-table")).to_be_visible()
+    expect(page.locator("#projects-item-panel-subprojects .nk-data-table")).to_be_visible()
     expect(over(page)).to_have_count(0)
   # Asked as the CLI asks it, at the opened Project and at the Organization.
   asked = stand.sent("POST", "/v1/authorization/can-i")
@@ -232,25 +216,28 @@ def test_a_can_i_that_fails_is_a_no(still_page):
   opened, expect = still_page
   stand = stand_with()
   stand.can[("projects", ORG)] = stand.can[("projects", PAY)] = (500, {"error": {"code": "Internal", "message": "not now"}})
-  page = shown(opened, expect, stand, PHONE, route=f"#/projects/open/{PAY}/sub-projects")
+  page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}?tab=subprojects")
   expect(page.locator("#shell-fab-zone")).to_be_hidden()
 
 
-@pytest.mark.parametrize("parent, wanted", [(True, ["New environment", "New sub-project"]), (False, ["New environment", "New Project"])])
-def test_each_entry_follows_the_right_at_its_own_parent(still_page, parent, wanted):
+@pytest.mark.parametrize("parent", [True, False])
+def test_each_entry_follows_the_right_at_its_own_parent(still_page, parent):
   opened, expect = still_page
   stand = stand_with(*([PAY] if parent else []), organization=not parent)
-  page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}")
-  page.locator("#shell-fab").click()
-  expect(entries(page)).to_have_text(wanted)
+  page = shown(opened, expect, stand, PHONE, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  plus = page.locator("#shell-fab")
+  expect(page.locator("#projects")).to_have_attribute("data-rights", "known")
+  expect(plus).to_be_visible(visible=parent)
+  page.locator("#app-back").click()
+  expect(plus).to_be_visible(visible=not parent)
 
 
 @pytest.mark.parametrize("size", [PHONE, DESK])
 def test_a_refused_create_keeps_the_sheet_and_says_why(still_page, size):
   opened, expect = still_page
   stand = stand_with(PAY)
-  page = shown(opened, expect, stand, size, route=f"#/projects/open/{PAY}/sub-projects")
-  pick(page, expect, ["New sub-project", "New Project"], "New sub-project")
+  page = shown(opened, expect, stand, size, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  pick(page, expect, "New sub-project")
   sheet = page.locator(".nk-sheet")
   name, create, error = sheet.locator('input[name="name"]'), sheet.locator('[data-act="ok"]'), sheet.locator(".nk-field-error")
   create.click()
@@ -289,7 +276,7 @@ def test_a_refused_create_keeps_the_sheet_and_says_why(still_page, size):
   create.dispatch_event("click")
   gate.set()
   expect(sheet).to_have_count(0)
-  expect(page.locator("#projects-name" if size == PHONE else f'#projects-rows a[data-id="{MADE}"]')).to_have_text("refunds")
+  expect(own(page, MADE)).to_have_text("refunds")
   assert len(stand.sent("POST", WRITE)) == before + 1
 
 
@@ -325,8 +312,8 @@ LEAVES = {
 def test_a_sheet_whose_create_runs_stays_until_it_answers(still_page, leave):
   opened, expect = still_page
   stand = stand_with(PAY)
-  page = shown(opened, expect, stand, DESK, route=f"#/projects/open/{PAY}/sub-projects")
-  pick(page, expect, ["New environment", "New sub-project", "New Project"], "New sub-project")
+  page = shown(opened, expect, stand, DESK, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  pick(page, expect, "New sub-project")
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
   gate = stand.hold("POST", WRITE)
@@ -339,7 +326,7 @@ def test_a_sheet_whose_create_runs_stays_until_it_answers(still_page, leave):
   gate.set()
   expect(sheet).to_have_count(0)
   expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created")
-  expect(page.locator(f'#projects-rows a[data-id="{MADE}"]')).to_have_text("refunds")
+  expect(own(page, MADE)).to_have_text("refunds")
   assert len(stand.sent("POST", WRITE)) == 1
 
 
@@ -348,28 +335,12 @@ def test_a_sheet_with_nothing_running_closes_and_creates_nothing(still_page, lea
   opened, expect = still_page
   stand = stand_with(PAY)
   page = shown(opened, expect, stand, DESK)
-  pick(page, expect, ["New environment", "New Project"], "New Project")
+  pick(page, expect, "New Project")
   sheet = page.locator(".nk-sheet")
   expect(sheet).to_be_visible()
   LEAVES[leave](page)
   expect(sheet).to_have_count(0)
   assert stand.sent("POST", WRITE) == []
-
-
-def test_new_project_from_an_opened_project_stays_there_and_says_where_it_is(still_page):
-  opened, expect = still_page
-  stand = stand_with(PAY)
-  route = f"#/projects/open/{PAY}/sub-projects"
-  page = shown(opened, expect, stand, PHONE, route=route)
-  page.locator("#shell-fab").click()
-  entries(page).filter(has_text="New Project").click()
-  sheet = page.locator(".nk-sheet")
-  sheet.locator('input[name="name"]').fill("refunds")
-  sheet.locator('[data-act="ok"]').click()
-  expect(page.locator(".nk-outcome-said")).to_have_text("Project refunds created")
-  expect(page).to_have_url(f"{stand.url}/{route}")
-  expect(page.locator("#app-title")).to_have_text("payments")
-  assert stand.sent("POST", WRITE) == [{"name": "refunds", "spec": {"parent": {"kind": "Organization", "id": ORG}}}]
 
 
 def test_a_gateway_s_error_after_the_write_landed_reads_the_list_again(still_page):
@@ -399,13 +370,13 @@ def test_a_gateway_s_error_after_the_write_landed_reads_the_list_again(still_pag
 def test_the_address_changing_under_the_sheet_never_moves_the_parent(still_page):
   opened, expect = still_page
   stand = stand_with(PAY, CHECKOUT)
-  page = shown(opened, expect, stand, DESK, route=f"#/projects/open/{PAY}/sub-projects")
-  pick(page, expect, ["New environment", "New sub-project", "New Project"], "New sub-project")
+  page = shown(opened, expect, stand, DESK, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  pick(page, expect, "New sub-project")
   sheet = page.locator(".nk-sheet")
   sheet.locator('input[name="name"]').fill("refunds")
-  other = f"#/projects/open/{CHECKOUT}/sub-projects"
+  other = f"#/projects/projects/{CHECKOUT}?tab=subprojects"
   page.evaluate("(hash) => { window.location.hash = hash; }", other)
-  expect(page.locator("#app-title")).to_have_text("checkout")
+  projects.titled(page, expect, "checkout")
   expect(sheet.locator(".nk-sheet-title")).to_have_text("New sub-project in payments")
   sheet.locator('[data-act="ok"]').click()
   expect(page.locator(".nk-outcome-said")).to_have_text("Sub-project refunds created")

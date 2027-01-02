@@ -63,15 +63,13 @@
    "start": "#/projects",
    "clicks": [
     "#projects-rows [data-id=\"{payments}\"]",
-    "#projects-one [data-role=\"open\"]",
-    "#reef-tabs [data-own=\"teams\"]",
-    "#projects-rows [data-id=\"{oncall}\"]",
-    "#projects-one [data-role=\"open-team\"]"
+    "#projects-item-tab-teams",
+    "#projects-item-panel-teams a[data-id=\"{oncall}\"]"
    ],
    "opens": "#/teams/open/{oncall}",
    "says": "on the Teams screen",
    "back": [
-    "#/projects/open/{payments}/teams/{oncall}"
+    "#/projects/projects/{payments}?tab=teams"
    ]
   },
   {
@@ -80,40 +78,39 @@
    "start": "#/projects",
    "clicks": [
     "#projects-rows a[data-id=\"{payments}\"]",
-    "#reef-tabs [data-own=\"teams\"]",
-    "#projects-rows a[data-id=\"{oncall}\"]"
+    "#projects-item-tab-teams",
+    "#projects-item-panel-teams a[data-id=\"{oncall}\"]"
    ],
    "opens": "#/teams/open/{oncall}",
    "says": "on the Teams screen",
    "back": [
-    "#/projects/open/{payments}/teams/{oncall}"
+    "#/projects/projects/{payments}?tab=teams"
    ]
   },
   {
    "name": "an Environment opened from a Project",
    "size": "phone",
-   "start": "#/projects/open/{payments}",
+   "start": "#/projects/projects/{payments}?tab=environments",
    "clicks": [
-    "#projects-rows [data-id=\"shared-qa\"]",
-    "#projects-one [data-role=\"env-screen\"]"
+    "#projects-item-panel-environments a[data-id=\"shared-qa\"]"
    ],
    "opens": "#/environments/shared-qa",
    "says": "Open in Environments",
    "back": [
-    "#/projects/open/{payments}/environments/shared-qa"
+    "#/projects/projects/{payments}?tab=environments"
    ]
   },
   {
    "name": "an Environment opened from a Project's table of Environments",
    "size": "desktop",
-   "start": "#/projects/open/{payments}",
+   "start": "#/projects/projects/{payments}?tab=environments",
    "clicks": [
-    "#projects-rows a[data-id=\"shared-qa\"]"
+    "#projects-item-panel-environments a[data-id=\"shared-qa\"]"
    ],
    "opens": "#/environments/shared-qa",
    "says": "Open in Environments",
    "back": [
-    "#/projects/open/{payments}/environments/shared-qa"
+    "#/projects/projects/{payments}?tab=environments"
    ]
   },
   {

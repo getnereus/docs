@@ -107,10 +107,9 @@ def known(page, expect, section="projects"):
 
 
 def item_delete(page, screen="projects"):
-  """Presses the item's Delete, from the bar or, when it left the bar, from its More; of a Project's own screen on a desktop
-  (#4695), from the shell's row."""
-  if screen == "projects" and page.viewport_size["width"] >= 840:
-    page.locator('#shell-commands [data-act="delete"]').click()
+  """Presses the item's Delete: a Project's in its more menu (#4869), another's from the bar or, when it left the bar, from its More."""
+  if screen == "projects":
+    projects.from_more(page, re.compile("^Delete$|^Apagar$"))
     return
   button = page.locator(f'#{screen}-one [data-role="delete"]')
   button.wait_for(state="attached")
@@ -266,7 +265,7 @@ def test_a_project_that_holds_something_lists_it_with_where_it_is_and_opens_ther
   fits(page, expect, box)
   shot(page, "held", size)
   box.locator('[data-act="open"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}?tab=subprojects")
   assert deletes(stand, dry=False) == []
 
 
@@ -303,13 +302,13 @@ def test_only_who_may_delete_a_project_sees_it(still_page, size):
   known(page, expect)
   if size == DESK:
     projects.attributes_are(expect, page.locator('#projects-rows [data-act="tick"]'), "data-id", [API, HOOKS])
-    expect(page.locator('#shell-commands [data-act="command"]')).to_be_visible()
-    expect(page.locator('#shell-commands [data-act="delete"]')).to_have_count(0)
   else:
     expect(page.locator("#projects-rows .nk-swipe-act[data-id=delete]")).to_have_count(2)
     for each in (API, HOOKS):
       expect(page.locator(f'#projects-rows .nk-swipe[data-key="{each}"] .nk-swipe-act[data-id="delete"]')).to_have_count(1)
-    expect(page.locator('#projects-one [data-role="delete"]')).to_have_count(0)
+  page.locator(projects.HEAD).get_by_role("button", name="More actions").click()
+  expect(page.get_by_role("menuitem", name="Show YAML")).to_be_visible()
+  expect(page.get_by_role("menuitem", name="Delete")).to_have_count(0)
   assert {"verb": "delete", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "project", "id": API}} in stand.sent("POST", "/v1/authorization/can-i")
 
 
@@ -317,7 +316,7 @@ def test_the_active_project_deleted_leaves_the_bar_for_its_parent(still_page):
   opened, expect = still_page
   stand = delete_stand()
   page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{HOOKS}")
-  page.locator('#shell-commands [data-act="activate"]').click()
+  projects.from_more(page, "Make active")
   current = page.locator('#context-crumb .context-part[aria-current="true"]')
   expect(current).to_contain_text("webhooks")
   known(page, expect)
@@ -436,14 +435,12 @@ def test_the_list_drawn_again_under_the_dialog_keeps_it_and_a_cancel_gives_the_f
   expect(box.locator("input")).to_be_focused()
   page.keyboard.press("Escape")
   expect(page.locator(DIALOG)).to_have_count(0)
-  if size == DESK:
-    expect(page.locator('#shell-commands [data-act="delete"]' if by == "item" else '#projects-rows [data-act="ticked-delete"]')).to_be_focused()
-  elif by == "row":
-    expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')).to_be_focused()
-  elif page.locator('#projects-one [data-role="delete"]').get_attribute("data-away") is None:
-    expect(page.locator('#projects-one [data-role="delete"]')).to_be_focused()
+  if by == "item":
+    expect(page.locator(projects.HEAD).get_by_role("button", name="More actions")).to_be_focused()
+  elif size == DESK:
+    expect(page.locator('#projects-rows [data-act="ticked-delete"]')).to_be_focused()
   else:
-    expect(page.locator("#projects-one .nk-item-bar .nk-item-more")).to_be_focused()
+    expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')).to_be_focused()
   assert deletes(stand, dry=False) == []
 
 
@@ -541,10 +538,7 @@ def test_two_projects_of_one_name_are_told_apart_by_their_parent(still_page, siz
   box.locator('[data-act="cancel"]').click()
   expect(page.locator(DIALOG)).to_have_count(0)
   page.evaluate(f"window.location.hash = '#/projects/projects/{twin}'")
-  if size == DESK:
-    expect(page.locator("#app-subtitle")).to_have_text("Projects")
-  else:
-    expect(page.locator(f'#projects-one [data-role="delete"][data-project="{twin}"]')).to_be_attached()
+  expect(page.locator(f'{projects.HEAD} [data-role="more"][data-project="{twin}"]')).to_be_visible()
   item_delete(page)
   expect(dialog_in(page, expect, "ready").locator("h2")).to_have_text("Delete ledger in example?")
   confirm(page, "ledger")
@@ -630,4 +624,4 @@ def test_an_opened_organization_s_projects_tab_deletes_one_too(still_page, size)
   # One that holds something opens on its own screen, on the tab that lists it.
   row_delete(page, API, size, "org")
   dialog_in(page, expect, "held").locator('[data-act="open"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{API}/sub-projects")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{API}?tab=subprojects")

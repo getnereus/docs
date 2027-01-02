@@ -49,21 +49,19 @@ def known(page, expect, section="projects", mark="data-can-edit"):
   expect(page.locator(f"#{section}")).to_have_attribute(mark, "known")
 
 
-def tabled(page, screen):
-  """Whether the screen is a table whose item is a screen of its own (#4695)."""
-  return screen == "projects" and page.viewport_size["width"] >= 840
-
-
 def name_in_list(page, project, screen="projects"):
   """The Project's name in the list, its row's or its line's in the table, shown or behind the Project's own screen."""
   return page.locator(f'#{screen}-rows :is([data-id="{project}"] .nk-pane-row-name, a[data-id="{project}"])')
 
 
 def item_press(page, screen, role, words):
-  """Presses the item's button of a role, from the bar or, when it left the bar, from its More; of a Project's own screen on a
-  desktop (#4695), from the shell's row."""
-  if tabled(page, screen):
-    page.locator(f'#shell-commands [data-act="{role}"]').click()
+  """Presses the item's button of a role, from the bar or, when it left the bar, from its More; an opened Project's Edit is beside
+  its name, and its Delete in the more menu there (#4869)."""
+  if screen == "projects":
+    if role == "edit":
+      page.locator(f'{projects.HEAD} [data-role="edit"]').click()
+    else:
+      projects.from_more(page, re.compile(words))
     return
   button = page.locator(f'#{screen}-one [data-role="{role}"]')
   button.wait_for(state="attached")
@@ -148,7 +146,7 @@ def test_the_item_s_edit_changes_the_name_and_the_repository_and_every_place_say
   known(page, expect)
   if size == DESK:
     # The bar's context names the active Project.
-    page.locator('#shell-commands [data-act="activate"]').click()
+    projects.from_more(page, "Make active")
     expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("ledger")
   sheet = item_edit(page, expect)
   expect(sheet.locator(".nk-sheet-title")).to_have_text("Edit Project ledger")
@@ -173,12 +171,12 @@ def test_the_item_s_edit_changes_the_name_and_the_repository_and_every_place_say
     ("PUT", f"{ROUTE}{LEDGER}", {"spec": {"parent": {"kind": "Project", "id": PAY}, "repository": NEW}, "mustNotExist": False}),
   ]
   expect(name_in_list(page, LEDGER)).to_contain_text("books")
-  expect(page.locator("#app-title")).to_have_text("books")
+  projects.titled(page, expect, "books")
   expect(page).to_have_url(re.compile(f"{LEDGER}$"))
   shot(page, "saved", size)
   if size == DESK:
     expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("books")
-    expect(page.locator('#shell-commands [data-act="edit"]')).to_be_focused()
+    expect(page.locator(f'{projects.HEAD} [data-role="edit"]')).to_be_focused()
 
 
 @pytest.mark.parametrize("size", [each for each in SIZES if each != DESK])
@@ -216,20 +214,15 @@ def test_only_who_may_change_a_project_sees_edit_which_sits_before_delete(still_
   page = projects.opened_on(opened, stand, size, route=f"#/projects/projects/{LEDGER}")
   known(page, expect)
   known(page, expect, mark="data-can-delete")
-  if size == DESK:
-    acts = page.locator("#shell-commands [data-act]:visible")
-    expect(acts).to_have_text(["Make active", "Delete", "Command"])
-    page.evaluate(f"window.location.hash = '#/projects/projects/{HOOKS}'")
-    expect(acts).to_have_text(["Make active", "Edit", "Delete", "Command"])
-    return
-  expect(page.locator('#projects-one [data-role="edit"]')).to_have_count(0)
-  expect(page.locator("#projects-rows .nk-swipe-act[data-id=edit]")).to_have_count(2)
-  assert {"verb": "apply", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "project", "id": API}} in stand.sent("POST", "/v1/authorization/can-i")
+  edit = page.locator(f'{projects.HEAD} [data-role="edit"]')
+  projects.titled(page, expect, "ledger")
+  expect(edit).to_have_count(0)
+  if size != DESK:
+    expect(page.locator("#projects-rows .nk-swipe-act[data-id=edit]")).to_have_count(2)
   page.evaluate(f"window.location.hash = '#/projects/projects/{HOOKS}'")
-  expect(page.locator('#projects-one [data-role="edit"]')).to_have_count(1)
-  roles = page.locator("#projects-one .nk-item-bar [data-role]")
-  expect(roles.last).to_have_attribute("data-role", "delete")
-  expect(page.locator('#projects-one .nk-item-bar [data-role="edit"] + [data-role="delete"]')).to_have_count(1)
+  projects.titled(page, expect, "webhooks")
+  expect(edit).to_be_visible()
+  assert {"verb": "apply", "reef": "tenancy", "kinds": "projects", "owner": {"kind": "project", "id": API}} in stand.sent("POST", "/v1/authorization/can-i")
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -376,14 +369,10 @@ def test_escape_leaves_the_project_as_it_was_and_gives_the_focus_back(still_page
   sheet.locator('input[name="name"]').fill("books")
   page.keyboard.press("Escape")
   expect(page.locator(SHEET)).to_have_count(0)
-  if size == DESK:
-    expect(page.locator('#shell-commands [data-act="edit"]')).to_be_focused()
-  elif by == "row":
+  if by == "row" and size != DESK:
     expect(page.locator(f'#projects-rows [data-kind="project"][data-id="{LEDGER}"]')).to_be_focused()
-  elif page.locator('#projects-one [data-role="edit"]').get_attribute("data-away") is None:
-    expect(page.locator('#projects-one [data-role="edit"]')).to_be_focused()
   else:
-    expect(page.locator("#projects-one .nk-item-bar .nk-item-more")).to_be_focused()
+    expect(page.locator(f'{projects.HEAD} [data-role="edit"]')).to_be_focused()
   assert writes(stand) == []
 
 
@@ -439,8 +428,8 @@ def test_an_answer_that_never_came_is_read_and_a_rename_that_went_through_is_sai
   expect(page.locator(SHEET)).to_have_count(0)
   expect(name_in_list(page, LEDGER)).to_contain_text("books")
   # The focus goes to the Edit drawn again.
-  expect(page.locator('#shell-commands [data-act="edit"]')).to_be_focused()
-  expect(page.locator("#app-title")).to_have_text("books")
+  expect(page.locator(f'{projects.HEAD} [data-role="edit"]')).to_be_focused()
+  projects.titled(page, expect, "books")
 
 
 @pytest.mark.parametrize("size", [SHORT, DESK])

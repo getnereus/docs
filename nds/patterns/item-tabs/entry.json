@@ -5,7 +5,7 @@
  "line": "An opened item: a header that stays, and tabs joined to their panel.",
  "drawing": "<span class=\"nds-box nds-pad\"> <b>ops</b> <span class=\"nds-row\"><span class=\"nds-command\">Overview</span><span class=\"nds-pad\">Messages</span><span class=\"nds-pad\">Details</span></span> <span class=\"nds-box nds-pad\"><span class=\"nds-bar nds-long\"></span><span class=\"nds-bar nds-short\"></span></span> </span>",
  "maturity": "Alpha",
- "version": "0.3.0",
+ "version": "0.4.0",
  "proposed": {
   "by": "ellie",
   "date": "2027-01-02"
@@ -17,6 +17,7 @@
   "controllers/nereus-portal/static/item-levels.js",
   "controllers/nereus-portal/static/reef-screen.js",
   "controllers/nereus-portal/static/roles.js",
+  "controllers/nereus-portal/static/projects.js",
   "controllers/nereus-portal/static/reef-read.js",
   "controllers/nereus-portal/static/room-latest.js",
   "controllers/nereus-portal/static/state.js",
@@ -38,11 +39,14 @@
    "ready: what the item is, in the values it has, and a row for each other tab.",
    "not-ready: a neutral notice on top, what is still being done, with a button to Details.",
    "failed: the same notice in the error's tone, with the Nereid's words, and a mark on the tab Details.",
+   "failed-inside: what failed is a thing the item holds, as an Environment of a Project (#4869): the notice on Overview says how many and which, its button opens their tab, and the mark is on that tab.",
    "empty: it is Ready and nothing uses it yet, said only once what would tell was read.",
    "refreshing: the icon turns and its name says Refreshing; the time of the last read is beside it on a phone and in the status line on a desktop."
   ],
   "content": [
    "A kind opened for one thing has no Overview: a Role starts at its Rules (#4868).",
+   "A Project (#4869): Overview, Environments, Teams, Subprojects and Details. Its state is that of its Environments, and it has none with no live one. Make active is in the more menu.",
+   "What is made in a tab, as New team, is a button in that tab's panel, and on a phone the + while the tab is open.",
    "What the item is beyond its state, such as Built in, is a mark beside its name; an action that it never has is said in the more menu, in its place, and why in Details.",
    "Overview first and Details last; between them one tab for each thing the item holds, counted when the count was read.",
    "Commands: a title, a line, the command with a comment before it and an option a line, and Copy, which leaves the comment out.",

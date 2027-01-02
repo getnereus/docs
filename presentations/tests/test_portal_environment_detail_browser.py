@@ -304,10 +304,10 @@ def test_a_phone_s_bind_again_leaves_the_card_open_on_its_result(portal_page):
 
 
 @pytest.mark.parametrize("size", [PHONE, DESK])
-@pytest.mark.parametrize("tab, words", [("#/projects/open/prj-nereus/environments/shop-dev", "‹ Environments of nereus"),
+@pytest.mark.parametrize("tab, words", [("#/projects/projects/prj-nereus?tab=environments", "‹ Environments of nereus"),
                                         ("#/organizations/open/org-acme/environments/shop-dev", "‹ Environments of acme"),
                                         # A NAME the person may not read is never its id.
-                                        ("#/projects/open/prj-hidden/environments/shop-dev", "‹ Environments")])
+                                        ("#/projects/projects/prj-hidden?tab=environments", "‹ Environments")])
 def test_opened_from_a_tab_the_link_names_it_and_returns_there(portal_page, size, tab, words):
   opened, expect = portal_page
   page = detail(opened, size)

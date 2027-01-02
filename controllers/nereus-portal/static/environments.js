@@ -791,9 +791,9 @@ export function servesFolded(kept, name) {
 // The opened Project or Organization whose tab an Environment was opened from (#3586), from the hash Back returns to
 // (back.js's from): { kind: "project" | "organization", id }, or null for any other place.
 export function openedFrom(hash) {
-  const match = /^#\/(project|organization)s\/open\/([^/]+)(?:\/|$)/.exec(hash || "");
+  const match = /^#\/(?:(project|organization)s\/open|(project)s\/projects)\/([^/?]+)(?:[/?]|$)/.exec(hash || "");
   try {
-    return match ? { kind: match[1], id: decodeURIComponent(match[2]) } : null;
+    return match ? { kind: match[1] || match[2], id: decodeURIComponent(match[3]) } : null;
   } catch {
     return null;
   }

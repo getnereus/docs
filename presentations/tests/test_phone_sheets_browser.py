@@ -91,9 +91,8 @@ def project_new(still_page):
 
 
 def sub_project_new(still_page):
-  page = creates.shown(*still_page, creates.stand_with(PAY), PHONE, route=f"#/projects/open/{PAY}/sub-projects")
-  page.locator("#shell-fab").click()
-  creates.entries(page).filter(has_text="New sub-project").click()
+  page = creates.shown(*still_page, creates.stand_with(PAY), PHONE, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  creates.pick(page, still_page[1], "New sub-project")
   return page, page.locator(".nk-sheet")
 
 

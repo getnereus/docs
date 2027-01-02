@@ -146,7 +146,7 @@ def test_a_read_that_fails_later_keeps_what_was_read_with_its_time(portal_page):
   opened, expect = portal_page
   page = opened_home(opened, BUSY)
   page.stand.api = {**page.stand.api, DECIDABLE: DOWN}
-  page.locator('#home .nk-refresh [data-act="refresh"]:visible').click()
+  page.locator('#app-item [data-act="refresh"]').click()
   expect(page.locator(".home-said")).to_have_text("Approvals not read")
   expect(page.locator(".home-parts")).to_contain_text("In what was read:")
   expect(page.locator(".home-part")).to_have_text(["1 request", "2 not ready"])
@@ -171,7 +171,7 @@ def test_a_person_disabled_meanwhile_reads_the_full_screen_never_a_home_with_not
   page = opened_home(opened, BUSY)
   page.stand.api = {**page.stand.api, **dict.fromkeys((DECIDABLE, MINE, ENVIRONMENTS), navigation.REFUSED)}
   page.stand.status = navigation.REFUSED
-  page.locator('#home .nk-refresh [data-act="refresh"]:visible').click()
+  page.locator('#app-item [data-act="refresh"]').click()
   expect(page.locator("#failed h1")).to_have_text("Your account is disabled")
   expect(page.locator("#home")).to_be_hidden()
   # Nor does the hidden page keep what was read.

@@ -97,11 +97,11 @@ A guideline about moving between screens may also list `journeys:` (#3513), walk
 ```yaml
 journeys:
   - name: an Environment opened from a Project
-    start: "#/projects/open/{payments}"
-    clicks: ['#projects-rows [data-id="shared-qa"]', '#projects-one [data-role="env-screen"]']
+    start: "#/projects/projects/{payments}?tab=environments"
+    clicks: ['#projects-item-panel-environments a[data-id="shared-qa"]']
     opens: "#/environments/shared-qa"
     says: Open in Environments
-    back: ["#/projects/open/{payments}/environments/shared-qa"]
+    back: ["#/projects/projects/{payments}?tab=environments"]
 ```
 
 ## What nds-check refuses

@@ -389,7 +389,7 @@ export function askedOf(group, found, offered, asking = () => false) {
 
 // ---- The screen.
 // deps: { doc, section, split, icon(name), lang(), get(path) (the session's), clock() (Settings' { hour12 }), projectName(id), polls(), changed(), trail },
-// and for Arrange { arrange (true: the gear in the refresh line), whose() (the person and the Organization the arrangement is of), layer(gone)
+// and for Arrange { arrange (true: the gear beside the refresh), whose() (the person and the Organization the arrangement is of), layer(gone)
 // (one step of the history, back.js), retitle() (the bar's title is drawn again) }; with no arrange the cards stay as they are.
 // For the cards of #4854: user() (the User's name, "" for a login with none), admin() (whether the API says an administrator: to
 // anybody else a trail that did not answer is no news), screens() ({ known, items: [{ id, name, icon }], has(id) }, the portal's own)
@@ -534,14 +534,13 @@ export function homeScreen(deps) {
   const groups = h("div", "home-groups");
   const arranger = h("div", "home-arrange");
   arranger.hidden = true;
-  // Arrange's gear (#4852), out of the bar and with no word, as the owner chose. It acts on the whole Home, so it stands in the line
-  // over it, where refresh.js takes it, and not beside one group's title.
+  // Arrange's gear (#4852), with no word, as the owner chose. It acts on the whole Home: it goes beside the refresh, in the top
+  // bar on a desktop and in the line over the Home on a phone (#4911), never beside one group's title.
   const gear = deps.arrange ? h("button", "nk-icon-action home-gear") : null;
   if (gear) {
     gear.type = "button";
     gear.id = "home-arrange";
     gear.hidden = true;
-    gear.dataset.refreshTool = "";
     body.append(gear);
   }
   body.append(groups, arranger);
@@ -978,6 +977,7 @@ export function homeScreen(deps) {
     draw();
     pane.scrollTop = 0;
     deps.retitle();
+    deps.changed();
   }
   // here: the Home still shows, so the focus goes back to Arrange.
   function ended(here = true) {
@@ -992,6 +992,8 @@ export function homeScreen(deps) {
     frameNode.removeAttribute("data-arranging");
     draw();
     deps.retitle();
+    // Arrange's gear is back in its place (the top bar's or the line's) before it takes the focus.
+    deps.changed();
     if (here && focused && !section.hidden && gear) {
       gear.focus();
     }
@@ -1213,7 +1215,7 @@ export function homeScreen(deps) {
         board.redraw();
       }
     },
-    declared: () => ({ ...(board.arranging() ? { title: t().arrange, line: t().home, back: t().back, arrow: true } : { title: "", line: "", back: "", arrow: false }), tabs: [], tab: "", actions: [], live: { ...state.live, on: deps.polls(), every: EVERY } }),
+    declared: () => ({ ...(board.arranging() ? { title: t().arrange, line: t().home, back: t().back, arrow: true } : { title: "", line: "", back: "", arrow: false }), tabs: [], tab: "", actions: [], live: { ...state.live, on: deps.polls(), every: EVERY }, bar: !board.arranging(), tool: gear }),
     back: () => leave(),
   };
 }

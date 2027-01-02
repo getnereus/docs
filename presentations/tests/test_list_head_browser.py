@@ -166,10 +166,10 @@ def test_a_chip_that_filters_is_named_and_the_default_one_is_not(still_page, mon
   expect(root.locator(".nk-filter-on")).to_be_hidden()
 
 
-def test_an_opened_project_names_its_expired_environments_and_speaks_the_page_s_language(still_page, monkeypatch):
+def test_an_opened_organization_names_its_expired_environments_and_speaks_the_page_s_language(still_page, monkeypatch):
   opened, expect = still_page
-  page = projects.opened_on(opened, projects.org.org_stand(), SIZES[0], route=f"#/projects/open/{projects.PAY}/environments")
-  root = page.locator("#projects")
+  page = projects.org.opened_on(opened, projects.org.org_stand(), SIZES[0], route=f"{projects.org.OPENED}/environments")
+  root = page.locator("#organizations")
   root.locator('.nk-chips [data-status="expired"]').click()
   root.locator(".nk-filter-toggle").click()
   expect(root.locator(".nk-filter-on")).to_have_text("Filtered: Expired")

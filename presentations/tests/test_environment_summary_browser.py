@@ -1,4 +1,5 @@
-"""An Environment on a Project's and an Organization's Environments tab (#3586, #3530; the approved mockup
+"""An Environment on an Organization's Environments tab (#3586, #3530; an opened Project's names open the Environment itself,
+#4869, test_item_tabs_project_browser.py; the approved mockup
 docs/specs/0017-user-onboarding/project-picker-v2.html, envSummary), in the real portal on the Organizations' stand-in API
 (test_organizations_browser.py): a summary (the state once, when it expires with its Nereid, the Serves card with no Edit,
 one line on where the rest is), an expired one in the past, Open in Environments and Back to the same tab and item; the
@@ -51,17 +52,11 @@ def stand():
 
 # The two screens the tab is on: its route, the ids of its rows, item, name, line, facts and filter, and the live and the
 # expired Environments it lists.
-PROJECT = {"route": f"#/projects/open/{org.PAY}/environments", "screen": "#projects", "split": "#projects-split", "rows": "#projects-rows", "one": "#projects-one",
-           "name": "#projects-name", "line": "#projects-item-line", "facts": "#projects-facts", "filter": "#projects-filter", "chips": "#projects-chips",
-           "live": ["pay-dev", "shared-qa", "wide"], "expired": ["pay-late", "pay-old"]}
 ORGANIZATION = {"route": f"#/organizations/open/{org.ORG}/environments", "screen": "#organizations", "split": "#org-split", "rows": "#org-rows", "one": "#org-one",
                 "name": "#org-name", "line": "#org-item-line", "facts": "#org-facts", "filter": "#org-filter", "chips": "#org-chips",
                 "live": ["api-dev", "checkout-dev", "org-wide", "pay-dev", "shared-qa", "wide"], "expired": ["pay-late", "pay-old"]}
-SCREENS = pytest.mark.parametrize("at", [PROJECT, ORGANIZATION], ids=["project", "organization"])
-# A Project's own list is a table on a desktop (#4695), whose names open the Environment's own screen: its summary is a
-# phone's alone (test_projects_table_browser.py has the table).
-PLACES = pytest.mark.parametrize("size, at", [(PHONE, PROJECT), (PHONE, ORGANIZATION), (DESK, ORGANIZATION)],
-                                 ids=["phone-project", "phone-organization", "desk-organization"])
+SCREENS = pytest.mark.parametrize("at", [ORGANIZATION], ids=["organization"])
+PLACES = pytest.mark.parametrize("size, at", [(PHONE, ORGANIZATION), (DESK, ORGANIZATION)], ids=["phone-organization", "desk-organization"])
 
 
 def opened_on(opened, size, at, item="", made=None):
@@ -143,7 +138,7 @@ def test_the_rows_say_what_each_serves_and_when_it_expires_and_the_expired_are_b
   row = lambda name: page.locator(f"{at['rows']} [data-id={name}] .nk-pane-row-meta")
   expect(names(page, at)).to_have_text(at["live"])
   expect(row("pay-dev")).to_have_text("project/payments · expires in 3h")
-  expect(row("shared-qa")).to_have_text("project/payments +1 · never expires" if at is PROJECT else "project/checkout +1 · never expires")
+  expect(row("shared-qa")).to_have_text("project/checkout +1 · never expires")
   # The line is whole beside its chip: the expiry is never cut.
   org.until(page, "() => [...document.querySelectorAll('%s .nk-pane-row-meta')].every((node) => node.scrollWidth <= node.clientWidth)" % at["rows"])
   if at is ORGANIZATION:
@@ -188,8 +183,7 @@ def test_a_list_with_only_expired_ones_says_no_live_one_is_there(still_page, at)
 def test_the_projects_and_the_organization_count_live_environments_only(still_page):
   opened, expect = still_page
   page = opened(stand(), DESK, "light", NOW, f"#/projects/projects/{org.PAY}")
-  expect(page.locator("#projects-fields dl > div").filter(has_text="Environments").locator("dd")).to_have_text("3")
-  expect(page.locator('#reef-tabs [data-own="environments"] .tab-count')).to_have_text("3")
+  expect(page.locator("#projects-item-tab-environments .nk-itab-count")).to_have_text("3")
   page.evaluate(f"() => {{ location.hash = '#/organizations/organizations/{org.ORG}'; }}")
   expect(page.locator(f'#org-rows [data-id="{org.ORG}"] .nk-pane-row-meta')).to_contain_text("6 Environments")
   expect(page.locator("#org-facts dd").nth(2)).to_have_text("6")
@@ -287,7 +281,7 @@ def test_the_filter_finds_a_project_served_and_never_the_owner(still_page, at):
   opened, expect = still_page
   page = opened_on(opened, PHONE, at)
   page.locator(at["filter"]).fill("checkout")
-  expect(names(page, at)).to_have_text(["shared-qa", "wide"] if at is PROJECT else ["checkout-dev", "shared-qa", "wide"])
+  expect(names(page, at)).to_have_text(["checkout-dev", "shared-qa", "wide"])
   page.locator(at["filter"]).fill("organization")
   expect(names(page, at)).to_have_count(0)
 
@@ -307,8 +301,6 @@ def test_the_refresh_line_is_over_the_summary_when_the_list_is_not_beside_it(sti
   line = page.locator(f"{at['one']} .nk-refresh")
   expect(line).to_be_visible()
   expect(line.locator(".nk-refresh-text")).to_contain_text("Updated")
-  if at is PROJECT:
-    return
   page.set_viewport_size({"width": DESK[0], "height": DESK[1]})
   expect(line).to_be_hidden()
   expect(page.locator(f"{at['split']} .nk-pane-list .nk-refresh")).to_be_visible()

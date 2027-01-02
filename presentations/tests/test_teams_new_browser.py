@@ -383,10 +383,10 @@ def test_an_organization_administrator_may_make_a_team_of_the_organization_with_
 def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(still_page):
   opened, expect = still_page
   stand = Stand(can_teams={CHECKOUT: ALLOWED})
-  page = opened(stand, DESK, "light", NOW, f"#/projects/open/{CHECKOUT}/teams")
+  page = opened(stand, DESK, "light", NOW, f"#/projects/projects/{CHECKOUT}?tab=teams")
   page.locator("#projects:not([hidden]) #projects-split:not([data-loading])").wait_for()
-  # A table's own button makes what goes into it (#4695).
-  tools = page.locator("#projects-list .nk-data-table-tools [data-role]")
+  # The tab's own button makes what goes into it (#4869).
+  tools = page.locator("#projects-item-panel-teams .nk-itab-panel-head button")
   expect(tools).to_have_text(["New team"])
   tools.click()
   form = sheet(page)
@@ -397,11 +397,11 @@ def test_new_team_on_an_opened_project_s_teams_tab_is_owned_by_that_project(stil
   is_green(expect, form, "Team audit created")
   assert sent_until(page, stand, "PUT", "/v1/teams/teams/audit") == [{"spec": {"owner": {"kind": "Project", "id": CHECKOUT}}, "mustNotExist": True}]
   # The Project's Teams tab lists it.
-  expect(page.locator("#projects-rows [data-kind=team]", has_text="audit")).to_have_count(1)
+  expect(page.locator("#projects-item-panel-teams [data-kind=team]", has_text="audit")).to_have_count(1)
   # Only on its Teams tab.
-  page.locator('#reef-tabs [data-own="sub-projects"]').click()
-  expect(page.locator('#reef-tabs [data-own="sub-projects"]')).to_have_attribute("aria-selected", "true")
-  expect(tools).to_have_count(0)
+  page.locator("#projects-item-tab-subprojects").click()
+  expect(page.locator("#projects-item-tab-subprojects")).to_have_attribute("aria-selected", "true")
+  expect(page.locator("#projects-item-panel-subprojects").get_by_role("button", name="New team")).to_have_count(0)
 
 
 # ---- Edit team (owner, 2026-12-19, on #3417): read-only Name and Owner, Access read-only, Save writes the description.

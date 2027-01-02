@@ -472,17 +472,26 @@ def test_the_controls_of_a_group_follow_its_title(portal_page):
 
 @pytest.mark.parametrize("size", home.SIZES)
 def test_the_gear_stands_in_the_line_of_the_whole_home_beside_the_refresh(portal_page, size):
-  """It arranges every group, so it is beside no group's title (#4852), and the refresh stays the line's last control."""
+  """It arranges every group, so it is beside no group's title (#4852): with the refresh, before it in the line over the Home, and on a
+  desktop after it in the top bar (#4911)."""
   opened, expect = portal_page
   page = home.opened_home(opened, home.BUSY, size, person=PERSON)
-  gear = page.locator("#home .nk-refresh > #home-arrange")
+  top = size == "desktop"
+  gear = page.locator("#app-item > #home-arrange" if top else "#home .nk-refresh > #home-arrange")
   expect(gear).to_be_visible()
   expect(gear).to_have_attribute("aria-label", gear.get_attribute("title"))
-  expect(page.locator("#app-bar #home-arrange, .home-group #home-arrange")).to_have_count(0)
-  expect(page.locator("#home-arrange + [data-act=refresh]:last-child")).to_be_visible()
-  at, again, line = (page.locator(each).bounding_box() for each in ("#home-arrange", "#home-arrange + [data-act=refresh]", "#home .nk-refresh:visible"))
-  assert abs(at["y"] - again["y"]) < 1 and at["x"] + at["width"] <= again["x"] + 1 and at["y"] >= line["y"] - 1 and at["y"] + at["height"] <= line["y"] + line["height"] + 1, (at, again, line)
-  # The mode hides it with its line, and gives it the focus back.
+  expect(page.locator(".home-group #home-arrange")).to_have_count(0)
+  at = gear.bounding_box()
+  if top:
+    expect(page.locator("#home .nk-refresh:visible")).to_have_count(0)
+    again = page.locator('#app-item [data-act="refresh"]').bounding_box()
+    assert abs(at["y"] - again["y"]) < 1 and again["x"] + again["width"] <= at["x"] + 1, (at, again)
+  else:
+    expect(page.locator("#app-bar #home-arrange")).to_have_count(0)
+    expect(page.locator("#home-arrange + [data-act=refresh]:last-child")).to_be_visible()
+    again, line = (page.locator(each).bounding_box() for each in ("#home-arrange + [data-act=refresh]", "#home .nk-refresh:visible"))
+    assert abs(at["y"] - again["y"]) < 1 and at["x"] + at["width"] <= again["x"] + 1 and at["y"] >= line["y"] - 1 and at["y"] + at["height"] <= line["y"] + line["height"] + 1, (at, again, line)
+  # The mode hides it, and gives it the focus back.
   gear.click()
   expect(gear).to_be_hidden()
   page.get_by_role("button", name="Done", exact=True).click()

@@ -129,17 +129,11 @@ def test_a_team_s_tabs_keep_the_step_and_one_back_leaves_the_team_then_the_proje
   page.locator('#reef-tabs [data-own="access"]').click()
   is_at(page, expect, "#/teams/open/{oncall}/access")
   page.locator("#app-back").click()
-  is_at(page, expect, "#/projects/open/{payments}/teams/{oncall}")
+  is_at(page, expect, "#/projects/projects/{payments}?tab=teams")
   # What opened it takes the focus again.
-  expect(page.locator('#projects-one [data-role="open-team"]' if size == PHONE else named('#projects-rows a[data-id="{oncall}"]'))).to_be_focused()
+  expect(page.locator(named('#projects-item-panel-teams a[data-id="{oncall}"]'))).to_be_focused()
   page.locator("#app-back").click()
-  if size == DESK:
-    is_at(page, expect, "#/projects")
-    return
-  # On a phone the item gives its list back first.
-  is_at(page, expect, "#/projects/open/{payments}/teams")
-  page.locator("#app-back").click()
-  is_at(page, expect, "#/projects/projects/{payments}")
+  is_at(page, expect, "#/projects")
 
 
 @SIZES
@@ -160,17 +154,17 @@ def test_an_environment_chosen_on_its_own_screen_has_no_step_and_gives_its_list_
   is_at(page, expect, "#/environments")
 
 
-def test_an_item_s_close_goes_to_its_list_and_the_arrow_after_it_still_leaves_the_project(still_page):
-  """NV4: "‹ Teams" over an opened Project's team is not Back: it gives the list, and Back from there leaves the Project."""
+def test_an_item_s_close_goes_to_its_list_and_the_arrow_after_it_still_leaves_the_organization(still_page):
+  """NV4: "‹ Teams" over an opened Organization's team is not Back: it gives the list, and Back from there leaves the Organization."""
   opened, expect = still_page
-  team = opened_from_a_project("a team", PHONE)
-  journey = {**team, "clicks": team["clicks"][:4], "says": "payments-oncall", "opens": "#/projects/open/{payments}/teams/{oncall}"}
+  journey = {"start": "#/organizations", "says": "payments-oncall", "opens": "#/organizations/open/{organization}/teams/{oncall}", "clicks": [
+    '#org-rows [data-id="{organization}"]', '#org-one [data-role="open-org"]', '#reef-tabs [data-own="teams"]', '#org-rows [data-id="{oncall}"]']}
   page = walked(opened, expect, journey, PHONE)
-  page.locator("#projects-one .nk-item-back").click()
-  is_at(page, expect, "#/projects/open/{payments}/teams")
-  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
+  page.locator("#org-one .nk-item-back").click()
+  is_at(page, expect, "#/organizations/open/{organization}/teams")
+  expect(page.locator("#org-split")).to_have_attribute("data-pane", "list")
   page.locator("#app-back").click()
-  is_at(page, expect, "#/projects/projects/{payments}")
+  is_at(page, expect, "#/organizations/organizations/{organization}")
 
 
 def test_the_menu_leaves_with_no_step_and_a_later_open_of_the_same_team_is_not_led_back(still_page):

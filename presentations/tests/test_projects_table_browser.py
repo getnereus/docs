@@ -33,8 +33,9 @@ TABLE = "#projects-rows .nk-data-table"
 STRIP = f"{TABLE} .nk-data-table-strip"
 TREE = [CHECKOUT, PAY, LEDGER, API, HOOKS]
 ENVIRONMENTS = org.ENVIRONMENTS_AT
-MARK = "#reef-tabs .tab-mark"
-QUIET = "Not the active Project"
+MARK = "#projects .nk-itab-alert"
+OWN = "#projects .nk-itab-panel:not([inert]) .nk-data-table"
+ACTIVE = '#context-crumb .context-part[aria-current="true"]'
 
 
 def shot(page, step, scheme="light"):
@@ -59,8 +60,20 @@ def filtered(page, text):
   table_filter.typed(page.locator(TABLE), "Name", text)
 
 
-def tab(page, name):
-  return page.locator(f'#reef-tabs [data-own="{name}"]')
+def own(page, item):
+  """A name in the table of the opened Project's open tab."""
+  return page.locator(f'{OWN} a[data-id="{item}"]')
+
+
+def own_rows(expect, page, wanted):
+  projects.attributes_are(expect, page.locator(f"{OWN} a[data-kind]"), "data-id", wanted)
+
+
+def own_filtered(page, text):
+  table_filter.typed(page.locator(OWN), "Name", text)
+
+
+tab, panel, titled, chosen = projects.tab, projects.panel, projects.titled, projects.chosen
 
 
 def at(page, expect, stand, route):
@@ -112,48 +125,37 @@ def test_the_active_project_s_table_is_what_is_under_it_and_says_which_it_is(sti
   opened, expect = still_page
   stand = org.org_stand()
   page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{API}")
-  expect(page.locator("#app-tag")).to_have_text(QUIET)
-  page.locator('#shell-commands [data-act="activate"]').click()
-  expect(page.locator("#app-tag")).to_have_text("Active Project")
-  expect(page.locator('#shell-commands [data-act="activate"]')).to_have_count(0)
+  projects.from_more(page, "Make active")
+  expect(page.locator(ACTIVE)).to_contain_text("payments-api")
+  expect(panel(page, "overview")).to_contain_text("Inside payments, active")
   page.locator("#app-back").click()
   at(page, expect, stand, "#/projects")
   projects.rows_are(expect, page, [API, HOOKS])
   expect(link(page, API)).to_have_text("payments / payments-api")
   expect(page.locator(f"{TABLE} .projects-active")).to_have_text(["active"])
-  expect(page.locator("#app-tag")).to_be_hidden()
 
 
-def test_a_name_opens_the_project_s_overview_first_and_each_tab_has_the_same_buttons(still_page):
+def test_a_name_opens_the_project_on_its_overview_and_the_header_is_the_same_on_each_tab(still_page):
   opened, expect = still_page
   stand = deletes.delete_stand()
   page = projects.opened_on(opened, stand, DESK)
   link(page, API).click()
   at(page, expect, stand, f"#/projects/projects/{API}")
-  expect(page.locator("#app-title")).to_have_text("payments-api")
-  expect(page.locator("#app-subtitle")).to_have_text("payments")
-  expect(page.locator("#app-tag")).to_have_text(QUIET)
+  titled(page, expect, "payments-api")
   expect(page.locator("#app-back")).to_be_focused()
   expect(page.locator("#app-back")).to_have_attribute("aria-label", "All Projects")
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Overview", "Environments1", "Teams", "Sub-projects1"])
-  expect(tab(page, "overview")).to_have_attribute("aria-selected", "true")
-  # The Fields card holds what the header did, and the header is gone.
-  expect(page.locator("#projects-head")).to_be_hidden()
-  expect(page.locator("#projects-one .nk-item-bar")).to_be_hidden()
-  expect(page.locator("#projects-fields dt")).to_have_text(["Path", "Environments", "Teams", "Sub-projects"])
-  expect(page.locator("#projects-fields dd")).to_have_text(["example / payments / payments-api", "1", "0", "1"])
-  expect(page.locator("#projects-glance a")).to_have_text(["api-dev"])
-  buttons = page.locator("#shell-commands [data-act]:visible")
-  expect(buttons).to_have_text(["Make active", "Delete", "Command"])
-  for name in ("environments", "teams", "sub-projects"):
+  expect(page.locator("#projects .nk-itab-list [role=tab]")).to_have_text(["Overview", "Environments1", "Teams0", "Subprojects1", "Details"])
+  chosen(page, expect, "overview")
+  buttons = page.locator(f"{projects.HEAD} button")
+  expect(buttons).to_have_count(1)
+  for name in ("environments", "teams", "subprojects"):
     tab(page, name).click()
-    at(page, expect, stand, f"#/projects/open/{API}" + ("" if name == "environments" else f"/{name}"))
-    expect(buttons).to_have_text(["Make active", "Delete", "Command"])
-    expect(page.locator("#app-title")).to_have_text("payments-api")
-    expect(page.locator("#projects-rows .nk-data-table")).to_be_visible()
+    at(page, expect, stand, f"#/projects/projects/{API}?tab={name}")
+    expect(buttons).to_have_count(1)
+    titled(page, expect, "payments-api")
+    expect(page.locator(OWN)).to_be_visible()
     baseline.assert_no_overflow(page)
-  buttons.last.click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ nereus project get example/payments/payments-api")
+  projects.commands_are(page, expect, "nereus project get example/payments/payments-api")
 
 
 def test_a_project_s_own_lists_are_tables_with_what_goes_into_it_over_them(still_page):
@@ -161,22 +163,22 @@ def test_a_project_s_own_lists_are_tables_with_what_goes_into_it_over_them(still
   stand = org.org_stand()
   stand.can[("projects", PAY)] = (200, {"allowed": True})
   stand.can[("teams", PAY)] = (200, {"allowed": True})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}")
-  heads, tools = page.locator(f"{TABLE} thead [data-act=sort]"), page.locator("#projects-list .nk-data-table-tools [data-role]")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=environments")
+  heads, tools = page.locator(f"{OWN} thead [data-act=sort]"), page.locator("#projects .nk-itab-panel:not([inert]) .nk-itab-panel-head button")
   expect(heads).to_have_text(["Name", "State", "Serves", "Expires"])
-  projects.rows_are(expect, page, ["pay-dev", "shared-qa"])
-  expect(page.locator(f"{TABLE} tbody tr").nth(1).locator("td")).to_have_text(["shared-qa", "Ready", "project/payments +1", "never expires"])
-  expect(page.locator("#projects-chips [data-status]")).to_have_text(["Live2", "Expired0"])
-  expect(page.locator("#projects-chips [data-status]").first).to_be_visible()
+  own_rows(expect, page, ["pay-dev", "shared-qa"])
+  expect(page.locator(f"{OWN} tbody tr").nth(1).locator("td")).to_have_text(["shared-qa", "Ready", "project/payments +1", "never expires"])
+  expect(page.locator("#projects-env-chips [data-status]")).to_have_text(["Live2", "Expired0"])
+  expect(page.locator("#projects-env-chips [data-status]").first).to_be_visible()
   expect(tools).to_have_text(["New environment"])
   tab(page, "teams").click()
   expect(heads).to_have_text(["Name", "Lead", "Members"])
-  expect(page.locator(f"{TABLE} tbody tr").first.locator("td")).to_have_text(["payments", "dora-lima", "3"])
+  expect(page.locator(f"{OWN} tbody tr").first.locator("td")).to_have_text(["payments", "dora-lima", "3"])
   expect(tools).to_have_text(["New team"])
-  tab(page, "sub-projects").click()
+  tab(page, "subprojects").click()
   # Right under it alone, so with no path.
-  projects.rows_are(expect, page, [LEDGER, API])
-  expect(link(page, API)).to_have_text("payments-api")
+  own_rows(expect, page, [LEDGER, API])
+  expect(own(page, API)).to_have_text("payments-api")
   expect(tools).to_have_text(["New sub-project"])
 
 
@@ -189,9 +191,9 @@ def test_the_environments_and_the_teams_of_a_project_say_their_count(still_page,
   if not many:
     stand.reads[ENVIRONMENTS] = (200, {"items": [org.environment("pay-dev", "Project", PAY)]})
     stand.teams = [each for each in stand.teams if each["metadata"]["name"] != org.ONCALL]
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=environments")
   page.locator(f'[data-language="{lang}"]').first.dispatch_event("click")
-  said = page.locator(f"{STRIP} [role=status]")
+  said = page.locator(f"{OWN} .nk-data-table-strip [role=status]")
   expect(said).to_have_text("2 Environments" if many else "1 Environment")
   expect(said).to_be_visible()
   tab(page, "teams").click()
@@ -200,15 +202,15 @@ def test_the_environments_and_the_teams_of_a_project_say_their_count(still_page,
 
 def test_a_filter_on_a_project_s_environments_says_how_many_match(still_page):
   opened, expect = still_page
-  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/open/{PAY}")
-  said = page.locator(f"{STRIP} [role=status]")
-  filtered(page, "shared")
-  projects.rows_are(expect, page, ["shared-qa"])
+  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/projects/{PAY}?tab=environments")
+  said = page.locator(f"{OWN} .nk-data-table-strip [role=status]")
+  own_filtered(page, "shared")
+  own_rows(expect, page, ["shared-qa"])
   shot(page, "environments-filtered")
   expect(said).to_have_text("1 of 2 Environments")
-  filtered(page, "nothing")
+  own_filtered(page, "nothing")
   expect(said).to_have_text("0 of 2 Environments")
-  filtered(page, "")
+  own_filtered(page, "")
   expect(said).to_have_text("2 Environments")
 
 
@@ -219,13 +221,13 @@ def test_the_count_is_of_the_chip_s_rows_live_or_expired(still_page):
   for each in ended:
     each["status"]["phase"] = "Expired"
   stand.reads[ENVIRONMENTS] = (200, {"items": ended})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
   tab(page, "environments").click()
-  said = page.locator(f"{STRIP} [role=status]")
-  expect(page.locator("#projects-chips [data-status]")).to_have_text(["Live0", "Expired2"])
+  said = page.locator(f"{OWN} .nk-data-table-strip [role=status]")
+  expect(page.locator("#projects-env-chips [data-status]")).to_have_text(["Live0", "Expired2"])
   expect(said).to_have_text("0 Environments")
-  page.locator('#projects-chips [data-status="expired"]').click()
-  projects.rows_are(expect, page, ["pay-late", "pay-old"])
+  page.locator('#projects-env-chips [data-status="expired"]').click()
+  own_rows(expect, page, ["pay-late", "pay-old"])
   expect(said).to_have_text("2 Environments")
 
 
@@ -233,10 +235,11 @@ def test_a_list_that_was_not_read_says_no_count(still_page):
   opened, expect = still_page
   stand = org.org_stand()
   stand.reads[ENVIRONMENTS] = (403, {"error": {"code": "Forbidden", "message": "you may not list environments"}})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
   tab(page, "environments").click()
-  expect(page.locator(f"{STRIP} button:visible")).to_have_text(["New environment"])
-  expect(page.locator(f"{STRIP} [role=status]")).to_have_text("")
+  expect(panel(page, "environments").locator(".nk-itab-notice")).to_contain_text("you may not list environments")
+  expect(page.locator(OWN)).to_have_count(0)
+  expect(tab(page, "environments").locator(".nk-itab-count")).to_be_hidden()
 
 
 @pytest.mark.parametrize("way", ["arrow", "browser", "reload"])
@@ -256,15 +259,14 @@ def test_the_table_comes_back_as_it_was_left(still_page, way):
   assert wanted > 0
   page.evaluate("() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
   link(page, "prj-many000025").click()
-  expect(page.locator("#app-title")).to_have_text("p-25")
+  titled(page, expect, "p-25")
   tab(page, "teams").click()
   expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
   if way == "reload":
     page.reload()
     expect(page.locator("#app-step")).to_be_visible()
+  # A tab takes the address's place: one step back leaves the Project.
   if way == "browser":
-    page.go_back()
-    expect(tab(page, "overview")).to_have_attribute("aria-selected", "true")
     page.go_back()
   else:
     page.locator("#app-back").click()
@@ -297,8 +299,8 @@ def test_a_ticked_project_outside_the_active_one_is_not_said_gone(still_page):
   page = projects.opened_on(opened, stand, DESK)
   box(page, CHECKOUT).check()
   link(page, PAY).click()
-  page.locator('#shell-commands [data-act="activate"]').click()
-  expect(page.locator("#app-tag")).to_have_text("Active Project")
+  projects.from_more(page, "Make active")
+  expect(page.locator(ACTIVE)).to_contain_text("payments")
   page.locator("#app-back").click()
   projects.rows_are(expect, page, [PAY, LEDGER, API, HOOKS])
   strip = page.locator(STRIP)
@@ -342,7 +344,7 @@ def test_previous_and_next_follow_the_table_and_keep_the_tab(still_page):
   expect(page.locator("#app-step")).to_contain_text("2 of 5")
   tab(page, "teams").click()
   page.locator('#app-step [data-step="after"]').click()
-  at(page, expect, stand, f"#/projects/open/{LEDGER}/teams")
+  at(page, expect, stand, f"#/projects/projects/{LEDGER}?tab=teams")
   expect(page.locator("#app-step")).to_contain_text("3 of 5")
   page.locator("#app-back").click()
   at(page, expect, stand, "#/projects")
@@ -356,9 +358,9 @@ def test_a_sub_project_goes_back_to_its_parent_s_tab_and_then_to_the_table(still
   page = projects.opened_on(opened, stand, DESK)
   back = page.locator("#app-back").click if by == "arrow" else page.go_back
   link(page, PAY).click()
-  expect(page.locator("#app-title")).to_have_text("payments")
-  tab(page, "sub-projects").click()
-  link(page, API).click()
+  titled(page, expect, "payments")
+  tab(page, "subprojects").click()
+  own(page, API).click()
   at(page, expect, stand, f"#/projects/projects/{API}")
   # Opened from another list than the tree's: no place in it, and the way back is no "All Projects".
   expect(page.locator("#app-step")).to_be_hidden()
@@ -367,40 +369,12 @@ def test_a_sub_project_goes_back_to_its_parent_s_tab_and_then_to_the_table(still
     tab(page, "teams").click()
     expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
   back()
-  at(page, expect, stand, f"#/projects/open/{PAY}/sub-projects/{API}")
-  expect(link(page, API)).to_be_focused()
+  at(page, expect, stand, f"#/projects/projects/{PAY}?tab=subprojects")
+  expect(own(page, API)).to_be_focused()
   if by == "arrow":
     back()
     at(page, expect, stand, "#/projects")
     expect(link(page, PAY)).to_be_focused()
-
-
-@pytest.mark.parametrize("start", ["overview", "environments"])
-def test_an_environment_opened_from_a_project_returns_to_it(still_page, start):
-  opened, expect = still_page
-  stand = org.org_stand()
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}" if start == "overview" else f"#/projects/open/{PAY}")
-  name = page.locator('#projects a[data-kind="environment"][data-id="shared-qa"]:visible')
-  name.click()
-  at(page, expect, stand, "#/environments/shared-qa")
-  page.locator("#app-back").click()
-  at(page, expect, stand, f"#/projects/projects/{PAY}" if start == "overview" else f"#/projects/open/{PAY}/environments/shared-qa")
-  expect(name).to_be_focused()
-
-
-def test_a_failing_environment_is_said_on_the_overview_and_in_its_tab_s_table(still_page):
-  opened, expect = still_page
-  stand = org.org_stand()
-  stand.reads["/v1/environment/environments"][1]["items"][0]["status"]["phase"] = "Failed"
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}")
-  expect(page.locator("#projects-fields dt").first).to_have_text("State")
-  expect(page.locator('#projects-fields .nk-state-chip[data-state="failed"]')).to_have_text("1 Environment failed")
-  tab(page, "environments").click()
-  expect(page.locator(f'{TABLE} .nk-state-chip[data-state="failed"]')).to_have_text("Failed")
-  # The other tabs' own content says nothing of it: the Overview tab's mark does (#4757).
-  tab(page, "teams").click()
-  expect(page.locator('#projects .nk-state-chip[data-state="failed"]:visible')).to_have_count(0)
-  expect(page.locator(MARK)).to_be_visible()
 
 
 def failing(stand, *names, **status):
@@ -412,65 +386,34 @@ def failing(stand, *names, **status):
 
 
 def tabs_at(page):
-  return page.locator("#reef-tabs [data-own]").evaluate_all("(all) => all.map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height]; })")
+  return page.locator("#projects .nk-itab-list [role=tab]").evaluate_all("(all) => all.map((each) => { const { x, y, width, height } = each.getBoundingClientRect(); return [x, y, width, height]; })")
 
 
 @pytest.mark.parametrize("size", [DESK, TABLET])
-def test_a_failed_environment_marks_the_overview_tab_on_every_tab_until_it_recovers(still_page, size):
+def test_a_failed_environment_marks_its_tab_on_every_tab_until_it_recovers(still_page, size):
   opened, expect = still_page
   stand = org.org_stand()
   before = [dict(item["status"]) for item in stand.reads[ENVIRONMENTS][1]["items"]]
   page = projects.opened_on(opened, stand, size, route=f"#/projects/projects/{PAY}")
-  expect(tab(page, "overview")).to_be_visible()
+  expect(tab(page, "environments")).to_be_visible()
   expect(page.locator(MARK)).to_have_count(0)
-  tab(page, "teams").click()
-  expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
-  plain = tabs_at(page)
   failing(stand, "shared-qa")
   deletes.refresh(page, stand)
   expect(page.locator(MARK)).to_have_count(1)
-  # The mark takes no room of the row: no tab moves as it comes.
-  assert tabs_at(page) == plain
-  for name in ("teams", "sub-projects", "environments", "overview"):
+  for name in ("teams", "subprojects", "environments", "overview"):
     tab(page, name).click()
-    expect(tab(page, name)).to_have_attribute("aria-selected", "true")
+    chosen(page, expect, name)
     expect(page.locator(MARK)).to_have_count(1)
-    mark = tab(page, "overview").locator(".tab-mark")
-    expect(mark).to_be_in_viewport(ratio=1)
-    expect(mark).to_have_attribute("title", "1 Environment failed")
-    expect(mark.locator("svg")).to_be_visible()
-    expect(tab(page, "overview")).to_have_accessible_name("Overview 1 Environment failed")
-  # In the kit's failed colour, as the Overview's chip.
-  color = page.locator('#projects-fields .nk-state-chip[data-state="failed"]').evaluate("(node) => getComputedStyle(node).color")
-  expect(page.locator(MARK)).to_have_css("color", color)
+    expect(tab(page, "environments").locator(".nk-itab-alert")).to_be_in_viewport(ratio=1)
+    expect(tab(page, "environments")).to_have_accessible_name(re.compile("1 Environment failed"))
   tab(page, "teams").click()
-  expect(tab(page, "teams")).to_have_attribute("aria-selected", "true")
+  chosen(page, expect, "teams")
   tab(page, "teams").focus()
   for item, status in zip(stand.reads[ENVIRONMENTS][1]["items"], before):
     item["status"] = status
   page.evaluate("""() => document.querySelectorAll('[data-act="refresh"]').forEach((each) => each.click())""")
   expect(page.locator(MARK)).to_have_count(0)
   expect(tab(page, "teams")).to_be_focused()
-  expect(tab(page, "overview")).to_have_accessible_name("Overview")
-  assert tabs_at(page) == plain
-
-
-@pytest.mark.parametrize("by", ["mouse", "Enter"])
-def test_a_tab_pressed_keeps_the_focus_and_tab_goes_on_from_it(still_page, by):
-  opened, expect = still_page
-  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/projects/{PAY}")
-  for name in ("teams", "sub-projects", "environments", "overview"):
-    if by == "mouse":
-      tab(page, name).click()
-    else:
-      tab(page, name).focus()
-      page.keyboard.press(by)
-    expect(tab(page, name)).to_have_attribute("aria-selected", "true")
-    expect(tab(page, name)).to_be_focused()
-    page.keyboard.press("Tab")
-    expect(page.locator("#reef-tabs :focus")).to_have_count(0)
-    page.keyboard.press("Shift+Tab")
-    expect(tab(page, name)).to_be_focused()
 
 
 def test_the_mark_says_how_many_failed_in_the_person_s_language_and_the_overview_says_the_same(still_page):
@@ -479,23 +422,23 @@ def test_the_mark_says_how_many_failed_in_the_person_s_language_and_the_overview
   names = [item["metadata"]["name"] for item in stand.reads[ENVIRONMENTS][1]["items"]]
   failing(stand, *names)
   page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}")
-  said = page.locator('#projects-fields .nk-state-chip[data-state="failed"]')
-  expect(said).to_have_text(re.compile(r"^[2-9] Environments failed$"))
-  expect(page.locator(MARK)).to_have_attribute("title", said.text_content())
+  said = panel(page, "overview").locator(".nk-itab-notice b")
+  expect(said).to_have_text("2 Environments failed.")
+  expect(page.locator(MARK)).to_have_text("2 Environments failed")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  expect(said).to_have_text(re.compile(r"^[2-9] Environments falharam$"))
-  expect(page.locator(MARK)).to_have_attribute("title", said.text_content())
+  expect(said).to_have_text("2 Environments falharam.")
+  expect(page.locator(MARK)).to_have_text("2 Environments falharam")
   failing(stand, *names, phase="Ready")
   failing(stand, "shared-qa")
   deletes.refresh(page, stand)
-  expect(page.locator(MARK)).to_have_attribute("title", "1 Environment falhou")
+  expect(page.locator(MARK)).to_have_text("1 Environment falhou")
 
 
 @pytest.mark.parametrize("case", ["expired", "refused"])
 def test_an_expired_environment_or_a_refused_read_is_no_mark(still_page, case):
   opened, expect = still_page
   stand = failing(org.org_stand(), "shared-qa")
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
   expect(page.locator(MARK)).to_have_count(1)
   if case == "expired":
     failing(stand, "shared-qa", expiresAt="2020-01-01T00:00:00Z")
@@ -503,69 +446,35 @@ def test_an_expired_environment_or_a_refused_read_is_no_mark(still_page, case):
     stand.reads[ENVIRONMENTS] = (403, {"error": {"code": "Forbidden", "message": "no", "details": {}}})
   deletes.refresh(page, stand)
   expect(page.locator(MARK)).to_have_count(0)
-  expect(tab(page, "overview")).to_have_accessible_name("Overview")
+  expect(tab(page, "environments")).not_to_have_accessible_name(re.compile("failed"))
 
 
 def test_a_read_that_fails_after_a_good_one_keeps_the_mark_as_the_overview_does(still_page):
   opened, expect = still_page
   stand = failing(org.org_stand(), "shared-qa")
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
   expect(page.locator(MARK)).to_have_count(1)
   stand.reads[ENVIRONMENTS] = (503, {"error": {"code": "Unavailable", "message": "no", "details": {}}})
   deletes.refresh(page, stand)
-  expect(page.locator("#projects .nk-refresh:visible .nk-refresh-text")).to_contain_text("Could not update")
-  expect(page.locator(MARK)).to_have_attribute("title", "1 Environment failed")
+  expect(page.locator(MARK)).to_have_text("1 Environment failed")
   tab(page, "overview").click()
-  expect(page.locator('#projects-fields .nk-state-chip[data-state="failed"]')).to_have_text("1 Environment failed")
+  expect(panel(page, "overview").locator(".nk-itab-notice b")).to_have_text("1 Environment failed.")
 
 
 def test_the_mark_is_the_opened_project_s_alone(still_page):
   opened, expect = still_page
-  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), DESK, route=f"#/projects/open/{PAY}/teams")
+  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), DESK, route=f"#/projects/projects/{PAY}?tab=teams")
   for project, name, marks in ((PAY, "payments", 1), (API, "payments-api", 0), (PAY, "payments", 1)):
-    page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/open/{project}/teams")
-    expect(page.locator("#app-title")).to_have_text(name)
+    page.evaluate("(hash) => { window.location.hash = hash; }", f"#/projects/projects/{project}?tab=teams")
+    titled(page, expect, name)
     expect(page.locator(MARK)).to_have_count(marks)
 
 
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_the_focus_ring_is_whole_round_a_marked_tab(still_page, scheme):
-  """Read from the pixels: each side of the ring is one unbroken line, and the mark is inside it."""
-  import io
-  from PIL import Image
-  opened, expect = still_page
-  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), DESK, route=f"#/projects/open/{PAY}/teams", scheme=scheme)
-  expect(page.locator(MARK)).to_have_count(1)
-  projects.still(page)
-  tab(page, "overview").focus()
-  page.keyboard.press("End")
-  page.keyboard.press("Home")
-  expect(tab(page, "overview")).to_be_focused()
-  box, mark = tab(page, "overview").bounding_box(), page.locator(MARK).bounding_box()
-  left, top, right, bottom = round(box["x"]), round(box["y"]), round(box["x"] + box["width"]) + 8, round(box["y"] + box["height"])
-  assert left + 2 <= mark["x"] and mark["x"] + mark["width"] <= right - 2
-  shown = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-  ring = shown.getpixel((left + 1, (top + bottom) // 2))
-  assert ring != shown.getpixel((left + 5, top + 5))
-  broken = [(x, y) for y in range(top + 1, bottom - 1) for x in (left + 1, right - 2) if shown.getpixel((x, y)) != ring]
-  broken += [(x, y) for x in range(left + 1, right - 2) for y in (top + 1, bottom - 2) if shown.getpixel((x, y)) != ring]
-  assert broken == []
-
-
-def test_a_phone_s_project_has_no_overview_tab_and_no_mark(still_page):
-  opened, expect = still_page
-  page = projects.opened_on(opened, failing(org.org_stand(), "shared-qa"), PHONE, route=f"#/projects/open/{PAY}/teams")
-  expect(tab(page, "teams")).to_be_visible()
-  expect(tab(page, "overview")).to_have_count(0)
-  expect(page.locator(MARK)).to_have_count(0)
-
-
 @pytest.mark.parametrize("way", ["arrow", "browser"])
-@pytest.mark.parametrize("route, name", [("#/projects", PAY), (f"#/projects/open/{PAY}/sub-projects", API)])
-def test_back_from_an_item_on_a_phone_gives_the_focus_to_its_name(still_page, route, name, way):
+def test_back_from_an_item_on_a_phone_gives_the_focus_to_its_name(still_page, way):
   opened, expect = still_page
-  page = projects.opened_on(opened, org.org_stand(), PHONE, route=route)
-  row = page.locator(f'#projects-rows [data-id="{name}"]')
+  page = projects.opened_on(opened, org.org_stand(), PHONE)
+  row = page.locator(f'#projects-rows [data-id="{PAY}"]')
   row.focus()
   page.keyboard.press("Enter")
   expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
@@ -598,11 +507,16 @@ def test_a_project_is_ticked_only_by_who_may_delete_that_one(still_page):
   # At payments-api and what is under it: the right is the object's, never the kind's.
   projects.attributes_are(expect, page.locator(f'{TABLE} [data-act="tick"]'), "data-id", [API, HOOKS])
   link(page, API).click()
-  expect(page.locator('#shell-commands [data-act="delete"]')).to_be_visible()
+  more = page.locator(projects.HEAD).get_by_role("button", name="More actions")
+  more.click()
+  expect(page.get_by_role("menuitem", name="Delete")).to_be_visible()
+  page.keyboard.press("Escape")
   page.locator("#app-back").click()
   link(page, LEDGER).click()
-  expect(page.locator("#app-title")).to_have_text("ledger")
-  expect(page.locator('#shell-commands [data-act="delete"]')).to_have_count(0)
+  titled(page, expect, "ledger")
+  more.click()
+  expect(page.get_by_role("menuitem", name="Show YAML")).to_be_visible()
+  expect(page.get_by_role("menuitem", name="Delete")).to_have_count(0)
 
 
 def test_who_may_delete_none_gets_no_checkbox_and_a_strip_of_commands_alone(still_page):
@@ -619,7 +533,7 @@ def test_the_item_s_delete_comes_back_to_the_table_without_it(still_page):
   stand = deletes.delete_stand()
   page = projects.opened_on(opened, stand, DESK)
   link(page, LEDGER).click()
-  page.locator('#shell-commands [data-act="delete"]').click()
+  projects.from_more(page, "Delete")
   dialog = deletes.dialog_in(page, expect, "ready")
   expect(dialog).to_contain_text("Its team ledger goes too, with 3 members.")
   deletes.confirm(page, "ledger")
@@ -722,40 +636,35 @@ def test_when_no_dry_run_answers_the_dialog_advises_nothing_about_what_they_hold
 def test_under_840_px_the_projects_are_rows_with_no_table(still_page):
   opened, expect = still_page
   stand = org.org_stand()
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
-  expect(page.locator(TABLE)).to_be_visible()
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
+  expect(page.locator(OWN)).to_be_visible()
   page.set_viewport_size({"width": 839, "height": 1100})
   expect(page.locator("#projects .nk-data-table, #projects .nk-data-table-tools")).to_have_count(0)
-  expect(page.locator("#reef-tabs [data-own]")).to_have_text(["Environments2", "Teams2", "Sub-projects2"])
-  expect(page.locator("#app-tag")).to_be_hidden()
-  expect(page.locator("#shell-commands")).to_be_hidden()
+  # The same tab, its teams in lines.
+  chosen(page, expect, "teams")
+  projects.attributes_are(expect, panel(page, "teams").locator("a[data-kind]"), "data-id", [org.PAYMENTS, org.ONCALL])
   page.set_viewport_size({"width": DESK[0], "height": DESK[1]})
-  expect(page.locator(TABLE)).to_be_visible()
-  expect(tab(page, "overview")).to_have_count(1)
+  expect(page.locator(OWN)).to_be_visible()
+  chosen(page, expect, "teams")
 
 
-@pytest.mark.parametrize("focused", ["back", "name"])
-def test_a_window_that_grows_onto_the_table_keeps_the_focus_on_the_screen(still_page, focused):
-  """What held the focus in the phone's item is not drawn on the table: the row's name takes it, never the page's body."""
+def test_a_window_that_grows_onto_the_table_keeps_the_focus_on_the_screen(still_page):
+  """A name with the focus in a phone's lines is another node in the table: the focus goes to it, never to the page's body."""
   opened, expect = still_page
-  page = projects.opened_on(opened, org.org_stand(), PHONE, route=f"#/projects/open/{PAY}/sub-projects/{API}")
-  expect(page.locator("#projects-name")).to_have_text("payments-api")
-  if focused == "back":
-    page.locator("#projects-back").focus()
-  else:
-    page.locator("#projects-one .nk-item-bar button:visible").first.focus()
+  page = projects.opened_on(opened, org.org_stand(), PHONE, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  panel(page, "subprojects").locator(f'a[data-id="{API}"]').focus()
   page.set_viewport_size({"width": DESK[0], "height": DESK[1]})
-  expect(link(page, API)).to_be_focused()
+  expect(own(page, API)).to_be_focused()
 
 
 def test_a_project_s_screen_speaks_portuguese(still_page):
   opened, expect = still_page
-  page = projects.opened_on(opened, deletes.delete_stand(), DESK, route=f"#/projects/projects/{API}")
+  page = projects.opened_on(opened, deletes.delete_stand(), DESK, route=f"#/projects/projects/{API}?tab=details")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
   expect(tab(page, "overview")).to_have_text("Visão geral")
-  expect(page.locator("#app-tag")).to_have_text("Não é o Projeto ativo")
-  expect(page.locator("#projects-fields dt")).to_have_text(["Caminho", "Environments", "Times", "Subprojetos"])
-  expect(page.locator("#shell-commands [data-act]:visible")).to_have_text(["Tornar ativo", "Apagar", "Comando"])
+  expect(panel(page, "details").locator("dt")).to_have_text(["Dentro de", "Ativo", "Caminho"])
+  page.locator(projects.HEAD).get_by_role("button", name="Mais ações").click()
+  expect(page.get_by_role("menuitem")).to_have_text(["Tornar ativo", "Mostrar o YAML", "Apagar"])
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -776,12 +685,14 @@ def test_pictures_of_the_table_and_of_a_project_s_screen(still_page, scheme):
   shot(page, "delete-several", scheme)
   page.locator(".nk-several .cancel").click()
   link(page, API).click()
-  expect(page.locator("#projects-glance a")).to_have_count(1)
+  expect(panel(page, "overview").get_by_role("button")).to_have_count(4)
+  # The mouse stays where the name was, now a line of Overview.
+  page.mouse.move(0, 0)
   projects.still(page)
   shot(page, "nested-overview", scheme)
   baseline.matches(page, projects.name("overview", DESK, scheme))
   tab(page, "environments").click()
-  expect(link(page, "api-dev")).to_be_visible()
+  expect(own(page, "api-dev")).to_be_visible()
   projects.still(page)
   shot(page, "nested-environments", scheme)
   baseline.matches(page, projects.name("environments", DESK, scheme))

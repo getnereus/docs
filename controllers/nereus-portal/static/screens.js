@@ -554,6 +554,7 @@ export function declared(before, detail) {
     ...(list === "table" ? { list } : {}),
     ...(commands.length ? { commands } : {}),
     ...(item ? { item } : {}),
+    ...((has("room") ? sent.room === true : had.room) ? { room: true } : {}),
   };
 }
 

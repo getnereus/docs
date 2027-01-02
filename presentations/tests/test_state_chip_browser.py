@@ -89,28 +89,19 @@ def expired_stand():
   return stand
 
 
-def test_an_expired_environment_s_chip_in_its_row_and_its_head_on_a_project_s_environments_tab(still_page):
+def test_an_expired_environment_s_chip_in_its_row_on_a_project_s_environments_tab(still_page):
   opened, expect = still_page
   stand = expired_stand()
-  page = opened(stand, PHONE, "light", org.NOW, f"#/projects/open/{org.PAY}/environments")
-  is_chip(expect, page.locator('#projects-rows [data-id="pay-dev"] .nk-state-chip'), "Ready", "ok")
+  page = opened(stand, PHONE, "light", org.NOW, f"#/projects/projects/{org.PAY}?tab=environments")
+  panel = page.locator("#projects-item-panel-environments")
+  row = lambda name: panel.locator("tr", has=page.locator(f'a[data-id="{name}"]'))
+  is_chip(expect, row("pay-dev").locator(".nk-state-chip"), "Ready", "ok")
   # The expired ones are out of the live rows, behind the Expired chip (#3586).
-  page.locator("#projects-chips [data-status=expired]").click()
-  row = page.locator('#projects-rows [data-kind="environment"][data-id="pay-old"]')
-  is_chip(expect, row.locator(".nk-state-chip"), "Expired", "warning")
-  # The state is the chip, never written again as plain text in the row's line (the own-state counter, #3515).
-  expect(row.locator(".nk-pane-row-meta")).not_to_contain_text("Expired")
-  row.click()
-  expect(page.locator("#projects-name")).to_have_text("pay-old")
-  is_chip(expect, page.locator("#projects-one .nk-item-title .nk-state-chip"), "Expired", "warning")
-  org.until(page, CHIP_PLACE.replace("PREFIX", "projects"))
-  # Ready by its phase, past its expiry: Expired here too, as on the Environments screen. On a phone the list is back first.
-  page.locator("#app-back").click()
-  late = page.locator('#projects-rows [data-kind="environment"][data-id="pay-late"]')
-  is_chip(expect, late.locator(".nk-state-chip"), "Expired", "warning")
-  late.click()
-  expect(page.locator("#projects-name")).to_have_text("pay-late")
-  is_chip(expect, page.locator("#projects-one .nk-item-title .nk-state-chip"), "Expired", "warning")
+  expect(row("pay-old")).to_have_count(0)
+  page.locator("#projects-env-chips [data-status=expired]").click()
+  # pay-late is Ready by its phase, past its expiry: Expired here too, as on the Environments screen.
+  for name in ("pay-old", "pay-late"):
+    is_chip(expect, row(name).locator(".nk-state-chip"), "Expired", "warning")
 
 
 def test_an_organization_s_environments_tab_says_the_same_state_and_in_pt_br(still_page):

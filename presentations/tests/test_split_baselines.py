@@ -79,7 +79,7 @@ ITEMS_ON_A_PHONE = {
   f"{PORTAL}#environments": "test_portal_lists_baseline_browser.py::test_a_phone_s_environment_passes_neither_the_window_nor_its_cards",
   f"{PORTAL}#profile": "test_profile_baseline_browser.py::test_the_profile_matches_its_baseline",
   f"{PORTAL}#organizations": "test_organizations_browser.py::test_a_project_and_a_team_open_on_their_screens_and_back_returns_to_the_tab_and_item",
-  f"{PORTAL}#projects": "test_projects_browser.py::test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_returns",
+  f"{PORTAL}#projects": "test_projects_browser.py::test_a_project_opens_in_tabs_a_sub_project_opens_over_it_and_back_returns",
   f"{PORTAL}#teams": "test_teams_browser.py::test_open_makes_the_team_s_tabs_and_back_returns_to_the_tab_the_item_and_the_filter",
   f"{PORTAL}#users": "test_users_browser.py::test_the_list_of_the_users_and_one_s_profile_teams_and_access",
   f"{PORTAL}#roles": "test_roles_browser.py::test_the_list_of_the_roles_and_one_with_its_rules_and_who_has_it",
@@ -191,10 +191,9 @@ def test_the_comparison_waits_for_the_portal_s_menu():
   assert 'setAttribute("data-ready", "")' in (REPO / "controllers/nereus-portal/static/app.js").read_text()
 
 
-# The core's screens a person goes down in: the route, the row to choose, its Open and the rows of what it opens.
+# The core's screens a person goes down in, but the Projects, whose item opens in tabs in one step (#4869): the route, the row to choose, its Open and the rows of what it opens.
 DEPTHS = {
   "organizations": ("#/organizations", f'#org-rows [data-id="{org.ORG}"]', '#org-one [data-role="open-org"]', "#org-rows [data-id]"),
-  "projects": ("#/projects", f'#projects-rows [data-id="{org.PAY}"]', '#projects-one [data-role="open"]', "#projects-rows [data-id]"),
   "teams": ("#/teams", f'#teams-rows [data-id="{org.PAYMENTS}"]', '#teams-one [data-role="open"]', "#teams-rows [data-id]"),
 }
 REEFS = [{"reef": f"extra-{n}", "tab": f"Extra {n}", "element": f"nereus-extra-{n}", "module": "x.js", "icon": "nowhere"} for n in range(2)]

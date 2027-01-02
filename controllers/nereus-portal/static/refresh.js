@@ -160,8 +160,9 @@ const drawnIn = new WeakMap();
 
 // Draws the line in a Split (kit.css's .nk-split): over the list's head, and over the item's body, where the kit shows it
 // only when the list is not beside the item. The two are made once per frame, and put back when a redraw took them away; a
-// frame without the list or the item's body has no line there.
-export function drawRefresh(frame, live, context, run) {
+// frame without the list or the item's body has no line there. barred: the refresh is the shell's top bar's (#4911), so no
+// line stands here but to say a read that failed, with its Retry. tool: the screen's one control that acts on all of it.
+export function drawRefresh(frame, live, context, run, { barred = false, tool = null } = {}) {
   let lines = drawnIn.get(frame);
   if (!lines) {
     const doc = frame.ownerDocument;
@@ -184,18 +185,38 @@ export function drawRefresh(frame, live, context, run) {
     body.before(lines[1].node);
   }
   // A screen alone in its frame gives the line the one control that acts on the whole screen (#4852, the Home's Arrange): before the
-  // refresh, which stays where it is on every screen.
-  const tool = body && body.querySelector(":scope > [data-refresh-tool]");
-  if (tool) {
-    lines[1].node.querySelector('[data-act="refresh"]').before(tool);
+  // refresh, which stays where it is on every screen. With the refresh in the top bar it is there too (item-top.js).
+  if (tool && body && !barred) {
+    tool.className = "nk-icon-action home-gear";
+    const control = lines[1].node.querySelector('[data-act="refresh"]');
+    // Only when it is not there yet: put in again, a focused one would lose the focus.
+    if (tool.nextSibling !== control) {
+      control.before(tool);
+    }
   }
+  // Where the line is back only to say a failure, the read on its way changes nothing of it: the words and Retry stay until a
+  // read succeeds, and the top bar's control says that one runs.
+  const said = barred && live.failed ? { ...live, reading: false } : live;
   for (const line of lines) {
-    line.draw(live, context);
+    line.draw(said, context);
   }
+  // Calm, a screen whose refresh is the top bar's (an item in tabs, #4867; a list on a desktop, #4911) has no line.
+  const calm = barred && !["failed", "offline"].includes(stateOf(said, context));
+  put(lines[0].node, calm);
   // With nothing chosen the item's pane has no data of its own to date.
-  // One in tabs has its refresh in the shell's top bar (#4867, item-top.js): the line comes back to say a read that failed, with its Retry.
-  const calm = frame.querySelector(".nk-pane-item")?.hasAttribute("data-tabs") && !["failed", "offline"].includes(stateOf(live, context));
-  lines[1].node.hidden = !body || body.hidden || calm;
+  put(lines[1].node, !body || body.hidden || calm);
+}
+
+// The top bar's refresh, when it shows.
+const barRefresh = (doc) => [...(doc.querySelectorAll?.('#app-item [data-act="refresh"]') || [])].find((node) => node.getClientRects().length);
+
+// Hides or shows a line; one that goes with the focus hands it to the top bar's refresh.
+function put(node, hidden) {
+  const held = hidden && !node.hidden && node.contains(node.getRootNode?.().activeElement);
+  node.hidden = hidden;
+  if (held) {
+    barRefresh(node.ownerDocument)?.focus({ preventScroll: true });
+  }
 }
 
 // ---- A redraw that keeps the focus.
@@ -230,7 +251,7 @@ export function keepFocus(frame, draw) {
   }
   const found = alike();
   const control = [...frame.querySelectorAll('.nk-refresh [data-act="refresh"]'), ...frame.querySelectorAll(".nk-itab-acts button")].find((node) => node.getClientRects().length);
-  const next = found[at] || found[0] || control;
+  const next = found[at] || found[0] || control || barRefresh(frame.ownerDocument);
   if (next) {
     next.focus({ preventScroll: true });
   }

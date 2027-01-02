@@ -418,8 +418,6 @@ LISTS = {
   "teams": (lambda: Stand(can=CAN), "teams", teams.opened_on, "#/teams", PAYMENTS, ["Edit"], ["Editar"]),
   "projects": (org.org_stand, "projects", projects.opened_on, "#/projects", org.API,
     ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),
-  "sub-projects": (org.org_stand, "projects", projects.opened_on, f"#/projects/open/{org.PAY}/sub-projects", org.API,
-    ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),
   "organizations": (org.org_stand, "org", org.opened_on, "#/organizations", org.ORG, ["Open"], ["Abrir"]),
   "organization-projects": (org.org_stand, "org", org.opened_on, org.OPENED, org.API,
     ["New environment", "Make active"], ["Novo environment", "Tornar ativo"]),

@@ -2,23 +2,21 @@
 // projItem and the opened Project's tabs), reached from the menu's Projects, shown when GET /v1/me lists an Organization. A
 // Split of the portal's own (kit.css .nk-split, split.js) under the tabs it declares to the shell:
 // - Projects: the tree the top bar's context reaches (GET /v1/tenancy/projects): the active Project and everything under
-//   it, or the whole Organization with none; a filter that keeps each match's ancestors dimmed, Collapse all and Sort
-//   (organizations.js treeRows). A Project's item: its counts (Environments, Teams, Sub-projects), Open (filled, first),
-//   Make active when it is not the active one, New environment for it and its command; no link cards, one line.
-// - Open on a Project makes its Environments (those that name it, ADR 0041: spec.serves, else a Project owner), its own
-//   Teams and its Sub-projects (its children, each with Open) the screen's tabs, each with its count; the title is the
-//   Project's name with the shell's back arrow and "Project of <organization> · in <path>". A sub-project opens over it,
-//   and back returns to the tab, the item and the filter it came from. Open never makes the Project active (owner,
-//   2026-12-16): Make active stays its own action, and the top bar's context does not change.
-// - An Environment on that tab, and on an Organization's, is a summary (#3586): its state, when it expires, what it serves
-//   and Open in Environments, where the whole of it is; the expired ones are behind the Expired chip, out of every count.
-// - On a desktop (#4695, nds/patterns/list-and-item) the tree is a table (data-table.js), the parents quiet before a name, and
-//   a Project has a screen of its own: its Overview (its Environments, its Fields card) at the item's route, then a table per
-//   tab at the opened Project's routes, with the shell's buttons, tag and stepper. Several are ticked and deleted at once.
-// Routes: #/projects[/projects/<project>] and #/projects/open/<project>[/<tab>[/<item>]].
+//   it, or the whole Organization with none. On a desktop (#4695, nds/patterns/list-and-item) it is a table (data-table.js), the
+//   parents quiet before a name, and several are ticked and deleted at once; on a phone it is rows, with a filter that keeps each
+//   match's ancestors dimmed, Collapse all and Sort (organizations.js treeRows).
+// - A Project opens at the whole width in tabs joined to their panel (#4869, nds/patterns/item-tabs, item-tabs.js, the mockup
+//   docs/specs/portal-pattern/item-screen.html): Overview, its Environments (those that name it, ADR 0041: spec.serves, else a
+//   Project owner), its own Teams, its Subprojects (its children) and Details, each list with its count. Edit and the more menu stand
+//   beside its name; what is made in it is made in its tab's panel, or by the shell's + where the panel has no room. Opening never
+//   makes the Project active (owner, 2026-12-16): Make active stays its own action, in the more menu.
+// - A name in a panel opens the Environment or the team on its own screen, or the sub-project over this one; back returns to the tab.
+//   The expired Environments are behind the Expired chip, out of every count (#3586).
+// Routes: #/projects and #/projects/projects/<project>[?tab=<tab>]; the addresses before the tabs, #/projects/open/<project>[/<tab>[/<item>]],
+// open the same Project on the same tab.
 //
 // The screen writes only New Project and New sub-project (#3434, POST /v1/tenancy/projects, from project-form.js's sheet) and
-// a Project's Edit (#3723, node-edit.js) and Delete (#3722, project-delete.js), on its item and its row, for who may:
+// a Project's Edit (#3723, node-edit.js) and Delete (#3722, project-delete.js), in its header and on its row, for who may:
 // New environment hands over to the Environments' own dialog (deps.newEnvironment), Make active to the bar's context
 // (deps.activate), and a team's Open to the Teams screen (#3293). The list's width and the tree's order are the
 // Organizations' (organizations.js), kept on the device through deps.kept.
@@ -28,7 +26,7 @@
 import { ACT_FOR, CHECK_FOR, asked, messageOf } from "./onboard.js";
 import {
   PROJECTS, READ_FOR, SORTS, TEAMS, canIRequest, commandOf as orgCommandOf, commandPathOf, countsOf, folds, lettersOf, mayCreateProject, organizationsOf, pathOf, projectQuestion,
-  childOf, parentOf, projectRequest, readRequest, refId, servedBy, sortOf, teamsOf, treeOf, treeRows,
+  childOf, parentOf, projectRequest, readRequest, servedBy, sortOf, teamsOf, treeOf, treeRows,
 } from "./organizations.js";
 import { dataTable } from "./data-table.js";
 import { dotted, rowsFilter, writeLine } from "./table-filter.js";
@@ -36,20 +34,27 @@ import { stepperIn } from "./stepper.js";
 import { projectDeleter, textOf as deleteTextOf } from "./project-delete.js";
 import { nodeEditor, textOf as editTextOf } from "./node-edit.js";
 import { nameSheet, textOf as formTextOf } from "./project-form.js";
-import { createQuestion, hashOf as teamHash, leadOf, membersOf, nodePathOf, pickOf, shellWord, teamRequest } from "./teams.js";
+import { createQuestion, hashOf as teamHash, leadOf, membersOf, nodePathOf, shellWord, teamRequest } from "./teams.js";
 import { envStateOf, isLive, stateChip } from "./state.js";
 import { ago, envHash, remaining, servesView } from "./environments.js";
-import { itemHeader } from "./item-header.js";
-import { factsFold, focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
+import { commandsDialog } from "./form-dialog.js";
+import { hubOf, itemTabs, noticeOf, pairsOf, panelHead, tableOf as linesOf } from "./item-tabs.js";
+import { focusFold, released, swipeList, swipeRow, treeNodes } from "./listrow.js";
 import { keepFocus, lost } from "./refresh.js";
+import { yamlOf } from "./role-form.js";
 
 export const ENVIRONMENTS = "/v1/environment/environments";
-export const TABS = ["projects"];
-export const OPEN_TABS = ["environments", "teams", "sub-projects"];
+// The tabs of an opened Project, by their id in its address; the first has none.
+const [OVERVIEW, ENVS, TEAMS_TAB, SUBS, DETAILS] = ["overview", "environments", "teams", "subprojects", "details"];
+export const OPEN_TABS = [OVERVIEW, ENVS, TEAMS_TAB, SUBS, DETAILS];
+// What the addresses before #4869 called one of them.
+const FORMER = { "sub-projects": SUBS };
 // An id in a route: a Project's or a team's id (prj-..., team-...), or a NAME of one made before ids.
 const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
-// An Environment's name in a route.
-const ITEM_MOST = 253;
+// The width of the pane from which its tabs have a desktop's measures, as kit.css draws them.
+const ROOMY = 760;
+// How many names a line of Overview says before "+n".
+const NAMES_MOST = 3;
 
 const TEXTS = {
   en: {
@@ -58,12 +63,32 @@ const TEXTS = {
     item: "The chosen item",
     widen: "Hide the list",
     narrow: "Show the list",
-    close: "Close",
-    // The list a chosen item's close returns to, by tab, as its link says on one pane (#3514).
-    returns: { projects: "All Projects", environments: "All Environments", teams: "All Teams", "sub-projects": "All Sub-projects" },
     back: "Back",
     tabProjects: "Projects",
-    tabs: { environments: "Environments", teams: "Teams", "sub-projects": "Sub-projects" },
+    // An opened Project (#4869): its tabs, and the line over what each of them lists.
+    tabs: { overview: "Overview", environments: "Environments", teams: "Teams", subprojects: "Subprojects", details: "Details" },
+    tabLines: { environments: "Where its work runs", teams: "Who works in it", subprojects: "Projects inside this one" },
+    acts: "More actions",
+    seeEnvironments: "See Environments",
+    allReady: "All ready",
+    failedOnes: (n, names) => `${n} failed: ${names}`,
+    lateOnes: (n, names) => `${n} not ready: ${names}`,
+    what: "What it is",
+    inside: (parent, active) => `Inside ${parent}, ${active ? "active" : "not active"}`,
+    parent: "Inside",
+    levels: (n) => `${n} ${n === 1 ? "level" : "levels"} down`,
+    yes: "Yes",
+    no: "No",
+    newGoHere: "New items go here",
+    newGoTo: (name) => `New items go to ${name}`,
+    created: "Created",
+    yamlHint: "The Project, as the CLI takes it.",
+    commands: {
+      title: "Commands",
+      see: { title: "See it", line: "The portal shows the same as this command.", comment: "The Project, as YAML" },
+      environments: { title: "List its Environments", line: "What the Environments tab shows.", comment: "The Environments that serve the Project" },
+      teams: { title: "List its Teams", line: "What the Teams tab shows.", comment: "The Teams of the Project" },
+    },
     collapseAll: "Collapse all",
     expandAll: "Expand all",
     expandOne: (name) => `Expand ${name}`,
@@ -73,7 +98,7 @@ const TEXTS = {
       projects: () => "No Project yet.",
       environments: (name) => `No Environment names ${name}.`,
       teams: (name) => `${name} has no team of its own.`,
-      "sub-projects": (name) => `${name} has no sub-project.`,
+      subprojects: (name) => `${name} has no sub-project.`,
     },
     sortBy: "Sort by",
     sortChip: (field) => `Sort: ${field}`,
@@ -90,15 +115,12 @@ const TEXTS = {
     active: "active",
     // On a desktop (#4695): the table, and a Project's own screen.
     allProjects: "All Projects",
-    overview: "Overview",
     table: { state: "State", serves: "Serves", expires: "Expires", fields: "Fields", path: "Path", repository: "Repository", command: "Command", notDeleted: "Not deleted", remove: "Delete" },
     removeMany: (n) => `Delete ${n} ${n === 1 ? "Project" : "Projects"}`,
     able: (n, all) => (n ? `${n} of ${all} can be deleted` : all === 1 ? "you may not delete it" : "you may not delete any of them"),
-    isActive: "Active Project",
-    notActive: "Not the active Project",
-    notActiveTitle: "You are looking at it; new items and commands still go to the active Project",
+    isActive: "Active",
     failing: (n) => `${n} ${n === 1 ? "Environment" : "Environments"} failed`,
-    nested: (n, all) => `${n} (${all} with the ones under them)`,
+    nested: (n) => `${n} with the ones under them`,
     openEnvTitle: (name) => `${name}: Open in Environments`,
     open: "Open",
     openTitle: (name) => `Open ${name}: its Environments, Teams and Sub-projects`,
@@ -116,6 +138,8 @@ const TEXTS = {
     subProjects: "Sub-projects",
     lead: "Lead",
     noLead: "No lead",
+    reading: "Reading…",
+    membersUnread: "Members not read",
     leadOf: (user) => `Lead ${user}`,
     members: "Members",
     project: "Project",
@@ -146,13 +170,6 @@ const TEXTS = {
     envOnScreen: "Open in Environments",
     // An Environment's state on its chip (#3515), by state.js's envStateOf; another phase is shown as the API writes it.
     states: { ready: "Ready", expired: "Expired", deleting: "Deleting", pending: "Pending", provisioning: "Provisioning", progressing: "Progressing", failed: "Failed" },
-    nothingTitle: (scope) => scope,
-    nothingLine: {
-      projects: "Choose a Project to see its counts, open it or make it the active one.",
-      environments: "Choose an Environment to see what it is and the Projects it serves.",
-      teams: "Choose a team to see its lead and members, or open it on the Teams screen.",
-      "sub-projects": "Choose a sub-project to see its counts or open it.",
-    },
     projectGone: (id) => `No Project ${id} here: it was deleted, or the Organization does not hold it`,
     unreachable: "The API could not be reached: check the connection and try again.",
     late: "The API did not answer in time: try again.",
@@ -163,11 +180,31 @@ const TEXTS = {
     item: "O item escolhido",
     widen: "Esconder a lista",
     narrow: "Mostrar a lista",
-    close: "Fechar",
-    returns: { projects: "Todos os Projetos", environments: "Todos os Environments", teams: "Todos os Times", "sub-projects": "Todos os Subprojetos" },
     back: "Voltar",
     tabProjects: "Projetos",
-    tabs: { environments: "Environments", teams: "Times", "sub-projects": "Subprojetos" },
+    tabs: { overview: "Visão geral", environments: "Environments", teams: "Times", subprojects: "Subprojetos", details: "Detalhes" },
+    tabLines: { environments: "Onde o trabalho dele roda", teams: "Quem trabalha nele", subprojects: "Os Projetos dentro deste" },
+    acts: "Mais ações",
+    seeEnvironments: "Ver os Environments",
+    allReady: "Todos prontos",
+    failedOnes: (n, names) => `${n} ${n === 1 ? "falhou" : "falharam"}: ${names}`,
+    lateOnes: (n, names) => `${n} ${n === 1 ? "ainda não está pronto" : "ainda não estão prontos"}: ${names}`,
+    what: "O que é",
+    inside: (parent, active) => `Dentro de ${parent}, ${active ? "ativo" : "não ativo"}`,
+    parent: "Dentro de",
+    levels: (n) => `${n} ${n === 1 ? "nível" : "níveis"} abaixo`,
+    yes: "Sim",
+    no: "Não",
+    newGoHere: "O que for criado vai para ele",
+    newGoTo: (name) => `O que for criado vai para ${name}`,
+    created: "Criado",
+    yamlHint: "O Projeto, como a CLI o recebe.",
+    commands: {
+      title: "Comandos",
+      see: { title: "Ver o Projeto", line: "O portal mostra o mesmo que este comando.", comment: "O Projeto, em YAML" },
+      environments: { title: "Listar os Environments", line: "O que a aba Environments mostra.", comment: "Os Environments que servem o Projeto" },
+      teams: { title: "Listar os times", line: "O que a aba Times mostra.", comment: "Os times do Projeto" },
+    },
     collapseAll: "Recolher tudo",
     expandAll: "Expandir tudo",
     expandOne: (name) => `Expandir ${name}`,
@@ -177,7 +214,7 @@ const TEXTS = {
       projects: () => "Nenhum Projeto ainda.",
       environments: (name) => `Nenhum Environment nomeia ${name}.`,
       teams: (name) => `${name} não tem time próprio.`,
-      "sub-projects": (name) => `${name} não tem subprojeto.`,
+      subprojects: (name) => `${name} não tem subprojeto.`,
     },
     sortBy: "Ordenar por",
     sortChip: (field) => `Ordem: ${field}`,
@@ -193,15 +230,12 @@ const TEXTS = {
     projectOf: (organization, parent) => `Projeto de ${organization}${parent ? ` · em ${parent}` : ""}`,
     active: "ativo",
     allProjects: "Todos os Projetos",
-    overview: "Visão geral",
     table: { state: "Estado", serves: "Serve", expires: "Expira", fields: "Campos", path: "Caminho", repository: "Repositório", command: "Comando", notDeleted: "Não apagado", remove: "Apagar" },
     removeMany: (n) => `Apagar ${n} ${n === 1 ? "Projeto" : "Projetos"}`,
     able: (n, all) => (n ? `${n} de ${all} ${n === 1 ? "pode ser apagado" : "podem ser apagados"}` : all === 1 ? "você não pode apagá-lo" : "você não pode apagar nenhum deles"),
-    isActive: "Projeto ativo",
-    notActive: "Não é o Projeto ativo",
-    notActiveTitle: "Você está olhando para ele; o que for criado e os comandos continuam indo para o Projeto ativo",
+    isActive: "Ativo",
     failing: (n) => `${n} ${n === 1 ? "Environment falhou" : "Environments falharam"}`,
-    nested: (n, all) => `${n} (${all} com os que estão abaixo)`,
+    nested: (n) => `${n} com os que estão abaixo`,
     openEnvTitle: (name) => `${name}: Abrir em Environments`,
     open: "Abrir",
     openTitle: (name) => `Abrir ${name}: os Environments, os Times e os Subprojetos dele`,
@@ -219,6 +253,8 @@ const TEXTS = {
     subProjects: "Subprojetos",
     lead: "Líder",
     noLead: "Sem líder",
+    reading: "Lendo…",
+    membersUnread: "Membros: não foi possível ler",
     leadOf: (user) => `Líder ${user}`,
     members: "Membros",
     project: "Projeto",
@@ -247,13 +283,6 @@ const TEXTS = {
     noneExpired: "Nenhum Environment expirado aqui.",
     envOnScreen: "Abrir em Environments",
     states: { ready: "Pronto", expired: "Expirado", deleting: "Apagando", pending: "Pendente", provisioning: "Provisionando", progressing: "Em andamento", failed: "Falhou" },
-    nothingTitle: (scope) => scope,
-    nothingLine: {
-      projects: "Escolha um Projeto para ver os números dele, abri-lo ou torná-lo o ativo.",
-      environments: "Escolha um Environment para ver o que ele é e os Projetos que serve.",
-      teams: "Escolha um time para ver o líder e os membros, ou abri-lo na tela Times.",
-      "sub-projects": "Escolha um subprojeto para ver os números dele ou abri-lo.",
-    },
     projectGone: (id) => `Nenhum Projeto ${id} aqui: foi apagado, ou a Organization não o tem`,
     unreachable: "Não foi possível falar com a API: confira a conexão e tente de novo.",
     late: "A API não respondeu a tempo: tente de novo.",
@@ -264,10 +293,9 @@ export function textOf(lang) {
   return Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en;
 }
 
-// ---- Routes: #/projects (the Projects tab), #/projects/projects/<project> (one chosen) and
-// #/projects/open/<project>[/<tab>[/<item>]] (an opened Project, on Environments unless another tab is given). A route is
-// { tab, item, project }: item the chosen row's id on its tab (a Project's or a team's id, an Environment's name),
-// project the opened one.
+// ---- Routes: #/projects (the list) and #/projects/projects/<project>[?tab=<tab>] (an opened Project, on its Overview unless a tab is
+// given). A route is { project, tab }: the opened Project's id, or null, and the tab asked for, "" for the first. What the query says that
+// the screen does not know opens the first tab, which the address is then put right for.
 
 const decoded = (parts) => parts.map((part) => {
   try {
@@ -276,10 +304,11 @@ const decoded = (parts) => parts.map((part) => {
     return null;
   }
 });
-const goodItem = (value) => typeof value === "string" && value.length > 0 && value.length <= ITEM_MOST;
+const tabIn = (tab) => (Object.hasOwn(FORMER, tab) ? FORMER[tab] : tab);
 
 export function routeOf(hash) {
-  const parts = String(hash || "").replace(/^#\/?/, "").split("/");
+  const [path, query = ""] = String(hash || "").split("?");
+  const parts = path.replace(/^#\/?/, "").split("/");
   if (parts[0] !== "projects") {
     return null;
   }
@@ -287,31 +316,24 @@ export function routeOf(hash) {
   if (ids.includes(null)) {
     return null;
   }
-  const at = (tab, item = null, project = null) => ({ tab, item, project });
   if (ids.length === 0 || (ids.length === 1 && ids[0] === "")) {
-    return at("projects");
+    return { project: null, tab: "" };
   }
-  if (ids[0] === "open") {
-    const [, project, tab = "environments", item] = ids;
-    if (!project || !ID.test(project) || !OPEN_TABS.includes(tab) || ids.length > 4 || (ids.length === 4 && !goodItem(item))) {
-      return null;
-    }
-    return at(tab, item || null, project);
+  const [place, project, tab = ""] = ids;
+  if (place === "open") {
+    const known = tab === "" || (tab !== OVERVIEW && tab !== DETAILS && OPEN_TABS.includes(tabIn(tab)));
+    return project && ID.test(project) && known && ids.length <= 4 && !(ids.length > 2 && ids.at(-1) === "") ? { project, tab: tabIn(tab) } : null;
   }
-  const [tab, item] = ids;
-  if (!TABS.includes(tab) || ids.length > 2 || (ids.length === 2 && !ID.test(item))) {
+  if (place !== "projects" || ids.length > 2 || (ids.length === 2 && !ID.test(project))) {
     return null;
   }
-  return at(tab, item || null);
+  const asked = /^[a-z-]+$/.exec(new URLSearchParams(query).get("tab") || "");
+  return { project: project || null, tab: project && asked ? tabIn(asked[0]) : "" };
 }
 
-export function hashOf({ tab = null, item = null, project = null } = {}) {
-  const tail = item ? `/${encodeURIComponent(item)}` : "";
-  if (project) {
-    const shown = OPEN_TABS.includes(tab) ? tab : "environments";
-    return `#/projects/open/${encodeURIComponent(project)}${shown !== "environments" || item ? `/${shown}${tail}` : ""}`;
-  }
-  return item ? `#/projects/projects${tail}` : "#/projects";
+export function hashOf({ project = null, tab = "" } = {}) {
+  const shown = tabIn(tab || "");
+  return project ? `#/projects/projects/${encodeURIComponent(project)}${OPEN_TABS.includes(shown) && shown !== OVERVIEW ? `?tab=${shown}` : ""}` : "#/projects";
 }
 
 // ---- What the screen shows, from the lists the API answers.
@@ -478,6 +500,8 @@ export function envStatus(doc, chips, pick) {
       open = id ? { view, id } : null;
     },
     // What an empty list says, or "" when there is no Environment at all.
+    // Puts a status's list on the screen at the next draw.
+    show: (view, status) => kept.set(view, status),
     none: (view, envs, item, words) => (shown(view, envs, item).status === "expired" ? words.noneExpired : envs.length ? words.noneLive : ""),
     draw(view, envs, item, words) {
       at = view;
@@ -493,15 +517,22 @@ export function envStatus(doc, chips, pick) {
   };
 }
 
-// The tab an opened Project shows: its Environments only on an instance that serves them, else its teams (#3326).
-export function tabShown(tab, envsServed) {
-  return tab === "environments" && !envsServed ? "teams" : tab;
+// An opened Project's tabs: Overview, each list with its count (null when it was not read, which says none) and Details; no Environments
+// tab on an instance that serves none. failed: how many of its Environments failed, which their tab says.
+export function openTabs({ counts, envsServed, failed = 0 }, words) {
+  return OPEN_TABS.filter((id) => id !== ENVS || envsServed).map((id) => ({
+    id, label: words.tabs[id], count: Object.hasOwn(counts, id) ? counts[id] : null, alert: id === ENVS && failed ? words.failing(failed) : "",
+  }));
 }
 
-// An opened Project's tabs, each with its count; no Environments tab on an instance that serves none (count null).
-export function openTabs(counts, words) {
-  return OPEN_TABS.filter((id) => id !== "environments" || counts.environments !== null).map((id) => ({ id, label: words.tabs[id], count: counts[id] }));
+// What an opened Project says of itself beside its name, from its live Environments, since the API gives a Project no state of its own: that one
+// failed, or that every one is ready; null for any other, and with none.
+export function stateOfProject(live) {
+  return live.some((env) => env.state === "failed") ? "failed" : live.length && live.every((env) => env.state === "ready") ? "ready" : null;
 }
+
+// A few names in a line, then how many more.
+export const namesLine = (names) => [names.slice(0, NAMES_MOST).join(", "), ...(names.length > NAMES_MOST ? [`+${names.length - NAMES_MOST}`] : [])].join(" ");
 
 // The CLI's command of each view: the nearest existing command where the CLI lacks a flag (#3289): `nereus project
 // list` has no --parent. path is what names the Project (commandPathOf, #3693); each value goes through shellWord.
@@ -511,26 +542,22 @@ export function commandOf(action, { path = "", name = "" } = {}) {
     delete: `nereus project delete ${shellWord(path)}`,
     "sub-projects": "nereus project list",
     environment: `nereus environment get ${shellWord(name)}`,
+    environments: `nereus environment list --project ${shellWord(path)}`,
     team: `nereus teams get ${shellWord(name)}`,
+    teams: `nereus teams list --project ${shellWord(path)}`,
   };
   return Object.hasOwn(commands, action) ? commands[action] : "";
 }
 
-// The FAB: New environment on an opened Project's Environments tab, when the instance serves them; New team on its Teams
-// tab, for who may create a team on it (team, #3417). A Project chosen on the Projects or the Sub-projects list (chosen,
-// #3509, owner's decision 3) gets New environment and, on the tree, New sub-project (subProject) created inside it, before
-// the list's own: New Project (newProject), in the Organization, and on an opened Project's Sub-projects tab its New
-// sub-project first (#3434). Each only for who may create a Project there.
-export function fabOf({ tab, project, environments, team = false, chosen = false, subProject = false, newProject = false }, words) {
-  if (project && tab === "teams") {
-    return team ? [{ id: "team", label: words.newTeam, icon: "add" }] : [];
-  }
-  const onList = tab === "projects" || tab === "sub-projects";
-  return [
-    ...(environments && ((project && tab === "environments") || (onList && chosen)) ? [{ id: "environment", label: words.newEnvironment, icon: "add" }] : []),
-    ...(onList && subProject && (project || chosen) ? [{ id: "sub-project", label: words.newSubProject, icon: "add" }] : []),
-    ...(onList && newProject ? [{ id: "project", label: words.newProject, icon: "add" }] : []),
-  ];
+// What is made in the tab of an opened Project, by the button of its panel or the shell's + on a phone: New environment on an instance that
+// serves them; New team (#3417) and New sub-project (#3434) for who may create one there. Null on a tab that makes nothing.
+export function givenIn(tab, { environments = false, team = false, subProject = false }, words) {
+  const made = {
+    [ENVS]: environments && { id: "environment", label: words.newEnvironment, icon: "add" },
+    [TEAMS_TAB]: team && { id: "team", label: words.newTeam, icon: "add" },
+    [SUBS]: subProject && { id: "sub-project", label: words.newSubProject, icon: "add" },
+  };
+  return (Object.hasOwn(made, tab) && made[tab]) || null;
 }
 
 // The view's settings kept on the device, shared with the Organizations' Projects tab (#3259): the tree's order, and
@@ -594,10 +621,10 @@ export function itemsOf(deps, nodes, at) {
   // never a word of its line.
   // Its state as the Environments screen says it (state.js's envStateOf), in the screen's words.
   const envChip = (env) => stateChip(doc, env.state, textOf(deps.lang()).states[env.state] || env.phase);
-  // Its line says what it serves and when it expires (#3586); first is the opened Project, on its own tab.
-  const envRow = (id, env, current, first = null) => {
+  // Its line says what it serves and when it expires (#3586).
+  const envRow = (id, env, current) => {
     const words = textOf(deps.lang());
-    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, dotted([["serves", servesLine(env, at().tree, words, first)], ["expires", expiryLine(env, words)]]), current);
+    const row = rowButton(id, "environment", deps.icon("cloud"), env.name, dotted([["serves", servesLine(env, at().tree, words)], ["expires", expiryLine(env, words)]]), current);
     row.querySelector(".nk-pane-row-meta").before(envChip(env));
     return row;
   };
@@ -801,14 +828,14 @@ export function itemsOf(deps, nodes, at) {
   return { rowButton, envRow, letters, activeTag, fact, filled, outlined, projectMeta, projectSwipes, projectItem, environmentItem, teamItem };
 }
 
-// Draws the section and answers { open(route), redraw(), rescope(), declared(), tab(id), act(id), openFrom(id, from),
+// Draws the section and answers { open(route), redraw(), rescope(), declared(), act(id), openFrom(id, from, tab),
 // back() }. deps: doc, section, split (split.js), kit (actions.js: menu, terminal, snack), icon(name), lang(), fetcher, token(), me() (GET
 // /v1/me's answer now), current() (the bar's current Organization: its id or null), project() (the active Project's id or
-// null), activate(id) (makes a Project the active one), anchor() (the shell's FAB), changed() (the shell draws its path
-// and FAB again), focusBack() (the focus to the shell's back arrow), kept ({ get(key), set(key, value or null) }),
-// newEnvironment(project, anchor) (the Environments' New environment, the Project chosen; a promise of whether one was made),
-// openTeam(id, from) and openEnvironment(name, from) (those screens' Open, the back arrow returning to the hash from) and
-// trail (back.js's stack).
+// null), activate(id) (makes a Project the active one), anchor() (the shell's FAB), arrow() and bars() (the shell's back arrow, and what it
+// draws of the opened Project), changed() (the shell draws its path and FAB again), focusBack() (the focus to the shell's back
+// arrow), kept ({ get(key), set(key, value or null) }), newEnvironment(project, anchor) (the Environments' New environment, the Project
+// chosen; a promise of whether one was made), openTeam(id, from) and openEnvironment(name, from) (those screens' Open, the back arrow
+// returning to the hash from) and trail (back.js's stack).
 export function projectsScreen(deps) {
   const { doc, section, split, kit } = deps;
   const kept = deps.kept || { get: () => null, set: () => {} };
@@ -827,15 +854,15 @@ export function projectsScreen(deps) {
   const rights = new Map();
   const fresh = () => ({ items: [], tree: null, teams: null, envs: null, envsServed: false, envsRefusal: null, refusals: {}, reads: new Map(), hadReads: new Map(), missed: [] });
   const state = {
-    route: { tab: "projects", item: null, project: null }, org: null, project: null, data: fresh(), loaded: false, gen: 0,
-    // opening: a team's or an Environment's button pressed here ({ hash, role, id }), which takes the focus when Back
-    // returns to that hash (#3513); focusItem: that button, to focus on the next draw; focusOpen:
-    // the Project whose Open takes the focus after back; loading: the Organization a read in flight is for.
-    closed: new Set(), focusOpen: null, focusBack: false, opening: null, focusItem: null, notice: null, loading: null,
-    // live: what the shell's refresh line says (#3510, refresh.js); held: the item chosen when a read ended, { view, id }.
-    live: { on: false, updated: null, reading: false, failed: false }, held: null,
+    route: { project: null, tab: "" }, org: null, project: null, data: fresh(), loaded: false, gen: 0,
+    // opening: what a name opened from here ({ hash, id }), which takes the focus when Back returns to that hash (#3513); focusItem: that
+    // name, to focus on the next draw; fresh: the sub-project just made in the opened one; loading: the Organization a read in flight is for.
+    focusBack: false, opening: null, focusItem: null, fresh: null, loading: null,
+    // live: what the shell's refresh line says (#3510, refresh.js).
+    live: { on: false, updated: null, reading: false, failed: false },
     ui: { folded: new Set(), sort: sortOf(kept.get(KEPT.sort)) },
   };
+  // The opened Project, as the tree has it.
   let pick = null;
 
   // ---- The frame, drawn once.
@@ -863,49 +890,29 @@ export function projectsScreen(deps) {
   const rows = h("div", "nk-pane-rows");
   rows.id = "projects-rows";
   // The table's filter, over the rows of a phone (#4887).
-  const over = rowsFilter(doc, { id: "projects-filter", lang: deps.lang, rows, filter: () => tableNow().filter, redraw: () => draw() });
+  const over = rowsFilter(doc, { id: "projects-filter", lang: deps.lang, rows, filter: () => treeTable().filter, redraw: () => draw() });
   const filter = over.input;
   head.append(listNotice, over.node, chips);
   list.append(head, rows);
 
   const one = h("section", "nk-pane-item");
   one.id = "projects-one";
-  const nothing = h("div", "nk-nothing");
-  nothing.id = "projects-nothing";
-  const nothingIcon = h("span", "nk-nothing-icon");
-  nothingIcon.setAttribute("aria-hidden", "true");
-  nothingIcon.append(deps.icon("account-tree"));
-  const nothingTitle = h("h2");
-  const nothingLine = h("p");
-  nothing.append(nothingIcon, nothingTitle, nothingLine);
-  // Whether the item held the focus last: a browser lets go of a control that a wider window hides before anyone is told.
-  let inItem = false;
-  doc.addEventListener("focusin", (event) => {
-    inItem = one.contains(event.target);
-  });
-  // The NDS's item header (#3514).
-  const header = itemHeader(doc, {
-    icon: deps.icon, tags: "projects-tags", own: "projects-actions", inWords: false,
-    ids: { head: "projects-head", name: "projects-name", line: "projects-item-line", facts: "projects-facts", back: "projects-back", close: "projects-close" },
-  });
-  const { head: itemHead, tile, name: itemName, tags: itemTags, line, facts } = header;
-  // On one pane the facts fold, each screen remembering its own (#3776).
-  const fold = factsFold(doc, facts);
+  const tabs = itemTabs(doc, { ids: "projects-item", picked: (id) => tabTo(id) });
   const body = h("div", "nk-item-body");
-  const main = h("div", "nk-item-main");
-  main.id = "projects-main";
-  body.append(main);
-  one.append(nothing, itemHead, header.bar, body);
+  body.id = "projects-main";
+  body.append(...tabs.nodes);
+  one.append(body);
   frameNode.append(list, one);
   section.replaceChildren(frameNode);
 
-  // One pane at every width, its list a table on a desktop (#4695): a name opens the Project's own screen, whose tabs are tables too.
+  // One pane at every width, its list a table on a desktop (#4695): a name opens the Project at the whole width.
   const frame = split.splitFrame(frameNode, {
     list: "table",
     words: () => ({ widen: t().widen, narrow: t().narrow }),
-    onClose: () => closeItem(),
+    onClose: () => deps.trail.back(hashOf()),
     onLayout: () => redraw(),
   });
+  split.measure(one, [ROOMY]);
 
   const go = (hash) => {
     if (doc.defaultView.location.hash === hash) {
@@ -914,20 +921,20 @@ export function projectsScreen(deps) {
       doc.defaultView.location.hash = hash;
     }
   };
-  const viewKey = () => `${state.route.project || ""}/${state.route.tab}`;
-  const closeItem = () => {
-    state.closed.add(viewKey());
-    go(hashOf({ tab: state.route.tab, project: state.route.project }));
-  };
-  // Live or Expired tapped: that list, with its first item where the list chooses one.
-  const statuses = envStatus(doc, chips, () => {
-    state.closed.delete(viewKey());
-    if (state.route.item) {
-      go(hashOf({ tab: state.route.tab, project: state.route.project }));
-    } else {
-      draw();
+  // A tab of the opened Project takes the address's place: a link to it opens it, and Back leaves the Project, not the tab.
+  const tabTo = (id) => {
+    state.route = { ...state.route, tab: id };
+    if (pick && !section.hidden) {
+      doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf(state.route));
+      // The + is the open tab's.
+      changed();
     }
-  });
+  };
+  // Live or Expired, over the Environments of the opened Project.
+  const envChips = h("div", "nk-chips");
+  envChips.id = "projects-env-chips";
+  envChips.setAttribute("role", "group");
+  const statuses = envStatus(doc, envChips, () => draw());
   const seen = (node) => Boolean(node && node.isConnected && node.getClientRects().length);
   // The shell's + is away over a table: the screen itself then.
   const anchor = (fallback) => (fallback && fallback.isConnected ? fallback : [deps.anchor && deps.anchor()].find((each) => each && (!frame.table() || seen(each))) || section);
@@ -940,78 +947,31 @@ export function projectsScreen(deps) {
   const scoped = () => scopeOf(tree(), state.project);
   const byId = (id) => tree().find((node) => node.id === id) || null;
   const opened = () => (state.route.project ? byId(state.route.project) : null);
-  // On a desktop a Project's own screen (#4695): its Overview, #/projects/projects/<project>, and its tabs, the opened Project's. subject() is the
-  // Project the screen is about there, and the opened one on a phone, whose chosen Project is an item of its list.
-  const overview = () => (frame.table() && !state.route.project && state.route.item ? byId(state.route.item) : null);
-  const subject = () => opened() || overview();
-  // The Project chosen on the Projects or the Sub-projects list (#3509): what the FAB's New environment goes into.
-  const chosenProject = () => (pick && pick.project && ["projects", "sub-projects"].includes(state.route.project ? state.route.tab : "projects") ? pick.project : null);
-  // Where New sub-project goes (#3434): the opened Project, else the one chosen on the tree.
-  const subProjectParent = () => (state.route.project ? opened() : chosenProject());
   const counts = () => countsOf(tree(), state.data.envs, state.data.teams);
   const scopedCounts = () => countsOf(scoped(), state.data.envs, state.data.teams);
-  const teamsHere = () => (subject() && state.data.teams ? teamsOfProject(state.data.teams, subject().id) : []);
-  const envsHere = () => (subject() && state.data.envs ? envRowsOf(state.data.envs, subject().id) : []);
-  const kidsHere = () => (subject() ? childrenOf(tree(), subject().id) : []);
+  const teamsHere = () => (pick && state.data.teams ? teamsOfProject(state.data.teams, pick.id) : []);
+  const envsHere = () => (pick && state.data.envs ? envRowsOf(state.data.envs, pick.id) : []);
+  const kidsHere = () => (pick ? childrenOf(tree(), pick.id) : []);
   // A team's members: while they are read again, the ones read before (#3510).
   const readOf = (team) => state.data.reads.get(team.id) || state.data.hadReads.get(team.id);
   const membersOfTeam = (team) => {
     const read = readOf(team);
     return read && read.ok ? read.members : [];
   };
-  // The table's own filter, over the rows of the tab shown (#4887): its columns read these numbers and paths.
-  const filterNow = () => {
-    numbers = counts();
-    paths = pathsOf(tree());
-    return tableNow().filter;
+  // What a list says of a team's lead and members: that they are being read, and nothing of ones that could not be (#4869).
+  const leadSaid = (team) => {
+    const read = readOf(team);
+    return !read ? t().reading : read.ok ? leadOf(read.members) || t().noLead : "";
   };
-
-  // The rows of the tab shown, filtered, each { id, ... }: the tree's rows on the Projects tab (a Project the filter hides
-  // still opens by its URL).
+  const membersKnown = (team) => {
+    const read = readOf(team);
+    return read && read.ok ? read.members.length : null;
+  };
+  // The tree's rows as the filter leaves them, each { id, row }.
   function rowsNow() {
-    const { keeps, text } = filterNow();
-    const tab = state.route.tab;
-    if (!state.route.project) {
-      const shown = treeRows(scoped(), { query: text(), keeps, folded: state.ui.folded, sort: state.ui.sort, counts: scopedCounts() });
-      return [...shown.map((row) => ({ id: row.id, project: byId(row.id), row })), ...scoped().filter((node) => !shown.some((row) => row.id === node.id)).map((node) => ({ id: node.id, project: node, hidden: true }))];
-    }
-    if (tab === "environments") {
-      return statuses.rows(viewKey(), envsHere(), state.route.item, keeps);
-    }
-    if (tab === "teams") {
-      return teamsHere().filter(keeps).map((team) => ({ id: team.id, team }));
-    }
-    const kids = kidsHere().filter(keeps);
-    const sorter = (a, b) => {
-      const sign = state.ui.sort.dir === "desc" ? -1 : 1;
-      if (state.ui.sort.key === "name") {
-        return sign * byName(a, b);
-      }
-      const value = (node) => ((numbers.get(node.id) || {})[state.ui.sort.key] ?? -1);
-      return sign * (value(a) - value(b)) || byName(a, b);
-    };
-    return kids.sort(sorter).map((kid) => ({ id: kid.id, project: kid }));
+    const { keeps, text } = treeTable().filter;
+    return treeRows(scoped(), { query: text(), keeps, folded: state.ui.folded, sort: state.ui.sort, counts: scopedCounts() }).map((row) => ({ id: row.id, row }));
   }
-
-  const choose = () => {
-    if (!state.data.tree) {
-      return null;
-    }
-    if (frame.table()) {
-      // Only the Overview is an item there: a tab's rows open on screens of their own, and one the address names is brought into its page.
-      const project = overview();
-      return project ? { id: project.id, project } : null;
-    }
-    const found = rowsNow();
-    const first = !state.closed.has(viewKey()) && frame.first();
-    // An Environment the list chose that ended meanwhile stays open, out of the list (#3586).
-    const stays = first && found.find((each) => each.hidden && each.env);
-    const ids = found.filter((each) => !each.hidden || each.id === state.route.item || each === stays).map((each) => each.id);
-    // The first item the list chose by itself stays chosen when a read puts another one first (#3510).
-    const held = stays ? stays.id : first && state.held && state.held.view === viewKey() && ids.includes(state.held.id) ? state.held.id : null;
-    const id = pickOf(ids, state.route.item || held, first);
-    return id ? found.find((each) => each.id === id) : null;
-  };
 
   // ---- Reading.
   // An opened Project's teams' members (their lead and count), each read once per load.
@@ -1123,7 +1083,6 @@ export function projectsScreen(deps) {
       data.envsServed = old.envsServed;
       data.envsRefusal = old.envsRefusal;
     }
-    state.held = pick ? { view: viewKey(), id: pick.id } : null;
     state.data = data;
     state.loaded = true;
     if (!settled()) {
@@ -1145,51 +1104,32 @@ export function projectsScreen(deps) {
     });
   }
 
-  // A Project opened that the tree does not hold (deleted, or a link from elsewhere): the Projects tab, said in a snack.
-  // One opened on an Environments tab the instance does not serve: its teams (#3326).
+  // A Project opened that the tree does not hold (deleted, or a link from elsewhere): the list, said in a snack.
   function settled() {
-    const lostItem = frame.table() && !state.route.project && state.route.item && !overview();
-    if (!(state.route.project || lostItem) || !state.loaded) {
+    // While its delete is on the screen, that says itself what became of it.
+    if (!state.route.project || !state.loaded || opened() || deleter.asking()) {
       return false;
     }
-    if (opened()) {
-      const tab = tabShown(state.route.tab, state.data.envsServed);
-      if (tab === state.route.tab) {
-        return false;
-      }
-      state.route = { tab, item: null, project: state.route.project };
-      // A screen left while it read (#3471): hidden, it keeps the address of the screen shown.
-      if (!section.hidden) {
-        doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf(state.route));
-      }
-      draw();
-      return true;
-    }
-    if (frame.table() && deleter.asking()) {
-      // Its delete is on the screen, and says itself what became of it.
-      return false;
-    }
-    const gone = state.route.project || state.route.item;
-    state.route = { tab: "projects", item: null, project: null };
-    state.focusOpen = null;
-    // Hidden, it says nothing over the screen shown either, and gives up the focus it had pending (#3471).
+    const gone = state.route.project;
+    state.route = routeOf(hashOf());
+    // Hidden, it says nothing over the screen shown, and gives up the focus it had pending (#3471).
     if (section.hidden) {
       state.focusBack = false;
       draw();
       return true;
     }
-    doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf({}));
+    doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf());
     draw();
     kit.snack(anchor(null), t().projectGone(gone));
     return true;
   }
 
-  // ---- Drawing: the rows and items an opened Organization draws alike (itemsOf, #3327).
-  const items = itemsOf(deps, { tile, itemName, itemTags, line, act: header.act, facts, main }, () => ({
-    tree: tree(), org: state.org, orgName: orgName(), counts: counts(), active: state.project, envsServed: state.data.envsServed, activate: Boolean(deps.activate),
-    newEnvironment: Boolean(deps.newEnvironment), members: membersOfTeam, read: readOf, mayEdit: (id) => editor.may(id), mayDelete: (id) => deleter.may(id),
-  }));
-  const { rowButton, envRow, letters, activeTag, fact, projectMeta, projectSwipes, projectItem, environmentItem, teamItem } = items;
+  // ---- Drawing: the rows an opened Organization draws alike (itemsOf, #3327).
+  const rightsNow = () => ({
+    active: state.project, activate: Boolean(deps.activate), newEnvironment: Boolean(deps.newEnvironment), envsServed: state.data.envsServed, mayEdit: (id) => editor.may(id), mayDelete: (id) => deleter.may(id),
+  });
+  const offersOf = (id) => projectOffers(id, rightsNow());
+  const { rowButton, letters, activeTag, projectMeta, projectSwipes } = itemsOf(deps, {}, rightsNow);
 
   // A › at the end of a tree's row, as every row that opens (#3536): the chevron before it only folds.
   function goes(row) {
@@ -1204,8 +1144,10 @@ export function projectsScreen(deps) {
   const tables = new Map();
   let numbers = new Map();
   let paths = new Map();
-  const scrolls = new Map();
   const count = (id, label, key) => ({ id, label: () => t().fields[label], value: (node) => (numbers.get(node.id) || {})[key] ?? null });
+  // Of a Project under the opened one: its state, as its own screen says it, and its teams, null when they were not read.
+  const stateIn = (kid) => stateOfProject(envRowsOf(state.data.envs || [], kid.id).filter((env) => isLive(env.state)));
+  const teamsIn = (kid) => (state.data.refusals.teams ? null : (numbers.get(kid.id) || {}).teams ?? null);
   const uidOf = (id) => String((((state.data.items || []).find((item) => idOf(item) === id) || {}).metadata || {}).uid || "");
   const missedChip = (why) => {
     const chip = stateChip(doc, "failed", t().table.notDeleted);
@@ -1236,28 +1178,30 @@ export function projectsScreen(deps) {
         id: "name", label: () => t().fields.name, value: (node) => (whole ? treeOrder(paths.get(node.id)) : node.name), text: (node) => node.name, ...(whole ? { lead: (node) => leadOfPath(paths.get(node.id)), find: (node) => paths.get(node.id).join("/") } : {}),
         marks: (node) => [...(node.id === state.project ? [activeTag(t())] : []), ...(table().why(node) ? [missedChip(table().why(node))] : [])],
       },
-      count("subs", "subs", "subs"), ...(served ? [count("envs", "envs", "envs")] : []), count("teams", "teams", "teams"),
+      ...(whole || !served ? [] : [{ id: "state", label: () => t().table.state, value: (kid) => t().states[stateIn(kid)] || "", chip: (kid) => stateChip(doc, stateIn(kid), t().states[stateIn(kid)]) }]),
+      count("subs", "subs", "subs"), ...(served ? [count("envs", "envs", "envs")] : []),
+      whole ? count("teams", "teams", "teams") : { id: "teams", label: () => t().fields.teams, value: teamsIn },
     ],
     environments: () => [
       { id: "name", label: () => t().fields.name, value: (env) => env.name, hint: (env) => t().openEnvTitle(env.name) },
       { id: "state", label: () => t().table.state, value: envState, chip: (env) => stateChip(doc, env.state, envState(env)) },
-      { id: "serves", wide: true, label: () => t().table.serves, value: (env) => servesLine(env, tree(), t(), subject() && subject().id), find: (env) => env.serves.map((id) => pathOf(tree(), id).join("/")).join("\n") },
+      { id: "serves", wide: true, label: () => t().table.serves, value: (env) => servesLine(env, tree(), t(), pick && pick.id), find: (env) => env.serves.map((id) => pathOf(tree(), id).join("/")).join("\n") },
       // Sorted by when; one with no end comes last.
       { id: "expires", label: () => t().table.expires, value: (env) => Date.parse(env.expiresAt) || Infinity, text: (env) => expiryLine(env, t()) },
     ],
     teams: () => [
       { id: "name", label: () => t().fields.name, value: (team) => team.name, hint: (team) => t().openTeamTitle(team.name) },
-      { id: "lead", label: () => t().lead, value: (team) => leadOf(membersOfTeam(team)) || "", text: (team) => leadOf(membersOfTeam(team)) || t().noLead },
-      { id: "members", label: () => t().members, value: (team) => membersOfTeam(team).length },
+      { id: "lead", label: () => t().lead, value: (team) => leadOf(membersOfTeam(team)) || "", text: leadSaid },
+      { id: "members", label: () => t().members, value: membersKnown },
     ],
   };
-  const KINDS = { projects: "project", "sub-projects": "project", environments: "environment", teams: "team" };
+  const KINDS = { projects: "project", [SUBS]: "project", [ENVS]: "environment", [TEAMS_TAB]: "team" };
   // How many of a kind there are, in the strip's words; nothing of a list that was not read, whose zero would be a guess.
   const countIn = {
     project: (n) => t().projectCount(n), environment: (n) => (state.data.envs ? t().envCount(n) : ""), team: (n) => (state.data.refusals.teams ? "" : t().teamCount(n)),
   };
   // Where a name leads: a Project's Overview, or the screen of the Environment or the team.
-  const leadsTo = { project: (id) => hashOf({ item: id }), environment: (id) => envHash(id), team: (id) => teamHash({ team: id }) };
+  const leadsTo = { project: (id) => hashOf({ project: id }), environment: (id) => envHash(id), team: (id) => teamHash({ team: id }) };
   function tableOf(project, tab) {
     // An instance that serves no Environments has no column of them.
     const place = `${project || ""}/${tab}`;
@@ -1268,7 +1212,7 @@ export function projectsScreen(deps) {
       const found = {};
       const name = `projects ${place}`;
       found.table = dataTable(doc, {
-        kind, fit: true, lang: deps.lang, idOf: (each) => (kind === "environment" ? each.name : each.id), hrefOf: (each) => leadsTo[kind](kind === "environment" ? each.name : each.id),
+        kind, fit: true, own: Boolean(project), lang: deps.lang, idOf: (each) => (kind === "environment" ? each.name : each.id), hrefOf: (each) => leadsTo[kind](kind === "environment" ? each.name : each.id),
         columns: kind === "project" ? columnsOf.projects(() => found.table, tab === "projects", served) : columnsOf[tab](),
         act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : view.act(id, from)),
         things: countIn[kind],
@@ -1289,66 +1233,36 @@ export function projectsScreen(deps) {
     }
     return tables.get(key);
   }
-  const forgetTables = () => [tables, glances, scrolls].forEach((each) => each.clear());
-  // The table on the screen, and the tree's, whose order previous and next follow.
+  const forgetTables = () => tables.clear();
+  // The tree's table, whose order previous and next follow.
   const treeTable = () => tableOf(null, "projects");
-  const tableNow = () => (opened() ? tableOf(opened().id, state.route.tab) : treeTable());
-  // What is made over a table: the shell's + of a phone, with nothing chosen; in an opened Project only what goes into it.
-  const makes = () => {
-    const offered = fabOf({ tab: state.route.project ? state.route.tab : "projects", project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(state.route.project), ...projectRights() }, t());
-    return offered.filter((each) => !(opened() && each.id === "project")).map((each) => ({ ...each, main: true }));
-  };
+  // What is made over the tree: the shell's + of a phone.
+  const makes = () => (mayProject() ? [{ id: "project", label: t().newProject, icon: "add", main: true }] : []);
 
-  function drawTree(words) {
-    treeTable().draw({
-      items: scoped(), every: tree(), current: subject() && subject().id, label: words.projects, actions: opened() || overview() ? [] : makes(), empty: words.none.projects(),
-    });
-  }
-
-  function drawTables(words) {
-    numbers = counts();
-    paths = pathsOf(tree());
-    const { tab, item } = state.route;
-    let table;
-    if (!state.data.tree) {
-      table = treeTable();
-      table.draw({ items: [], loading: true, label: words.projects });
-    } else {
-      drawTree(words);
-      table = tableNow();
-    }
-    if (state.data.tree && opened()) {
-      const of = { environments: () => statuses.rows(viewKey(), envsHere(), item, () => true).filter((each) => !each.hidden).map((each) => each.env), teams: teamsHere, "sub-projects": kidsHere }[tab];
-      table.draw({
-        items: of(), ...(tab === "sub-projects" ? { every: tree() } : {}), current: item, label: words.tabs[tab], actions: makes(),
-        empty: (tab === "environments" && statuses.none(viewKey(), envsHere(), item, words)) || words.none[tab](opened().name),
-      });
-    }
+  function drawTable(words) {
+    const table = treeTable();
+    table.draw(state.data.tree
+      ? { items: scoped(), every: tree(), current: pick && pick.id, label: words.projects, actions: makes(), empty: words.none.projects() }
+      : { items: [], loading: true, label: words.projects });
     if (table.node.parentNode !== rows) {
       rows.replaceChildren(table.node);
     }
   }
 
   function drawList(words) {
-    const tab = state.route.tab;
-    const message = state.notice || state.data.refusals.projects || state.data.refusals.teams || (state.route.project && tab === "environments" ? state.data.envsRefusal : null);
+    list.setAttribute("aria-label", words.list);
+    const message = state.data.refusals.projects || state.data.refusals.teams;
     listNotice.textContent = message || "";
     listNotice.hidden = !message;
-    // Collapse all belongs to the tree, Sort to the tree and the sub-projects, Live and Expired to the Environments.
-    const isTree = !state.route.project;
-    const isEnvs = !isTree && tab === "environments";
-    chips.hidden = frame.table() ? !isEnvs : !isTree && !isEnvs && tab !== "sub-projects";
-    foldAll.hidden = !isTree;
-    sortChip.hidden = isEnvs;
-    chips.setAttribute("aria-label", isEnvs ? words.status : words.sortBy);
-    statuses.draw(isEnvs ? viewKey() : null, envsHere(), state.route.item, words);
+    chips.hidden = frame.table();
+    chips.setAttribute("aria-label", words.sortBy);
     foldAll.textContent = state.ui.folded.size ? words.expandAll : words.collapseAll;
     const field = words.fields[state.ui.sort.key];
     sortChip.replaceChildren(h("span", "", words.sortChip(field)), deps.icon(state.ui.sort.dir === "asc" ? "arrow-upward" : "arrow-downward"));
     sortChip.setAttribute("aria-label", words.sortLabel(field, words.dirs[state.ui.sort.dir]));
     sortChip.title = sortChip.getAttribute("aria-label");
     if (frame.table()) {
-      drawTables(words);
+      drawTable(words);
       return;
     }
     if (!state.data.tree) {
@@ -1358,217 +1272,281 @@ export function projectsScreen(deps) {
         const row = rowButton(name, "placeholder", letters(name), name, words.teamCount(1), false);
         row.setAttribute("aria-hidden", "true");
         row.inert = true;
-        if (!isTree) {
-          return row;
-        }
         // The last tree's shape, so the rows do not jump once it loads (#3536, #4011).
         goes(row);
         return treeNodes(doc, [{ id: name, row }], { column: kept.get(KEPT.folds) === "1" })[0];
       }));
       return;
     }
-    const chosen = pick ? pick.id : null;
-    const typed = filterNow().text().trim();
-    const found = rowsNow().filter((each) => !each.hidden);
-    const nodes = [];
-    if (isTree) {
-      const inScope = scopedCounts();
-      const swipes = projectSwipes(projectAct);
-      const column = folds(scoped());
-      kept.set(KEPT.folds, column ? "1" : null);
-      nodes.push(...treeNodes(doc, found.map((each) => {
-        const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, inScope.get(each.id)), each.id === chosen, each.id === state.project ? activeTag(words) : null);
-        if (!each.row.match) {
-          row.setAttribute("data-dim", "");
-        }
-        goes(row);
-        return {
-          id: each.id, depth: each.row.depth, row: swipes(row, each.id),
-          fold: each.row.kids ? { open: each.row.open, label: each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name), disabled: Boolean(typed) } : null,
-        };
-      }), { column }));
-    } else if (state.route.tab === "environments") {
-      for (const each of found) {
-        nodes.push(envRow(each.id, each.env, each.id === chosen, opened().id));
+    const typed = treeTable().filter.text().trim();
+    const found = rowsNow();
+    const inScope = scopedCounts();
+    const swipes = projectSwipes(projectAct);
+    const column = folds(scoped());
+    kept.set(KEPT.folds, column ? "1" : null);
+    const nodes = treeNodes(doc, found.map((each) => {
+      const row = rowButton(each.id, "project", letters(each.row.name), each.row.name, projectMeta(words, inScope.get(each.id)), Boolean(pick) && each.id === pick.id, each.id === state.project ? activeTag(words) : null);
+      if (!each.row.match) {
+        row.setAttribute("data-dim", "");
       }
-    } else if (state.route.tab === "teams") {
-      for (const each of found) {
-        const members = membersOfTeam(each.team);
-        const lead = leadOf(members);
-        const meta = dotted([["lead", lead ? words.leadOf(lead) : words.noLead], ["members", words.memberCount(members.length)]]);
-        nodes.push(rowButton(each.id, "team", deps.icon("groups"), each.team.name, meta, each.id === chosen));
-      }
-    } else {
-      const all = counts();
-      const swipes = projectSwipes(projectAct);
-      for (const each of found) {
-        const row = rowButton(each.id, "project", letters(each.project.name), each.project.name, projectMeta(words, all.get(each.id)), each.id === chosen, each.id === state.project ? activeTag(words) : null);
-        nodes.push(swipes(row, each.id));
-      }
-    }
-    if (!found.length) {
-      const name = opened() ? opened().name : "";
-      nodes.push(h("p", "nk-pane-none", typed ? words.noMatch(typed) : (isEnvs && statuses.none(viewKey(), envsHere(), state.route.item, words)) || words.none[tab](name)));
-    }
-    rows.replaceChildren(...nodes);
-    const left = isTree ? found.filter((each) => each.row.match) : found;
-    over.draw(left.length, (isTree ? scoped() : isEnvs ? statuses.rows(viewKey(), envsHere(), state.route.item, () => true).filter((each) => !each.hidden) : tab === "teams" ? teamsHere() : kidsHere()).length);
-    swipeList(rows).hint(viewKey());
+      goes(row);
+      return {
+        id: each.id, depth: each.row.depth, row: swipes(row, each.id),
+        fold: each.row.kids ? { open: each.row.open, label: each.row.open ? words.collapseOne(each.row.name) : words.expandOne(each.row.name), disabled: Boolean(typed) } : null,
+      };
+    }), { column });
+    rows.replaceChildren(...(found.length ? nodes : [h("p", "nk-pane-none", typed ? words.noMatch(typed) : words.none.projects())]));
+    over.draw(found.filter((each) => each.row.match).length, scoped().length);
+    swipeList(rows).hint("projects");
   }
 
-  function drawItem(words) {
-    list.setAttribute("aria-label", words.list);
-    one.setAttribute("aria-label", words.item);
-    header.say({ close: words.close, back: words.returns[state.route.project ? state.route.tab : "projects"] });
-    nothing.hidden = Boolean(pick);
-    // On a desktop the shell names the Project and has its buttons (#4691): what it is, is a card.
-    const own = frame.table();
-    itemHead.hidden = !pick || own;
-    body.hidden = !pick;
-    main.className = own ? "nk-subjects" : "nk-item-main";
-    main.toggleAttribute("data-alone", own && !state.data.envsServed);
-    body.classList.toggle("nk-subjects-body", own);
-    if (own) {
-      nothing.hidden = true;
-      header.act({});
-      if (pick) {
-        drawOverview(pick.project, words);
-      } else {
-        main.replaceChildren();
-      }
-      return;
-    }
-    if (!pick) {
-      nothingTitle.textContent = words.nothingTitle(opened() ? opened().name : orgName());
-      nothingLine.textContent = words.nothingLine[state.route.project ? state.route.tab : "projects"];
-      return;
-    }
-    if (pick.env) {
-      environmentItem(pick.env, words);
-    } else if (pick.team) {
-      teamItem(pick.team, words);
-    } else {
-      projectItem(pick.project, words);
-    }
-  }
-
-  // ---- A Project's Overview on a desktop (#4695, #4018): its Environments, and beside them the Fields card, which says what the header said.
-  const cardOf = (id, title, ...children) => {
-    const node = h("section", "nk-card");
-    node.id = `projects-${id}`;
-    node.append(h("h3", "nk-card-title", title), ...children);
+  // ---- The opened Project (#4869): its header, and the panel of each tab.
+  const named = (node, label, ...inside) => {
+    node.title = label;
+    node.setAttribute("aria-label", label);
+    node.append(...inside);
     return node;
   };
-  const glances = new Map();
-  const glanceOf = (id) => {
-    if (!glances.has(id)) {
-      const columns = columnsOf.environments();
-      glances.set(id, dataTable(doc, { kind: "environment", own: true, lang: deps.lang, things: countIn.environment, idOf: (env) => env.name, hrefOf: (env) => envHash(env.name), columns: [columns[0], columns[1], columns[3]] }));
-    }
-    return glances.get(id);
+  const pressed = (className, data) => {
+    const node = h("button", className);
+    node.type = "button";
+    Object.assign(node.dataset, data);
+    return node;
   };
-  // How many Environments of the opened Project failed: the Overview's State and its tab's mark (#4757) say this one count.
-  const failedHere = () => envsHere().filter((env) => isLive(env.state) && env.state === "failed").length;
-  function drawOverview(project, words) {
-    const live = envsHere().filter((env) => isLive(env.state));
-    const failing = failedHere();
-    const below = (counts().get(project.id) || { subs: 0 }).subs;
-    const kids = kidsHere().length;
-    const at = doc.activeElement;
-    const cards = [];
-    const refusal = state.data.refusals.projects || state.data.refusals.teams;
-    if (refusal) {
-      const notice = h("p", "nk-notice", refusal);
-      notice.dataset.tone = "error";
-      notice.setAttribute("role", "alert");
-      cards.push(notice);
+  // The header is drawn again only when it says something else: a button may have a menu or a form open, which gives it the focus back.
+  let headed = "";
+  function drawHead(project, live, words) {
+    const key = stateOfProject(live);
+    const { edit } = offersOf(project.id);
+    const now = JSON.stringify([project.id, project.name, key, edit, deps.lang()]);
+    if (now === headed) {
+      return;
     }
-    if (state.data.envsServed) {
-      let shown = h("p", "muted projects-rule", state.data.envsRefusal || words.none.environments(project.name));
-      if (live.length) {
-        const table = glanceOf(project.id);
-        table.draw({ items: live, label: words.environments });
-        shown = table.node;
-      }
-      cards.push(cardOf("glance", words.environments, shown));
-    }
-    const about = h("dl", "nk-about");
-    // A Project has no state of its own (the API gives it none): what fails in it is an Environment.
-    if (failing) {
-      const said = fact(words.table.state, "");
-      said.lastChild.append(stateChip(doc, "failed", words.failing(failing)));
-      about.append(said);
-    }
-    const path = fact(words.table.path, [orgName(), ...pathOf(tree(), project.id)].join(" / "));
-    path.className = "nk-about-wide";
-    const { repository } = ((state.data.items || []).find((item) => idOf(item) === project.id) || {}).spec || {};
-    const code = repository ? [fact(words.table.repository, String(repository))] : [];
-    code.forEach((each) => {
-      each.className = "nk-about-wide";
+    headed = now;
+    const texts = editTextOf(deps.lang());
+    const more = named(pressed("nk-icon-action", { role: "more", project: project.id }), words.acts, deps.icon("more"));
+    more.setAttribute("aria-haspopup", "menu");
+    tabs.head({
+      name: project.name, state: key && { key, word: words.states[key] },
+      acts: [...(edit ? [named(pressed("nk-button nk-itab-edit", { role: "edit", project: project.id }), texts.edit, deps.icon("edit"), h("span", "", texts.edit))] : []), more],
     });
-    about.append(
-      path, ...code, ...(state.data.envsServed ? [fact(words.environments, state.data.envs ? String(live.length) : "—")] : []), fact(words.teams, String(teamsHere().length)),
-      fact(words.subProjects, below > kids ? words.nested(kids, below) : String(kids)),
-    );
-    const side = h("div", "nk-subjects-side");
-    side.append(cardOf("fields", words.table.fields, about));
-    const lead = h("div", "nk-subjects-lead");
-    lead.append(...cards);
-    main.replaceChildren(...(!cards.length ? [side] : one.dataset.width ? [lead, side] : [side, lead]));
-    // The table is the same one, taken out and put back: what had the focus in it has it again.
-    if (at !== doc.activeElement && main.contains(at)) {
-      at.focus({ preventScroll: true });
+  }
+
+  // What is made in a tab: { id, label, icon, run(from) }, or null.
+  const givesOf = (tab) => {
+    const { id } = pick;
+    const found = givenIn(tab, { environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(id), subProject: maySubProject(id) }, t());
+    const run = { environment: (from) => newEnvironment(id, from), team: (from) => newTeam(id, from), "sub-project": (from) => newProject(byId(id), from) };
+    return found && { ...found, run: run[found.id] };
+  };
+  // Why a list could not be read, null for one that was, and whether one is there: read now, or kept from the read before.
+  const refusalIn = (tab) => (tab === ENVS && state.data.envsRefusal) || (tab === TEAMS_TAB && state.data.refusals.teams) || null;
+  const wasRead = (tab) => (tab === ENVS ? Boolean(state.data.envs) : !refusalIn(tab));
+  // A name of a list on a phone: the link its table would have, with where it leads (NDS NV3).
+  const nameLink = (kind, id, name, hint = "") => {
+    const link = h("a", "nk-itab-link", name);
+    link.href = leadsTo[kind](id);
+    link.title = hint;
+    Object.assign(link.dataset, { kind, id });
+    return link;
+  };
+  // Each list's columns and rows where there is no room for its table.
+  const headsOf = {
+    [ENVS]: () => [t().fields.name, t().table.state, t().table.serves, t().table.expires],
+    [TEAMS_TAB]: () => [t().fields.name, t().lead, t().members],
+    [SUBS]: () => [t().fields.name, ...(state.data.envsServed ? [t().table.state, t().fields.envs] : []), t().fields.teams],
+  };
+  const lineOf = {
+    [ENVS]: (env) => [nameLink("environment", env.name, env.name, t().openEnvTitle(env.name)), stateChip(doc, env.state, envState(env)), servesLine(env, tree(), t(), pick.id), expiryLine(env, t())],
+    [TEAMS_TAB]: (team) => {
+      const members = membersKnown(team);
+      const lead = leadOf(membersOfTeam(team));
+      return [nameLink("team", team.id, team.name, t().openTeamTitle(team.name)), lead ? t().leadOf(lead) : leadSaid(team) || t().membersUnread, members === null ? null : t().memberCount(members)];
+    },
+    [SUBS]: (kid) => {
+      const { envs } = numbers.get(kid.id);
+      const [key, teams] = [stateIn(kid), teamsIn(kid)];
+      const ofEnvs = [key ? stateChip(doc, key, t().states[key]) : null, envs === null ? null : t().envCount(envs)];
+      return [nameLink("project", kid.id, kid.name), ...(state.data.envsServed ? ofEnvs : []), teams === null ? null : t().teamCount(teams)];
+    },
+  };
+  function listNode(tab, items, none) {
+    if (frame.table()) {
+      const table = tableOf(pick.id, tab);
+      table.draw({ items, ...(tab === SUBS ? { every: tree(), fresh: state.fresh } : {}), label: t().tabs[tab], empty: none });
+      return table.node;
+    }
+    if (!items.length) {
+      return h("p", "nk-itab-quiet", none);
+    }
+    const lines = linesOf(doc, t().tabs[tab], headsOf[tab](), items.map(lineOf[tab]));
+    const made = tab === SUBS && state.fresh && lines.querySelector(`[data-id="${CSS.escape(state.fresh)}"]`);
+    if (made) {
+      made.closest("tr").setAttribute("data-fresh", "");
+    }
+    return lines;
+  }
+  // Why the members of some teams could not be read, once for the teams of each reason.
+  const membersRefused = () => {
+    const names = new Map();
+    for (const team of teamsHere()) {
+      const read = readOf(team);
+      if (read && !read.ok) {
+        names.set(read.message, [...(names.get(read.message) || []), team.name]);
+      }
+    }
+    return [...names].map(([text, of]) => noticeOf(doc, { tone: "error", title: `${t().membersUnread}: ${namesLine(of)}. `, text }));
+  };
+  // The top of a list's panel stays the same node while it says the same: its New has the focus again once the sheet it opened closes.
+  const tops = new Map();
+  const topOf = (tab) => {
+    const act = frame.table() ? givesOf(tab) : null;
+    const key = JSON.stringify([pick.id, t().tabLines[tab], act && [act.id, act.label]]);
+    if (!tops.has(tab) || tops.get(tab).key !== key) {
+      const node = panelHead(doc, t().tabLines[tab], act);
+      node.querySelector("button")?.setAttribute("data-variant", "filled");
+      tops.set(tab, { key, node });
+    }
+    return tops.get(tab).node;
+  };
+  // A list's panel: what is made in it, why it could not be read, and the list.
+  function listPart(tab, items, none, ...before) {
+    const refusal = refusalIn(tab);
+    return [topOf(tab), ...(refusal ? [noticeOf(doc, { tone: "error", text: refusal })] : []), ...(wasRead(tab) ? [...before, listNode(tab, items, none)] : [])];
+  }
+
+  // What Overview says of the Environments, in a line: how many failed, or are not ready, and which.
+  function envsSaid(project, envs, live, words) {
+    const late = live.filter((env) => env.state !== "ready");
+    const failed = late.filter((env) => env.state === "failed");
+    const namesIn = (found) => namesLine(found.map((env) => env.name));
+    if (!wasRead(ENVS)) {
+      return refusalIn(ENVS);
+    }
+    if (!live.length) {
+      return envs.length ? words.noneLive : words.none[ENVS](project.name);
+    }
+    return failed.length ? words.failedOnes(failed.length, namesIn(failed)) : late.length ? words.lateOnes(late.length, namesIn(late)) : words.allReady;
+  }
+  const objectOf = (id) => (state.data.items || []).find((item) => idOf(item) === id) || {};
+  const parentNameIn = (project) => (byId(project.parent) || { name: orgName() }).name;
+  function overviewPart(project, all, envs, live, words) {
+    const failed = live.filter((env) => env.state === "failed");
+    const kids = kidsHere();
+    const below = numbers.get(project.id).subs;
+    const lines = {
+      [ENVS]: envsSaid(project, envs, live, words),
+      [TEAMS_TAB]: refusalIn(TEAMS_TAB) || namesLine(teamsHere().map((team) => team.name)) || words.none[TEAMS_TAB](project.name),
+      [SUBS]: [namesLine(kids.map((kid) => kid.name)) || words.none[SUBS](project.name), ...(below > kids.length ? [words.nested(below)] : [])].join(" · "),
+      [DETAILS]: words.inside(parentNameIn(project), project.id === state.project),
+    };
+    const about = h("div", "nk-itab-about");
+    about.append(h("h2", "", words.what), h("p", "nk-itab-lead", words.projectOf(orgName(), pathOf(tree(), project.id).slice(0, -1).join(" › "))));
+    const box = h("div", "nk-itab-overview");
+    box.append(hubOf(doc, all.slice(1).map((each) => ({ ...each, line: lines[each.id] })), (id) => tabs.go(id, { focus: true })), about);
+    const see = () => {
+      // The failed ones are live: behind Expired they would not be there.
+      statuses.show(project.id, "live");
+      tabs.go(ENVS, { focus: true });
+      redraw();
+    };
+    return [...(failed.length ? [noticeOf(doc, { tone: "error", title: `${words.failing(failed.length)}.`, text: namesLine(failed.map((env) => env.name)), more: { label: words.seeEnvironments, run: see } })] : []), box];
+  }
+  function detailsPart(project, words) {
+    const { metadata = {}, spec = {} } = objectOf(project.id);
+    const path = pathOf(tree(), project.id);
+    const made = new Date(metadata.creationTimestamp || "");
+    const active = state.project && byId(state.project);
+    const isActive = project.id === state.project;
+    return [pairsOf(doc, [
+      { label: words.parent, value: parentNameIn(project), line: words.levels(path.length) },
+      { label: words.isActive, value: isActive ? words.yes : words.no, line: isActive ? words.newGoHere : active ? words.newGoTo(active.name) : "" },
+      { label: words.table.path, value: [orgName(), ...path].join(" › ") },
+      ...(spec.repository ? [{ label: words.table.repository, value: String(spec.repository) }] : []),
+      ...(Number.isNaN(made.getTime()) ? [] : [{ label: words.created, value: made.toLocaleDateString(deps.lang(), { day: "numeric", month: "short", year: "numeric" }) }]),
+    ])];
+  }
+
+  // A panel's nodes: one that was there stays in its place, since a table taken out loses its scroll and the focus in it.
+  const fill = (panel, nodes) => {
+    [...panel.children].filter((each) => !nodes.includes(each)).forEach((each) => each.remove());
+    nodes.forEach((each, at) => panel.children[at] !== each && panel.insertBefore(each, panel.children[at] || null));
+  };
+  function drawItem(words) {
+    one.setAttribute("aria-label", words.item);
+    one.toggleAttribute("data-tabs", Boolean(pick));
+    body.hidden = !pick;
+    if (!pick) {
+      return;
+    }
+    const project = pick;
+    const envs = envsHere();
+    const live = envs.filter((env) => isLive(env.state));
+    drawHead(project, live, words);
+    const all = openTabs({
+      counts: { [ENVS]: wasRead(ENVS) ? live.length : null, [TEAMS_TAB]: wasRead(TEAMS_TAB) ? teamsHere().length : null, [SUBS]: kidsHere().length },
+      envsServed: state.data.envsServed, failed: live.filter((env) => env.state === "failed").length,
+    }, words);
+    tabs.draw({ tabs: all, tab: state.route.tab, item: JSON.stringify([project.id, uidOf(project.id)]) });
+    if (state.route.tab && !all.some((each) => each.id === state.route.tab)) {
+      tabTo(OVERVIEW);
+    }
+    statuses.draw(project.id, envs, null, words);
+    envChips.setAttribute("aria-label", words.status);
+    const parts = {
+      [OVERVIEW]: () => overviewPart(project, all, envs, live, words),
+      [ENVS]: () => listPart(ENVS, statuses.rows(project.id, envs, null, () => true).map((each) => each.env), statuses.none(project.id, envs, null, words) || words.none[ENVS](project.name), envChips),
+      [TEAMS_TAB]: () => listPart(TEAMS_TAB, teamsHere(), words.none[TEAMS_TAB](project.name), ...membersRefused()),
+      [SUBS]: () => listPart(SUBS, kidsHere(), words.none[SUBS](project.name)),
+      [DETAILS]: () => detailsPart(project, words),
+    };
+    for (const { id } of all) {
+      fill(tabs.panel(id), parts[id]());
     }
   }
-  split.measure(one, [760], () => pick && frame.table() && redraw());
 
-  // The way in and out of a Project's screen on a desktop: into it the focus is on the way back; back on a list, on the name last opened, in
-  // sight, with the list scrolled as it was.
-  let left = null;
-  let viewed = null;
-  function follow({ listed, held }) {
-    const now = subject() ? subject().id : null;
-    const place = overview() ? null : viewKey();
-    const back = place !== null && place !== viewed;
-    if (back && scrolls.has(place)) {
-      tableNow().node.querySelector(".nk-data-table-scroll").scrollTop = scrolls.get(place);
+  // The name of an item in the list on the screen, the tree's or the open tab's, brought into its table's page.
+  function nameOf(id) {
+    const table = pick && KINDS[tabs.at()] && frame.table() ? tableOf(pick.id, tabs.at()) : null;
+    if (table && table.ids().includes(id)) {
+      table.reveal(id);
     }
-    const wanted = state.focusItem && state.loaded ? state.focusItem.id : back && left && left !== now && held() ? left : null;
+    return (pick ? tabs.panel(tabs.at()) : rows).querySelector(`[data-kind][data-id="${CSS.escape(id)}"]`);
+  }
+  // The way in and out of a Project: into it the focus is on the way back; back on the list, or on the Project it was opened from, on the
+  // name last opened, in sight, unless the person moved it to a control that is still there, with the table scrolled as it was.
+  let left = null;
+  let scrolled = 0;
+  function follow({ listed, held }) {
+    const now = pick ? pick.id : null;
+    const other = now !== left;
+    if (!now && other && frame.table()) {
+      treeTable().node.querySelector(".nk-data-table-scroll").scrollTop = scrolled;
+    }
+    // Previous and Next keep the focus, for the next press, though one leads back to the Project this one was opened from.
+    const stepped = Boolean(doc.activeElement && doc.activeElement.closest("#app-step"));
+    const wanted = stepped ? null : state.focusItem ? state.focusItem.id : other && left && held() ? left : null;
+    state.focusItem = null;
     if (wanted) {
-      state.focusItem = null;
-      const name = (overview() ? main : rows).querySelector(`a[data-id="${CSS.escape(wanted)}"]`);
-      if (name || !now) {
-        (name || tableNow().rest()).focus({ preventScroll: true });
+      const name = nameOf(wanted);
+      if (name || (!now && frame.table())) {
+        (name || treeTable().rest()).focus({ preventScroll: true });
       }
       if (name) {
         name.scrollIntoView({ block: "nearest" });
       }
-    } else if (now && now !== left && listed) {
+    } else if (now && other && listed) {
       deps.arrow().focus({ preventScroll: true });
     }
-    if (state.loaded) {
-      [left, viewed] = [now, place];
-    }
+    left = now;
   }
 
-  // A phone's item that held the focus is not drawn on the table: its row's name takes it, or the way back.
-  let asTable = frame.table();
-  // The item a phone's draw had on the screen, { id, place }: back on its list, the focus is on its name (#4808), unless the person moved
-  // it to a control that is still there.
-  let shown = null;
-  function returned(held) {
-    const was = shown;
-    shown = pick ? { id: pick.id, place: viewKey() } : null;
-    const name = was && !pick && was.place === viewKey() && held() && rows.querySelector(`[data-kind][data-id="${CSS.escape(was.id)}"]`);
-    if (name) {
-      name.focus({ preventScroll: true });
-      name.scrollIntoView({ block: "nearest" });
-    }
-  }
-  function grown(inside) {
-    if (inside && (doc.activeElement === doc.body || !seen(doc.activeElement))) {
-      const name = state.route.item && rows.querySelector(`a[data-id="${CSS.escape(state.route.item)}"]`);
-      (name || deps.arrow()).focus({ preventScroll: true });
+  // An address of before the tabs (#projects/open/...), or one that says more than this, is put right in the same entry of the browser.
+  function putRight() {
+    const { hash } = doc.defaultView.location;
+    const now = routeOf(hash);
+    if (pick && !section.hidden && now && now.project === pick.id && hash !== hashOf(state.route)) {
+      doc.defaultView.history.replaceState(doc.defaultView.history.state, "", hashOf(state.route));
     }
   }
 
@@ -1577,60 +1555,47 @@ export function projectsScreen(deps) {
     const active = doc.activeElement;
     const listed = !section.hidden && rows.contains(active);
     const held = () => !section.hidden && (doc.activeElement === doc.body || one.contains(active) || deps.bars().some((each) => each.contains(active)));
-    const inside = !asTable && (one.contains(active) || (inItem && active === doc.body));
-    pick = choose();
-    statuses.opened(viewKey(), pick && pick.env ? pick.id : null);
-    frameNode.dataset.tab = state.route.project ? state.route.tab : "projects";
+    numbers = counts();
+    paths = pathsOf(tree());
+    pick = opened();
     frame.set({ chosen: Boolean(pick) });
     drawList(words);
+    // A name of the open tab drawn again, in a phone's line or in the table's row once the window has room for it, has the focus it had.
+    const had = pick && pick.id === left && active && one.contains(active) && active.dataset.kind ? active.dataset.id : "";
     drawItem(words);
-    fold.set(!frame.two());
-    asTable = frame.table();
+    if (had && !active.isConnected) {
+      nameOf(had)?.focus({ preventScroll: true });
+    }
+    putRight();
+    // The Project before or after.
+    if (left && pick && left !== pick.id) {
+      split.settle(one);
+    }
     if (deps.changed) {
       deps.changed();
     }
-    // Focus after Open goes to the shell's back arrow, once the shell shows it; after back, to the item's Open. A
-    // screen left before it drew what it read gives the arrow up: hidden, it never takes the focus from the screen
-    // shown, whose own arrow the shell's is by now (#3471).
-    if (state.focusBack && opened() && deps.focusBack) {
+    // A Project opened from another screen has the focus on the shell's back arrow, once the shell shows it. A screen left before it
+    // drew what it read gives the arrow up: hidden, it never takes the focus from the screen shown, whose own arrow the shell's is by
+    // now (#3471).
+    if (state.focusBack && pick && deps.focusBack) {
       state.focusBack = false;
       if (!section.hidden) {
         deps.focusBack();
       }
     }
-    if (frame.table()) {
-      if (!section.hidden) {
-        follow({ listed, held });
-        grown(inside);
-      }
-      shown = null;
-      state.focusOpen = null;
-      deleter.refocus();
-      return;
+    if (state.loaded && !section.hidden) {
+      follow({ listed, held });
     }
-    if (state.focusOpen && state.loaded) {
-      const target = one.querySelector(`[data-role="open"][data-project="${CSS.escape(state.focusOpen)}"]`);
-      state.focusOpen = null;
-      if (target) {
-        target.focus({ preventScroll: true });
-      }
-    }
-    if (state.focusItem && state.loaded) {
-      const { role, id } = state.focusItem;
-      const target = one.querySelector(`[data-role="${role}"][data-${role === "open-team" ? "team" : "env"}="${CSS.escape(id)}"]`);
-      state.focusItem = null;
-      if (target) {
-        target.focus({ preventScroll: true });
-      }
-    }
-    returned(held);
     deleter.refocus();
   }
 
   // ---- A Project's Edit (#3723) and Delete (#3722).
   const projectScreen = {
     send: ask, canI: (question) => ask(canIRequest(question, token()), CHECK_FOR), gen: () => state.gen, org: () => state.org, active: () => state.project,
-    node: byId, tree: tree, orgName, rowsNode: rows, one, anchor, draw, load,
+    node: byId, tree: tree, orgName, one, anchor, draw, load,
+    get rowsNode() {
+      return pick ? one : rows;
+    },
     // What takes the focus when a row that had it is gone.
     get filter() {
       return frame.table() ? tableShown().rest() : filter;
@@ -1644,8 +1609,8 @@ export function projectsScreen(deps) {
     },
     command: (id) => commandOf("delete", { path: commandPath(id) }),
     cli: () => t().cli,
-    rows: () => (frame.table() ? tableShown().ids().filter((id) => byId(id)) : rowsNow().filter((each) => !each.hidden).map((each) => each.id)),
-    chosen: () => (frame.table() ? (subject() || { id: null }).id : pick && pick.project ? pick.id : null),
+    rows: () => (frame.table() ? tableShown().ids().filter((id) => byId(id)) : rowsNow().map((each) => each.id)),
+    chosen: () => (pick ? pick.id : null),
     redraw: () => released(doc).then(redraw),
     // A no is drawn too, so the table says who may tick only once it is known.
     answered: () => {
@@ -1661,37 +1626,27 @@ export function projectsScreen(deps) {
     },
     ended: (id, end) => tableShown().ended(id, end),
     toTick: () => tableShown().toTick(),
-    leave: (id) => {
-      if (frame.table()) {
-        // To the list it was opened from, a parent's Sub-projects too.
-        const home = hashOf({});
-        state.route = routeOf(deps.trail.to(home)) || routeOf(home);
-        deps.trail.back(home);
-        return;
-      }
-      state.closed.add(viewKey());
-      if (state.route.item === id) {
-        state.route = { ...state.route, item: null };
-        deps.trail.up(hashOf(state.route));
-      }
+    // To the list it was opened from, a parent's Subprojects too.
+    leave: () => {
+      state.route = routeOf(deps.trail.to(hashOf())) || routeOf(hashOf());
+      deps.trail.back(hashOf());
     },
     open: (id, tab) => {
-      state.notice = null;
-      if (subject() && frame.table() && subject().id === id) {
-        go(hashOf({ project: id, tab }));
+      if (pick && pick.id === id) {
+        tabs.go(tab, { focus: true });
         return;
       }
       state.focusBack = true;
       deps.trail.open(hashOf({ project: id, tab }), here());
     },
-    // The shell's button of a role, drawn again since it was pressed; under More, that one.
-    button: (role) => deps.bars().flatMap((each) => [...each.querySelectorAll(`[data-act="${role}"], .nk-item-more`)]).find(seen),
+    // The button of a role, drawn again since it was pressed: Delete is in the more menu.
+    button: (role) => one.querySelector(`.nk-itab-acts [data-role="${role === "delete" ? "more" : role}"]`),
     closed: () => settled(),
     reloadMe: () => deps.reloadMe && deps.reloadMe().catch(() => {}),
   };
   const commandPath = (id) => commandPathOf(tree(), id, { id: state.org, name: orgName() });
   // The table of Projects on the screen: the tree's, or an opened Project's own.
-  const tableShown = () => (opened() && state.route.tab === "sub-projects" ? tableNow() : treeTable());
+  const tableShown = () => (pick && tabs.at() === SUBS ? tableOf(pick.id, SUBS) : treeTable());
   const deleter = projectDeleter(deps, projectScreen);
   // A read already on its way holds what was true before a write: a new one takes its place.
   const readAnew = () => {
@@ -1716,42 +1671,32 @@ export function projectsScreen(deps) {
   });
 
   // ---- Events.
-  // Where back returns: this tab, its item and its filter (the table's own).
-  const here = () => hashOf({ tab: state.route.tab, project: state.route.project, item: state.route.item || (pick ? pick.id : null) });
-  const openProject = (id) => {
-    state.notice = null;
-    state.focusBack = true;
-    deps.trail.open(hashOf({ project: id }), here());
-  };
-  // A name of a table that opens another screen, or a Project under this one: its way back is here (NDS NV3), the row's name in the address. One
-  // that asks for another tab or window is the browser's, and so is a Project of the tree, whose list is the entry before it.
-  const openName = (event) => {
+  // Where back returns: the opened Project on this tab, or the list.
+  const here = () => hashOf(state.route);
+  // A name of a panel: the screen it opens comes back to this tab (NDS NV3). One that asks for another tab or window is the browser's.
+  one.addEventListener("click", (event) => {
     const link = event.target.closest("a[data-kind]");
     if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
     const { kind, id } = link.dataset;
-    const from = opened() ? hashOf({ tab: state.route.tab, project: state.route.project, item: id }) : hashOf({ item: state.route.item });
-    if (kind === "project" && !opened()) {
-      return;
-    }
     event.preventDefault();
+    state.opening = { hash: here(), id };
     if (kind === "project") {
-      deps.trail.open(hashOf({ item: id }), from);
+      deps.trail.open(hashOf({ project: id }), here());
       return;
     }
-    state.opening = { hash: from, id };
-    (kind === "team" ? deps.openTeam : deps.openEnvironment)(id, from);
-  };
-  one.addEventListener("click", openName);
+    (kind === "team" ? deps.openTeam : deps.openEnvironment)(id, here());
+  });
   rows.addEventListener("scroll", (event) => {
-    if (frame.table() && !section.hidden && !overview() && state.data.tree && tableNow().node.contains(event.target)) {
-      scrolls.set(viewKey(), event.target.scrollTop);
+    if (frame.table() && !section.hidden && !pick && state.data.tree && treeTable().node.contains(event.target)) {
+      scrolled = event.target.scrollTop;
     }
   }, true);
   rows.addEventListener("click", (event) => {
     if (frame.table()) {
-      openName(event);
+      // A name in the table is a link: the browser follows it, in another tab when asked to.
+      split.settle(one);
       return;
     }
     const chevron = event.target.closest("button.nk-tree-fold");
@@ -1770,14 +1715,8 @@ export function projectsScreen(deps) {
     if (!row || row.dataset.kind === "placeholder") {
       return;
     }
-    // A click on the chosen row leaves nothing chosen, as on every Split.
-    if (pick && pick.id === row.dataset.id && frame.two()) {
-      closeItem();
-      return;
-    }
-    state.closed.delete(viewKey());
     split.settle(one);
-    go(hashOf({ tab: state.route.tab, project: state.route.project, item: row.dataset.id }));
+    go(hashOf({ project: row.dataset.id }));
   });
   foldAll.addEventListener("click", () => {
     if (state.ui.folded.size) {
@@ -1838,18 +1777,13 @@ export function projectsScreen(deps) {
   const mayCreateTeam = (project) => Boolean(project && deps.teamForm) && may(createQuestion("create", { kind: "Project", id: project }));
   // New Project in the Organization and New sub-project in a Project (#3434): can-i create tenancy/projects at each.
   const mayProject = () => Boolean(state.org) && may(projectQuestion(state.org));
-  const maySubProject = () => Boolean(subProjectParent()) && may(projectQuestion(subProjectParent().id, "project"));
-  // Both, asked only on the lists of Projects, where the FAB offers them.
-  const projectRights = () => (!state.route.project || state.route.tab === "sub-projects" ? { subProject: maySubProject(), newProject: mayProject() } : {});
-  // New Project, or New sub-project in a Project of the tree (parent, null for the Organization): the write runs in the
-  // sheet, which keeps a refusal. Once made, the lists read again and the new one is chosen: on the opened Project's
-  // Sub-projects tab, else on the tree, unfolded and unfiltered to show it. One the list shown does not reach
-  // (an active Project scopes the tree; New Project from an opened Project) is only said, and so is one made after the
-  // person moved to another address.
+  const maySubProject = (project) => may(projectQuestion(project, "project"));
+  // New Project, or New sub-project in the opened one (parent, null for the Organization): the write runs in the sheet, which keeps a
+  // refusal. Once made, the lists read again: a new Project opens; a new sub-project is marked in the Subprojects tab it was made from. One
+  // the list does not reach (an active Project scopes the tree) is only said, and so is one made after the person moved to another address.
   const newProject = async (parent, pressed = null) => {
     const words = formTextOf(deps.lang());
     const org = state.org;
-    const project = state.route.project;
     const from = doc.defaultView.location.hash;
     const under = parent ? parent.name : orgName();
     const above = parent ? { kind: "Project", id: parent.id } : { kind: "Organization", id: org };
@@ -1860,15 +1794,18 @@ export function projectsScreen(deps) {
         return;
       }
       await load();
-      if (state.org === org && doc.defaultView.location.hash === from && (parent || !project)) {
-        const to = project ? { tab: "sub-projects", project, item: id } : { item: id };
-        if (byId(id) && (to.project || scoped().some((node) => node.id === id))) {
-          for (let node = byId(id); node; node = byId(node.parent)) {
-            state.ui.folded.delete(node.id);
-          }
-          tableOf(to.project || null, to.tab || "projects").clearFilter();
-          go(hashOf(to));
+      if (state.org !== org || doc.defaultView.location.hash !== from || !byId(id)) {
+        return;
+      }
+      if (parent) {
+        state.fresh = id;
+        if (frame.table()) {
+          tableOf(parent.id, SUBS).reveal(id);
         }
+        redraw();
+      } else if (scoped().some((node) => node.id === id)) {
+        treeTable().clearFilter();
+        go(hashOf({ project: id }));
       }
     };
     const done = await nameSheet(anchor(pressed), { doc, kit, lang: deps.lang() }, {
@@ -1906,7 +1843,7 @@ export function projectsScreen(deps) {
       Promise.resolve(deps.newEnvironment(project, from)).then((made) => made && state.org && load(), () => {});
     }
   };
-  // A Project's own actions, from its item and from its row.
+  // A Project's own actions, from its header and from its row.
   const projectAct = (role, project, from) => {
     if (role === "activate" && deps.activate) {
       deps.activate(project);
@@ -1918,31 +1855,45 @@ export function projectsScreen(deps) {
       deleter.remove(project, from);
     }
   };
-  one.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-role]");
-    if (!target || !one.contains(target)) {
+  // What else may be done to the opened Project.
+  const moreOf = async (project, from) => {
+    const words = t();
+    const offers = offersOf(project.id);
+    const picked = await kit.menu(from, [
+      offers.activate ? [{ id: "activate", label: words.makeActive, icon: "star" }] : [],
+      [{ id: "yaml", label: words.cli.showYaml, icon: "code" }],
+      offers.remove ? [{ id: "delete", label: words.table.remove, icon: "delete", danger: true }] : [],
+    ]);
+    if (!picked || !pick || pick.id !== project.id) {
       return;
     }
-    const role = target.dataset.role;
-    if (role === "open") {
-      openProject(target.dataset.project);
-    } else if (role === "activate" || role === "new-env" || role === "edit" || role === "delete") {
-      projectAct(role, target.dataset.project, target);
-    } else if (role === "open-team") {
-      state.opening = { hash: here(), role, id: target.dataset.team };
-      deps.openTeam(target.dataset.team, here());
-    } else if (role === "env-screen") {
-      state.opening = { hash: here(), role, id: target.dataset.env };
-      deps.openEnvironment(target.dataset.env, here());
+    const button = from.isConnected ? from : projectScreen.button("more");
+    if (picked === "yaml") {
+      kit.commandModal(button, commandOf("project", { path: commandPath(project.id) }), words.cli, {
+        yaml: { name: project.name, file: `${project.name}.yaml`, text: yamlOf("Project", project.id, objectOf(project.id).spec || {}), hint: words.yamlHint }, view: "yaml",
+      });
+    } else {
+      projectAct(picked, project.id, button);
+    }
+  };
+  one.addEventListener("click", (event) => {
+    const button = event.target.closest(".nk-itab-acts [data-role]");
+    if (!button || !pick) {
+      return;
+    }
+    if (button.dataset.role === "more") {
+      moreOf(pick, button);
+    } else {
+      projectAct(button.dataset.role, pick.id, button);
     }
   });
-
-  // An opened Project's buttons on a desktop, the shell's, the same on every tab; what is made in it is over its tables.
-  const commandsOf = (id) => {
-    const offers = projectOffers(id, { active: state.project, activate: Boolean(deps.activate), mayEdit: (each) => editor.may(each), mayDelete: (each) => deleter.may(each) });
+  // The opened Project's commands, for the top bar's Commands.
+  const commandsOf = (id, words) => {
+    const path = commandPath(id);
     return [
-      ...(offers.activate ? [{ id: "activate", label: t().makeActive, icon: "star" }] : []), ...(offers.edit ? [{ id: "edit", label: editTextOf(deps.lang()).edit, icon: "edit" }] : []),
-      ...(offers.remove ? [{ id: "delete", label: t().table.remove, icon: "delete", danger: true }] : []), { id: "command", label: t().table.command, icon: "terminal" },
+      { ...words.commands.see, command: `${commandOf("project", { path })} --output yaml` },
+      ...(state.data.envsServed ? [{ ...words.commands.environments, command: commandOf("environments", { path }) }] : []),
+      { ...words.commands.teams, command: commandOf("teams", { path }) },
     ];
   };
 
@@ -1960,11 +1911,9 @@ export function projectsScreen(deps) {
         state.opening = null;
       }
       state.route = route;
+      state.fresh = null;
       if (org === state.org && project !== state.project) {
-        scrolls.clear();
-      }
-      if (route.item) {
-        state.closed.delete(viewKey());
+        scrolled = 0;
       }
       // The same Organization still being read: the read in flight draws the route once it answers.
       if (org === state.org && !state.data.tree && state.loading === org) {
@@ -1974,7 +1923,6 @@ export function projectsScreen(deps) {
       if (org !== state.org || !state.data.tree) {
         state.org = org;
         state.project = project;
-        state.notice = null;
         state.ui.folded.clear();
         forgetTables();
         if (org) {
@@ -2016,104 +1964,49 @@ export function projectsScreen(deps) {
         draw();
       }
     },
-    // What the screen declares to the shell: its tabs (an opened Project's, with their counts), the opened Project or the
-    // item as the title with the back arrow, and the FAB's actions.
+    // What the screen declares to the shell: the list's one tab and its actions; an opened Project has its name, its buttons and its tabs
+    // in its own pane, and the bar has the way back, previous and next, refresh and Commands.
     declared() {
       const words = t();
-      const project = subject();
-      const own = frame.table();
-      const failed = own && project ? failedHere() : 0;
-      const mark = failed ? { mark: { tone: "failed", label: words.failing(failed) } } : {};
-      const tabs = project
-        ? [...(own ? [{ id: "overview", label: words.overview, ...mark }] : []), ...openTabs({ environments: state.data.envsServed ? envsHere().filter((env) => isLive(env.state)).length : null, teams: teamsHere().length, "sub-projects": kidsHere().length }, words)]
-        : [{ id: "projects", label: words.tabProjects }];
-      const name = pick ? (pick.env ? pick.env.name : pick.team ? pick.team.name : pick.project.name) : "";
-      if (own) {
-        const active = Boolean(project) && project.id === state.project;
-        const from = deps.trail.from();
-        return {
-          // The path is the bar's, as the table says it: where the Project is, before its name.
-          title: project ? project.name : "", line: project ? pathOf(tree(), project.id).slice(0, -1).join(" / ") : "", back: !project ? "" : from ? words.back : words.allProjects,
-          arrow: Boolean(project), tabs, tab: overview() ? "overview" : state.route.tab, list: "table", actions: [],
-          tag: project ? { text: active ? words.isActive : words.notActive, title: active ? "" : words.notActiveTitle, quiet: !active } : null,
-          commands: project ? commandsOf(project.id) : [], live: state.live,
-          // Beside the name only where the tree's table is what it was opened from. The same tab of the next one.
-          stepper: project && !from ? stepperIn(treeTable().ids(), project.id, (id) => (state.route.project ? hashOf({ project: id, tab: state.route.tab }) : hashOf({ item: id })), (id) => (byId(id) || { name: id }).name) : null,
-        };
+      const table = frame.table();
+      const list = table ? "table" : "rows";
+      if (!pick) {
+        return { title: "", line: "", back: "", arrow: false, tabs: [{ id: "projects", label: words.tabProjects }], tab: "projects", list, room: true, actions: table ? [] : makes(), live: state.live };
       }
+      const from = deps.trail.from();
+      // The + is the open tab's, where its panel has no button for it.
+      const gives = table ? null : givesOf(tabs.at());
       return {
-        list: "rows",
-        title: project ? project.name : name,
-        line: project ? words.projectOf(orgName(), pathOf(tree(), project.id).slice(0, -1).join(" › ")) : "",
-        back: project ? words.back : "",
-        arrow: Boolean(project) || (Boolean(pick) && !frame.two()),
-        tabs,
-        tab: state.route.tab,
-        actions: fabOf({ tab: state.route.project ? state.route.tab : "projects", project: state.route.project, environments: state.data.envsServed && Boolean(deps.newEnvironment), team: mayCreateTeam(state.route.project), chosen: Boolean(chosenProject()), ...projectRights() }, words),
-        live: state.live,
+        title: pick.name, line: "", back: from ? words.back : words.allProjects, arrow: true, tabs: [], tab: "", list, actions: gives ? [gives] : [], live: state.live,
+        item: { kind: from ? words.back : words.projects, commands: true },
+        // Only where the tree's table is what it was opened from. The same tab of the next one.
+        stepper: table && !from ? stepperIn(treeTable().ids(), pick.id, (id) => hashOf({ project: id, tab: state.route.tab }), (id) => (byId(id) || { name: id }).name) : null,
       };
     },
-    tab(id) {
-      if (frame.table() && subject()) {
-        state.notice = null;
-        go(id === "overview" ? hashOf({ item: subject().id }) : hashOf({ tab: id, project: subject().id }));
-        return;
-      }
-      if ((state.route.project ? OPEN_TABS : TABS).includes(id)) {
-        state.notice = null;
-        go(hashOf({ tab: id, project: state.route.project }));
-      }
-    },
     act(id, from = null) {
-      if (["activate", "edit", "delete", "command"].includes(id)) {
-        // One of the opened Project's buttons, in the shell's row.
-        const project = subject();
-        if (project && id === "command") {
-          kit.commandModal(from, commandOf("project", { path: commandPath(project.id) }), t().cli);
-        } else if (project) {
-          projectAct(id, project.id, from);
+      if (!pick) {
+        if (id === "project" && mayProject()) {
+          newProject(null, from);
         }
         return;
       }
-      // Into the Project chosen on a list (#3509), else the opened one.
-      const into = chosenProject() || opened();
-      if (id === "environment" && into) {
-        newEnvironment(into.id, from);
-      } else if (id === "team" && opened() && mayCreateTeam(opened().id)) {
-        newTeam(opened().id, from);
-      } else if (id === "sub-project" && maySubProject()) {
-        newProject(subProjectParent(), from);
-      } else if (id === "project" && mayProject()) {
-        newProject(null, from);
+      if (id === "commands" && from) {
+        commandsDialog(from, commandsOf(pick.id, t()), { name: pick.name, words: { ...t().cli, commands: t().commands.title } });
+        return;
+      }
+      const gives = givesOf(tabs.at());
+      if (gives && gives.id === id) {
+        gives.run(from);
       }
     },
     // Open from another screen (an opened Organization's Projects tab, #3327): the back arrow returns to the hash from.
-    openFrom(id, from, tab = null) {
-      state.notice = null;
+    openFrom(id, from, tab = "") {
       state.focusBack = true;
       deps.trail.open(hashOf({ project: id, tab }), from);
     },
-    // The shell's back arrow: an item on one pane gives its list back; an opened Project returns to where it was opened,
-    // else (a link) to the Projects tab with it chosen.
+    // The shell's back arrow: where the Project was opened from, else the list.
     back() {
-      if (frame.table()) {
-        deps.trail.back(hashOf({}));
-        return;
-      }
-      if (pick && !frame.two()) {
-        state.closed.add(viewKey());
-        deps.trail.up(hashOf({ tab: state.route.tab, project: state.route.project }));
-        return;
-      }
-      if (state.route.project) {
-        const project = state.route.project;
-        const parent = hashOf({ item: project });
-        // Back on this screen, the Project's Open takes the focus; another screen (an Organization's) focuses its own.
-        if (deps.trail.to(parent).startsWith("#/projects")) {
-          state.focusOpen = project;
-        }
-        deps.trail.back(parent);
-      }
+      deps.trail.back(hashOf());
     },
   };
   return view;

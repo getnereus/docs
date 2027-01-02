@@ -50,7 +50,6 @@ CHOSEN = {
   "organization": (f"#/organizations/organizations/{ORG}", "org", "example"),
   "opened-organization-project": (f"{OPENED}/projects/{PAY}", "org", "payments"),
   "opened-organization-admin-team": (f"{OPENED}/teams/{ADMINS}", "org", "administrators"),
-  "opened-project-sub-project": (f"#/projects/open/{PAY}/sub-projects/{API}", "projects", "payments-api"),
   "admin-team": (f"#/teams/teams/{ADMINS}", "teams", "administrators"),
   "opened-team-invitation": (f"#/teams/open/{PAYMENTS}/invitations/inv-1ab2cd", "teams", "eli@example.com"),
 }
@@ -58,8 +57,8 @@ CHOSEN = {
 
 
 def places(chosen):
-  """Each on a phone, and on a desktop where its list is beside it: the Projects are a table there, with no such header (#4695)."""
-  return pytest.mark.parametrize("chosen, size", [(name, size) for name in chosen for size in (PHONE, DESK) if size == PHONE or chosen[name][1] != "projects"])
+  """Each on a phone, and on a desktop, where its list is beside it."""
+  return pytest.mark.parametrize("chosen, size", [(name, size) for name in chosen for size in (PHONE, DESK)])
 
 
 # What is wrong with a head, as words (none when it draws well): the name narrower than its longest word, an action
@@ -164,8 +163,6 @@ HEADERS = {
   "organization": (CHOSEN["organization"][0], "org", "example", "All Organizations"),
   "opened-organization-project": (CHOSEN["opened-organization-project"][0], "org", "payments", "All Projects"),
   "opened-organization-admin-team": (CHOSEN["opened-organization-admin-team"][0], "org", "administrators", "All Teams"),
-  "project": (f"#/projects/projects/{PAY}", "projects", "payments", "All Projects"),
-  "opened-project-sub-project": (CHOSEN["opened-project-sub-project"][0], "projects", "payments-api", "All Sub-projects"),
   "admin-team": (CHOSEN["admin-team"][0], "teams", "administrators", "All Teams"),
   "opened-team-invitation": (CHOSEN["opened-team-invitation"][0], "teams", "eli@example.com", "All Invitations"),
 }
@@ -268,7 +265,6 @@ def test_beside_a_list_the_close_is_the_glyph_and_the_word_close(still_page, cho
 # The same in Portuguese, in each screen's own words.
 PT = {
   "organization": "‹ Todas as Organizações",
-  "project": "‹ Todos os Projetos",
   "admin-team": "‹ Todos os Times",
 }
 
@@ -293,7 +289,7 @@ def test_beside_a_list_the_close_says_fechar_in_portuguese(still_page):
 
 # #3776: an item gives its room to the content on a phone.
 SMALL = (412, 640)
-FOLDED = {"project": "Environments · Teams · Sub-projects", "organization": "Projects · Teams · Environments"}
+FOLDED = {"organization": "Projects · Teams · Environments"}
 
 
 @pytest.mark.parametrize("size", [PHONE, SMALL], ids=lambda size: str(size[0]))
@@ -309,8 +305,7 @@ def test_on_a_phone_the_facts_fold_and_each_screen_remembers_its_own(still_page,
   page.reload()
   expect(facts).to_be_visible()
   # Another screen keeps its own choice: still folded there.
-  other = "organization" if chosen == "project" else "project"
-  route, own, *_ = HEADERS[other]
+  route, own, *_ = HEADERS["admin-team"]
   page.evaluate("(route) => { location.hash = route; }", route)
   expect(page.locator(f"#{own}-head .nk-facts-toggle")).to_have_attribute("aria-expanded", "false")
   # Folded again, it stays folded.
@@ -329,14 +324,14 @@ def test_beside_a_list_the_facts_show_with_no_toggle(still_page):
 
 def test_an_item_with_no_facts_has_no_toggle(still_page):
   opened, expect = still_page
-  page = opened(stand(), PHONE, "light", NOW, f"#/projects/open/{PAY}/environments")
-  page.locator("#projects-rows [data-id]").first.click()
-  expect(page.locator("#projects-head")).to_be_visible()
-  expect(page.locator("#projects-facts > *")).to_have_count(0)
-  expect(page.locator("#projects-head .nk-facts-toggle")).to_be_hidden()
+  page = opened(stand(), PHONE, "light", NOW, f"{OPENED}/environments")
+  page.locator("#org-rows [data-id]").first.click()
+  expect(page.locator("#org-head")).to_be_visible()
+  expect(page.locator("#org-facts > *")).to_have_count(0)
+  expect(page.locator("#org-head .nk-facts-toggle")).to_be_hidden()
   # The line under the name never touches the bar.
-  teams.until(page, """document.querySelector("#projects-split .nk-item-bar").getBoundingClientRect().top
-    - document.querySelector("#projects-item-line").getBoundingClientRect().bottom >= 12""")
+  teams.until(page, """document.querySelector("#org-split .nk-item-bar").getBoundingClientRect().top
+    - document.querySelector("#org-item-line").getBoundingClientRect().bottom >= 12""")
 
 
 # The compact header at the pane's top with the bar right under it, its arrow and name in sight, nothing past its edge.
@@ -356,14 +351,14 @@ COMPACT = """((prefix) => {
 
 # An item opened inside another, whose name the top bar gives to the outer one, and its way back in Portuguese.
 NESTED = {
-  "opened-project-sub-project": "Todos os Subprojetos", "opened-organization-project": "Todos os Projetos",
+  "opened-organization-project": "Todos os Projetos",
   "opened-organization-admin-team": "Todos os Times", "opened-team-invitation": "Todos os Convites",
 }
 
 
 # An item the top bar names, on each screen that draws a header: its route, the screen's prefix, the name and its stand.
 NAMED = {
-  **{key: (*HEADERS[key][:3], stand) for key in ("project", "organization", "admin-team")},
+  **{key: (*HEADERS[key][:3], stand) for key in ("organization", "admin-team")},
   "user": ("#/users/dora-lima", "users", "dora-lima", users.users_stand),
   "environment": ("#/environments/shared-qa", "env", "shared-qa", stand),
 }
@@ -428,8 +423,7 @@ def test_a_window_that_grows_keeps_the_focus_of_the_compact_header_s_arrow(still
   expect(page.locator(f"#{prefix}-{focused}")).to_be_focused()
 
 
-@pytest.mark.parametrize("chosen, size", [pytest.param(name, size, id=f"{name}-{size[0]}") for name in NAMED for size in (PHONE, SMALL, DESK)
-                                          if size != DESK or name != "project"])
+@pytest.mark.parametrize("chosen, size", [pytest.param(name, size, id=f"{name}-{size[0]}") for name in NAMED for size in (PHONE, SMALL, DESK)])
 def test_an_item_the_top_bar_names_has_no_compact_header(still_page, chosen, size):
   opened, expect = still_page
   route, prefix, shown, made = NAMED[chosen]

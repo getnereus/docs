@@ -9950,7 +9950,7 @@
 </tr>
 <tr>
 <td><code>tag</code></td>
-<td>one short thing to say of the opened item that is no state of its own (#4695, "Not the active Project"): <code>{text, title, quiet}</code>, or nothing</td>
+<td>one short thing to say of the opened item that is no state of its own (#4695): <code>{text, title, quiet}</code>, or nothing</td>
 <td>a tag beside the name from a window of 840 px, given up before the name is cut</td>
 <td>nothing</td>
 </tr>
@@ -9963,7 +9963,7 @@
 <tr>
 <td><code>live</code></td>
 <td><code>{on, every, updated, reading, failed, event}</code> (#3510): whether the screen reads on its own and each how many seconds, when a read last worked (milliseconds or an ISO time), whether one is in flight, and whether the last one failed (<code>true</code>, or <code>"ended"</code> when the sign-in ended). A screen that follows a stream adds <code>event</code>, when its last event came, and the chip reads "Live · event 4 s ago" (#4436)</td>
-<td>the refresh line, for an element that also gives its frame as <code>liveFrame</code>; else the status bar's chip, which stops saying Live after two missed beats of <code>every</code></td>
+<td>the refresh line, for an element that also gives its frame as <code>liveFrame</code> (from 840 px, over a table, <code>list: "table"</code>, the top bar's refresh and the status line's time instead, #4911); else the status bar's chip, which stops saying Live after two missed beats of <code>every</code></td>
 <td><code>element.refresh()</code></td>
 </tr>
 </tbody>
@@ -9973,7 +9973,6 @@
 </code></pre></div>
 <p><code>failed</code> is the only tone, and <code>label</code>, up to 40 characters of plain text, is the icon's title and part of the tab's accessible name.</p>
 <p>A mark of any other shape, or with no words, is not drawn. It takes no room of the row, so no tab moves as it comes or goes.</p>
-<p>An opened Project's Overview has one while a live Environment of it is failed. A phone has no Overview tab, so no mark there.</p>
 <p>After a read that failed, the mark stays with the list of the read before, as the Overview does, and the refresh line says the read failed; a list never read, or refused, has none.</p>
 <p>From a window of 840 px the shell is two rows (#4691, <code>nds/patterns/list-and-item</code>): the top bar, and the row of the tabs and the item's buttons.</p>
 <p>Where it says the place and the item's name is the shell's: a screen never reads it.</p>

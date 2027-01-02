@@ -1682,6 +1682,7 @@ class ReefElement extends (globalThis.HTMLElement ?? class {}) {
         list: frame.table() ? "table" : "rows",
         // An item in tabs (#4867) has its name and its buttons in its own header; the bar has its kind's name, refresh and Commands.
         item: this.#tabbed(chosen) ? { kind: title, commands: this.#runs.length > 0 } : null,
+        room: !chosen && Boolean(this.#kind().levels),
         commands: alone && !this.#view && !this.#tabbed(chosen) ? this.#commands.map(({ id, label, icon: glyph, danger }) => ({ id, label, icon: glyph, danger })) : [],
         stepper: alone ? stepperIn(from, idOf(chosen, this.#kind()), (id) => hashFor(this.reef, this.#ui.tab, id), (id) => nameShown(named(id), this.#kind())) : null,
         live: this.#view ? this.#view.view.live() : this.#live,

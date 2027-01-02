@@ -1056,6 +1056,7 @@ export function rolesScreen(deps) {
         item: pick ? { kind: t().roles, commands: true } : null,
         // The shell leaves its + out over a table (#4690), which draws the same actions.
         list: frame.table() ? "table" : "rows",
+        room: !pick,
         // In an opened role the + is the Bindings', where the panel has no button for it.
         actions: !pick ? makes() : tabs.at() === HOLDERS && !frame.table() && mayBind(pick) ? [gives(pick)] : [],
         live: { ...state.live, on: deps.polls(), every: EVERY },

@@ -1461,7 +1461,11 @@ html[data-nav] .tabs .menu-panel[data-sliding] .menu-row {
 
 .app-bar[data-item] .app-titles {
   flex: 1 1 0;
-  justify-content: flex-end;
+}
+
+/* At the end by its margin: one that does not fit then passes the end, which bar-fit.js sees, and never the start, over the way back. */
+.app-bar[data-item] .app-step {
+  margin-left: auto;
 }
 
 .app-item:not([hidden]) {
@@ -6646,7 +6650,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 }
 
 #projects-split .nk-pane-row-tile,
-#projects-split .nk-item-tile,
 .projects-letters {
   font: 600 13px/1 system-ui, sans-serif;
 }
@@ -6663,6 +6666,22 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
   width: 16px;
   height: 16px;
   fill: currentColor;
+}
+
+/* Live and Expired over an opened Project's Environments (#4869): in line with the panel's text. They wrap in place of scrolling, so a
+   swipe that starts on them is the panels' own. */
+#projects-env-chips {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0 0 12px;
+  overflow: visible;
+}
+
+@media (max-width: 839px), (pointer: coarse) {
+  #projects-env-chips .nk-chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .projects-tags {
@@ -7000,7 +7019,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #projects:not([hidden])) {
 }
 
 /* An Environment's summary (#3586) has no facts: only the header's space under its line stays. */
-#projects-facts:empty,
 #org-facts:empty {
   padding: 14px 0 0;
 }

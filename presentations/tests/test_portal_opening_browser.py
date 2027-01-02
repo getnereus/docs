@@ -85,8 +85,9 @@ def never_others(page):
 
 
 def address_kept(page, route):
-  """The address asked, or the same one with the tab its screen opened."""
-  page.wait_for_function("(route) => window.__seen.addresses.every((each) => each === route || each.startsWith(`${route}/`))", arg=route, timeout=5000)
+  """The address asked, or the same one with the tab its screen opened; a Project's of before its tabs is put right to today's (#4869)."""
+  today = route.replace("#/projects/open/", "#/projects/projects/")
+  page.wait_for_function("(kept) => window.__seen.addresses.every((each) => kept.some((route) => each === route || each.startsWith(`${route}/`)))", arg=[route, today], timeout=5000)
 
 
 def titles_are(page, words):

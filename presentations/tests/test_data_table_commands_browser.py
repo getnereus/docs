@@ -34,8 +34,8 @@ DELETES = {"roles": "Delete 2 roles", "projects": "Delete 2 Projects"}
 MANY = ["New environment", "New sub-project", "New Project"]
 # The three commands the portal has for a list of Projects, in its own words, and what the table was asked to run.
 PATCHES = [
-  ("const offered = fabOf({", """const offered = doc.defaultView.__many ? [["environment", "newEnvironment"], ["sub-project", "newSubProject"], ["project", "newProject"]]
-      .map(([id, word]) => ({ id, label: t()[word], icon: "add" })) : fabOf({"""),
+  ("const makes = () => (", """const makes = () => (doc.defaultView.__many ? [["environment", "newEnvironment"], ["sub-project", "newSubProject"], ["project", "newProject"]]
+      .map(([id, word]) => ({ id, label: t()[word], icon: "add", main: id === "project" })) : """),
   ('act: (id, from, ticked) => (id === "delete" ? removeTicked(ticked, from) : view.act(id, from)),',
    'act: (id, from, ticked) => { doc.defaultView.__ran = [id, from.textContent.trim()]; return id === "delete" ? removeTicked(ticked, from) : view.act(id, from); },'),
 ]
@@ -163,7 +163,8 @@ def test_more_is_used_by_the_keys_alone(still_page):
   from playwright.sync_api import expect
   page = many(still_page, 1024)
   more = strip(page, "projects").get_by_role("button", name="More", exact=True)
-  page.locator('#projects-list > .nk-refresh [data-act="refresh"]').focus()
+  # The tab over the table is the control before the strip (#4911: no line between them).
+  page.locator('#reef-tabs [data-own="projects"]').focus()
   page.keyboard.press("Tab")
   expect(strip(page, "projects").get_by_role("textbox")).to_be_focused()
   page.keyboard.press("Tab")
@@ -190,14 +191,14 @@ def test_the_focus_follows_a_command_that_goes_into_more_and_back(still_page):
   expect(strip(page, "projects").get_by_role("button", name="New Project")).to_be_focused()
 
 
-def test_a_list_nobody_ticks_has_its_commands_in_a_strip_too(still_page):
-  """An opened Project's Environments: no checkbox, and New environment where every list has its commands."""
+def test_a_list_of_an_opened_project_has_its_command_over_it_and_no_checkbox(still_page):
+  """An opened Project's Environments (#4869): New environment is in its tab's panel, once, and the table's strip has the filter alone."""
   from playwright.sync_api import expect
-  page = projects.opened_on(still_page[0], deletes.delete_stand(), (1024, 900), f"#/projects/open/{org.PAY}")
-  expect(buttons(page, "projects")).to_have_text(["New environment"])
-  expect(page.locator("#projects-rows input[type=checkbox]")).to_have_count(0)
-  expect(strip(page, "projects").get_by_role("group", name="Commands of Environments")).to_be_visible()
-  inside(page, "projects")
+  page = projects.opened_on(still_page[0], deletes.delete_stand(), (1024, 900), f"#/projects/projects/{org.PAY}?tab=environments")
+  panel = projects.panel(page, "environments")
+  expect(panel.get_by_role("button", name="New environment")).to_have_count(1)
+  expect(panel.locator("input[type=checkbox]")).to_have_count(0)
+  expect(panel.locator(".nk-data-table-strip button:visible", has_text="New")).to_have_count(0)
 
 
 def test_more_is_said_in_portuguese(still_page):

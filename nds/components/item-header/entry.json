@@ -28,7 +28,7 @@
   "controllers/nereus-portal/static/split.js",
   "controllers/nereus-portal/static/kit.css"
  ],
- "summary": "One function (item-header.js's itemHeader) builds the chosen item's header of a Split and the command bar under it. The header holds the tile, the title with its state chip over a line, and the facts; no control sits beside the title. The bar is a strip of its own, always at the left, that stays at the pane's top while the header scrolls away. Its groups, a thin rule between them: the list's fold; what depends on the item and on who looks (the main action, the others, Delete last); what every item has (Show YAML, Command, Close). Each control is an icon and a word, 28 px high, 44 px for a finger. What does not fit leaves whole for More, which shows only then. Organizations, Projects and a Project's tabs, Teams and Settings build their header with it, and so do the Reefs' screens, which get the module as element.itemHeader; split.js folds the list and closes the item.",
+ "summary": "One function (item-header.js's itemHeader) builds the chosen item's header of a Split and the command bar under it. The header holds the tile, the title with its state chip over a line, and the facts; no control sits beside the title. The bar is a strip of its own, always at the left, that stays at the pane's top while the header scrolls away. Its groups, a thin rule between them: the list's fold; what depends on the item and on who looks (the main action, the others, Delete last); what every item has (Show YAML, Command, Close). Each control is an icon and a word, 28 px high, 44 px for a finger. What does not fit leaves whole for More, which shows only then. Organizations, Teams and Settings build their header with it, and so do the Reefs' screens, which get the module as element.itemHeader; split.js folds the list and closes the item.",
  "usage": {
   "when": [
    "The chosen item of a Split, beside its list or alone on a phone."
@@ -44,7 +44,7 @@
    "one-pane: on a phone there is no fold and no Close; the way back is the link \"\u2039 All \u2026\" over the title, and the facts fold behind Details, each screen remembering its own.",
    "one-pane-scrolled: once the title scrolls away, a compact header (the way back, the name, its state) stays over the bar, where the top bar does not name the item already (one opened inside another); at the top the whole header is back.",
    "stepper: on a desktop, beside the item's name in the shell's path, its place in its table's order (5 of 6) and a link to the item before and after; at an end the link leads nowhere and keeps the focus.",
-   "one-pane-in-words: on a phone, for a kind whose list is a table on a desktop, two main actions in words and all the rest under More, Delete last. A Reef's screen (#4694) and Projects (#4695) keep the bar they had.",
+   "one-pane-in-words: on a phone, for a kind whose list is a table on a desktop, two main actions in words and all the rest under More, Delete last. A Reef's screen (#4694) keeps the bar it had.",
    "in-the-shell: on a desktop, an item that is a screen of its own has its bar in the shell's row, with no fold and no Close: its own actions, a line, Show YAML and Command."
   ],
   "content": [
@@ -79,7 +79,6 @@
  "used-by": [
   "controllers/nereus-portal/static/app.js",
   "controllers/nereus-portal/static/organizations.js",
-  "controllers/nereus-portal/static/projects.js",
   "controllers/nereus-portal/static/teams.js",
   "controllers/nereus-portal/static/profile.js",
   "controllers/leagore/ui/frame.js",

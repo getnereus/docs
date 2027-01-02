@@ -243,17 +243,17 @@ def test_the_chips_and_the_filter_apply_together(still_page):
   for each in ended:
     each["status"]["phase"] = "Expired"
   stand.reads[table.ENVIRONMENTS] = (200, {"items": [org.environment("pay-dev", "Project", PAY), *ended]})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}")
-  at = listed(page)
-  expect(page.locator("#projects-chips")).to_be_visible()
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=environments")
+  at = page.locator(table.OWN)
+  expect(page.locator("#projects-env-chips")).to_be_visible()
   expect(page.locator("#projects-filter")).to_be_hidden()
   typed(at, "Name", "pay-")
-  projects.rows_are(expect, page, ["pay-dev"])
-  page.locator('#projects-chips [data-status="expired"]').click()
-  projects.rows_are(expect, page, ["pay-late", "pay-old"])
+  table.own_rows(expect, page, ["pay-dev"])
+  page.locator('#projects-env-chips [data-status="expired"]').click()
+  table.own_rows(expect, page, ["pay-late", "pay-old"])
   # The word of a state's chip is found and marked as any other.
   field(at).fill("old state:expired")
-  projects.rows_are(expect, page, ["pay-old"])
+  table.own_rows(expect, page, ["pay-old"])
   expect(at.locator("tbody mark")).to_have_text(["old", "Expired"])
   expect(said(at)).to_have_text("1 of 2 Environments")
 
@@ -262,8 +262,8 @@ def test_a_list_with_no_command_and_an_item_s_own_lists_have_the_field_too(still
   opened, expect = still_page
   stand = org.org_stand()
   stand.can[("teams", PAY)] = (200, {"allowed": False})
-  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/open/{PAY}/teams")
-  at = listed(page)
+  page = projects.opened_on(opened, stand, DESK, route=f"#/projects/projects/{PAY}?tab=teams")
+  at = page.locator(table.OWN)
   expect(at.locator("tbody tr")).to_have_count(2)
   expect(field(at)).to_have_accessible_name("Filter teams, in every column")
   expect(said(at)).to_have_text("2 teams")
@@ -288,8 +288,8 @@ def test_a_list_with_no_command_and_an_item_s_own_lists_have_the_field_too(still
 def test_a_column_a_narrow_frame_leaves_out_stays_while_it_filters(still_page):
   """A list is never filtered by a column that is not in sight."""
   opened, expect = still_page
-  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/open/{PAY}")
-  at = listed(page)
+  page = projects.opened_on(opened, org.org_stand(), DESK, route=f"#/projects/projects/{PAY}?tab=environments")
+  at = page.locator(table.OWN)
   typed(at, "Serves", "payments")
   page.set_viewport_size({"width": 840, "height": 1100})
   kept(at, expect, "Serves", "payments")

@@ -1,12 +1,11 @@
 """The Projects screen (#3326, spec 0017; the mockup docs/specs/0017-user-onboarding/project-picker.html) in the real portal
 (index.html, app.js, projects.js, kit.css, app.css) on the Organizations' stand-in API (test_organizations_browser.py): the
 menu's Work group with Organizations, Projects and Teams in that order; the tree the context reaches (the whole
-Organization with no active Project, the active one and what is under it with one); a Project's item (its counts, Open
-first and filled, Make active when it is not the active one, its command); Open making the Project's Environments, Teams
-and Sub-projects the screen's tabs with their counts, the title and "Project of <organization> · in <path>"; a sub-project
-opened over it, and back returning to the tab and the item it came from, with the focus on Open; Open never changing the
-bar's context; an Environment's and a team's item; and a link to a Project the tree does not hold. On a desktop the list is a
-table and a Project a screen of its own (#4695): what is a phone's alone here is walked there by test_projects_table_browser.py. Screenshot baselines
+Organization with no active Project, the active one and what is under it with one); a Project opened in tabs joined to their
+panel (#4869), its command, a sub-project opened over it, and back returning to the tab it came from; opening never changing the
+bar's context; and a link to a Project the tree does not hold. On a desktop the list is a
+table (#4695): what is a phone's alone here is walked there by test_projects_table_browser.py, and the tabs themselves by
+test_item_tabs_project_browser.py. Screenshot baselines
 (#2706) at 390 x 844 and 1440 x 900, light and dark: the Projects tab (projects-list) and a Project opened on a phone
 (projects-opened). NEREUS_UPDATE_BASELINES=1 writes them again (docs/agent/decks.md). Skips when there is no browser."""
 import pathlib
@@ -50,8 +49,40 @@ def attributes_are(expect, locator, attribute, wanted):
     expect(locator.nth(at)).to_have_attribute(attribute, value)
 
 
-def shows_command(page, expect, item, text):
-  org.shows_command(page, expect, item, text)
+# The opened Project (#4869): its header, its tabs and the panel of each.
+HEAD = "#projects .nk-itab-head"
+
+
+def titled(page, expect, name):
+  expect(page.locator(HEAD).get_by_role("heading", level=1)).to_have_text(name)
+
+
+def tab(page, name):
+  return page.locator(f"#projects-item-tab-{name}")
+
+
+def panel(page, name):
+  return page.locator(f"#projects-item-panel-{name}")
+
+
+def chosen(page, expect, name):
+  expect(tab(page, name)).to_have_attribute("aria-selected", "true")
+
+
+def from_more(page, name):
+  """An entry of the more menu beside the Project's name."""
+  page.locator(HEAD).get_by_role("button", name=re.compile("^(More actions|Mais ações)$")).click()
+  page.get_by_role("menuitem", name=name).click()
+
+
+def commands_are(page, expect, first):
+  """The first of the top bar's Commands, and the dialog closed again."""
+  page.locator("#app-item").get_by_role("button", name="Commands").click()
+  box = page.get_by_role("dialog", name="Commands")
+  expect(box.locator("pre").first).to_contain_text(first)
+  page.keyboard.press("Escape")
+  expect(box).to_have_count(0)
+
 
 def rows_are(expect, page, wanted):
   attributes_are(expect, page.locator("#projects-rows [data-kind]"), "data-id", wanted)
@@ -139,17 +170,9 @@ def test_the_projects_tree_the_context_reaches_and_a_project_s_item(still_page, 
   page.locator(f'#projects-rows [data-id="{PAY}"]').click()
   expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
   expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
-  expect(page.locator("#projects-name")).to_have_text("payments")
-  expect(page.locator("#projects-item-line")).to_have_text("Project of example")
-  # Open first and filled, then Make active (not the active one), then New environment; the facts and one line.
-  attributes_are(expect, page.locator("#projects-one .projects-actions > [data-role]"), "data-role", ["open", "activate", "new-env"])
-  expect(page.locator('#projects-one [data-role="open"]')).to_have_class("nk-button nk-bar-button")
-  expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Teams", "Sub-projects"])
-  expect(page.locator("#projects-facts dd")).to_have_text(["2", "2", "3"])
-  expect(page.locator(".projects-rule")).to_have_text("Open payments to see its Environments, its Teams and its Sub-projects, each in a tab.")
-  shows_command(page, expect, "#projects-one", "nereus project get example/payments")
-  # No link cards on a Project's item.
-  expect(page.locator("#projects-main .nk-card")).to_have_count(0)
+  titled(page, expect, "payments")
+  chosen(page, expect, "overview")
+  commands_are(page, expect, "nereus project get example/payments")
   baseline.assert_no_overflow(page)
   # The list is the phone's baseline: the arrow gives it back.
   page.locator("#app-back").click()
@@ -167,144 +190,100 @@ def test_a_sub_project_s_command_names_it_as_the_cli_finds_it(still_page, named)
   opened, expect = still_page
   me = org.ME if named else {**org.ME, "organizations": [{**each, "name": ""} for each in org.ME["organizations"]]}
   page = opened_on(opened, org.org_stand(me=me), DESK, route=f"#/projects/projects/{HOOKS}")
-  expect(page.locator("#app-title")).to_have_text("webhooks")
-  page.locator('#shell-commands [data-act="command"]').click()
-  expect(page.locator(".nk-cli .nk-term pre")).to_have_text("$ nereus project get " + ("example/payments/payments-api/webhooks" if named else HOOKS))
+  titled(page, expect, "webhooks")
+  commands_are(page, expect, "$ nereus project get " + ("example/payments/payments-api/webhooks" if named else HOOKS))
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [PHONE])
-def test_open_makes_the_project_s_tabs_a_sub_project_opens_over_it_and_back_returns(still_page, size, scheme):
+def test_a_project_opens_in_tabs_a_sub_project_opens_over_it_and_back_returns(still_page, size, scheme):
   opened, expect = still_page
   stand = org.org_stand()
-  page = opened_on(opened, stand, size, route=f"#/projects/projects/{PAY}", scheme=scheme)
-  page.locator('#projects-one [data-role="open"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}")
-  # The Project's own tabs, each with its count; the title is the Project's with the back arrow and its line.
-  attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["environments", "teams", "sub-projects"])
-  expect(page.locator('#reef-tabs [data-own="environments"] .tab-count')).to_have_text("2")
-  expect(page.locator('#reef-tabs [data-own="teams"] .tab-count')).to_have_text("2")
-  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("2")
-  expect(page.locator("#app-title")).to_have_text("payments")
-  expect(page.locator("#app-subtitle")).to_have_text("Project of example")
+  page = opened_on(opened, stand, size, scheme=scheme)
+  page.locator(f'#projects-rows [data-id="{PAY}"]').click()
+  titled(page, expect, "payments")
   expect(page.locator("#app-back")).to_be_focused()
   # Environments: those that name it exactly (its own and one that serves it with another), never one under it.
-  rows_are(expect, page, ["pay-dev", "shared-qa"])
-  # #3515: the state is the NDS state chip at the row's end, never a word of its line.
-  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-pane-row-meta')).to_have_text("project/payments +1 · never expires")
-  expect(page.locator('#projects-rows [data-id="shared-qa"] .nk-state-chip')).to_have_text("Ready")
-  page.locator('#projects-rows [data-id="shared-qa"]').click()
-  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "item")
+  tab(page, "environments").click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}?tab=environments")
+  attributes_are(expect, panel(page, "environments").locator("a[data-kind]"), "data-id", ["pay-dev", "shared-qa"])
+  # #3515: the state is the NDS state chip, never a word of its line.
+  row = panel(page, "environments").locator("tr", has=page.locator('a[data-id="shared-qa"]'))
+  expect(row.locator(".nk-state-chip")).to_have_text("Ready")
+  expect(row).to_contain_text("project/payments +1")
+  expect(row).to_contain_text("never expires")
   baseline.assert_no_overflow(page)
   still(page)
   baseline.matches(page, name("opened", size, scheme))
-  # On a phone the arrow gives the list back first, then leaves the Project.
-  page.locator("#app-back").click()
-  expect(page.locator("#projects-split")).to_have_attribute("data-pane", "list")
   # Teams: its own, with their lead and members.
-  page.locator('#reef-tabs [data-own="teams"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/teams")
-  rows_are(expect, page, [PAYMENTS, ONCALL])
-  expect(page.locator(f'#projects-rows [data-id="{PAYMENTS}"] .nk-pane-row-meta')).to_have_text("Lead dora-lima · 3 members")
-  # Sub-projects: its children, each with Open; one opens over it.
-  page.locator('#reef-tabs [data-own="sub-projects"]').click()
-  rows_are(expect, page, [LEDGER, API])
-  # A tap opens it on its own pane.
-  page.locator(f'#projects-rows [data-id="{API}"]').click()
-  expect(page.locator("#projects-name")).to_have_text("payments-api")
-  page.locator(f'#projects-one [data-role="open"][data-project="{API}"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{API}")
-  expect(page.locator("#app-title")).to_have_text("payments-api")
-  expect(page.locator("#app-subtitle")).to_have_text("Project of example · in payments")
-  rows_are(expect, page, ["api-dev"])
-  expect(page.locator('#reef-tabs [data-own="sub-projects"] .tab-count')).to_have_text("1")
-  # Back: to the tab and the item it came from, then to the Projects tab with the Project chosen, Open focused.
+  tab(page, "teams").click()
+  attributes_are(expect, panel(page, "teams").locator("a[data-kind]"), "data-id", [PAYMENTS, ONCALL])
+  lead = panel(page, "teams").locator("tr", has=page.locator(f'a[data-id="{PAYMENTS}"]'))
+  expect(lead).to_contain_text("Lead dora-lima")
+  expect(lead).to_contain_text("3 members")
+  # Subprojects: its children; a name opens one over it.
+  tab(page, "subprojects").click()
+  attributes_are(expect, panel(page, "subprojects").locator("a[data-kind]"), "data-id", [LEDGER, API])
+  panel(page, "subprojects").locator(f'a[data-id="{API}"]').click()
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{API}")
+  titled(page, expect, "payments-api")
+  chosen(page, expect, "overview")
+  expect(panel(page, "overview")).to_contain_text("Project of example · in payments")
+  # Back: to the tab it came from, its name focused, then to the list.
   page.locator("#app-back").click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects/{API}")
-  expect(page.locator("#app-title")).to_have_text("payments")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}?tab=subprojects")
+  titled(page, expect, "payments")
+  expect(panel(page, "subprojects").locator(f'a[data-id="{API}"]')).to_be_focused()
   page.locator("#app-back").click()
-  page.locator("#app-back").click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}")
+  expect(page).to_have_url(f"{stand.url}/#/projects")
   attributes_are(expect, page.locator("#reef-tabs [data-own]"), "data-own", ["projects"])
-  # Open changed nothing in the bar's context: no active Project.
+  # Opening changed nothing in the bar's context: no active Project.
   expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("All Projects")
 
 
-# The three tabs fit 390 px with these counts; 280 px makes the row overflow as the phone's did with "Sub-projects 7".
+# Narrower than any phone of today: the row of the tabs has more than it shows.
 NARROW = (280, 844)
 
 
 def test_a_tapped_tab_scrolls_whole_into_view_in_the_tabs_row(still_page):
   opened, expect = still_page
   stand = org.org_stand()
-  page = opened_on(opened, stand, NARROW, route=f"#/projects/open/{PAY}")
-  tab = page.locator('#reef-tabs [data-own="sub-projects"]')
-  expect(tab).to_be_attached()
+  page = opened_on(opened, stand, NARROW, route=f"#/projects/projects/{PAY}")
+  expect(tab(page, "subprojects")).to_be_attached()
   # A dispatched click does not scroll the button into view as Playwright's own click does: only the portal can.
-  tab.dispatch_event("click")
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/sub-projects")
-  expect(tab).to_have_attribute("aria-selected", "true")
-  expect(tab).to_be_in_viewport(ratio=1)
+  tab(page, "subprojects").dispatch_event("click")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{PAY}?tab=subprojects")
+  chosen(page, expect, "subprojects")
+  expect(tab(page, "subprojects")).to_be_in_viewport(ratio=1)
 
 
 def test_a_route_that_lands_on_a_later_tab_shows_it_whole_on_load(still_page):
   opened, expect = still_page
-  stand = org.org_stand()
   # A fresh page load already at the later tab, at the narrow width.
-  page = opened_on(opened, stand, NARROW, route=f"#/projects/open/{PAY}/sub-projects")
-  tab = page.locator('#reef-tabs [data-own="sub-projects"]')
-  expect(tab).to_have_attribute("aria-selected", "true")
-  expect(tab).to_be_in_viewport(ratio=1)
+  page = opened_on(opened, org.org_stand(), NARROW, route=f"#/projects/projects/{PAY}?tab=subprojects")
+  chosen(page, expect, "subprojects")
+  expect(tab(page, "subprojects")).to_be_in_viewport(ratio=1)
 
 
 def test_make_active_scopes_the_tree_under_the_project_and_open_does_not(still_page):
   opened, expect = still_page
   stand = org.org_stand()
   page = opened_on(opened, stand, PHONE, route=f"#/projects/projects/{API}")
-  page.locator("#projects-one .nk-item-bar .nk-item-more").click()
-  page.locator('.nk-menu [role="menuitem"]', has_text="Make active").click()
+  from_more(page, "Make active")
   expect(page.locator(".nk-snack")).to_contain_text("payments-api")
   # The bar names it, the tree is the active one and what is under it, its tag says so and Make active is gone.
   expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("payments-api")
   rows_are(expect, page, [API, HOOKS])
   expect(page.locator(f'#projects-rows [data-id="{API}"] .projects-active')).to_have_text("active")
-  expect(page.locator('#projects-one [data-role="activate"]')).to_have_count(0)
-  expect(page.locator("#projects-head .projects-active")).to_have_text("active")
+  page.locator(HEAD).get_by_role("button", name="More actions").click()
+  expect(page.get_by_role("menuitem", name="Make active")).to_have_count(0)
+  page.keyboard.press("Escape")
   # Open another: the context stays.
   page.locator("#app-back").click()
   page.locator(f'#projects-rows [data-id="{HOOKS}"]').click()
-  page.locator(f'#projects-one [data-role="open"][data-project="{HOOKS}"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{HOOKS}")
+  expect(page).to_have_url(f"{stand.url}/#/projects/projects/{HOOKS}")
+  titled(page, expect, "webhooks")
   expect(page.locator('#context-crumb .context-part[aria-current="true"]')).to_contain_text("payments-api")
-
-
-def test_an_environment_s_and_a_team_s_item_in_an_opened_project(still_page):
-  opened, expect = still_page
-  stand = org.org_stand()
-  page = opened_on(opened, stand, PHONE, route=f"#/projects/open/{PAY}/environments/shared-qa")
-  expect(page.locator("#projects-name")).to_have_text("shared-qa")
-  # #3521, #3586: the state is the chip beside the name, and the header holds no second set of facts.
-  expect(page.locator("#projects-item-line")).to_have_text("Never expires · vcluster")
-  expect(page.locator("#projects-facts dd")).to_have_count(0)
-  expect(page.locator("#projects-one .nk-item-title")).to_contain_text("Ready")
-  expect(page.locator(".projects-serves .nk-row-title")).to_have_text(["checkout", "payments"])
-  shows_command(page, expect, "#projects-one", "nereus environment get shared-qa")
-  shown = page.locator('#projects-one .nk-item-bar [data-role="env-screen"]')
-  expect(shown).to_have_text("Open in Environments")
-  shown.click()
-  expect(page).to_have_url(f"{stand.url}/#/environments/shared-qa")
-  page.go_back()
-  expect(page).to_have_url(f"{stand.url}/#/projects/open/{PAY}/environments/shared-qa")
-  expect(page.locator("#projects")).to_be_visible()
-  expect(page.locator("#projects-name")).to_have_text("shared-qa")
-  page.locator('#reef-tabs [data-own="teams"]').click()
-  page.locator(f'#projects-rows [data-id="{PAYMENTS}"]').click()
-  expect(page.locator("#projects-name")).to_have_text("payments")
-  expect(page.locator("#projects-facts dd")).to_have_text(["dora-lima", "3", "payments"])
-  shows_command(page, expect, "#projects-one", f"nereus teams get {PAYMENTS}")
-  # Open on a team opens it on the Teams screen (#3293).
-  page.locator('#projects-one [data-role="open-team"]').click()
-  expect(page).to_have_url(f"{stand.url}/#/teams/open/{PAYMENTS}")
 
 
 def test_a_link_to_a_project_the_tree_does_not_hold_lands_on_the_projects_tab(still_page):
@@ -316,27 +295,18 @@ def test_a_link_to_a_project_the_tree_does_not_hold_lands_on_the_projects_tab(st
   rows_are(expect, page, [CHECKOUT, PAY, LEDGER, API, HOOKS])
 
 
-def test_with_no_environment_reef_an_opened_project_lands_on_its_teams(still_page):
-  """#3326: Open lands on the Environments tab; an instance that serves none has no such tab, so the teams."""
-  opened, expect = still_page
-  stand = org.org_stand()
-  stand.reads["/v1/environment/environments"] = (404, {"error": {"code": "ReefMissing", "message": "no environment Reef"}})
-  page = opened(stand, DESK, "light", NOW, f"#/projects/open/{PAY}")
-  page.wait_for_function("(want) => window.location.hash === want", arg=f"#/projects/open/{PAY}/teams")
-  expect(page.locator('#reef-tabs [data-own="teams"]')).to_have_attribute("aria-selected", "true")
-  expect(page.locator('#reef-tabs [data-own="environments"]')).to_have_count(0)
-
-
 def test_the_language_pill_redraws_the_projects_screen_in_place(still_page):
-  """#3625: the chosen Project, its tab and the filter are drawn again in the new language, with no reload."""
+  """#3625: the opened Project, its tab and the filter are drawn again in the new language, with no reload."""
   opened, expect = still_page
   page = opened_on(opened, org.org_stand(), PHONE, route=f"#/projects/projects/{PAY}")
   page.locator("#projects-filter").evaluate("(node) => { node.value = 'pay'; node.dispatchEvent(new Event('input')); }")
-  expect(page.locator("#projects-name")).to_have_text("payments")
-  expect(page.locator('#projects-one [data-role="open"]')).to_have_text("Open")
+  tab(page, "teams").click()
+  titled(page, expect, "payments")
   page.locator('[data-language="pt-BR"]').first.dispatch_event("click")
-  expect(page.locator("#projects-facts dt")).to_have_text(["Environments", "Times", "Subprojetos"])
-  expect(page.locator('#projects-one [data-role="open"]')).to_have_text("Abrir")
+  expect(tab(page, "teams")).to_contain_text("Times")
+  chosen(page, expect, "teams")
+  expect(page.locator(HEAD).get_by_role("button", name="Mais ações")).to_be_visible()
+  page.locator("#app-back").click()
   expect(page.locator('#reef-tabs [data-own="projects"]')).to_contain_text("Projetos")
   expect(page.locator("#projects-filter")).to_have_attribute("placeholder", "Filtrar Projetos")
   expect(page.locator("#projects-filter")).to_have_value("pay")

@@ -97,20 +97,30 @@ def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_move
   stand = Stand()
   page = OPENED[screen](opened, stand, size)
   line, frame = page.locator(LIST.format(screen)), page.locator(f"#{screen}-split")
-  expect(line).to_have_attribute("data-state", "manual")
-  expect(line.locator(".nk-refresh-text")).to_have_text(UPDATED)
-  before = line.locator(".nk-refresh-text").text_content()
+  # On a desktop a list that is a table has no line (#4911): the control is the top bar's and the time the status line's.
+  barred = screen == "projects" and size == DESK
+  words = page.locator("#shell-updated") if barred else line.locator(".nk-refresh-text")
+  updated = re.compile(r"^updated \d\d:\d\d [AP]M$") if barred else UPDATED
+  if barred:
+    expect(line).to_be_hidden()
+  else:
+    expect(line).to_have_attribute("data-state", "manual")
+  expect(words).to_have_text(updated)
+  before = words.text_content()
   # One place: the shell's status bar says nothing beside it, and the item's own line shows only without its list.
   expect(page.locator("#shell-live")).to_be_hidden()
   expect(page.locator(ITEM.format(screen))).to_be_hidden()
   shown = page.locator(f"#{screen}-rows [data-kind]").count()
   later(page, stand, screen)
   gate = held(stand, READ[screen])
-  control = line.locator(CONTROL)
+  control = page.locator('#app-item [data-act="refresh"]') if barred else line.locator(CONTROL)
   expect(control).to_have_attribute("aria-label", "Refresh")
   control.click()
   expect(control).to_have_attribute("aria-busy", "true")
-  expect(line.locator(".nk-refresh-text")).to_have_text("Updating…")
+  if barred:
+    expect(control).to_have_attribute("aria-label", "Refreshing")
+  else:
+    expect(words).to_have_text("Updating…")
   expect(frame).not_to_have_attribute("data-loading", "")
   expect(page.locator(f"#{screen}-rows [data-kind]")).to_have_count(shown)
   # A second press is the read in flight; the filter works meanwhile.
@@ -128,8 +138,8 @@ def test_the_control_reads_again_while_the_list_stays_readable_and_the_line_move
   gate.set()
   expect(page.locator(f"#{screen}-rows [data-kind]")).to_have_count(shown + 1)
   expect(control).to_have_attribute("aria-busy", "false")
-  expect(line.locator(".nk-refresh-text")).to_have_text(UPDATED)
-  expect(line.locator(".nk-refresh-text")).not_to_have_text(before)
+  expect(words).to_have_text(updated)
+  expect(words).not_to_have_text(before)
   assert reads(stand, READ[screen]) == asked
 
 
@@ -446,11 +456,16 @@ def test_on_a_phone_a_pull_from_the_top_calls_the_same_read_and_nothing_else_doe
   drag(touch, 195, bar["y"] + bar["height"] - 12, 0, 160)
   reads_are(page, stand, READ[screen], asked + 2)
   expect(line).to_have_attribute("data-state", "manual")
-  # A chosen item alone has the line and the pull.
+  # A chosen item alone has the line and the pull; a Project, an item in tabs, has the top bar's refresh in the line's place (#4869).
   page.locator(f"#{screen}-rows .nk-pane-row").first.click()
   item = page.locator(ITEM.format(screen))
-  expect(item).to_be_visible()
-  expect(item.locator(".nk-refresh-text")).to_have_text(UPDATED)
+  if screen == "projects":
+    expect(page.locator("#projects .nk-itab-head")).to_be_visible()
+    expect(page.locator('#app-item [data-act="refresh"]')).to_be_visible()
+    expect(item).to_be_hidden()
+  else:
+    expect(item).to_be_visible()
+    expect(item.locator(".nk-refresh-text")).to_have_text(UPDATED)
   drag(touch, 195, 400, 0, 160)
   reads_are(page, stand, READ[screen], asked + 3)
 

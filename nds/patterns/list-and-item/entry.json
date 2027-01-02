@@ -36,7 +36,7 @@
    "short: in a bar with no room the word Nereus goes first, then the parents behind \u2026, the search to one word, the names of the context to 22 characters, the path, the search to its icon, and the item's name last."
   ],
   "content": [
-   "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, one tag for what is no state of the item's (Not the active Project, #4695), its stepper, the search.",
+   "The top bar: the menu button, the context, the way back named by its list (All Roles), the path, the item's name whole in its tooltip, one tag for what is no state of the item's, its stepper, the search.",
    "The row: the tabs, a line, the item's own buttons with Delete last, a line, Show YAML and Command, and More for what does not fit.",
    "A tab's mark, {tone: failed, label}: what failed behind that tab, in words (1 Environment failed) that are the icon's title and part of the tab's name. It takes no room, so no tab moves as it comes or goes.",
    "The item: what it holds, and a Fields card with its state and its facts, at the right where there is room and first where there is not."

@@ -22,7 +22,7 @@ export const PLURALS = { project: "projects", organization: "organizations" };
 // The tab of an opened Project or Organization that lists each kind it can hold (OPEN_TABS of projects.js and of
 // organizations.js); any other kind has none here.
 const TABS_OF = {
-  project: new Map([["environments", "environments"], ["teams", "teams"], ["projects", "sub-projects"]]),
+  project: new Map([["environments", "environments"], ["teams", "teams"], ["projects", "subprojects"]]),
   organization: new Map([["environments", "environments"], ["teams", "teams"], ["projects", "projects"]]),
 };
 
