@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>The window of Show YAML and Show CLI command</title>
+<!-- The window that shows a form or an item as code (#4991), option A of the first round, chosen by the owner on 2027-01-02: the code takes the window. The terminal's buttons are behind three dots, as the decks' (#2361). It stands alone, with
+     invented data, and works opened from disk. ?&case=form|gaps|item|long &view=yaml|cli &open=0|1 &theme=light|dark
+     &frame=fit|phone|side|desktop &motion=reduced &clipboard=refuses &wrap=on|off &size=11..19 &full=1 &bar=off . The owner chose one call, in the form's header, and the code in a card (2027-01-02). The pieces it continues: kit.css's .nk-form-dialog, .nk-commands, .nk-segmented and
+     .nk-term, and actions.js's codeButtons. -->
+<style>
+:root {
+  --page: #fafafa; --low: #fff; --high: #f3f3f3; --line: #e5e5e5; --outline: #777; --text: #0a0a0a; --muted: #525252;
+  --primary: #006a6a; --on-primary: #fff; --pick: #cce8e7; --on-pick: #051f1f; --error: #8c1d18; --ok: #1d7337;
+  --old-sheet: #e3e9e9; --old-fill: #000; --old-on-fill: #fff;
+  --scrim: rgb(0 0 0 / 40%); --shadow: 0 12px 48px rgb(0 0 0 / 24%); --stage: #dcdce6;
+  --term-bg: #070b14; --term-bar: #111827; --term-line: #1f2937; --term-dot: #374151; --term-text: #9fb3c8; --term-bright: #fff; --term-opt: #7cc4ff;
+  --term-done: #7ee787; --term-prompt: #4a9ef4; --term-group: #c3a6ff; --term-name: #e5c07b; --term-comment: #7d8fa3;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, "Ubuntu Mono", monospace;
+}
+[data-theme="dark"] {
+  --page: #000; --low: #0c0c0c; --high: #181818; --line: #2a2a2a; --outline: #919191; --text: #f5f5f5; --muted: #a8a8a8;
+  --primary: #4cdada; --on-primary: #003737; --pick: #324b4b; --on-pick: #cce8e7; --error: #ffb4ab; --ok: #5cc27e;
+  --old-sheet: #252b2b; --old-fill: #4cdada; --old-on-fill: #003737;
+  --scrim: rgb(0 0 0 / 64%); --shadow: 0 12px 48px #000; --stage: #14141c;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; font: 400 14px/20px var(--sans); color: var(--text); background: var(--stage); }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+[hidden] { display: none !important; }
+
+/* The page's own bar, outside the mockup. */
+.pagebar { position: relative; z-index: 5; background: #1b1b3a; color: #f4f4ff; font: 12px/18px var(--mono); }
+.pagebar-row { display: flex; align-items: center; gap: 6px; padding: 6px 12px; flex-wrap: wrap; }
+.pagebar button { min-height: 28px; padding: 2px 9px; border: 1px solid #6c6cb4; border-radius: 4px; white-space: nowrap; }
+.pagebar button[aria-pressed="true"] { background: #f4f4ff; color: #1b1b3a; }
+.pagebar :focus-visible { outline: 2px solid #ffd479; outline-offset: 1px; }
+.pagebar .sep { width: 1px; height: 18px; margin: 0 4px; background: #6c6cb4; }
+.pagebar .lab { opacity: .75; }
+.pagebar-name { display: none; }
+.pagebar[data-at="form"] [data-option] { display: none; }
+.pagebar-more { display: none; }
+.pagebar-rest { display: contents; }
+.pagebar-note { padding: 0 12px 7px; font: 13px/18px var(--sans); color: #d9d9f5; }
+.pagebar-note b { color: #fff; }
+.pagebar-note .rec { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: #ffd479; color: #1b1b3a; font-weight: 700; }
+@media (max-width: 599px), (max-height: 480px) {
+  .pagebar-row { flex-wrap: nowrap; height: 48px; padding: 0 6px; gap: 4px; }
+  .pagebar-row > .lab, .pagebar-row > .sep { display: none; }
+  .pagebar [data-option] { min-width: 40px; min-height: 40px; padding: 0 8px; }
+  .pagebar-name { display: block; flex: 1; min-width: 0; padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/18px var(--sans); }
+  .pagebar-more { display: grid; place-items: center; flex: none; width: 44px; min-height: 40px !important; padding: 0 !important; }
+  .pagebar-rest { display: none; position: absolute; top: 48px; left: 0; right: 0; max-height: calc(100dvh - 48px); overflow: auto; padding: 10px 12px 14px; background: #1b1b3a; border-top: 1px solid #6c6cb4; box-shadow: 0 12px 24px rgb(0 0 0 / 50%); }
+  .pagebar[data-more] .pagebar-rest { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pagebar-rest .sep { display: none; }
+  .pagebar-rest .lab { flex-basis: 100%; margin-top: 4px; }
+  .pagebar-rest button { min-height: 40px; padding: 0 12px; }
+  .pagebar-rest [data-frame="phone"], .pagebar-rest [data-frame="side"] { display: none; }
+  .pagebar-note { flex-basis: 100%; padding: 6px 0 0; }
+  body > .pagebar > .pagebar-note { display: none; }
+}
+@media (min-width: 600px) and (min-height: 481px) { .pagebar-rest .pagebar-note { display: none; } }
+
+.stage { grid-row: 2; }
+
+/* The stage and the device: the mockup answers the device's size, never the page's. */
+.stage { display: grid; place-items: center; min-height: 0; min-width: 0; overflow: hidden; }
+.device { position: relative; width: 100%; height: 100%; overflow: hidden; container: dev / size; background: var(--page); color: var(--text); }
+@media (min-width: 600px) {
+  .stage[data-frame="phone"] .device { width: 360px; height: min(680px, 100% - 24px); border-radius: 20px; box-shadow: 0 0 0 6px #33334d, var(--shadow); }
+  .stage[data-frame="side"] .device { width: 740px; height: 320px; border-radius: 20px; box-shadow: 0 0 0 6px #33334d, var(--shadow); }
+}
+@media (max-width: 1099px) {
+  /* A computer's screen seen from a phone: drawn at its size, and the page slides over it. */
+  .stage[data-frame="desktop"] { place-items: start; overflow: auto; }
+  .stage[data-frame="desktop"] .device { width: 1100px; height: max(700px, 100%); }
+}
+.device :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Kit pieces, copied in. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--outline); border-radius: 999px; font: 500 14px/20px var(--sans); color: var(--primary); white-space: nowrap; }
+.btn:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.btn.fill { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.btn.fill:hover { filter: brightness(1.1); }
+.btn.fill[data-done] { border-color: var(--ok); background: var(--ok); color: var(--low); }
+.btn svg { width: 18px; height: 18px; }
+.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
+.icon:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.icon svg { width: 24px; height: 24px; }
+.icon[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
+.show { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--low); font: 500 14px/20px var(--sans); }
+.show:hover { background: var(--high); }
+.show svg { width: 18px; height: 18px; color: var(--muted); }
+
+.seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); flex: none; padding: 2px; border: 1px solid var(--outline); border-radius: 999px; }
+.seg button { min-width: 60px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--muted); font: 500 14px/20px var(--sans); }
+.seg button:active { color: var(--on-pick); }
+.seg button[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
+@media (pointer: fine) { @container dev (min-width: 600px) and (min-height: 480px) { .seg button { min-height: 36px; } } }
+.seg button[data-slide][aria-pressed="true"] { position: relative; background: none; }
+.seg button[data-slide][aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 999px; background: var(--pick); animation: seg-slide 200ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes seg-slide { from { transform: translateX(var(--from)); } }
+
+/* The terminal: a fixed palette, dark in either theme. */
+.term { background: var(--term-bg); color: var(--term-text); font: 13px/20px var(--mono); }
+.term :focus-visible, .term:focus-visible { outline: 2px solid var(--term-opt); outline-offset: -2px; }
+.term-bar { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px 0 12px; background: var(--term-bar); font: 12px/16px var(--mono); }
+.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--term-dot); flex: none; }
+.term-where { flex: 1; min-width: 0; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap { padding: 10px 16px; background: var(--term-bar); color: var(--term-text); font: 13px/18px var(--sans); }
+.cap b { color: var(--term-bright); font-weight: 600; }
+.cap + .cap { padding-top: 0; }
+.cap.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--term-name); }
+.cap.warn { gap: 0 14px; padding-block: 0; min-height: 44px; }
+.cap.warn button { min-height: 44px; min-width: 44px; text-align: left; text-decoration: underline; text-underline-offset: 3px; font: 500 13px/18px var(--sans); }
+.lines { counter-reset: ln; padding: 10px 0 14px; min-width: 100%; font-size: var(--term-size, 13px); line-height: 1.54; }
+.ln { position: relative; counter-increment: ln; padding: 0 14px 0 calc(3.6em + (var(--in, 0) + 2) * 1ch); text-indent: calc((var(--in, 0) + 2) * -1ch); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.54em; }
+.ln > * { text-indent: 0; }
+.ln::before { content: counter(ln); position: absolute; left: 0; width: 2.7em; text-align: right; text-indent: 0; color: var(--term-comment); -webkit-user-select: none; user-select: none; }
+.ln.quiet { -webkit-user-select: none; user-select: none; }
+.lines[data-wrap="off"] { width: max-content; }
+.lines[data-wrap="off"] .ln { padding-left: 3.6em; text-indent: 0; white-space: pre; }
+.t-prompt { color: var(--term-prompt); font-weight: 700; } .t-group { color: var(--term-group); } .t-verb { color: var(--term-bright); font-weight: 700; }
+.t-name, .t-value { color: var(--term-name); } .t-opt, .t-key { color: var(--term-opt); } .t-comment { color: var(--term-comment); } .t-number { color: var(--term-group); }
+.gap { display: inline; padding: 0 4px; border-radius: 4px; border-bottom: 2px dashed var(--term-name); background: rgb(229 192 123 / 16%); color: var(--term-name); font: inherit; }
+.hid { padding: 0 6px; border: 1px solid var(--term-dot); border-radius: 4px; color: var(--term-text); font: italic 12px/16px var(--sans); }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* What is behind: an item's screen, or the list with the New form over it. */
+.app { height: 100%; display: flex; flex-direction: column; }
+.app-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--low); flex: none; }
+.app-bar h1 { font: 400 18px/24px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .app-bar h1 b { font-weight: 700; }
+.app-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--low); flex: none; }
+.app-tabs span { padding: 12px 12px 10px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; }
+.app-tabs span.on { color: var(--primary); border-color: var(--primary); }
+.app-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; flex: none; }
+.app-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 24px; }
+.pairs { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--low); max-width: 640px; }
+.pairs dt { color: var(--muted); }
+.rows { border: 1px solid var(--line); border-radius: 12px; background: var(--low); overflow: hidden; }
+.rows div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); } .rows div:first-child { border: 0; }
+.rows span { color: var(--muted); }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+
+/* The New form's dialog (.nk-form-dialog). */
+.fd { position: absolute; inset: 0; margin: auto; display: flex; flex-direction: column; width: min(1040px, 100cqw - 64px); height: min(720px, 100cqh - 64px); overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--low); box-shadow: var(--shadow); }
+.fd-head, .cw-head { display: flex; flex: none; align-items: center; gap: 4px; min-height: 56px; padding: 0 16px 0 4px; border-bottom: 1px solid var(--outline); background: var(--high); }
+.fd-title, .cw-title { min-width: 0; margin: 0 auto 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 18px/24px var(--sans); }
+.fd-title b, .cw-title b { font-weight: 700; }
+.fd-scope { margin-inline-start: 12px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.fd-body { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
+.fd-fields { display: grid; gap: 16px; max-width: 520px; }
+.field label { display: block; margin-bottom: 4px; font-weight: 500; }
+.field input, .field select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 8px; background: var(--low); }
+.field small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.fd-show { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.fd-foot { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }
+.fd-status { margin: 0 auto 0 0; color: var(--muted); font-size: 13px; }
+@container dev (max-width: 599px) or (max-height: 479px) {
+  .fd { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  .fd-body { padding: 16px; } .fd-foot { padding: 8px 16px; } .fd-scope { display: none; }
+}
+
+/* What opens the window from a form: one call in place of two, since the window itself has YAML and CLI. */
+.call-head { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; margin-right: -4px; padding: 0 10px; border-radius: 999px; color: var(--primary); font: 500 14px/20px var(--sans); white-space: nowrap; }
+.call-head:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.fd-scope + .call-head { margin-left: 12px; }
+@container dev (max-width: 339px) { .call-head { padding: 0 12px; } .call-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* The code window. Shared: it is a column, and only the code scrolls. */
+.cw { position: absolute; display: flex; flex-direction: column; overflow: hidden; background: var(--low); color: var(--text); animation: cw-rise 200ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes cw-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes cw-pop { from { opacity: 0; transform: scale(0.96); } }
+.cw-code { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; }
+.cw-code > .cap { position: sticky; left: 0; width: 100cqw; }
+
+/* A: the code takes the window. The form dialog's head, with the choice and Copy; no foot, no card inside. */
+.cw { inset: 0; }
+.cw .cw-head { padding-right: 16px; }
+@container dev (min-width: 600px) and (min-height: 480px) {
+  .cw { margin: auto; width: clamp(480px, 860px + var(--term-extra, 0px), 100cqw - 64px); height: fit-content; max-height: min(720px, 100cqh - 64px); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); animation-name: cw-pop; }
+}
+
+/* The terminal and its title bar, one line for every code: what it shows, its buttons, Copy. */
+.cw-body { display: flex; flex: 0 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 20px 20px; }
+.cw-say { flex: none; color: var(--muted); font: 400 14px/20px var(--sans); }
+.cw-say b { color: var(--text); font-weight: 600; }
+.cw-term { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; overflow: clip; border: 1px solid var(--term-line); border-radius: 12px; background: var(--term-bg); }
+.cw-term .term-where { margin-left: 12px; }
+.cw-term .seg { border-color: var(--term-dot); padding: 1px; }
+.cw-term .seg button { position: relative; min-width: 44px; min-height: 28px; padding: 0 8px; color: var(--term-text); font: 500 12px/16px var(--sans); }
+.cw-term .seg button::after { content: ""; position: absolute; inset: -8px 0; }
+.cw-term .seg button[aria-pressed="true"] { background: #24324a; color: var(--term-bright); }
+.cw-term .seg button[data-slide][aria-pressed="true"] { background: none; }
+.cw-term .seg button[data-slide][aria-pressed="true"]::before { background: #24324a; }
+.cw-term .term-bar { flex: none; gap: 0; min-height: 46px; border-bottom: 1px solid var(--term-line); }
+.cw-term .term-bar { padding: 0 10px 0 8px; }
+
+/* The toolbar of the decks' terminal (#2361), the same look and the same rules: a discreet three dots in the corner, and every
+   button, Copy too, slides out beside it. Each is small, with 44 px to the touch around it. */
+.tt { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
+.tt > button { position: relative; display: none; align-items: center; justify-content: center; min-width: 34px; height: 30px; padding: 0 6px; border: 1px solid #2b3647; border-radius: 6px; color: var(--term-text); font: 600 13px/1 var(--sans); }
+.tt > button::before { content: ""; position: absolute; inset: -8px -2px; }
+.tt svg { width: 16px; height: 16px; }
+.tt > .tt-dots { display: inline-flex; border-color: transparent; }
+.tt > .sep { display: none; width: 1px; height: 18px; margin: 0 4px; background: #2b3647; }
+.tt[data-open] > button { display: inline-flex; }
+.tt[data-open] > .sep { display: block; }
+.tt[data-open] > button:not(.tt-dots) { animation: tt-in 150ms ease-out; }
+.tt[data-open] > .tt-dots { border-color: #2b3647; color: var(--term-bright); }
+.tt > button:hover, .tt > button:focus-visible { border-color: var(--term-prompt); color: var(--term-bright); outline: none; }
+.tt > button[aria-pressed="true"] { border-color: var(--term-prompt); background: #24324a; color: var(--term-bright); }
+.tt > button[aria-disabled="true"] { opacity: .35; cursor: default; }
+.tt > button[data-done] { border-color: var(--term-done); color: var(--term-done); }
+@keyframes tt-in { from { opacity: 0; transform: translateX(6px); } }
+
+/* Little room: no file name, no explanation, no width to choose; the choice YAML or CLI gives its place while the bar is open. */
+@container dev (max-width: 599px) or (max-height: 479px) {
+  .cw-body { padding: 12px 16px 16px; }
+  .cw-say { display: none; }
+  .cw-term .term-where { visibility: hidden; margin: 0; }
+  .tt > button[data-width-step] { display: none !important; }
+}
+@container dev (max-width: 599px) {
+  .tt { gap: 10px; }
+  .tt > button::before { inset: -8px -5px; }
+  .tt > .sep { display: none !important; }
+  .term-bar:has(.tt[data-open]) > :not(.tt) { display: none; }
+}
+@container dev (max-width: 339px) { .tt { gap: 6px; } .tt > button::before { inset: -8px -3px; } }
+
+/* Full screen: the terminal alone, over the window and its header; never the browser's own (#4484). Leaving it stays at sight, and Esc and the way back do it too. */
+.cw[data-full] { inset: 0; width: auto; height: auto; max-height: none; border: 0; border-radius: 0; animation: none; }
+.cw[data-full] .cw-head, .cw[data-full] .cw-say { display: none; }
+.cw[data-full] .cw-body { flex: 1; padding: 0; }
+.cw[data-full] .cw-term { flex: 1; border: 0; border-radius: 0; }
+.cw[data-full] .tt > [data-full-toggle] { display: inline-flex; }
+.cw[data-full] .tt > [data-width-step] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="pagebar" id="pagebar">
+  <div class="pagebar-row">
+        
+    <span class="pagebar-name" id="pagebar-name"></span>
+    <button class="pagebar-more" id="pagebar-more" aria-expanded="false" aria-label="More choices of this page"><svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 100 4 2 2 0 000-4zm12 0a2 2 0 100 4 2 2 0 000-4zm-6 0a2 2 0 100 4 2 2 0 000-4z"/></svg></button>
+    <div class="pagebar-rest" id="pagebar-rest">
+      <span class="sep"></span><span class="lab">Opened from</span>
+      <button data-case="form">A form</button><button data-case="gaps">A form with gaps</button><button data-case="item">An item</button><button data-case="long">A long item</button>
+      <span class="sep"></span><span class="lab lab-frame">Frame</span>
+      <button data-frame="fit">This screen</button><button data-frame="desktop">Desktop</button><button data-frame="phone">Phone</button><button data-frame="side">On its side</button>
+      <span class="sep"></span><span class="lab">Page</span>
+      <button data-toggle="theme">Dark</button><button data-toggle="motion">Less motion</button><button data-toggle="clipboard">No clipboard</button><button data-hide-bar>Hide this bar until the page is loaded again</button>
+      <p class="pagebar-note" data-note></p>
+    </div>
+  </div>
+  <p class="pagebar-note" data-note></p>
+</div>
+<div class="stage" id="stage"><div class="device" id="device"></div></div>
+
+<script>
+"use strict";
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const device = $("device");
+  const KNOWN = { option: ["dots"], full: ["0", "1"], case: ["form", "gaps", "item", "long"], view: ["yaml", "cli"], open: ["0", "1"], theme: ["light", "dark"], frame: ["fit", "phone", "side", "desktop"], motion: ["full", "reduced"], clipboard: ["works", "refuses"], wrap: ["off", "on"], bar: ["on", "off"] };
+  const query = new URLSearchParams(location.search);
+  const state = {};
+  for (const [key, values] of Object.entries(KNOWN)) state[key] = values.includes(query.get(key)) ? query.get(key) : values[0];
+  if (!query.get("theme") && matchMedia("(prefers-color-scheme: dark)").matches) state.theme = "dark";
+  // As term-tools.js (#3775): 11 to 19 px, 13 at first, no wrap until the person chooses, one choice for every terminal, kept on the device.
+  const SIZES = { least: 11, most: 19 };
+  const KEPT = "nereus.mockup.term";
+  const [, keptSize, keptWrap] = (() => { try { return /^(1[1-9]):([01])$/.exec(localStorage.getItem(KEPT)) || []; } catch { return []; } })();
+  state.size = /^1[1-9]$/.test(query.get("size")) ? Number(query.get("size")) : Number(keptSize) || 13;
+  if (!query.get("wrap") && keptWrap) state.wrap = keptWrap === "1" ? "on" : "off";
+  state.wide = (() => { try { return Math.min(6, Math.max(-4, Math.round(Number(localStorage.getItem(`${KEPT}.wide`))) || 0)); } catch { return 0; } })();
+  const keep = () => { try { localStorage.setItem(`${KEPT}.wide`, String(state.wide)); localStorage.setItem(KEPT, `${state.size}:${state.wrap === "on" ? 1 : 0}`); } catch { /* It holds while this page is open. */ } };
+
+  const NOTES = {
+    dots: ["The terminal", "The decks' toolbar: the three dots slide out Copy, the text's size, Wrap lines, the width on a computer, and Full screen; they fold on a press outside, Esc, or 4 s with no use."],
+  };
+  const CALL = ["The form", "Press Automate in the header: one button, always in the same place, that opens the form as either."];
+  const ICON = {
+    next: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+    close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+    back: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+    copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+    check: "M9 16.17 4.83 12l-1.41 1.41L9 19 21 7l-1.41-1.41z",
+    dots: "M6 10a2 2 0 100 4 2 2 0 000-4zm12 0a2 2 0 100 4 2 2 0 000-4zm-6 0a2 2 0 100 4 2 2 0 000-4z",
+    full: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z",
+    leave: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z",
+    narrow: "M2 11h5.2L5.1 8.9l1.4-1.4L11 12l-4.5 4.5-1.4-1.4L7.2 13H2zM22 11h-5.2l2.1-2.1-1.4-1.4L13 12l4.5 4.5 1.4-1.4-2.1-2.1H22z",
+    wide: "M6.5 7.5 2 12l4.5 4.5 1.4-1.4L5.8 13h12.4l-2.1 2.1 1.4 1.4L22 12l-4.5-4.5-1.4 1.4 2.1 2.1H5.8l2.1-2.1z",
+    wrap: "M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3 3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z",
+    term: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z",
+    code: "M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
+  };
+  const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+  const esc = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  // The form's values stay while the window is open and after it closes.
+  const form = { name: "checkout-staging", project: "checkout", size: "small", token: "example-token" };
+  const FIELDS = { name: "Name", project: "Project" };
+  const inForm = () => state.case === "form" || state.case === "gaps";
+
+  // A gap is \u0001field\u0001 and a secret's value \u0002, until they are drawn or copied.
+  const gap = (field) => form[field] || `\u0001${field}\u0001`;
+  function yamlText() {
+    if (inForm()) {
+      const lines = ["apiVersion: environment.getnereus.dev/v1alpha1", "kind: Environment", "metadata:", `  name: ${gap("name")}`, `  project: ${gap("project")}`, "spec:", `  size: ${form.size}`, "  region: sa-east-1", "  registry:", "    host: registry.example.com"];
+      if (form.token) lines.push("    token: \u0002");
+      return lines;
+    }
+    const lines = ["apiVersion: environment.getnereus.dev/v1alpha1", "kind: Environment", "metadata:", "  name: checkout-staging", "  project: checkout"];
+    if (state.case === "item") return lines.concat(["spec:", "  size: small", "  region: sa-east-1", "  registry:", "    host: registry.example.com", "    token: \u0002", "status:", "  phase: Ready"]);
+    lines.push("  labels:", "    team: payments", "    tier: staging", "  annotations:", '    description: "Staging of the checkout services: every merge lands here first, and the nightly load test runs against it before a promotion"', "spec:", "  size: medium", "  region: sa-east-1", "  registry:", "    host: registry.example.com", "    token: \u0002", "  quotas:", "    cpu: 16", "    memory: 64Gi", "    storage: 200Gi", "  network:", "    allow:");
+    for (const host of ["api", "auth", "billing", "catalog", "events", "metrics", "search", "storage"]) lines.push(`      - ${host}.example.com`);
+    lines.push("  workloads:");
+    for (const [i, name] of ["cart", "catalog", "checkout", "invoice", "notify", "payment", "pricing", "shipping"].entries()) lines.push(`    - name: ${name}-service`, `      image: registry.example.com/checkout/${name}-service:2027.01.02-1f3a9c${i}`, `      replicas: ${2 + (i % 3)}`, "      port: 8080");
+    lines.push("status:", "  phase: Ready", "  conditions:");
+    for (const type of ["Provisioned", "NetworkReady", "RegistryReady", "WorkloadsReady"]) lines.push(`    - type: ${type}`, '      status: "True"', "      lastTransitionTime: 2027-01-02T10:48:00-03:00");
+    return lines;
+  }
+  function yamlLine(text) {
+    const indent = text.match(/^ */)[0].length + (/^ *- /.test(text) ? 2 : 0);
+    const value = (v) => (v === "" ? "" : `<span class="${/^\d+$/.test(v) ? "t-number" : "t-value"}">${marks(esc(v))}</span>`);
+    let html;
+    const pair = text.match(/^( *(?:- )?)([\w.\/-]+):(?: (.*))?$/);
+    const entry = text.match(/^( *- )(.*)$/);
+    if (pair) html = `${pair[1]}<span class="t-key">${pair[2]}</span>:${pair[3] === undefined ? "" : " " + value(pair[3])}`;
+    else if (entry) html = entry[1] + value(entry[2]);
+    else html = esc(text);
+    return { indent, html, plain: plain(text) };
+  }
+  // The command: long options only, one per line. Its comment and its prompt are drawn, never copied.
+  function cliLines() {
+    const part = (cls, text) => `<span class="t-${cls}">${marks(esc(text))}</span>`;
+    const first = (verb, name) => `${part("prompt", "$")} ${part("cli", "nereus")} ${part("group", "environment")} ${part("verb", verb)} ${part("name", name)} \\`;
+    const opt = (name, value, last) => ({ indent: 4, html: `    ${part("opt", "--" + name)} ${part("value", value)}${last ? "" : " \\"}`, plain: `  --${name} ${plain(value)}${last ? "" : " \\"}` });
+    const comment = (text) => ({ indent: 0, html: part("comment", "# " + text), plain: null, quiet: true });
+    if (inForm()) {
+      const name = gap("name");
+      const lines = [comment(`Create the Environment ${form.name || "of this form"}`), { indent: 2, html: first("create", name), plain: `nereus environment create ${plain(name)} \\` }, opt("project", gap("project")), opt("size", form.size), opt("region", "sa-east-1"), opt("registry-host", "registry.example.com", !form.token)];
+      if (form.token) lines.push(opt("registry-token", '"$REGISTRY_TOKEN"', true));
+      return lines;
+    }
+    return [comment("Show the Environment checkout-staging"), { indent: 2, html: first("get", "checkout-staging"), plain: "nereus environment get checkout-staging \\" }, opt("project", "checkout"), opt("output", "yaml", true)];
+  }
+  const marks = (html) => html.replace(/\u0001(\w+)\u0001/g, (_, field) => `<button class="gap" data-field="${field}" aria-label="${FIELDS[field]} is not filled in: back to the form">&lt;${field}&gt;</button>`).replace(/\u0002/g, '<span class="hid">hidden</span>');
+  const plain = (text) => text.replace(/\u0001(\w+)\u0001/g, "<$1>").replace(/\u0002/g, "<registry-token>");
+  const linesOf = (view) => (view === "yaml" ? yamlText().map(yamlLine) : cliLines());
+  const gapsNow = () => (inForm() ? Object.keys(FIELDS).filter((field) => !form[field]) : []);
+  const hidden = () => (inForm() ? Boolean(form.token) : true);
+
+  const WORDS = {
+    yaml: { seg: "YAML", name: "The YAML", file: () => `${inForm() ? form.name || "environment" : "checkout-staging"}.yaml`, copied: "YAML" },
+    cli: { seg: "CLI", name: "The CLI command", file: () => "a terminal", copied: "Command" },
+  };
+  function caption(view) {
+    const what = view === "yaml"
+      ? (inForm() ? "<b>YAML</b> is this form as a file: Create applies exactly this." : "<b>YAML</b> is this Environment as a file, the way the platform keeps it.")
+      : (inForm() ? "<b>CLI</b> is this form as a command: typed in a terminal, it does the same as Create." : "<b>CLI</b> is the command that shows this Environment in a terminal.");
+    const secret = !hidden() ? "" : view === "yaml" ? " The registry token is never shown or copied: <registry-token> stands in its place.".replace(/[<>]/g, (c) => esc(c)) : inForm() ? " The registry token is read from REGISTRY_TOKEN, never written in the command." : "";
+    return what + secret;
+  }
+  function codeHtml(view) {
+    const gaps = gapsNow();
+    const lines = linesOf(view).map((line) => `<div class="ln${line.quiet ? " quiet" : ""}" style="--in:${line.indent}">${line.html || " "}</div>`).join("");
+    const warn = gaps.length ? `<p class="cap warn"><span>Not filled in yet:</span>${gaps.map((field) => `<button data-field="${field}">${FIELDS[field]}</button>`).join("")}</p>` : "";
+    return `${warn}<div class="lines" data-wrap="${state.wrap}">${lines}</div>`;
+  }
+  const codeBox = (view) => `<div class="cw-code term" tabindex="0" role="region" aria-label="${WORDS[view].name}" data-code="${view}">${codeHtml(view)}</div>`;
+  const tool = (attributes, name, face, state = "") => `<button ${attributes} ${state} aria-label="${name}" title="${name}">${face}</button>`;
+  const termBar = () => `<div class="term-bar">${segment()}<span class="term-where" data-where></span><div class="tt" id="tt" role="group" aria-label="The terminal's buttons">`
+    + tool(`data-copy="${state.view}"`, "Copy", svg("copy"))
+    + tool('data-size-step="-1"', "Smaller text", "A\u2212") + tool('data-size-step="1"', "Larger text", "A+")
+    + tool("data-wrap-toggle", "Wrap lines", svg("wrap"), `aria-pressed="${state.wrap === "on"}"`) + '<i class="sep"></i>'
+    + tool('data-width-step="-1"', "Narrower", svg("narrow")) + tool('data-width-step="1"', "Wider", svg("wide"))
+    + tool("data-full-toggle", "Full screen", svg("full"))
+    + tool('class="tt-dots" data-dots', "More buttons", svg("dots"), 'aria-expanded="false"') + "</div></div>";
+  const segment = () => `<div class="seg" role="group" aria-label="What to show">${["yaml", "cli"].map((view) => `<button data-view="${view}" aria-pressed="${view === state.view}">${WORDS[view].seg}</button>`).join("")}</div>`;
+  const titleHtml = () => (inForm() ? `<b>New Environment</b> ${esc(form.name)}` : "<b>Environment</b> checkout-staging");
+  const closeButton = () => (inForm() ? `<button class="icon" data-close aria-label="Back to the form" title="Back to the form">${svg("back")}</button>` : `<button class="icon" data-close aria-label="Close" title="Close">${svg("close")}</button>`);
+
+  const windowHtml = () => `<header class="cw-head">${closeButton()}<h2 class="cw-title" id="cw-title">${titleHtml()}</h2></header><div class="cw-body"><p class="cw-say" data-say></p><div class="cw-term term">${termBar()}${codeBox(state.view)}</div></div>`;
+  function paintSize() {
+    device.style.setProperty("--term-size", `${state.size}px`);
+    device.querySelectorAll("[data-size-step]").forEach((button) => button.setAttribute("aria-disabled", String(state.size === (button.dataset.sizeStep === "1" ? SIZES.most : SIZES.least))));
+  }
+  // The dots' buttons fold by themselves after 4 s, as the decks', but never under a finger, a pointer or the keyboard's focus.
+  let foldTimer = 0;
+  const dotsBar = () => current && current.box.querySelector(".tt");
+  function foldLater() {
+    clearTimeout(foldTimer);
+    foldTimer = setTimeout(() => {
+      const bar = dotsBar();
+      if (bar && (bar.matches(":hover") && matchMedia("(hover: hover)").matches || bar.querySelector(":focus-visible"))) foldLater();
+      else openTools(false);
+    }, 4000);
+  }
+  function full(on) {
+    if (!current || current.box.hasAttribute("data-full") === on) return false;
+    openTools(false);
+    current.box.toggleAttribute("data-full", on);
+    const button = current.box.querySelector("[data-full-toggle]");
+    button.innerHTML = svg(on ? "leave" : "full");
+    button.title = on ? "Leave full screen" : "Full screen";
+    button.setAttribute("aria-label", button.title);
+    (on ? button : current.box.querySelector("[data-dots]")).focus();
+    $("said").textContent = on ? "Full screen." : "Left full screen.";
+    return true;
+  }
+  // The window's width on a computer, as the decks' terminal: 80 px a step, kept on the device.
+  const WIDE = { least: -4, most: 6, step: 80 };
+  function paintWidth() {
+    device.style.setProperty("--term-extra", `${state.wide * WIDE.step}px`);
+    const top = 860 + state.wide * WIDE.step >= device.clientWidth - 64;
+    device.querySelectorAll("[data-width-step]").forEach((button) => button.setAttribute("aria-disabled", String(button.dataset.widthStep === "1" ? top || state.wide === WIDE.most : state.wide === WIDE.least)));
+  }
+  function openTools(open) {
+    clearTimeout(foldTimer);
+    const bar = dotsBar();
+    if (!bar) return false;
+    if (open) foldLater();
+    if (bar.hasAttribute("data-open") === open) return false;
+    const dots = bar.querySelector("[data-dots]");
+    if (!open && bar.contains(document.activeElement) && !("fullToggle" in document.activeElement.dataset)) dots.focus();
+    bar.toggleAttribute("data-open", open);
+    dots.setAttribute("aria-expanded", String(open));
+    dots.setAttribute("aria-label", open ? "Fewer buttons" : "More buttons");
+    dots.title = open ? "Fewer buttons" : "More buttons";
+    return true;
+  }
+
+  // What is behind the window.
+  const callButton = () => `<button class="call-head" data-show="last" aria-haspopup="dialog" title="This form as a YAML file or a CLI command, to run again without the portal">${svg("code")}<span>Automate</span></button>`;
+  const opener = () => device.querySelector(`[data-show="${state.view}"], [data-show="last"]`);
+  const showButtons = () => `<button class="show" data-show="yaml">${svg("code")}Show YAML</button><button class="show" data-show="cli">${svg("term")}Show CLI command</button>`;
+  function drawBase() {
+    if (state.case === "gaps") Object.assign(form, { name: "", project: "", token: "" });
+    else if (!form.name || !form.project) Object.assign(form, { name: "checkout-staging", project: "checkout", token: "example-token" });
+    const app = inForm()
+      ? `<div class="app" id="app"><div class="app-bar"><h1><b>Environments</b></h1></div><div class="app-body" style="padding-top:16px"><div class="rows"><div>checkout-production<span>Ready</span></div><div>checkout-preview<span>Ready</span></div><div>catalog-staging<span>Ready</span></div></div></div></div>
+         <div class="scrim"></div>
+         <section class="fd" id="fd" role="dialog" aria-modal="true" aria-labelledby="fd-title"><header class="fd-head"><button class="icon" aria-label="Close" data-idle>${svg("close")}</button><h2 class="fd-title" id="fd-title">New <b>Environment</b></h2><span class="fd-scope">in the platform of example.com</span>${callButton()}</header>
+         <div class="fd-body"><div class="fd-fields">
+           <div class="field"><label for="f-name">Name</label><input id="f-name" data-bind="name" autocomplete="off" spellcheck="false" value="${esc(form.name)}"></div>
+           <div class="field"><label for="f-project">Project</label><select id="f-project" data-bind="project"><option value="">Choose one</option>${["checkout", "catalog", "billing"].map((p) => `<option${p === form.project ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+           <div class="field"><label for="f-size">Size</label><select id="f-size" data-bind="size">${["small", "medium", "large"].map((p) => `<option${p === form.size ? " selected" : ""}>${p}</option>`).join("")}</select></div>
+           <div class="field"><label for="f-token">Registry token</label><input id="f-token" data-bind="token" type="password" autocomplete="off" value="${esc(form.token)}"><small>Kept as a secret. It is never shown again, here or as code.</small></div>
+         </div></div>
+         <footer class="fd-foot"><p class="fd-status" id="fd-status"></p><button class="btn" data-idle>Cancel</button><button class="btn fill" data-idle>Create</button></footer></section>`
+      : `<div class="app" id="app"><div class="app-bar"><h1><b>Environment</b> checkout-staging</h1></div><div class="app-tabs"><span class="on">Overview</span><span>Workloads</span><span>Events</span></div><div class="app-actions">${showButtons()}</div>
+         <div class="app-body"><dl class="pairs"><dt>Project</dt><dd>checkout</dd><dt>Size</dt><dd>${state.case === "long" ? "medium" : "small"}</dd><dt>Region</dt><dd>sa-east-1</dd><dt>Registry</dt><dd>registry.example.com</dd><dt>State</dt><dd>Ready</dd></dl></div></div>`;
+    device.innerHTML = app + '<p class="said" id="said" aria-live="polite"></p>';
+    current = null;
+  }
+
+  // The window: open, switch, copy, close. One at a time; what is behind is inert, and the focus goes back to what opened it.
+  let current = null;
+  let copiedTimer = 0;
+  function openWindow(view, opener, focus = true) {
+    closeWindow(false);
+    state.view = view;
+    const under = [...device.children].filter((each) => each.id !== "said");
+    const box = document.createElement("section");
+    box.className = "cw";
+    box.dataset.opt = state.option;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", "cw-title");
+    box.innerHTML = windowHtml();
+    const scrim = document.createElement("div");
+    scrim.className = "scrim";
+    scrim.dataset.close = "";
+    device.append(scrim);
+    device.append(box);
+    under.forEach((each) => { each.inert = true; });
+    current = { box, scrim, opener, under };
+    paintBar();
+    refreshView(false);
+    paintSize();
+    paintWidth();
+    if (focus) box.querySelector("[data-dots]").focus({ preventScroll: true });
+  }
+  function closeWindow(giveBack = true, field = null) {
+    if (!current) return;
+    clearTimeout(copiedTimer);
+    const { box, scrim, opener, under } = current;
+    box.remove();
+    if (scrim) scrim.remove();
+    under.forEach((each) => { each.inert = each.id === "app" && Boolean($("fd")); });
+    current = null;
+    paintBar();
+    const target = field ? $(`f-${field}`) : opener;
+    if (giveBack && target && target.isConnected) target.focus();
+  }
+  // After a switch or a wrap: the code, its words and Copy, never the head, so the choice can slide.
+  function refreshView(redraw = true) {
+    const { box } = current;
+    const view = state.view;
+    const code = box.querySelector("[data-code]");
+    if (redraw) {
+      code.dataset.code = view;
+      code.setAttribute("aria-label", WORDS[view].name);
+      code.innerHTML = codeHtml(view);
+      code.scrollTop = 0;
+      code.scrollLeft = 0;
+    }
+    const copy = box.querySelector("[data-copy]");
+    copy.dataset.copy = view;
+    copy.setAttribute("aria-label", `Copy ${WORDS[view].name.replace("The", "the")}`);
+    resetCopy(copy);
+    const where = box.querySelector("[data-where]");
+    if (where) where.textContent = WORDS[view].file();
+    box.querySelector("[data-say]").innerHTML = caption(view);
+  }
+  function resetCopy(button) {
+    clearTimeout(copiedTimer);
+    button.removeAttribute("data-done");
+    button.innerHTML = svg("copy");
+  }
+  // Copy takes the view as it can be pasted: the file whole, the command with no prompt and no comment. It says Copied only for what was.
+  function copy(button) {
+    const view = button.dataset.copy;
+    const lines = linesOf(view).filter((line) => line.plain !== null);
+    const text = lines.map((line) => line.plain).join("\n") + "\n";
+    const gaps = gapsNow().length;
+    const done = () => {
+      document.querySelectorAll("[data-copy][data-done]").forEach(resetCopy);
+      button.dataset.done = "";
+      button.innerHTML = svg("check");
+      $("said").textContent = `${WORDS[view].copied} copied, ${lines.length} lines${gaps ? `, with ${gaps} ${gaps === 1 ? "value" : "values"} still to fill in` : ""}.`;
+      copiedTimer = setTimeout(() => button.isConnected && resetCopy(button), 2000);
+    };
+    const refused = () => {
+      const code = current.box.querySelector(`[data-code="${view}"] .lines`);
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      button.innerHTML = svg("copy");
+      $("said").textContent = "The browser refused the clipboard. The code is selected: copy it by hand.";
+      copiedTimer = setTimeout(() => button.isConnected && resetCopy(button), 4000);
+    };
+    clearTimeout(copiedTimer);
+    const board = navigator.clipboard;
+    if (state.clipboard === "refuses" || !board) return refused();
+    board.writeText(text).then(done, refused);
+  }
+  function slide(group, from, to) {
+    if (state.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches || !group.classList.contains("seg")) return;
+    to.style.setProperty("--from", `${from.offsetLeft - to.offsetLeft}px`);
+    to.dataset.slide = "";
+    to.addEventListener("animationend", () => { to.removeAttribute("data-slide"); to.style.removeProperty("--from"); }, { once: true });
+  }
+
+  device.addEventListener("click", (event) => {
+    const at = event.target.closest("[data-show],[data-close],[data-view],[data-copy],[data-wrap-toggle],[data-size-step],[data-dots],[data-full-toggle],[data-width-step],[data-field],[data-idle]");
+    if (!event.target.closest(".term-bar")) openTools(false);
+    if (!at) return;
+    if (at.dataset.show) openWindow(at.dataset.show === "last" ? state.view : at.dataset.show, at);
+    else if ("close" in at.dataset) closeWindow();
+    else if (at.dataset.field) closeWindow(true, at.dataset.field);
+    else if (at.dataset.copy) { openTools(true); copy(at); }
+    else if ("idle" in at.dataset) $("fd-status").textContent = "Not part of this mockup: the window is.";
+    else if ("fullToggle" in at.dataset) full(!current.box.hasAttribute("data-full"));
+    else if (at.dataset.widthStep) {
+      openTools(true);
+      if (at.getAttribute("aria-disabled") === "true") return;
+      state.wide += Number(at.dataset.widthStep);
+      keep();
+      paintWidth();
+    }
+    else if ("dots" in at.dataset) openTools(at.getAttribute("aria-expanded") !== "true");
+    else if (at.dataset.sizeStep) {
+      openTools(true);
+      state.size = Math.min(SIZES.most, Math.max(SIZES.least, state.size + Number(at.dataset.sizeStep)));
+      keep();
+      paintSize();
+    paintWidth();
+      $("said").textContent = `Text at ${state.size} pixels.`;
+    } else if ("wrapToggle" in at.dataset) {
+      openTools(true);
+      state.wrap = state.wrap === "on" ? "off" : "on";
+      keep();
+      at.setAttribute("aria-pressed", String(state.wrap === "on"));
+      current.box.querySelectorAll(".lines").forEach((lines) => { lines.dataset.wrap = state.wrap; });
+    } else if (at.dataset.view && at.dataset.view !== state.view) {
+      const from = at.parentElement.querySelector('[aria-pressed="true"]');
+      from.setAttribute("aria-pressed", "false");
+      at.setAttribute("aria-pressed", "true");
+      slide(at.parentElement, from, at);
+      state.view = at.dataset.view;
+      refreshView();
+    }
+  });
+  device.addEventListener("input", (event) => {
+    const field = event.target.dataset.bind;
+    if (field) form[field] = event.target.value.trim();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && $("pagebar").hasAttribute("data-more")) return more(false);
+    if (!current) return;
+    if (event.key === "Escape") { event.preventDefault(); if (!openTools(false) && !full(false)) closeWindow(); }
+    // The keys of a copy, with nothing selected, copy the view shown.
+    if ((event.ctrlKey || event.metaKey) && event.key === "c" && getSelection().isCollapsed) copy(current.box.querySelector(`[data-copy="${state.view}"]`) || current.box.querySelector("[data-copy]"));
+  });
+
+  // The page's bar.
+  function more(open) {
+    $("pagebar").toggleAttribute("data-more", open);
+    $("pagebar-more").setAttribute("aria-expanded", String(open));
+  }
+  function paintBar() {
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.classList.toggle("calm", state.motion === "reduced");
+    $("stage").dataset.frame = state.frame;
+    for (const key of ["option", "case", "frame"]) document.querySelectorAll(`[data-${key}]`).forEach((button) => button.setAttribute("aria-pressed", String(button.dataset[key] === state[key])));
+    const on = { theme: state.theme === "dark", motion: state.motion === "reduced", clipboard: state.clipboard === "refuses" };
+    document.querySelectorAll("[data-toggle]").forEach((button) => button.setAttribute("aria-pressed", String(on[button.dataset.toggle])));
+    $("pagebar").dataset.at = current || !inForm() ? "window" : "form";
+    const [name, note] = current || !inForm() ? NOTES[state.option] : CALL;
+    $("pagebar-name").textContent = name;
+    document.querySelectorAll("[data-note]").forEach((p) => { p.innerHTML = `<b>${name}.</b> ${note}`; });
+  }
+  $("pagebar").addEventListener("click", (event) => {
+    const at = event.target.closest("button");
+    if (!at) return;
+    if (at.id === "pagebar-more") return more(!$("pagebar").hasAttribute("data-more"));
+    if ("hideBar" in at.dataset) { $("pagebar").hidden = true; return more(false); }
+    const wasOpen = Boolean(current);
+    const view = state.view;
+    if (at.dataset.option) state.option = at.dataset.option;
+    else if (at.dataset.case) state.case = at.dataset.case;
+    else if (at.dataset.frame) state.frame = at.dataset.frame;
+    else if (at.dataset.toggle === "theme") state.theme = state.theme === "dark" ? "light" : "dark";
+    else if (at.dataset.toggle === "motion") state.motion = state.motion === "reduced" ? "full" : "reduced";
+    else if (at.dataset.toggle === "clipboard") state.clipboard = state.clipboard === "refuses" ? "works" : "refuses";
+    paintBar();
+    if (at.dataset.option || at.dataset.case) {
+      closeWindow(false);
+      if (at.dataset.case) drawBase();
+      if (wasOpen) openWindow(view, opener(), false);
+    }
+    if (!at.dataset.toggle) more(false);
+  });
+
+  $("pagebar").hidden = state.bar === "off";
+  drawBase();
+  paintBar();
+  if (state.open === "1") openWindow(state.view, opener(), false);
+  if (state.open === "1" && state.full === "1") full(true);
+})();
+</script>
+</body>
+</html>
