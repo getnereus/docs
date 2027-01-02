@@ -129,6 +129,7 @@
 - [Roadmap](https://docs.getnereus.dev/project/roadmap.md): Where Nereus is going: what is next, the idea radar and the ideas being refined
 - [Inception](https://docs.getnereus.dev/project/inception.md): How Nereus started: the vision, the goals and the MVP sequence of the Lean Inception
 - [Stand-ins](https://docs.getnereus.dev/project/stand-ins.md): The workarounds the project uses until the platform offers the feature that replaces each one
+- [Screen reviews](https://docs.getnereus.dev/project/screen-reviews.md): What a review of a portal screen looks at, before and after it is built
 - [Decisions](https://docs.getnereus.dev/project/decisions.md): Find the architecture decision that settles a question, with its status
 - [Record architecture decisions](https://docs.getnereus.dev/adr/0001-record-architecture-decisions.md): Status: Accepted (2026-10-17, rewritten 2026-10-25)
 - [Conceptual model](https://docs.getnereus.dev/adr/0002-conceptual-model.md): Status: Proposed (2026-10-17, rewritten 2026-10-25)

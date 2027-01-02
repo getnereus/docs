@@ -467,6 +467,8 @@
       
         
       
+        
+      
     
     
     
@@ -4931,6 +4933,8 @@
       
         
       
+        
+      
     
     
     
@@ -5138,6 +5142,40 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../project/screen-reviews/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Screen reviews
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--built"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
     
     
       
@@ -5256,10 +5294,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
         
           
-          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
             
   
   
@@ -5277,8 +5315,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_6">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -6763,10 +6801,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8" >
         
           
-          <label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
             
   
   
@@ -6784,8 +6822,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_7">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -7336,10 +7374,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
         
           
-          <label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
             
   
   
@@ -7357,8 +7395,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_9">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -7809,7 +7847,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_11" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_12" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -7830,15 +7868,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_11" id="__nav_6_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_12" id="__nav_6_12_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_11_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_6_11">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_12_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6_12">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -8870,6 +8908,7 @@
 <p>How to build a Reef's screen in the portal so every screen shares one look (#2703) and uses the window the same way (the redesign, #2942): fill a frame of the portal's kit, compose its pieces, take every color from the portal's tokens, and let four checks hold the line. The design is the mockup <code>docs/specs/portal-pattern/pattern-v2.html</code>; the pieces, with their markup, are in <code>docs/reference/portal-kit.md</code>.</p>
 <h2 id="build-with-the-kit-and-the-tokens">Build with the kit and the tokens<a class="headerlink" href="#build-with-the-kit-and-the-tokens" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>A screen looked at or redrawn goes through the <code>ui-review</code> skill</strong> (<code>/uir</code> for short, #4993): its <code>brief.md</code> holds the method and what the owner decided for every screen.</li>
 <li><strong>No new screen without a mockup, the owner's approval and a versioned NDS entry</strong> (owner, 2026-12-17, #3404): the Nereus Design System is <code>nds/</code> at the repository's root, each entry a working page of the portal's own modules and an <code>entry.yaml</code>; how an entry is proposed and approved is in <code>nds/README.md</code>, published under <code>/nds/</code>. The list row with its actions (#3406) is the first entry. A rule that crosses components and screens is a <code>guideline</code> entry (#3508), each rule held by a check or a judgement and cited by id (<code>NDS AF1</code>) in a code comment, an allowlist reason or an issue.</li>
 <li><strong>A new screen fills a frame.</strong> The portal's shell (#2944) is the menu, the top bar that says where the person is, the row of the tabs and the item's buttons, and the status bar (from 840 px those two rows are all that stands over a screen, #4691, <code>nds/patterns/list-and-item</code>; where the shell says the place and the item's name is the shell's, and a screen never reads it); inside it a screen's root is a frame of the kit, today the Split (<code>.nk-split</code>). A layout of its own is an exception named in <code>scripts/checks/frame-allowlist</code> with its reason (the wall, the presenter's and the follow pages, Usage's board beside its Days off, the profile's cards), and <code>make frame-ratchet</code> refuses any other.</li>
 <li><strong>A Reef's screen follows one pattern</strong> (#3725, ADR 0022, <code>nds/patterns/reef-screen/</code>, the mockup <code>docs/specs/portal-pattern/reef-screen.html</code>; the menu is <code>nds/components/menu/</code>, drawn in <code>your-profile.html</code>, which replaces <code>reef-menu.html</code>): a tab per kind, a table of the kind whose names open the item on its own screen (the Reefs named in <code>TABLE_REEFS</code> of <code>static/reef-screen.js</code>, the rooms Reef first, #4694; the others keep the list beside its item until their turn), create, edit and a delete that asks for the name, drawn from what the Reef's contract declares, the same with any Nereid.</li>
