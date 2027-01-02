@@ -4,6 +4,7 @@ import importlib.machinery
 import importlib.util
 import pathlib
 import html
+import itertools
 import re
 
 import pytest
@@ -751,6 +752,55 @@ def test_a_link_to_a_slide_of_another_deck_is_checked(tmp_path):
   assert linked(tmp_path, "edge.html#act-model") == []
   assert linked(tmp_path, "edge.html#gone") == ["kinds: link to a missing slide 'edge.html#gone'"]
   assert linked(tmp_path, "other.html#run") == ["kinds: link to a missing file 'other.html#run'"]
+
+
+def test_a_linked_deck_is_loaded_once_for_all_the_links_to_it_and_each_error_stays(tmp_path, monkeypatch):
+  (tmp_path / "x").mkdir()
+  (tmp_path / "edge.yaml").write_text("slides: [{name: run, message: x}]\n")
+  slides = [{"name": name, "act": "a", "message": "x", "screen": [f"[1](edge.html#{anchor})", "[2](x/../edge.html#run)", "[3](edge.html#gone)"]}
+            for name, anchor in (("one", "run"), ("two", "lost"))]
+  loads = []
+  load = yaml.safe_load
+  monkeypatch.setattr(yaml, "safe_load", lambda text: loads.append(text) or load(text))
+  found = [error for error in ro.validate({"acts": [{"name": "a", "title": "A"}], "slides": slides}, tmp_path) if "link to" in error]
+  assert found == ["one: link to a missing slide 'edge.html#gone'", "two: link to a missing slide 'edge.html#gone'", "two: link to a missing slide 'edge.html#lost'"]
+  assert len(loads) == 1
+
+
+# What each pattern finds, written the plain way: the engine's own read each character once, and must find the same.
+PLAIN_LINK = re.compile(r"\[([^\]]+)\]\(([^()\s']+)\)")
+PLAIN = {
+  "emphasis": (lambda text: re.sub(r"(?<![\w])_(.+?)_(?![\w])", r"<em>\1</em>", text), lambda text: ro.emphasis(text), ("_", "a", " ", "\n", "_a")),
+  "variable": (lambda text: re.sub(r"(\$\{[^}]+\})", r"<span class='p'>\1</span>", text), lambda text: ro.variables(text), ("${", "$", "{", "}", "a")),
+  "declaration": (lambda text: re.sub(r"<\?xml[^>]*\?>\s*", "", text), lambda text: ro.without_declaration(text), ("<?xml", "?", ">", " ", "<a")),
+}
+LINKS = ["[a](b)", "[[a](b)", "[a [b](c) d](e)", "[a[b](c)", "[a]](b)", "[[a]](b)", "\\[a\\](b)", "\\[a](b)", "[a](b", "[a](b [c](d)", "[a](b(c)) [d](e)",
+         "[](a) [b](c)", "[a]()", "[a] (b)", "[a\nb](c)", "[a](b)[c](d)", "[a](it's) [b](c)", "[[[[", "]](a)", "[a][b](c)", "[a]([b](c))"]
+
+
+def found_links(text):
+  return [(match.group(1), match.group(2)) for match in ro.links(text)]
+
+
+def test_the_links_of_a_text_are_the_ones_the_plain_pattern_finds():
+  texts = [*LINKS, *map("".join, itertools.product(("[", "]", "](", ")", "a", " "), repeat=6))]
+  texts += [text for path in ro.outlines() for text in ro.text_strings(yaml.safe_load(path.read_text()))]
+  assert sum(len(found_links(text)) for text in texts) > 500
+  for text in texts:
+    assert found_links(text) == [match.groups() for match in PLAIN_LINK.finditer(text)], text
+
+
+@pytest.mark.parametrize("name", PLAIN)
+def test_a_pattern_of_the_engine_changes_what_the_plain_one_changes(name):
+  plain, engine, parts = PLAIN[name]
+  for text in map("".join, itertools.product(parts, repeat=6)):
+    assert engine(text) == plain(text), text
+
+
+@pytest.mark.parametrize("pattern, text", [("LINK", "[" * 500), ("LINK", "[a" * 500), ("EMPHASIS", "_a " * 500), ("VARIABLE", "${" * 500), ("DECLARATION", "<?xml " * 500)], ids=range(5))
+def test_a_mark_that_never_closes_is_read_once(pattern, text):
+  """One match takes the whole text, so no character is read again from the next mark."""
+  assert [match.span() for match in getattr(ro, pattern).finditer(text)] == [(0, len(text))]
 
 
 def plain_message(text):
