@@ -214,6 +214,8 @@ let boards = 0;
 // leaves the mode. Gives back start(), stop(), redraw() and arranging(). inner, for a card with rows of its own: card, its id;
 // words(), { add, addShort, empty, set(n) }; rows(), [{ id, name, line, icon() (its glyph), dim }]; step(id, by), remove(id) and the promise of
 // add(anchor), each what now() gives after it, or null for no change. now() and change() carry what the rows are too.
+// inner may have forms(), how its rows show on the screen (#4905): { title, now, chosen (null while now is only the width's), all: [{ id, label, picture(doc) }], said(id) }, and
+// form(id), what now() gives after that choice: the card's row says it and its menu has it under the size.
 // gallery(anchor, { placed(card), add(card), remove(card) }), for a screen that shows what it offers in a dialog of its own (#4853) in
 // place of the menu of names: add and remove answer the words of what was done, "" for nothing. Resolves when it is closed.
 export function groupBoard(box, deps) {
@@ -293,10 +295,13 @@ export function groupBoard(box, deps) {
       return node;
     })) : h("p", "nk-group-hint", deps.inner.words().empty);
   }
+  const formsOf = (card) => (deps.inner && deps.inner.card === card && deps.inner.forms ? deps.inner.forms() : null);
   function cardRow({ card, size }, edges) {
-    const { name, line, sizes } = aboutOf(card);
+    const { name, line: about, sizes } = aboutOf(card);
     const [handle, ...rest] = tools(`w:${card}`, name, edges);
-    const text = h("span", "nk-group-words", h("b", "", name), h("span", "nk-group-line", sizes.length ? `${line} · ${words().sizes[size]}` : line));
+    const forms = formsOf(card);
+    const line = [about, ...(sizes.length ? [words().sizes[size]] : []), ...(forms ? [forms.all.find(({ id }) => id === forms.now).label] : [])].join(" · ");
+    const text = h("span", "nk-group-words", h("b", "", name), h("span", "nk-group-line", line));
     const node = h("li", "nk-card nk-group-card", h("div", "nk-group-row", handle, text, ...rest), ...(deps.inner && deps.inner.card === card ? [innerRows()] : []));
     Object.assign(node.dataset, { item: `w:${card}`, span: size });
     return node;
@@ -509,8 +514,10 @@ export function groupBoard(box, deps) {
     } else {
       const { group, entry } = whereIs(now, idOf(item));
       const { sizes } = aboutOf(idOf(item));
+      const forms = formsOf(idOf(item));
       groups = [
         sizes.length > 1 ? sizes.map((each) => ({ id: `size ${each}`, label: t.sizes[each], checked: each === entry.size })) : [],
+        forms ? [{ id: "forms", label: forms.title, note: true }, ...forms.all.map(({ id, label, picture }) => ({ id: `form ${id}`, label, picture, checked: id === forms.now }))] : [],
         [...now.groups.flatMap((each, at) => (at === group ? [] : [{ id: `to ${each.key}`, label: t.into(each.name || t.group(at + 1)) }])), ...(now.groups.length < MOST_GROUPS ? [{ id: "to new", label: t.fresh }] : [])],
         [{ id: "remove", label: t.remove, icon: "delete", danger: true }],
       ];
@@ -523,6 +530,11 @@ export function groupBoard(box, deps) {
     const [act, value] = [picked.split(" ")[0], picked.slice(picked.indexOf(" ") + 1)];
     if (act === "size") {
       size(item, value, "more");
+    } else if (act === "form") {
+      const forms = formsOf(idOf(item));
+      if (value !== forms.chosen) {
+        apply(deps.inner.form(value), `more ${item}`, forms.said(value));
+      }
     } else if (act === "to") {
       const next = sendCard(now, idOf(item), value);
       change(next, `more ${item}`, "");

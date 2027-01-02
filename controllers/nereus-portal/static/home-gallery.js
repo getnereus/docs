@@ -111,7 +111,7 @@ export async function chooseWidgets(anchor, { lang, offers, list, retry, watch, 
         const inside = all.contains(held);
         const { scrollTop } = all;
         all.replaceChildren(...reefs.map(({ name, icon, cards }) => {
-          const glyph = h("span", "home-tile-icon", icon());
+          const glyph = h("span", "home-gallery-icon", icon());
           glyph.setAttribute("aria-hidden", "true");
           return h("section", "", h("h3", "", glyph, name), h("ul", "", ...cards.map((each) => cellOf(each).node)));
         }), unread);

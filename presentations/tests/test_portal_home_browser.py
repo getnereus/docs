@@ -192,6 +192,17 @@ def test_a_list_the_api_cut_never_reads_as_nothing_needs_you(portal_page):
   expect(page.locator("#home")).not_to_contain_text("80")
 
 
+def still(page, quiet_ms=400, timeout_ms=10000):
+  """Waits until no read draws the cards again: a node found before a draw is off the page after it, and measures nothing."""
+  first = "[...document.querySelectorAll('#home .home-group .home-cards')].map((cards) => cards.lastElementChild)"
+  for _ in range(timeout_ms // quiet_ms):
+    page.evaluate(f"() => {{ document.homeDrawn = {first}; }}")
+    page.wait_for_timeout(quiet_ms)
+    if page.evaluate(f"() => {{ const now = {first}; return now.length > 0 && now.length === document.homeDrawn.length && now.every((card, at) => card === document.homeDrawn[at]); }}"):
+      return
+  raise AssertionError("the Home never stopped drawing")
+
+
 def read_again(page):
   """A read that ends with no press of the person's, as the 30 s one does."""
   with page.expect_response(lambda found: "decidable=true" in found.url):

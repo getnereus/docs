@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.3.0 · approved by the owner on 2026-12-31"));
+    head.append(h("h1", "", "Home, what needs the person"), h("p", "", "Screen · Stable · 1.4.0 · approved by the owner on 2027-01-01"));
 
     // Made-up answers, their times counted back from now.
     const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString().replace(/\.\d+Z$/, "Z");
@@ -113,6 +113,9 @@
       shown("Informed: the person's board, with what asks nothing", INFORMED, "nds.informed", ANA).dataset.ndsState = "informed";
       keep("nereus.shortcuts.nds.gone", [...PLACES, { place: "environment/load-test", name: "load-test" }]);
       shown("Gone: a shortcut whose target is no more", { ...QUIET, [PATHS.environments]: ENVIRONMENTS }, "nds.gone", ANA).dataset.ndsState = "gone";
+      keep("nereus.shortcuts.nds.iconic", [...PLACES, { place: "environment/staging-eu", name: "staging-eu" }]);
+      keep("nereus.shortcuts-form.nds.iconic", "icon");
+      shown("Iconic: the shortcuts as the icon alone", { ...QUIET, [PATHS.environments]: [...ENVIRONMENTS, ...BUSY[PATHS.environments]] }, "nds.iconic", ANA).dataset.ndsState = "iconic";
       shown("Partial: the trail read from its end to a bound", { ...QUIET, [TRAIL]: { last: 9000, lines: INFORMED[TRAIL].lines.slice(0, 1) } }, "nds.partial", ANA).dataset.ndsState = "partial";
       // Two widgets of one Reef and one of another, as their contracts say them.
       const text = (en) => ({ en }), WEEKLY = "/v1/usage/windows/weekly", ROOMS = "/v1/rooms/rooms";

@@ -282,53 +282,132 @@ body:has(#app-bar:not([hidden])) .card:has(> #home:not([hidden])) {
   margin-top: 12px;
 }
 
-/* The Shortcuts (#4854): tiles that share the card's width, two in a row on a phone. */
+/* The Shortcuts (#4854) in one of three forms (#4905), the list's data-form: the tile is the same in all, and so is its mark. */
 .home-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-#home-split[data-width~="600"] .home-tiles {
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+.home-tiles[data-form="details"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+#home-split[data-width~="600"] .home-tiles[data-form="details"] {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.home-tiles[data-form="name"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 0;
+  margin-inline: -4px;
+}
+
+#home-split[data-width~="600"] .home-tiles[data-form="name"] {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px 4px;
+  margin-inline: 0;
+}
+
+.home-tiles[data-form="icon"] {
+  grid-template-columns: repeat(auto-fill, 48px);
+  justify-content: start;
+}
+
+/* A long press shows the place's name, never a text selection or iOS's callout. */
 .home-tile {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   height: 100%;
+  min-width: 0;
   min-height: 56px;
-  padding: 8px 12px;
+  padding: 8px;
   border: 1px solid var(--nk-mono-line);
   border-radius: 12px;
   color: var(--nk-mono-text);
   text-decoration: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#home-split[data-width~="600"] [data-form="details"] .home-tile {
+  gap: 12px;
+}
+
+/* Half of a phone of 360 px keeps a name as Environments in one piece. */
+#home-split:not([data-width~="600"]) [data-form="details"] .home-tile {
+  padding-inline: 4px;
 }
 
 a.home-tile:hover {
   background: var(--nk-mono-container);
 }
 
-a.home-tile:focus-visible {
+.home-tile:focus-visible {
   outline: 2px solid var(--nk-primary);
   outline-offset: 2px;
 }
 
-.home-tile-icon {
+/* A screen's own icon, or two letters of an object's name with its kind in the corner; a dot for a state that is not ready. */
+.home-tile-mark {
+  position: relative;
   display: grid;
   flex: none;
-  color: var(--nk-mono-muted);
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--nk-mono-high);
+  font: 700 12px/1 system-ui, sans-serif;
+  letter-spacing: 0.02em;
 }
 
-.home-tile-icon svg {
-  width: 24px;
-  height: 24px;
+#home-split[data-width~="600"] [data-form="details"] .home-tile-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.home-tile-mark svg {
+  width: 20px;
+  height: 20px;
   fill: currentColor;
+}
+
+.home-tile-kind {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--nk-mono-line);
+  border-radius: 50%;
+  background: var(--nk-mono-low);
+}
+
+.home-tile-kind svg {
+  width: 10px;
+  height: 10px;
+}
+
+.home-tile-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--nk-mono-low);
+  border-radius: 50%;
+  background: var(--nk-warn);
 }
 
 .home-tile-text {
@@ -344,18 +423,116 @@ a.home-tile:focus-visible {
   font-weight: 600;
 }
 
-/* Gone: dimmed by its look, its words as readable as any. */
-.home-tile[data-gone] {
+#home-split:not([data-width~="600"]) [data-form="details"] b {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.home-tile-unready {
+  color: var(--nereus-warning-text, var(--nk-warn));
+  font-weight: 600;
+}
+
+/* The two small forms: the mark is the tile. */
+.home-tiles:not([data-form="details"]) .home-tile-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+
+.home-tiles:not([data-form="details"]) .home-tile-mark svg {
+  width: 24px;
+  height: 24px;
+}
+
+.home-tiles:not([data-form="details"]) .home-tile-kind {
+  width: 20px;
+  height: 20px;
+}
+
+.home-tiles:not([data-form="details"]) .home-tile-kind svg {
+  width: 12px;
+  height: 12px;
+}
+
+[data-form="name"] .home-tile {
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 84px;
+  padding: 8px 0;
+  border: 0;
+  text-align: center;
+}
+
+[data-form="name"] .home-tile-text {
+  flex: none;
+  width: 100%;
+}
+
+[data-form="name"] .home-tile b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#home-split:not([data-width~="600"]) [data-form="name"] b {
+  font-size: 11px;
+}
+
+[data-form="name"] .home-row-line,
+[data-form="icon"] .home-tile-text {
+  display: none;
+}
+
+[data-form="icon"] .home-tile {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+}
+
+/* Gone: a dashed mark and its name struck through, its words as readable as any. */
+[data-form="details"] .home-tile[data-gone] {
   border-style: dashed;
 }
 
-.home-tile[data-gone] .home-tile-icon {
-  opacity: 0.5;
+.home-tile[data-gone] .home-tile-mark {
+  border: 1px dashed var(--nk-mono-outline);
+  background: none;
+  color: var(--nk-mono-muted);
 }
 
 .home-tile[data-gone] b {
   color: var(--nk-mono-muted);
   font-weight: 400;
+  text-decoration: line-through;
+}
+
+/* A place's name over its tile, on the one surface that stands out from the page in both schemes. */
+.home-tip {
+  position: fixed;
+  z-index: 50;
+  box-sizing: border-box;
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--nk-mono-text);
+  color: var(--nk-mono-surface);
+  font: 400 12px/16px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.home-tip b {
+  display: block;
+  font-weight: 600;
 }
 
 /* Where the places are chosen: the list scrolls, its actions stay. */
@@ -489,9 +666,14 @@ a.home-tile:focus-visible {
   background: var(--home-tone);
 }
 
-/* On the smallest card its figure is alone: it takes a third of a row, and the whole row where there is no room. */
+/* On the smallest card its figure is alone: it takes a third of a row, or half of it on a phone (#4987), and grows to the whole row
+   beside no other small one. */
 #home-split[data-width~="600"] .home-card[data-span="S"] {
   flex: 1 1 200px;
+}
+
+#home-split:not([data-width~="600"]) .home-card[data-span="S"] {
+  flex: 1 1 calc(50% - 8px);
 }
 
 /* There a long state goes under the name, which keeps its words: a state with no name says nothing. */
@@ -509,6 +691,12 @@ a.home-tile:focus-visible {
 
 .home-card[data-span="S"] .nk-card-toggle > .nk-state-chip {
   order: 2;
+  max-width: 100%;
+  height: auto;
+  min-height: 22px;
+  padding-block: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Add widget, the gallery (#4853, home-gallery.js): the Reefs side by side, each with its cards; the list scrolls, Done stays. */
@@ -540,6 +728,18 @@ a.home-tile:focus-visible {
   gap: 8px;
   margin: 0 0 8px;
   font: 600 16px/24px system-ui, sans-serif;
+}
+
+.home-gallery-icon {
+  display: grid;
+  flex: none;
+  color: var(--nk-mono-muted);
+}
+
+.home-gallery-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
 }
 
 .home-gallery section {

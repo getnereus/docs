@@ -275,9 +275,11 @@ def test_each_shortcut_opens_its_place_with_its_state_and_one_that_is_gone_says_
   page = opened_cards(opened)
   for at, route in enumerate(("#/environments/prod-eu", "#/authorization/approvals", "#/projects/open/prj-shop", "#/rooms/rooms/shop")):
     expect(page.locator("#home-shortcuts a.home-tile").nth(at)).to_have_attribute("href", route)
-  expect(tiles(page).first.locator(".nk-state-chip")).to_have_text("Ready")
+  # A state is said when it is not Ready (#4905).
+  expect(tiles(page).first).to_have_attribute("aria-label", "PE prod-eu, Environment")
   gone = page.locator("#home-shortcuts .home-tile[data-gone]")
-  expect(gone).to_have_text(re.compile(r"load-test.*Deleted, or no longer yours to see\. Arrange removes it\."))
+  expect(gone).to_have_text(re.compile(r"load-test.*Deleted, or no longer yours$"))
+  expect(gone).to_have_attribute("aria-label", "load-test, Environment. Deleted, or no longer yours to see. Arrange removes it.")
   expect(gone.locator("a")).to_have_count(0)
   tiles(page).first.click()
   expect(page).to_have_url(re.compile(r"/#/environments/prod-eu$"))

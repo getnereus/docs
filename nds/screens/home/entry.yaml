@@ -1,6 +1,8 @@
 # The Home (#4851, a slice of #3759): its mockup and this entry were approved by the owner on 2026-12-31.
 # 1.1.0 (#4852): the person arranges it, as the same mockup draws it. 1.2.0 (#4854): the cards Shortcuts, Notices and Audit, of the same mockup.
 # 1.3.0 (#4853): the widgets the Reefs declare (ADR 0050) and the gallery that offers them, of the same mockup.
+# 1.4.0 (#4905): the Shortcuts in one of three forms, as docs/specs/portal-pattern/home-widgets.html draws them, approved by the owner (2027-01-01); and
+# two small widgets that follow each other share a row on a phone (#4987), asked by the owner (2027-01-02).
 name: home
 title: Home, what needs the person
 kind: screen
@@ -22,11 +24,12 @@ since:
   partial: 1.2.0
   declared: 1.3.0
   silent: 1.3.0
+  iconic: 1.4.0
 maturity: Stable
-version: 1.3.0
+version: 1.4.0
 approved:
   by: owner
-  date: 2026-12-31
+  date: 2027-01-01
 mockup: docs/specs/portal-pattern/home.html
 modules:
   - controllers/nereus-portal/static/home.js
@@ -65,13 +68,16 @@ usage:
     - "partial: Audit stopped at its bound before it found three changes, and says since when it read."
     - "declared: widgets of a Reef, drawn from its contract at the size the person chose: a figure, a meter, the objects by state or a list."
     - "silent: a widget whose Reef did not answer says Not read, with no old figure, and its time; folded it still does."
+    - "iconic: the Shortcuts as the icon alone, one of their three forms (details, icon and name, icon alone), chosen in Arrange."
   content:
     - "Attention: the sum and its parts, each a way to its card."
     - "A card: its count, up to five rows, and the way to the whole list."
     - "A row: what it is, who and where, since when, and one button that opens it."
     - "A notice: its title, or its text, and its age; Open for a screen of this portal, the named host for another site, nothing for any other address."
-    - "A shortcut: the icon of its kind, its name now, its kind, and the state chip of an Environment."
+    - "A shortcut: a screen's own icon, or two letters of an object's name with its kind in the corner, the same in the three forms; its name now and its kind; a dot and the word of a state that is not ready."
+    - "With no form chosen, icon and name on a phone and details in a wider window."
     - "A widget: small, its figure and its state; medium, also its line, its bar and three rows; large, ten rows."
+    - "On a phone two small widgets that are seen one after the other share a row, of one width and one height; any other card, and Attention in every size, keeps the whole row."
     - "Add widget: by Reef, each card with what it shows now, its sizes and one sentence; Add and Remove are steps of Undo."
   do:
     - Leave out a card with nothing in it, and one the person may not read, with no word of it.
@@ -82,6 +88,7 @@ usage:
     - Add no widget to a Home by itself, and offer none the person may not read.
     - Keep a widget the person placed, and its place, when the list of widgets was not read.
     - Tell a shortcut that is gone from a list that was not read.
+    - Say a shortcut's whole name on hover, on focus, on a long press and to a screen reader, in every form.
   dont:
     - Decide, delete or write anything from here.
     - Say that nothing needs the person while a source was not read.

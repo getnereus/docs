@@ -27,7 +27,8 @@ export function fabOf(actions, list = "") {
 }
 
 // A menu's groups as kit.menu draws them: each entry {id, label, icon, danger, checked, disabled, note}, disabled drawn faint and never picked, note
-// a reason in an action's place (#4868), read and never picked, checked true or false for an
+// a reason in an action's place (#4868) or what a radio group chooses, read and never picked, picture(doc), a screen's own
+// drawing in the icon's place (#4905), checked true or false for an
 // entry of a radio group (Live or Manual) and null otherwise; each id once; an empty group dropped; every destructive
 // entry moved to one last group, whatever group it came in.
 export function groupsOf(groups) {
@@ -43,7 +44,7 @@ export function groupsOf(groups) {
         continue;
       }
       seen.add(id);
-      const entry = { id, label, icon: text(each.icon, LABEL_MOST), danger: each.danger === true, checked: typeof each.checked === "boolean" ? each.checked : null, ...(each.toggle === true ? { toggle: true } : {}), ...(each.disabled === true ? { disabled: true } : {}), ...(each.note === true ? { note: true } : {}) };
+      const entry = { id, label, icon: text(each.icon, LABEL_MOST), danger: each.danger === true, checked: typeof each.checked === "boolean" ? each.checked : null, ...(each.toggle === true ? { toggle: true } : {}), ...(each.disabled === true ? { disabled: true } : {}), ...(each.note === true ? { note: true } : {}), ...(typeof each.picture === "function" ? { picture: each.picture } : {}) };
       (entry.danger ? danger : entries).push(entry);
     }
     if (entries.length) {
@@ -107,6 +108,8 @@ export function menu(anchor, groups, { over = false, long = false } = {}) {
       }
       if (entry.icon) {
         item.append(icon(doc, entry.icon));
+      } else if (entry.picture) {
+        item.append(entry.picture(doc));
       }
       const words = doc.createElement("span");
       words.textContent = entry.label;

@@ -29,7 +29,7 @@ import { cardsKey, foldToggle, foldWords, keepLayout, readLayout } from "./card.
 import { phaseLevel } from "./environments.js";
 import { nameless, peopleOf, trailReader, whoOf } from "./home-audit.js";
 import { chooseWidgets } from "./home-gallery.js";
-import { choosePlaces, keepPlaces, readPlaces, stepPlace, tileNode, tilesOf, wordsOf } from "./home-shortcuts.js";
+import { FORMS, choosePlaces, formOf, formPicture, keepForm, keepPlaces, placeNames, readForm, readPlaces, stepPlace, tileNode, tilesOf, wordsOf } from "./home-shortcuts.js";
 import { capital, faceOf, namedOf, opensAt, widgetNode, widgetReader, withAsks, wordsOf as widgetWords } from "./home-widgets.js";
 import { PRESSING, released } from "./listrow.js";
 import { CHECK_FOR, asked } from "./onboard.js";
@@ -456,6 +456,10 @@ export function homeScreen(deps) {
   // The places of their Shortcuts card, as home-shortcuts.js keeps them.
   let places = [];
   const placesKey = () => whose.replace(/^nereus\.home\./, "nereus.shortcuts.");
+  // How they show (#4905), null while the person chose none: the width of the Home says it then.
+  let form = null;
+  const formKey = () => whose.replace(/^nereus\.home\./, "nereus.shortcuts-form.");
+  const formNow = () => formOf(form, (frameNode.dataset.width || "").split(" ").includes("600"));
   // With nobody known, "": nothing is read or kept, and the arrangement holds for the visit.
   const arrangement = () => {
     const who = deps.whose ? deps.whose() : "";
@@ -465,6 +469,7 @@ export function homeScreen(deps) {
       whose = key;
       own = key ? readGroups(key, sizesOf) : null;
       places = key ? readPlaces(placesKey()) : [];
+      form = key ? readForm(formKey()) : null;
     }
     const offered = offeredNow();
     if (!own) {
@@ -547,6 +552,13 @@ export function homeScreen(deps) {
   pane.append(body);
   frameNode.append(pane);
   section.replaceChildren(frameNode);
+  const names = placeNames(section);
+  // With no form chosen, a window that widens or a tablet that turns changes the one that shows.
+  new doc.defaultView.MutationObserver(() => {
+    frameNode.querySelectorAll(".home-tiles").forEach((list) => {
+      list.dataset.form = formNow();
+    });
+  }).observe(frameNode, { attributes: true, attributeFilter: ["data-width"] });
   split.splitFrame(frameNode, { list: "table", words: () => ({ widen: "", narrow: "" }), onClose: () => {} }).set({ chosen: true });
 
   const when = (time) => whenOf(time, { lang: deps.lang(), clock: deps.clock() });
@@ -649,7 +661,9 @@ export function homeScreen(deps) {
       inside.append(h("div", "home-lost", h("p", "", words.why(names)), ...(card.at ? [h("p", "home-quiet", words.lastRead(when(card.at)))] : []), button(words.retry, "retry", { kind: card.id })));
     }
     if (tiles) {
-      inside.append(h("ul", "home-tiles", ...tiles.map((tile) => tileNode(doc, tile, { icon: glyphOf, chip: (is, word) => stateChip(doc, is, word), link: (anchor) => deps.trail.link(anchor, () => HASH) }))));
+      const list = h("ul", "home-tiles", ...tiles.map((tile) => tileNode(doc, tile, { icon: glyphOf, link: (anchor) => deps.trail.link(anchor, () => HASH) })));
+      list.dataset.form = formNow();
+      inside.append(list);
       return node;
     }
     if (card.rows.length) {
@@ -806,7 +820,10 @@ export function homeScreen(deps) {
       widgets.tick({ wanted: unread });
     }
   }
-  const redraw = () => keepFocus(frameNode, draw);
+  const redraw = () => {
+    keepFocus(frameNode, draw);
+    names.redrawn();
+  };
   // Attention with what the Reefs' widgets ask. With the list not read, nobody knows which ones ask, and it says so.
   function summed(attention, faces) {
     const listed = widgets.list().state;
@@ -900,6 +917,12 @@ export function homeScreen(deps) {
           keepPlaces(placesKey(), places);
         }
       }
+      if (next.form !== form) {
+        form = next.form;
+        if (whose) {
+          keepForm(formKey(), form);
+        }
+      }
       const { later } = held;
       own = held.own ? { groups: withHidden(held).groups, later } : null;
       if (whose) {
@@ -912,6 +935,11 @@ export function homeScreen(deps) {
       words: () => wordsOf(deps.lang()),
       rows: () => tiles().map(({ place, name, line, why, icon }) => ({ id: place, name, line: why ? `${line} · ${why}` : line, icon: () => glyphOf(icon), dim: Boolean(why) })),
       step: (place, by) => placed(stepPlace(places, place, by)),
+      forms: () => {
+        const words = wordsOf(deps.lang());
+        return { title: words.showAs, now: formNow(), chosen: form, all: FORMS.map((id) => ({ id, label: words.forms[id], picture: (on) => formPicture(on, id) })), said: (id) => words.shownAs(words.forms[id]) };
+      },
+      form: (id) => ({ ...held, form: id }),
       remove: (place) => placed(places.filter((each) => each.place !== place)),
       add: async (anchor) => {
         // The Rooms are read for the choice alone when no shortcut is one.
@@ -970,7 +998,7 @@ export function homeScreen(deps) {
     again();
     const layout = arrangement();
     const kept = own && !offeredNow()(AUDIT) ? whereIs(own, AUDIT) : null;
-    held = settled({ layout, own: Boolean(own), places, later: (own && own.later) || [], hidden: kept && { key: own.groups[kept.group].key, at: kept.at, item: kept.entry } });
+    held = settled({ layout, own: Boolean(own), places, form, later: (own && own.later) || [], hidden: kept && { key: own.groups[kept.group].key, at: kept.at, item: kept.entry } });
     frameNode.toggleAttribute("data-arranging", true);
     board.start();
     leave = deps.layer(() => ended());
