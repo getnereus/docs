@@ -10195,6 +10195,7 @@ Every command of the packages Reef: what is packaged, where it is served and whi
 - [`nereus packages server create pypi`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#server-create) A Server is a URL that never changes
 - [`nereus packages create example-sdk`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#create) A Package says what, and on which Server
 - [`nereus packages release create example-sdk-0-16-0`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#release) A Release is a candidate, then published
+- [`nereus packages release withdraw example-sdk-0-16-0`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#withdraw) A version published by mistake is withdrawn
 - [`nereus packages apply`](https://docs.getnereus.dev/specs/cli/reefs/packages.html#change) What cannot be called back asks for the name
 
 ## Examples
@@ -10299,6 +10300,36 @@ nereus packages release publish example-sdk-0-17-0
   This publishes files its server's record already holds, and pushes none: put them in the record, then wait for it to be Ready:
   nereus packages release get example-sdk-0-17-0
   Nothing was changed.
+```
+
+### withdraw
+
+What it would do, before it is done.
+
+```bash
+nereus packages release withdraw example-sdk-0-16-0 \
+  --reason secret \
+  --dry-run
+```
+
+``` { .text .output title="output" }
+release example-sdk-0-16-0 would be withdrawn (reason: secret): nobody would install version 0.16.0 again, who pinned it included, and it is never published again.
+These files would no longer be served:
+  https://pypi.example.com/packages/example_sdk-0.16.0-py3-none-any.whl
+Nothing takes a withdrawal back. What is then left for a person to do, its Nereid lists once it is withdrawn.
+Nothing changed (--dry-run).
+```
+
+The same version is never released again.
+
+```bash
+nereus packages release create example-sdk-again \
+  --version 0.16.0 \
+  --package example-sdk
+```
+
+``` { .text .output title="output" }
+✗ packages/releases/example-sdk-again: version 0.16.0 of example-sdk was withdrawn, and is never published again: release a new version. Nothing was changed.
 ```
 
 ### change

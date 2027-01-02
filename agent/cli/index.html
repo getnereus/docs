@@ -9040,7 +9040,7 @@
 </tr>
 <tr>
 <td><strong>packages</strong></td>
-<td>The Reef that says where packages are served and which version is published (ADR 0045, #4933): <code>packages.getnereus.dev/v1alpha1</code>, its kinds <code>Package</code> (what is packaged, on one Server; the default kind, so <code>nereus packages list</code> is <code>nereus packages package list</code>), <code>Server</code> (a URL that never changes, who may read it and the backend behind it) and <code>Release</code> (a version of some Packages, a candidate and then published). The catalog's <code>Package</code> is another group's kind and leaves with a later step of ADR 0045</td>
+<td>The Reef that says where packages are served and which version is published (ADR 0045, #4933): <code>packages.getnereus.dev/v1alpha1</code>, its kinds <code>Package</code> (what is packaged, on one Server; the default kind, so <code>nereus packages list</code> is <code>nereus packages package list</code>), <code>Server</code> (a URL that never changes, who may read it and the backend behind it) and <code>Release</code> (a version of some Packages, a candidate and then published; one published by mistake is withdrawn, one way, #4124). The catalog's <code>Package</code> is another group's kind and leaves with a later step of ADR 0045</td>
 <td></td>
 </tr>
 <tr>
@@ -9163,6 +9163,7 @@ nereus packages [package] create|list|get|delete &lt;package&gt; [--owner &lt;ki
 nereus packages server create|list|get|delete &lt;server&gt; [--owner &lt;kind&gt;/&lt;name&gt;] [--type &lt;type&gt;] [--url &lt;url&gt;] [--access public|private] [--backend static|proxy|registry|scm|external] [--bucket &lt;bucket&gt;] [--record &lt;url&gt;] [--registry &lt;registry&gt;] [--backend-mandate &lt;mandate&gt;] [--mandate &lt;mandate&gt;] [--confirm &lt;server&gt;]
 nereus packages release create|list|get|delete &lt;release&gt; [--version &lt;version&gt;] [--package &lt;package&gt;] [--owner &lt;kind&gt;/&lt;name&gt;]
 nereus packages release publish &lt;release&gt; [--timeout &lt;seconds&gt;] [--dry-run]
+nereus packages release withdraw &lt;release&gt; --reason secret|personal-data|legal|other [--confirm &lt;release&gt;] [--timeout &lt;seconds&gt;] [--dry-run]
 nereus packages apply --from-file packages.yaml [--dry-run] [--confirm &lt;server&gt;]
 
 # The delivery reef (ADR 0020, planned in its deck until #845): deploy never guesses the

@@ -20,14 +20,14 @@ const ENVIRONMENT_UID = "environment.getnereus.dev/environment-uid";
 // The roles the platform makes for the whole installation and lets a person edit (ADR 0040, #3300).
 const SHIPPED = ["developer", "team-lead", "environment-deployer"];
 // The verbs in the order a sentence says them, as the Role's CRD takes them.
-export const VERBS = ["list", "get", "create", "apply", "delete", "deploy", "render", "logs", "connect", "publish", "can-i", "drive", "assist", "request", "report"];
+export const VERBS = ["list", "get", "create", "apply", "delete", "deploy", "render", "logs", "connect", "publish", "withdraw", "can-i", "drive", "assist", "request", "report"];
 
 const TEXTS = {
   en: {
     and: "and",
     verbs: {
       see: "see", list: "list", get: "open", create: "create", apply: "change", delete: "delete", deploy: "deploy", deployInto: "deploy into", render: "render",
-      logs: "read the logs of", connect: "connect to", publish: "publish", "can-i": "ask what others may do with", drive: "present", assist: "assist",
+      logs: "read the logs of", connect: "connect to", publish: "publish", withdraw: "withdraw", "can-i": "ask what others may do with", drive: "present", assist: "assist",
       request: "ask to create", report: "report the usage of",
     },
     kinds: { organizations: "Organizations", projects: "Projects", teams: "Teams", members: "Members", invitations: "Invitations", roles: "Roles" },
@@ -52,7 +52,7 @@ const TEXTS = {
     and: "e",
     verbs: {
       see: "ver", list: "listar", get: "abrir", create: "criar", apply: "alterar", delete: "apagar", deploy: "fazer deploy de", deployInto: "fazer deploy em", render: "renderizar",
-      logs: "ler os logs de", connect: "conectar a", publish: "publicar", "can-i": "perguntar o que outros podem com", drive: "apresentar", assist: "auxiliar",
+      logs: "ler os logs de", connect: "conectar a", publish: "publicar", withdraw: "retirar", "can-i": "perguntar o que outros podem com", drive: "apresentar", assist: "auxiliar",
       request: "pedir para criar", report: "enviar o uso de",
     },
     kinds: { organizations: "Organizações", projects: "Projetos", teams: "Times", members: "Membros", invitations: "Convites", roles: "Papéis" },

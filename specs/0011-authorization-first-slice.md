@@ -94,7 +94,7 @@ $ nereus authorization binding create ana-admin \
     --user ana
 ```
 
-A rule is `<reef>:<kinds>:<verbs>`, each part a comma list or `*`. The Reef is the name the CLI uses (`environment`, `core`); the kinds are the plurals of the routes (`environments`); the verbs are ADR 0013's (`create`, `apply`, `list`, `get`, `delete`, `deploy`, `render`, `logs`, `publish`) plus `can-i`.
+A rule is `<reef>:<kinds>:<verbs>`, each part a comma list or `*`. The Reef is the name the CLI uses (`environment`, `core`); the kinds are the plurals of the routes (`environments`); the verbs are ADR 0013's (`create`, `apply`, `list`, `get`, `delete`, `deploy`, `render`, `logs`, `publish`) plus `can-i`, and `withdraw` for a published Release (#4124).
 
 ## The kinds
 

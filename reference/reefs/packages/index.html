@@ -4119,6 +4119,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#withdraw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        withdraw
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8938,6 +8949,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#withdraw" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        withdraw
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8987,6 +9009,8 @@
   A Package says what, and on which Server</li>
 <li><a href="../../../specs/cli/reefs/packages.html#release"><code>nereus packages release create example-sdk-0-16-0</code></a><br>
   A Release is a candidate, then published</li>
+<li><a href="../../../specs/cli/reefs/packages.html#withdraw"><code>nereus packages release withdraw example-sdk-0-16-0</code></a><br>
+  A version published by mistake is withdrawn</li>
 <li><a href="../../../specs/cli/reefs/packages.html#change"><code>nereus packages apply</code></a><br>
   What cannot be called back asks for the name</li>
 </ul>
@@ -9059,6 +9083,25 @@ Next steps:
   This publishes files its server's record already holds, and pushes none: put them in the record, then wait for it to be Ready:
   nereus packages release get example-sdk-0-17-0
   Nothing was changed.
+</code></pre></div>
+<h3 id="withdraw">withdraw<a class="headerlink" href="#withdraw" title="Permanent link">&para;</a></h3>
+<p>What it would do, before it is done.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>packages<span class="w"> </span>release<span class="w"> </span>withdraw<span class="w"> </span>example-sdk-0-16-0<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reason<span class="w"> </span>secret<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--dry-run
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>release example-sdk-0-16-0 would be withdrawn (reason: secret): nobody would install version 0.16.0 again, who pinned it included, and it is never published again.
+These files would no longer be served:
+  https://pypi.example.com/packages/example_sdk-0.16.0-py3-none-any.whl
+Nothing takes a withdrawal back. What is then left for a person to do, its Nereid lists once it is withdrawn.
+Nothing changed (--dry-run).
+</code></pre></div>
+<p>The same version is never released again.</p>
+<div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>packages<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>example-sdk-again<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--version<span class="w"> </span><span class="m">0</span>.16.0<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--package<span class="w"> </span>example-sdk
+</code></pre></div>
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✗ packages/releases/example-sdk-again: version 0.16.0 of example-sdk was withdrawn, and is never published again: release a new version. Nothing was changed.
 </code></pre></div>
 <h3 id="change">change<a class="headerlink" href="#change" title="Permanent link">&para;</a></h3>
 <p>One file with the three kinds: Servers first, then Packages, then Releases.</p>

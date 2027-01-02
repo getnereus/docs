@@ -123,13 +123,13 @@ slides:
             NAME         OWNER         TYPE  SERVER  LATEST  AGE
             example-sdk  project/core  pypi  pypi    0.16.0  3d
     notes: |-
-      **The same thing served in two places is two Packages:** the server and the type never change. The name has no host, tag or digest. A Package of type `oci` says what it holds, `--content image`, `chart` or `files`. `--audience none` says nobody installs it. **Naming another owner's Server asks for the right to change it,** as a Release does for each of its Packages, again at the publish: to read one is not enough.
+      **The same thing served in two places is two Packages:** the server, the type and the name never change. **A name on a Server is one Package's:** a second Package of it is refused. The name has no host, tag or digest. A Package of type `oci` says what it holds, `--content image`, `chart` or `files`. `--audience none` says nobody installs it. **Naming another owner's Server asks for the right to change it,** as a Release does for each of its Packages, again at the publish: to read one is not enough.
     pt:
       topic: "package create, list"
       message: "Um Package diz o quê, e em que Server"
       accent: "em que Server"
       notes: |-
-        **A mesma coisa servida em dois lugares são dois Packages:** o server e o type nunca mudam. O nome não tem host, tag nem digest. Um Package do type `oci` diz o que guarda, `--content image`, `chart` ou `files`. O `--audience none` diz que ninguém instala. **Citar o Server de outro owner pede o direito de mudá-lo,** como um Release pede para cada Package seu, de novo no publish: ler não basta.
+        **A mesma coisa servida em dois lugares são dois Packages:** o server, o type e o nome nunca mudam. **Um nome num Server é de um Package só:** um segundo Package com ele é recusado. O nome não tem host, tag nem digest. Um Package do type `oci` diz o que guarda, `--content image`, `chart` ou `files`. O `--audience none` diz que ninguém instala. **Citar o Server de outro owner pede o direito de mudá-lo,** como um Release pede para cada Package seu, de novo no publish: ler não basta.
 
   - name: release
     act: use
@@ -165,13 +165,60 @@ slides:
               nereus packages release get example-sdk-0-17-0
               Nothing was changed.
     notes: |-
-      **Published means read:** the Nereid fetches each file with no credential and compares its sha256 with the record's. A read with no answer is `Unreachable`, never a file that is missing. **A published Release is never deleted or taken back:** correct a mistake with a new version. **A version of a Package is one Release's:** a second one is refused, without naming the first. Yanking one, and pushing the files, are not built.
+      **Published means read:** the Nereid fetches each file with no credential and compares its sha256 with the record's. A read with no answer is `Unreachable`, never a file that is missing. **A published Release is never deleted or taken back:** correct a mistake with a new version, or withdraw the version when nobody may have it. **A version of a Package is one Release's:** a second one is refused, without naming the first. Yanking one, and pushing the files, are not built.
     pt:
       topic: "release create, publish"
       message: "Um Release é candidato, depois publicado"
       accent: "candidato"
       notes: |-
-        **Publicado quer dizer lido:** a Nereid busca cada arquivo sem credencial e compara o sha256 com o do registro. Uma leitura sem resposta é `Unreachable`, nunca um arquivo que falta. **Um Release publicado nunca é apagado nem volta atrás:** corrija um erro com uma versão nova. **Uma versão de um Package é de um só Release:** um segundo é recusado, sem dizer o nome do primeiro. Fazer yank de um, e enviar os arquivos, não existem ainda.
+        **Publicado quer dizer lido:** a Nereid busca cada arquivo sem credencial e compara o sha256 com o do registro. Uma leitura sem resposta é `Unreachable`, nunca um arquivo que falta. **Um Release publicado nunca é apagado nem volta atrás:** corrija um erro com uma versão nova, ou retire a versão quando ninguém pode tê-la. **Uma versão de um Package é de um só Release:** um segundo é recusado, sem dizer o nome do primeiro. Fazer yank de um, e enviar os arquivos, não existem ainda.
+
+  - name: withdraw
+    act: use
+    topic: "release withdraw"
+    status: built
+    message: "A version published by mistake is withdrawn"
+    accent: "withdrawn"
+    terminal:
+      steps:
+        - comment: "What it would do, before it is done"
+          run: "nereus packages release withdraw example-sdk-0-16-0"
+          options: ["--reason secret", "--dry-run"]
+          output: |-
+            release example-sdk-0-16-0 would be withdrawn (reason: secret): nobody would install version 0.16.0 again, who pinned it included, and it is never published again.
+            These files would no longer be served:
+              https://pypi.example.com/packages/example_sdk-0.16.0-py3-none-any.whl
+            Nothing takes a withdrawal back. What is then left for a person to do, its Nereid lists once it is withdrawn.
+            Nothing changed (--dry-run).
+        - comment: "A terminal asks for the name; a script gives it"
+          run: "nereus packages release withdraw example-sdk-0-16-0"
+          options: ["--reason secret", "--confirm example-sdk-0-16-0"]
+          output: |-
+            ✓ release example-sdk-0-16-0 withdrawn: its files are no longer served
+
+            Still to be done by a person:
+              secret  Replace it: copies may have been taken, and none can be called back.
+              cache   Purge the files from the cache in front of pypi.example.com: a copy there may be answered for up to a year. The check read from one place, and says nothing of a cache elsewhere.
+              bucket  The files are still stored in the Bucket packages-pypi, where a lock may keep them.
+              record  The files are still in https://github.com/example/pypi and in its history, which anybody can read: remove them there too.
+
+            Next steps:
+
+              nereus packages release get example-sdk-0-16-0
+        - comment: "The same version is never released again"
+          run: "nereus packages release create example-sdk-again"
+          reference: true
+          options: ["--version 0.16.0", "--package example-sdk"]
+          output: |-
+            ✗ packages/releases/example-sdk-again: version 0.16.0 of example-sdk was withdrawn, and is never published again: release a new version. Nothing was changed.
+    notes: |-
+      **Not a yank:** a yanked version is a bad one, and who pinned it still installs it; a withdrawn one must not exist. The whole Release goes, one way. **The reason is one of four**, `secret`, `personal-data`, `legal` or `other`, never a text, which could hold the very secret. **Withdrawn means read:** a read with no credential found no file, and until then it is `Withdrawing`. **The Nereid that serves the Server writes the list**, and Ready stays False while something is on it. What another owner published too is not withdrawn alone. It asks for a right of its own, `withdraw`, and an agent's MCP tool never gives the name.
+    pt:
+      topic: "release withdraw"
+      message: "Uma versão publicada por engano é retirada"
+      accent: "retirada"
+      notes: |-
+        **Não é um yank:** uma versão com yank é ruim, e quem a fixou ainda a instala; uma retirada não pode existir. Sai o Release inteiro, sem volta. **O motivo é um de quatro**, `secret`, `personal-data`, `legal` ou `other`, nunca um texto, que poderia ter o próprio segredo. **Retirado quer dizer lido:** uma leitura sem credencial não achou arquivo, e até lá ele está `Withdrawing`. **Quem escreve a lista é a Nereid que serve o Server**, e o Ready fica False enquanto houver algo nela. O que outro dono também publicou não é retirado sozinho. O comando pede um direito próprio, `withdraw`, e a tool MCP de um agente nunca dá o nome.
 
   - name: change
     act: use
