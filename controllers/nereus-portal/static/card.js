@@ -55,10 +55,10 @@ export function foldToggle(doc, { open, controls, parts }) {
 }
 
 // The name with its one-line summary under it.
-export function foldWords(doc, name, summary) {
+export function foldWords(doc, name, ...lines) {
   const words = doc.createElement("span");
   words.className = "nk-card-words";
-  words.append(name, summary);
+  words.append(name, ...lines);
   return words;
 }
 

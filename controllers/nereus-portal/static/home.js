@@ -65,10 +65,6 @@ export const WIDGETS = {
   [AUDIT]: { id: "audit", sizes: ["M", "L"] },
 };
 const isOurs = (card) => Object.hasOwn(WIDGETS, card);
-// Whether a Reef's title is the name of a card of the portal's own, in any language: that card says whose it is. It tells two honest
-// cards apart, and is no protection: a title one letter away passes.
-const plain = (name) => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-export const isLikeOurs = (title) => Object.values(TEXTS).some(({ attention, names }) => [attention, ...Object.values(names)].some((each) => plain(each) === plain(title)));
 const sizesOf = (card) => (isOurs(card) ? WIDGETS[card].sizes : []);
 // What a card is called in the page and in Attention: a widget of a Reef's by its whole name.
 const idOf = (card) => (isOurs(card) ? WIDGETS[card].id : card);
@@ -799,8 +795,8 @@ export function homeScreen(deps) {
         return nodes.has(idOf(card)) ? cardNode(nodes.get(idOf(card))) : null;
       }
       const face = faces.get(card) || (listed === "lost" && namedOf(card) ? { ...namedOf(card), card, state: "unlisted" } : { state: "none" });
-      return face.state === "none" ? null : widgetNode(doc, isLikeOurs(face.name) ? { ...face, name: `${reefName(face.reef)} · ${face.name}` } : face, {
-        id: pageId(card), size, folded: folds.collapsed.includes(card), lang: deps.lang(), when, glyph: () => glyph("attention", "error"), way: widgetOf(card) && wayOf(widgetOf(card)),
+      return face.state === "none" ? null : widgetNode(doc, face, {
+        from: reefName(face.reef), id: pageId(card), size, folded: folds.collapsed.includes(card), lang: deps.lang(), when, glyph: () => glyph("attention", "error"), way: widgetOf(card) && wayOf(widgetOf(card)),
       });
     }, (group) => saidOf(askedOf(group, asking, (card) => offered(card) || unlisted.includes(card), (card) => unlisted.includes(card) || Boolean(widgetOf(card) && widgetOf(card).asks))));
     body.inert = false;

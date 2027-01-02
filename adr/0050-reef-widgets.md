@@ -160,6 +160,8 @@ assets: [week.css]
 
 ### What a card shows
 
+Every widget's card says which Reef it comes from, in a quiet line under the title, at every size, folded, empty and not read (#4896, every widget's card on the Home says which Reef it comes from). The name is the portal's own for that Reef, never a text of the declaration: a title is words its Reef chose, and may read as one of the portal's. The portal's own cards, Approvals and Audit among them, have no such line, which is how the two are told apart.
+
 | State | The card shows |
 |---|---|
 | Folded | one row: title, figure and state; for a `list`, how many and the first item |
@@ -250,3 +252,5 @@ Three questions the draft left open, answered by the owner on 2027-01-01:
 - The first slice is Week and Today, from the gallery to the card (#4853, a Reef declares widgets and the portal's Home offers them).
 
 *Origin: asked by the owner on 2026-12-31 in #4853, from the approved mockup `docs/specs/portal-pattern/home.html` (#4850) and #1775 (2026-11-17); raw data in `gdrive:#pontos/raw/2026-12-31/`.*
+
+*Rewritten 2027-01-02 from the owner's decision of 2027-01-01 on #4896; raw data in `gdrive:#pontos/raw/2027-01-02/`.*

@@ -401,10 +401,11 @@ export function widgetBody(doc, face, size, lang) {
   return node.childNodes.length ? [node] : [];
 }
 
-// The card, in the Home's own look: its name and its state on top, which fold it. id: the card's in the page; glyph(): what stands
+// The card, in the Home's own look: its name and its state on top, which fold it. from: the portal's own name of its Reef, a
+// line under the title at every size and state (#4896): the title is the Reef's words, and may read as one of the portal's. id: the card's in the page; glyph(): what stands
 // where a count was not read; when(time) writes a time; way: the link to its screen, or null. A face in the state "unlisted" is a
 // card the person placed, while the list was not read.
-export function widgetNode(doc, face, { id, size, folded, lang, when, glyph, way }) {
+export function widgetNode(doc, face, { from, id, size, folded, lang, when, glyph, way }) {
   const h = maker(doc);
   const t = wordsOf(lang);
   const lost = face.state === "lost" || face.state === "unlisted";
@@ -419,7 +420,7 @@ export function widgetNode(doc, face, { id, size, folded, lang, when, glyph, way
   under.hidden = !summary;
   const chip = lost ? stateChip(doc, "error", t.lost) : shown && face.chip ? chipOf(doc, face.chip) : null;
   const lead = lost ? [glyph()] : list ? [h("span", "home-count", face.figure)] : [];
-  const toggle = foldToggle(doc, { open: !folded, controls: inside.id, parts: [...lead, foldWords(doc, h("span", "nk-card-name", face.name), under), ...(chip ? [chip] : [])] });
+  const toggle = foldToggle(doc, { open: !folded, controls: inside.id, parts: [...lead, foldWords(doc, h("span", "nk-card-name", face.name), h("span", "nk-card-summary home-from", from), under), ...(chip ? [chip] : [])] });
   Object.assign(toggle.dataset, { act: "fold", kind: face.card });
   const node = h("section", "nk-card home-card", h("div", "nk-card-head", h("h3", "nk-card-title", toggle)), inside);
   node.id = id;

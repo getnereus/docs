@@ -158,10 +158,10 @@ def test_folded_a_card_says_its_figure_and_state_or_its_first_item_and_stays_fol
     if again:
       page.reload()
     expect(card(page, "usage/week").locator(".nk-card-body")).to_be_hidden()
-    expect(card(page, "usage/week").locator(".nk-card-summary")).to_have_text("50% used")
+    expect(card(page, "usage/week").locator(".nk-card-summary:not(.home-from)")).to_have_text("50% used")
     expect(chip(page, "usage/week")).to_have_text("Steady")
     expect(card(page, "rooms/here").locator(".nk-card-toggle")).to_contain_text("12")
-    expect(card(page, "rooms/here").locator(".nk-card-summary")).to_have_text("shop")
+    expect(card(page, "rooms/here").locator(".nk-card-summary:not(.home-from)")).to_have_text("shop")
   navigation.shot(page, "widgets-folded")
 
 
@@ -255,6 +255,7 @@ def test_with_the_list_not_read_the_portal_s_cards_are_as_ever_and_a_placed_widg
   expect(home.rows(page, "approvals")).to_have_count(2)
   week = card(page, "usage/week")
   expect(week.locator(".nk-card-name")).to_have_text("Week")
+  expect(week.locator(".home-from")).to_have_text("Usage")
   expect(week.locator(".nk-state-chip")).to_have_text("Not read")
   expect(week).to_contain_text("The list of widgets was not read.")
   navigation.shot(page, "widgets-list-not-read")
@@ -539,10 +540,41 @@ def test_at_small_a_long_state_leaves_the_name_whole(portal_page):
     home.fits(page)
 
 
-def test_a_title_that_reads_as_one_of_the_portal_s_says_whose_it_is(portal_page):
+# A Reef whose name is longer than a phone's card, and whose widget is titled as one of the portal's own cards (#4896).
+FAR = "organization-wide-observability-and-incident-response"
+POSING = {**HERE_NOW, "name": f"{FAR}/here", "reef": FAR, "read": f"{FAR}/rooms", "title": {"en": "Approvals", "pt-BR": "Aprovações"}}
+SAYS_ITS_REEF = [group("", "whole", ("authorization/approvals", "M"), (f"{FAR}/here", "S"), ("rooms/here", "M"), ("usage/week", "L"), ("usage/today", "S"), ("environment/states", "L"))]
+REEFS = {f"{FAR}/here": FAR.capitalize(), "rooms/here": "Rooms", "usage/week": "Usage", "usage/today": "Usage", "environment/states": "Environment"}
+# The line stands under the name, inside its card, and neither widens the card nor the page.
+KEPT_IN = """() => [...document.querySelectorAll('#home .home-card .home-from')].every((from) => {
+  const card = from.closest('.home-card').getBoundingClientRect(), name = from.previousElementSibling.getBoundingClientRect(), line = from.getBoundingClientRect();
+  return line.width > 0 && line.top >= name.bottom - 1 && line.left >= name.left - 1 && line.right <= card.right && card.right <= document.documentElement.clientWidth;
+})"""
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR"])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("viewport", [(360, 680), (390, 844), (768, 1024), (1280, 800)])
+def test_every_widget_s_card_says_which_reef_it_comes_from(portal_page, viewport, scheme, locale):
   opened, expect = portal_page
-  page = board(opened, answers=state((200, {"items": [*declared("usage"), {**ASKS, "title": {"en": "Approvals"}}]})))
-  expect(card(page, "board/reviews").locator(".nk-card-name")).to_have_text("Board · Approvals")
+  # S, M and L: some shown, one empty and two not read.
+  answers = state((200, {"items": [*ALL, POSING]}), weekly=DOWN, **{home.ENVIRONMENTS: (200, {"items": []}), f"/v1/{FAR}/rooms": MANY_ROOMS, home.DECIDABLE: (200, {"items": home.WAITING})})
+  page = board(opened, SAYS_ITS_REEF, answers, scheme=scheme, locale=locale)
+  page.set_viewport_size({"width": viewport[0], "height": viewport[1]})
+  for folded in (False, True):
+    if folded:
+      for name in REEFS:
+        card(page, name).locator(".nk-card-toggle").click()
+    for name, reef in REEFS.items():
+      expect(card(page, name).locator(".home-from")).to_have_text(reef)
+      expect(card(page, name).locator(".home-from")).to_be_visible()
+    # The title is the Reef's own words alone, and a card of the portal's own says no Reef.
+    expect(card(page, f"{FAR}/here").locator(".nk-card-name")).to_have_text("Approvals" if locale == "en-US" else "Aprovações")
+    expect(page.locator("#home-approvals .nk-card-name")).to_be_visible()
+    expect(page.locator("#home-approvals .home-from")).to_have_count(0)
+    page.wait_for_function(KEPT_IN, timeout=3000)
+    home.fits(page)
+    navigation.shot(page, f"widgets-reef-{viewport[0]}x{viewport[1]}-{scheme}-{locale}-{'folded' if folded else 'open'}", full=True)
 
 
 def test_a_home_that_is_full_says_so_in_the_gallery(portal_page):
