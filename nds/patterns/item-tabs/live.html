@@ -92,7 +92,7 @@
       return { get: async (path) => new Response(JSON.stringify({ items: path.includes("queues") ? [orders] : writers }), { status: 200 }) };
     }
 
-    const head = h("header", "nds-head", h("h1", "", "Item in tabs"), h("p", "", "Pattern · Alpha · 0.2.0 · proposed by ellie on 2027-01-01"));
+    const head = h("header", "nds-head", h("h1", "", "Item in tabs"), h("p", "", "Pattern · Alpha · 0.3.0 · proposed by ellie on 2027-01-02"));
     if (!theme) {
       main.append(head, await about(doc), gallery(doc));
     } else {

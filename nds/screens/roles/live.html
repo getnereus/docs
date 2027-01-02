@@ -13,7 +13,7 @@
   <style>
     .nds-gallery iframe { height: 820px; }
     .nds-demo { display: grid; gap: 28px; padding: 16px; }
-    .nds-demo h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
+    .nds-demo > section > h2 { margin: 0 0 8px; font: 600 14px/20px system-ui, sans-serif; }
     .nds-box { display: flex; height: 640px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
     .nds-box > section { display: flex; flex: 1; min-width: 0; min-height: 0; }
   </style>
@@ -36,7 +36,7 @@
       return node;
     };
     const head = h("header", "nds-head");
-    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.7.0 · proposed by ellie on 2027-01-01"),
+    head.append(h("h1", "", "Roles, what each allows and who has it"), h("p", "", "Screen · Alpha · 0.8.0 · proposed by ellie on 2027-01-02"),
       h("p", "nds-proposed", "Proposed: awaiting the owner's approval"));
 
     // Made-up roles of a made-up Organization.
@@ -68,7 +68,7 @@
     } else {
       const demo = h("div", "nds-demo");
       main.append(head, demo);
-      const shown = (title, roles, administrator = true) => {
+      const shown = (title, roles, administrator = true, role = null) => {
         const part = h("section"), box = h("div", "nds-box"), section = h("section");
         box.append(section);
         part.append(h("h2", "", title), box);
@@ -79,7 +79,7 @@
           fetcher: (url) => (url === "/v1/authorization/can-i" ? answer(200, { allowed: false }) : lists[url] ? answer(200, { items: lists[url] }) : answer(503, { error: { code: "Unavailable", message: "" } })),
           me: () => ({ user: "ana", administrator, organizations: [{ id: "o-example", name: "example" }] }), organization: () => "o-example", active: () => null, choose: null, anchor: () => section, changed: () => {}, arrow: () => doc.createElement("button"), bars: () => [], trail: { up: () => {}, view: () => null, keepView: () => {} }, again: () => {}, polls: () => false,
         });
-        screen.open({ role: null });
+        screen.open({ role });
         return part;
       };
       shown("List: the roles, and the one chosen beside them", LISTS["/v1/authorization/roles"]).dataset.ndsState = "list";
@@ -93,6 +93,8 @@
           box.click();
         }
       }).observe(ticked, { childList: true, subtree: true });
+      shown("Opened: a role made here, its Rules, Bindings and Details in tabs", LISTS["/v1/authorization/roles"], true, "release-manager").dataset.ndsState = "opened";
+      shown("Built in: its more menu and its Details say why it has no Delete", LISTS["/v1/authorization/roles"], true, "developer").dataset.ndsState = "built-in";
       shown("No role of your own yet", PLATFORM).dataset.ndsState = "own";
       shown("Refused: who may not see the roles", [], false).dataset.ndsState = "refused";
       shown("Unread: the roles did not come", null).dataset.ndsState = "unread";

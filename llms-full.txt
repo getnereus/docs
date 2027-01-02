@@ -2504,7 +2504,7 @@ Next steps:
 
 You give only what you have: a role with a rule you do not hold at that node is [refused](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](https://docs.getnereus.dev/specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
 
-In the portal, **Roles** lists each role and who has it. **New role** makes one of only the rules needed, and **Edit** reaches everyone who has it at once. **New binding** gives one; it suggests people only if you may list Users. **Remove access**, there or on a team's **Access**, ends it.
+In the portal, **Roles** opens each role in tabs: **Rules**, **Bindings**, **Details**. **New role** makes one of only the rules needed, and **Edit** reaches everyone who has it at once. **New binding** gives one; it suggests people only if you may list Users. **Remove access**, there or on a team's **Access**, ends it.
 
 ### 4. Give one position a role
 
@@ -14426,7 +14426,7 @@ settle(pane);           // a row was chosen: the pane fades in
 
 - **The skeleton needs the boxes.** The screen draws its rows, its header, its facts and its cards before the data, so each box is at its final size and nothing jumps. Environments draws them from `placeholder()` of `environments.js`, Status from `placeholder()` and `detailPlaceholder()` of `status.js`, through the same code that draws the data.
 - **Never on a refresh.** A frame that already shows data keeps it while it reads again.
-- **The shell has one of its own, for a screen it does not know yet** (#4512). A link to a Reef's screen opens before the portal has read which Reefs are installed: until then the shell shows the title, where it has the word of that address, and the kit's skeleton in the place of a list's rows (the template `opening` of `index.html`). It never shows Status or the Home in between, and the address stays as it was asked. The same rows wait in the screen's panel until its module is read. When the read fails, Try again takes their place.
+- **The shell has one of its own, for a screen it does not know yet** (#4512). A link to a Reef's screen opens at once when the last visit's list has it (#4929). Otherwise the portal has not read which Reefs are installed: until then the shell shows the title, where it has the word of that address, and the kit's skeleton in the place of a list's rows (the template `opening` of `index.html`). It never shows Status or the Home in between, and the address stays as it was asked. The same rows wait in the screen's panel until its module is read. When the read fails, Try again takes their place.
 - **Draw the data first, then take the attribute away.** `loading(frame, false)` reads the styles once before it removes the attribute, so pieces drawn under the skeleton arrive from it.
 
 | While `data-loading` is set | On arrival |

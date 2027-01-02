@@ -8134,16 +8134,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   margin-left: 8px;
 }
 
-/* On a phone the top bar names the role and has the way back: the item's own head would say both twice, and keeps the marks and the facts. */
-#roles-split[data-list="rows"] #roles-head :is(.nk-item-back, .nk-item-tile, #roles-name, #roles-line),
-#roles-split[data-list="rows"] #roles-head .nk-item-top[data-bare] {
-  display: none;
-}
-
-#roles-split[data-list="rows"] #roles-head :is(.teams-tags, .projects-active) {
-  margin-left: 0;
-}
-
 .role-whole {
   display: grid;
   flex: 1;
@@ -8209,17 +8199,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   fill: var(--md-sys-color-error, currentColor);
 }
 
-.role-card .nk-card-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.role-card .nk-card-title small {
-  color: var(--md-sys-color-on-surface-variant, var(--nk-on-surface-variant));
-  font-weight: 400;
-}
-
 .role-none {
   margin: 0;
   padding: 12px 0;
@@ -8246,7 +8225,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
   white-space: normal;
 }
 
-.role-card-foot {
+.role-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -8257,7 +8236,7 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
 }
 
 .role-note.nk-notice {
-  margin: 0;
+  margin: 0 0 16px;
   border-radius: var(--md-sys-shape-corner-small, 8px);
 }
 
@@ -8799,7 +8778,6 @@ body:has(#app-bar:not([hidden])) .card:has(> #roles:not([hidden])) {
 
 /* On a phone every control of the screen's cards and forms is a finger's size, the kit's own buttons included. */
 @media (max-width: 599px) {
-  .role-card .nk-button,
   .role-whole .nk-button,
   .role-chips .nk-chip,
   body:has(#roles:not([hidden])) :is(.nk-sheet, .project-delete) button:not(:where(.nk-outcome *)) {

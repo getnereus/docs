@@ -277,7 +277,8 @@ def test_a_list_with_no_command_and_an_item_s_own_lists_have_the_field_too(still
   # Its rows have no link and no checkbox: nothing there takes the focus.
   field(rules).press("ArrowDown")
   expect(field(rules)).to_be_focused()
-  # The Bindings beside them are another list, with a filter of its own; each row's checkbox takes the focus.
+  # The Bindings, in the next tab, are another list, with a filter of its own; each row's checkbox takes the focus.
+  roles.to_tab(page, "bindings")
   holders = page.locator("#roles-holders .nk-data-table")
   expect(field(holders)).to_have_value("")
   field(holders).press("ArrowDown")

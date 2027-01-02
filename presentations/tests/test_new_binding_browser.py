@@ -423,7 +423,8 @@ def test_from_the_list_the_role_s_row_is_marked_and_the_notice_opens_it(still_pa
   expect(page.locator(".nk-snack-text")).to_have_text("auditor given to ana")
   users.shot(page, "new-binding-saved", DESK)
   page.locator(".nk-snack-action").click()
-  expect(page).to_have_url(acts.re.compile("#/roles/auditor$"))
+  # In the tab that has it.
+  expect(page).to_have_url(acts.re.compile(r"#/roles/auditor\?tab=bindings$"))
   expect(roles.holders(page, roles.DESK)).to_have_count(1)
 
 
@@ -442,7 +443,7 @@ def test_in_an_opened_role_the_binding_s_own_row_is_marked(still_page, size):
   expect(line.locator(":focus")).to_have_count(1)
   expect(page.locator(".nk-snack-text")).to_have_text("release-manager given to ana")
   expect(page.locator(".nk-snack-action")).to_have_count(0)
-  expect(page).to_have_url(acts.re.compile("#/roles/release-manager$"))
+  expect(page).to_have_url(acts.re.compile(r"#/roles/release-manager\?tab=bindings$"))
   baseline.assert_no_overflow(page)
   users.shot(page, "new-binding-given", size)
 

@@ -206,7 +206,8 @@ export const signature = (node) => {
 };
 
 // Runs draw(), which replaces rows and cards of the frame; a control that held the focus and was replaced gives it to the
-// one drawn in its place, and one that is gone (the row's item was deleted) to the frame's refresh control. A control
+// one drawn in its place, and one that is gone (the row's item was deleted) to the frame's refresh control, or, in an item in
+// tabs, whose refresh is the top bar's, to the first button of its header (#4868). A control
 // that is still there and has it, and a focus draw() moved itself, are left alone; one put back in the page by draw() lost it, and gets it back.
 export function keepFocus(frame, draw) {
   const root = frame.getRootNode();
@@ -228,7 +229,7 @@ export function keepFocus(frame, draw) {
     return;
   }
   const found = alike();
-  const control = [...frame.querySelectorAll('.nk-refresh [data-act="refresh"]')].find((node) => node.getClientRects().length);
+  const control = [...frame.querySelectorAll('.nk-refresh [data-act="refresh"]'), ...frame.querySelectorAll(".nk-itab-acts button")].find((node) => node.getClientRects().length);
   const next = found[at] || found[0] || control;
   if (next) {
     next.focus({ preventScroll: true });

@@ -63,10 +63,8 @@ def edit_role(page, language):
 
 
 def bar_act(page, act):
-  """An action of the opened role, in the shell's row on a desktop (#4691) and in its own bar on a phone, or of the More of either when it has no room."""
-  button = page.locator(f'#shell-commands [data-act="{act}"], #roles-split[data-list="rows"] #roles-one [data-role="{act}"]')
-  button.wait_for(state="attached")
-  button.evaluate("(node) => node.click()")
+  """An action of the opened role (#4868): Edit in its header, Delete in its more menu, New binding in the Bindings panel or in the phone's +."""
+  roles.item_act(page, act)
 
 
 def delete_role(page, language):
@@ -119,7 +117,7 @@ ACTS = {
   "give": ("#/roles/release-manager", give, ("PUT", GIVEN), titles(
     "release-manager given to eli", "release-manager was not given to eli", "release-manager may not have been given to eli",
     "release-manager dado a eli", "release-manager não foi dado a eli", "release-manager pode não ter sido dado a eli")),
-  "unbind": ("#/roles/release-manager", unbind, ("DELETE", f"{BINDINGS}/rm-payments"), titles(
+  "unbind": ("#/roles/release-manager?tab=bindings", unbind, ("DELETE", f"{BINDINGS}/rm-payments"), titles(
     "release-manager removed from payments", "release-manager was not removed from payments", "release-manager may not have been removed from payments",
     "release-manager tirado de payments", "release-manager não foi tirado de payments", "release-manager pode não ter sido tirado de payments")),
 }
@@ -399,7 +397,7 @@ def test_one_made_again_under_the_name_is_never_deleted_by_a_retry(still_page, n
   covered(expect, box, "saved", "Role auditor was deleted, then created again" if name == "delete" else "release-manager was removed from payments, then given again")
   expect(box).to_have_count(0)
   # Its screen is still the one open (#4687: an item takes the place of the table).
-  expect(page.locator("#app-title", has_text="auditor") if name == "delete" else roles.holder(page, "rm-payments", DESK)[0]).to_be_visible()
+  expect(page.locator("#roles .nk-itab-name", has_text="auditor") if name == "delete" else roles.holder(page, "rm-payments", DESK)[0]).to_be_visible()
   assert sent(stand, name) == []
 
 

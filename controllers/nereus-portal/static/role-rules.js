@@ -102,7 +102,7 @@ export function rolesOf(items) {
     const owner = ownerOf(spec.owner);
     const locked = annotations(item)[BUILT_IN] === "true";
     return {
-      name, spec, made: madeOf(item), owner, locked, platform: locked || (SHIPPED.includes(name) && !owner), held: Boolean(annotations(item)[HELD]),
+      name, spec, made: madeOf(item), created: String((item.metadata && item.metadata.creationTimestamp) || ""), owner, locked, platform: locked || (SHIPPED.includes(name) && !owner), held: Boolean(annotations(item)[HELD]),
       rules: (Array.isArray(spec.rules) ? spec.rules : []).map((rule) => ({ reef: String((rule && rule.reef) || ""), kinds: listOf(rule && rule.kinds), verbs: listOf(rule && rule.verbs) })),
     };
   }).sort((a, b) => byText(a.name, b.name));

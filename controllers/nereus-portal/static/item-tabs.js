@@ -52,6 +52,7 @@ export function itemTabs(doc, { ids, picked }) {
   const state = h("span", "nk-itab-state");
   const acts = h("span", "nk-itab-acts");
   const head = h("header", "nk-itab-head", name, state, acts);
+  let marks = [];
   const row = h("div", "nk-itab-list");
   row.setAttribute("role", "tablist");
   const edge = (side, glyph, by) => {
@@ -102,6 +103,7 @@ export function itemTabs(doc, { ids, picked }) {
     view.clearTimeout(going);
     going = view.setTimeout(() => {
       going = null;
+      heard();
     }, behavior === "smooth" ? GLIDE_MS : REST_MS);
     box.scrollTo({ left: leftOf(at), behavior });
   };
@@ -144,9 +146,10 @@ export function itemTabs(doc, { ids, picked }) {
       go(order[to], { focus: true });
     }
   });
-  box.addEventListener("scroll", (event) => {
-    // A panel's own scroll, and one the browser made as the pane was hidden, shown or resized, moves no tab.
-    if (event.target !== box || going || !width || box.clientWidth !== width) {
+  // Where the panels are says the tab. Asked again when a move of our own is over: a swipe may have ended within it.
+  function heard() {
+    // A scroll the browser made as the pane was hidden, shown or resized moves no tab.
+    if (going || !width || box.clientWidth !== width) {
       return;
     }
     const near = order[Math.round(box.scrollLeft / width)];
@@ -157,6 +160,12 @@ export function itemTabs(doc, { ids, picked }) {
     }
     view.clearTimeout(resting);
     resting = view.setTimeout(rest, REST_MS);
+  }
+  box.addEventListener("scroll", (event) => {
+    // A panel's own scroll moves no tab.
+    if (event.target === box) {
+      heard();
+    }
   }, { passive: true });
   new view.ResizeObserver(() => {
     if (box.clientWidth !== width) {
@@ -186,12 +195,15 @@ export function itemTabs(doc, { ids, picked }) {
 
   return {
     nodes: [head, line, box],
-    // what: { name, state ({ key, word } or null), acts (nodes) }.
+    // what: { name, state ({ key, word } or null), marks (nodes: what it is beside its state, a built-in Role's), acts (nodes) }.
     head(what) {
       name.textContent = what.name;
       row.setAttribute("aria-label", what.name);
       state.replaceChildren(...(what.state ? [stateChip(doc, what.state.key, what.state.word)] : []));
       state.hidden = !what.state;
+      marks.forEach((each) => each.remove());
+      marks = what.marks || [];
+      state.after(...marks);
       acts.replaceChildren(...what.acts);
     },
     // tabs: [{ id, label, count (null for none), alert (words for what needs the person, "" for none) }]; tab: the one asked for. item: what

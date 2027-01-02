@@ -11,10 +11,11 @@ drawing: >-
   <span class="nds-row"><span class="nds-face"></span><span class="nds-grow"><span class="nds-bar nds-short"></span></span></span>
   </span>
 maturity: Alpha
-version: 0.7.0
+version: 0.8.0
 proposed:
   by: ellie
-  date: 2027-01-01
+  date: 2027-01-02
+# An opened role is docs/specs/portal-pattern/item-screen.html's (#4868), which the owner approved on 2027-01-01.
 mockup: docs/specs/portal-pattern/roles.html
 modules:
   - controllers/nereus-portal/static/roles.js
@@ -27,7 +28,7 @@ modules:
   - controllers/nereus-portal/static/data-table.js
   - controllers/nereus-portal/static/delete-several.js
   - controllers/nereus-portal/static/split.js
-  - controllers/nereus-portal/static/item-header.js
+  - controllers/nereus-portal/static/item-tabs.js
   - controllers/nereus-portal/static/stepper.js
   - controllers/nereus-portal/static/listrow.js
   - controllers/nereus-portal/static/actions.js
@@ -44,12 +45,16 @@ usage:
   states:
     - "list: on a desktop every role in a table by name (#4687), and on a phone rows, the roles made here first; a role opens at the whole width."
     - "selected: on a desktop, roles ticked in the table and Delete for them in its strip (#4688); a phone ticks none."
+    - "opened: the role in tabs joined to their panel (#4868, the pattern item-tabs): Rules first, then Bindings and Details."
+    - "built-in: a role of the platform, marked beside its name; where Delete would be its more menu says that there is none, and Details says why."
     - "own: no role made here yet, said in words."
     - "refused: who may not see the roles is told so, and whom to ask."
     - "unread: the roles were not read, said as such, with Try again."
   content:
     - "The row: the role's name, how many rules it has or that it gives everything, and how many Bindings; the table adds where it is from and where it can be given."
-    - "The item: What it allows, a rule row per rule, and Who has it, a row per Binding with who and where; both are tables on a desktop (#4689), where the access of a ticked Binding is removed from the strip. On a desktop its buttons are in the shell's row, and a Fields card has its state and facts (#4691)."
+    - "The item: three tabs, with no Overview. Rules, what it allows, a rule row per rule; Bindings, who has it, a row per Binding with who and where, counted without those that wait for approval; Details, where it is from, where it can be given and when it was made. Rules and Bindings are tables on a desktop (#4689), where the access of a ticked Binding is removed from the strip."
+    - "Its header: Edit, and the more menu with Show YAML and Delete. New binding is in the Bindings panel, and in the + on a phone."
+    - "Its Commands: see it, give it to a team, and list who has it."
     - "The rule row: the rule in a sentence, the exact rule beside it, and a warning on a rule that gives everything."
     - "New role: the form dialog (#4870), with what the role gives read back beside the form; once created, its row is marked in the list."
     - "New binding: the form dialog as tall as its form (#4871): the role searched, the person looked up by their handle and confirmed, over what it gives in a sentence. Once given, the role's row is marked 1 more Binding in the list, or the Binding's own in an opened role."
@@ -59,10 +64,11 @@ usage:
     - Say what a change reaches before the button is pressed, and how many Bindings.
     - Show the rule itself when no sentence says it whole.
     - Say the API's refusal in one short sentence of the screen's own; beside each of several deleted at once, in the API's own words.
-    - Leave an opened role one title and one way back on a phone, the top bar's.
+    - Leave an opened role one title, its header's, and one way back, the top bar's.
+    - Say why a built-in role has no Delete.
   dont:
     - Guess that a person may not give a role before the API refuses it.
     - Say that nobody has a role to who may not list every Binding.
     - Tell the platform's own roles by a name a person may use.
 follows: [refresh-and-live, navigation, messages, action-feedback, phone-sheets]
-components: [data-table, item-header, state-chip, refresh, list-row, command-button, card]
+components: [data-table, menu, form-dialog, state-chip, refresh, list-row, command-button, card]

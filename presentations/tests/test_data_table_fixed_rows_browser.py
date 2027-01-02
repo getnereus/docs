@@ -217,7 +217,7 @@ def test_a_long_list_of_an_opened_item_has_the_tones_and_the_sliders_too(still_p
   stand = roles.roles_stand(own=[roles.role(roles.LONG, "release:releases:list,get", owner=roles.node("project", roles.org.PAY))])
   stand.bindings = [roles.binding(f"b-{at:02}", roles.LONG, roles.node("project", roles.org.PAY), user=f"person-{at:02}") for at in range(30)]
   stand.publish()
-  page = roles.opened_on(still_page[0], stand, DESK, f"#/roles/{roles.LONG}")
+  page = roles.opened_on(still_page[0], stand, DESK, f"#/roles/{roles.LONG}?tab=bindings")
   holders = page.locator("#roles-holders")
   expect(holders).to_be_visible()
   expect(holders.get_by_role("button", name="Display options")).to_be_visible()

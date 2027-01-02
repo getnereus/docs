@@ -21,21 +21,28 @@ def load(name, path):
 
 contract = load("contract_browser", HERE / "test_portal_screen_contract_browser.py")
 roles = load("roles_browser", HERE / "test_roles_browser.py")
+projects = load("projects_browser", HERE / "test_projects_browser.py")
 org, baseline = roles.org, roles.baseline
 reefs = load("reef_screen_browser", HERE / "test_reef_screen_browser.py")
 still_page, portal_page, lists_page = roles.still_page, contract.portal_page, reefs.lists_page
 DESK = roles.DESK
 ITEM = "shop-checkout-incident-escalation-service-level-1"
 assert len(ITEM) == 49
-DEEP = [(org.PAY, "payments-and-settlements-of-every-region"), (org.API, "payments-partners-integration"), (org.HOOKS, "payments-partners-marketplace-integrations")]
+DEEP = [(org.PAY, "payments-and-settlements-of-every-region"), (org.API, "payments-partners-integration")]
 
 
-def deep_stand():
-  """Roles, one of 49 characters, and three Projects with long names, each under the one before, the last the active one."""
-  stand = roles.roles_stand(own=[roles.role(ITEM, "build:builds:list"), roles.role("auditor", "*:*:list,get")])
-  stand.projects.extend(org.copy.deepcopy(org.SUBPROJECTS))
+def projects_stand():
+  """The Projects, each of which the person may edit and delete."""
+  stand = roles.roles_stand()
+  stand.can.update({(verb, "projects", org.ORG): roles.YES for verb in ("apply", "delete")})
+  return stand
+
+
+def deep_stand(name=ITEM):
+  """Three Projects with long names, each under the one before, the last one, of this name, the active one and the one opened."""
+  stand = roles.roles_stand()
   for project in stand.projects:
-    project["spec"]["name"] = dict(DEEP).get(project["metadata"]["name"], project["spec"]["name"])
+    project["spec"]["name"] = {**dict(DEEP), org.HOOKS: name}.get(project["metadata"]["name"], project["spec"]["name"])
   stand.publish()
   return stand
 
@@ -43,11 +50,15 @@ def deep_stand():
 def keep(page, project, menu):
   page.evaluate("([org, project, menu]) => { localStorage.setItem('nereus.project', JSON.stringify({ [org]: project })); localStorage.setItem('nereus.menu', menu); }", [org.ORG, project, menu])
   page.reload()
-  page.locator("#roles-split:not([data-loading])").wait_for()
+  page.locator("#projects-split:not([data-loading])").wait_for()
   page.locator("#tabs[data-ready]").wait_for(state="attached")
   # Under 1000 px the menu has a choice of its own: the page's own way sets the one of this width.
   page.evaluate("(menu) => window.nereusNav.pin(menu)", menu)
   page.wait_for_function("(menu) => window.nereusNav.place() === menu && document.documentElement.dataset.menu === menu", arg=menu)
+
+
+def project_row(page, project):
+  return page.locator(f'#projects-rows a[data-id="{project}"]')
 
 
 def box(page, selector):
@@ -70,26 +81,23 @@ CROWDED = """() => {
 
 def test_an_opened_item_has_two_rows_over_it_and_one_h1(still_page):
   opened, expect = still_page
-  page = roles.opened_on(opened, roles.roles_stand(), DESK)
-  expect(page.get_by_role("heading", level=1)).to_have_text(["Roles"])
+  page = projects.opened_on(opened, projects_stand(), DESK)
+  expect(page.get_by_role("heading", level=1)).to_have_text(["Projects"])
   expect(page.locator("#shell-commands")).to_be_hidden()
   expect(page.locator("#app-back")).to_be_hidden()
-  roles.row(page, "release-manager").click()
-  expect(page.get_by_role("heading", level=1)).to_have_text(["release-manager"])
-  expect(page.locator("#app-back")).to_have_accessible_name("All Roles")
+  project_row(page, org.API).click()
+  expect(page.get_by_role("heading", level=1)).to_have_text(["payments-api"])
+  expect(page.locator("#app-back")).to_have_accessible_name("All Projects")
   # One row: the context, the way back, the path, the name, the stepper and the search, from left to right.
   pieces = [box(page, f"#{each}") for each in ("context-crumb", "app-back", "app-subtitle", "app-title", "app-step", "jump-open")]
   assert all(one["x"] + one["width"] <= two["x"] + 6 for one, two in zip(pieces, pieces[1:]))
   bar = box(page, "#app-bar")
   assert bar["height"] == pytest.approx(56, abs=1) and all(bar["y"] <= each["y"] and each["y"] + each["height"] <= bar["y"] + bar["height"] for each in pieces)
-  # The buttons start the row under it, Delete last of the role's own, and the role's own head is gone.
+  # The Project's tabs and then its buttons are the row under it, Delete last of its own.
   row = page.locator("#shell-commands .nk-bar-button:visible")
-  expect(row).to_have_text(["New binding", "Edit", "Delete", "Command"])
+  expect(row).to_have_text(["Make active", "Edit", "Delete", "Command"])
   assert box(page, "#shell-row")["y"] == pytest.approx(bar["y"] + bar["height"], abs=1)
-  assert box(page, "#shell-commands [data-act=bind]")["x"] - bar["x"] == pytest.approx(16, abs=1)
-  expect(page.locator("#roles-head")).to_be_hidden()
-  expect(page.locator("#roles-fields dt")).to_have_text(["From", "Rules", "Bindings", "Can be given"])
-  expect(page.locator("#roles-fields dd").first).to_have_text("Created here · Project payments")
+  assert box(page, "#reef-tabs")["x"] < box(page, "#shell-commands")["x"]
 
 
 # A screen, a list or an opened item, and what the page's one h1 says there: by the fixture that serves it.
@@ -134,17 +142,15 @@ def test_no_module_of_a_screen_draws_an_h1():
     "nereus-portal/static/item-tabs.js"]
 
 
-def test_a_read_that_takes_the_focused_button_leaves_the_focus_in_the_row(still_page):
-  """The next read says that the role waits for approval, so Edit goes: the focus is on the row's first button, never on nothing."""
-  opened, expect = still_page
-  stand = roles.roles_stand()
-  page = roles.opened_on(opened, stand, DESK, "#/roles/auditor")
+def test_a_read_that_takes_the_focused_button_leaves_the_focus_in_the_row(portal_page):
+  """What the screen declares next has no Edit: the focus is on the row's first button, never on nothing."""
+  opened, expect = portal_page
+  page = contract.on_fixture(opened)
+  page.evaluate(DECLARES)
   commands = page.locator("#shell-commands")
   commands.get_by_role("button", name="Edit").focus()
-  auditor = next(each for each in stand.roles if each["metadata"]["name"] == "auditor")
-  auditor["metadata"].setdefault("annotations", {})[f"{roles.ANNOTATIONS}/approval"] = "apr-2"
-  stand.publish()
-  page.locator(".nk-refresh:visible [data-act=refresh]").evaluate("(node) => node.click()")
+  page.evaluate("""document.querySelector("nereus-fixture").dispatchEvent(new CustomEvent("nereus-heading", { bubbles: true, detail: {
+    title: "trial-env-1702", back: "All requests", list: "table", commands: [{ id: "delete", label: "Delete", icon: "delete", danger: true }, { id: "command", label: "Command", icon: "terminal" }] } }))""")
   expect(commands.get_by_role("button", name="Edit")).to_have_count(0)
   expect(commands.locator("[data-act]:visible").first).to_be_focused()
 
@@ -163,9 +169,9 @@ def test_with_no_button_left_the_focus_is_on_the_way_back(portal_page):
 def test_the_search_opens_at_the_bar_s_right_and_covers_nothing(still_page, width, menu, name):
   """The field takes the place of its button; its results are as wide as it is and hang from it; the menu button and the name stay in sight."""
   opened, expect = still_page
-  page = roles.opened_on(opened, deep_stand(), (width, 900))
+  page = projects.opened_on(opened, deep_stand(name), (width, 900))
   keep(page, org.HOOKS, menu)
-  page.evaluate("(route) => { window.location.hash = route; }", f"#/roles/{name}")
+  page.evaluate("(route) => { window.location.hash = route; }", f"#/projects/projects/{org.HOOKS}")
   expect(page.locator("#app-title")).to_have_text(name)
   page.keyboard.press("Control+k")
   page.keyboard.type("sta")
@@ -186,14 +192,13 @@ def test_the_search_opens_at_the_bar_s_right_and_covers_nothing(still_page, widt
   expect(page.locator("#jump")).to_be_hidden()
 
 
-@pytest.mark.parametrize("pressed, route", [("#app-back", "#/roles"), ("#app-step [data-step=after]", None)], ids=["back", "next"])
+@pytest.mark.parametrize("pressed, route", [("#app-back", "#/projects"), ("#app-step [data-step=after]", None)], ids=["back", "next"])
 def test_a_press_beside_the_open_search_lands_where_it_was_aimed(still_page, pressed, route):
   """The bar is laid out again when the pointer is let go, not under it: a slow press on the way back or on the next item still clicks."""
   opened, expect = still_page
-  page = roles.opened_on(opened, deep_stand(), DESK)
-  keep(page, org.HOOKS, "pinned")
-  page.evaluate("() => { window.location.hash = '#/roles/auditor'; }")
-  expect(page.locator("#app-title")).to_have_text("auditor")
+  page = projects.opened_on(opened, deep_stand(), DESK)
+  project_row(page, org.API).click()
+  expect(page.locator("#app-title")).to_have_text(DEEP[1][1])
   page.keyboard.press("Control+k")
   expect(page.locator("#jump-text")).to_be_focused()
   target = page.locator(pressed)
@@ -219,24 +224,24 @@ def test_a_press_beside_the_open_search_lands_where_it_was_aimed(still_page, pre
 
 def test_an_item_s_button_opens_its_question_and_gets_the_focus_back(still_page):
   opened, expect = still_page
-  page = roles.opened_on(opened, roles.roles_stand(), DESK, "#/roles/auditor")
+  page = projects.opened_on(opened, projects_stand(), DESK, f"#/projects/projects/{org.LEDGER}")
   commands = page.locator("#shell-commands")
   commands.get_by_role("button", name="Delete").focus()
   page.keyboard.press("Enter")
-  expect(page.locator("dialog")).to_contain_text("auditor")
+  expect(page.locator("dialog")).to_contain_text("ledger")
   page.keyboard.press("Escape")
   expect(commands.get_by_role("button", name="Delete")).to_be_focused()
-  # A read draws the role again and leaves the buttons as they are.
-  page.locator("#roles .nk-refresh button, #roles [data-refresh]").first.evaluate("(node) => node.click()")
+  # A read draws the Project again and leaves the buttons as they are.
+  page.locator("#projects .nk-refresh button, #projects [data-refresh]").first.evaluate("(node) => node.click()")
   expect(commands.get_by_role("button", name="Delete")).to_be_focused()
   commands.get_by_role("button", name="Command").click()
-  expect(page.locator(".nk-cli .nk-term").last).to_contain_text("nereus authorization role get auditor")
+  expect(page.locator(".nk-cli .nk-term").last).to_contain_text("nereus project get example/payments/ledger")
   page.keyboard.press("Escape")
   expect(commands.get_by_role("button", name="Command")).to_be_focused()
-  # Back takes the buttons and the arrow with the role, and the focus goes to its name in the table.
+  # Back takes the buttons and the arrow with the Project, and the focus goes to its name in the table.
   page.locator("#app-back").focus()
   page.keyboard.press("Enter")
-  expect(roles.row(page, "auditor")).to_be_focused()
+  expect(project_row(page, org.LEDGER)).to_be_focused()
   expect(commands).to_be_hidden()
 
 
@@ -244,10 +249,10 @@ def test_an_item_s_button_opens_its_question_and_gets_the_focus_back(still_page)
 @pytest.mark.parametrize("width", [1280, 1024])
 def test_with_three_long_projects_and_a_long_name_the_menu_button_and_the_item_s_name_stay_in_sight(still_page, width, menu):
   opened, expect = still_page
-  page = roles.opened_on(opened, deep_stand(), (width, 800))
+  page = projects.opened_on(opened, deep_stand(), (width, 800))
   keep(page, org.HOOKS, menu)
   button = box(page, "#tabs .menu-pin")
-  roles.row(page, ITEM).click()
+  project_row(page, org.HOOKS).click()
   title = page.locator("#app-title")
   expect(title).to_have_text(ITEM)
   expect(title).to_have_attribute("title", ITEM)
@@ -256,8 +261,8 @@ def test_with_three_long_projects_and_a_long_name_the_menu_button_and_the_item_s
   expect(page.locator('#context-crumb [data-kind="parent"]:visible')).to_have_count(0)
   expect(page.locator('#context-crumb [data-kind="fold"]')).to_have_attribute("title", f"{DEEP[0][1]} / {DEEP[1][1]}")
   page.wait_for_function(f"() => ({CROWDED})().length === 0")
-  # Enough of the name to tell it.
-  page.wait_for_function("() => document.getElementById('app-title').getBoundingClientRect().width >= 160")
+  # Enough of the name to tell it; a Project's path and its mark leave it less beside a pinned menu at 1024 px.
+  page.wait_for_function("(room) => document.getElementById('app-title').getBoundingClientRect().width >= room", arg=96 if (width, menu) == (1024, "pinned") else 160)
   cut = title.evaluate("(node) => node.scrollWidth > node.clientWidth")
   if cut:
     # The path went before the name.
@@ -291,12 +296,12 @@ def test_the_bar_says_all_of_it_again_when_there_is_room(still_page):
 
 def test_the_keyboard_s_path_follows_the_two_rows(still_page):
   opened, expect = still_page
-  page = roles.opened_on(opened, roles.roles_stand(), DESK, "#/roles/release-manager")
+  page = projects.opened_on(opened, projects_stand(), DESK, f"#/projects/projects/{org.API}")
   expect(page.locator("#menu-account")).to_be_visible()
   stops = baseline.tabbed(page)
   baseline.assert_focus_shows(stops)
   over = [stop for stop in stops if stop["x"] > 244 and stop["y"] < 100]
-  assert [(stop["y"] > 56, stop["x"]) for stop in over] == sorted((stop["y"] > 56, stop["x"]) for stop in over), over
+  assert [(stop["y"] >= 56, stop["x"]) for stop in over] == sorted((stop["y"] >= 56, stop["x"]) for stop in over), over
   baseline.keys_in_order(stops, "button kind=org", "app-back", "jump-open", "menu-account")
   assert len(over) >= 9, over
 
@@ -340,18 +345,18 @@ def test_a_screen_s_buttons_come_after_its_tabs_and_a_line_on_every_tab(portal_p
 
 def test_under_840_px_the_shell_is_as_it_was(still_page):
   opened, expect = still_page
-  page = roles.opened_on(opened, roles.roles_stand(), (839, 900), "#/roles/release-manager")
+  page = projects.opened_on(opened, projects_stand(), (839, 900), f"#/projects/projects/{org.API}")
   path, head = box(page, "#app-path"), box(page, "#app-head")
   assert path["height"] == pytest.approx(48, abs=1) and head["y"] == pytest.approx(path["y"] + 48, abs=1) and head["height"] == pytest.approx(56, abs=1)
   expect(page.locator("#shell-commands")).to_be_hidden()
-  expect(page.locator("#roles-one .nk-item-bar")).to_be_visible()
+  expect(page.locator("#projects-one .nk-item-bar")).to_be_visible()
   # Nothing is shortened there: the attribute itself is not on the bar.
   expect(page.locator("#app-bar")).to_have_count(1)
   expect(page.locator("#app-bar[data-short]")).to_have_count(0)
-  # One pixel more, and it is the desktop's: the same role, its buttons in the shell's row.
+  # One pixel more, and it is the desktop's: the same Project, its buttons in the shell's row.
   page.set_viewport_size({"width": 840, "height": 900})
   page.evaluate("window.nereusNav.pin('away')")
   expect(page.locator("#shell-commands")).to_be_visible()
-  expect(page.locator("#roles-one .nk-item-bar")).to_be_hidden()
+  expect(page.locator("#projects-one .nk-item-bar")).to_be_hidden()
   expect(page.locator("#app-bar[data-short]")).to_have_count(1)
   assert box(page, "#app-bar")["height"] == pytest.approx(56, abs=1)

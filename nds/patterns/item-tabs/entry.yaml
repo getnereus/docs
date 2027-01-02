@@ -13,16 +13,17 @@ drawing: >-
   <span class="nds-box nds-pad"><span class="nds-bar nds-long"></span><span class="nds-bar nds-short"></span></span>
   </span>
 maturity: Alpha
-version: 0.2.0
+version: 0.3.0
 proposed:
   by: ellie
-  date: 2027-01-01
+  date: 2027-01-02
 mockup: docs/specs/portal-pattern/item-screen.html
 modules:
   - controllers/nereus-portal/static/item-tabs.js
   - controllers/nereus-portal/static/item-top.js
   - controllers/nereus-portal/static/item-levels.js
   - controllers/nereus-portal/static/reef-screen.js
+  - controllers/nereus-portal/static/roles.js
   - controllers/nereus-portal/static/reef-read.js
   - controllers/nereus-portal/static/room-latest.js
   - controllers/nereus-portal/static/state.js
@@ -48,6 +49,8 @@ usage:
     - "empty: it is Ready and nothing uses it yet, said only once what would tell was read."
     - "refreshing: the icon turns and its name says Refreshing; the time of the last read is beside it on a phone and in the status line on a desktop."
   content:
+    - "A kind opened for one thing has no Overview: a Role starts at its Rules (#4868)."
+    - "What the item is beyond its state, such as Built in, is a mark beside its name; an action that it never has is said in the more menu, in its place, and why in Details."
     - "Overview first and Details last; between them one tab for each thing the item holds, counted when the count was read."
     - "Commands: a title, a line, the command with a comment before it and an option a line, and Copy, which leaves the comment out."
     - "Commands opens in the large dialog of a New screen (form-dialog), in the middle of the screen: Close, Commands and the item's name, the commands one under the other, and no foot. On a phone, a panel over most of the screen, Close at its right."

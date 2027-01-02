@@ -2,18 +2,17 @@
 // the menu's Work area for who may list the roles.
 //
 // A Split of one pane (#4687): the roles made here and the platform's own, each with its rules and its Bindings counted, in the NDS's
-// data table on a desktop (data-table.js) and in rows on a phone; and a role opened at the whole width, with its
-// rules in words beside the exact rule (role-rules.js), and one row per Binding. On a phone an opened role has the top bar's
-// title and way back alone, as Your profile. Its writes are role-form.js's and
-// binding-form.js's; a button shows to who can-i says may press it.
+// data table on a desktop (data-table.js) and in rows on a phone; and a role opened at the whole width in tabs joined to their
+// panel (#4868, item-tabs.js): Rules, each in words beside the exact rule (role-rules.js), Bindings, one row each, and Details.
+// Its writes are role-form.js's and binding-form.js's; a button shows to who can-i says may press it.
 //
 // The API answers what the person may read (GET /v1/authorization/roles, one check per role), so a list may be a part of what
 // there is: the screen says "nobody has it" only to who may list every Binding. Every text through textContent.
 
 import { dataTable } from "./data-table.js";
 import { dotted, rowsFilter, writeLine } from "./table-filter.js";
-import { landed } from "./form-dialog.js";
-import { itemHeader } from "./item-header.js";
+import { commandsDialog, landed } from "./form-dialog.js";
+import { blockOf, itemTabs, pairsOf, panelHead } from "./item-tabs.js";
 import { released, swipeList, swipeRow } from "./listrow.js";
 import { CHECK_FOR, asked, sayHeld } from "./onboard.js";
 import { nextRow } from "./project-delete.js";
@@ -22,8 +21,8 @@ import { keepFocus, lost } from "./refresh.js";
 import { BINDINGS, NAME, ROLES, bindingsOf, cap, everything, exact, placeWords, placesOf, question, reachOf, rightNode, rightsOf, rolesOf, ruleRow, ruleWords, whoOf } from "./role-rules.js";
 import { stateChip } from "./state.js";
 import { stepperIn } from "./stepper.js";
-import { bindSheet, removeBinding, textOf as bindWords, within } from "./binding-form.js";
-import { deleteRole, deleteRoles, roleSheet, textOf as formWords } from "./role-form.js";
+import { bindSheet, createCommand as bindCommand, removeBinding, textOf as bindWords, within } from "./binding-form.js";
+import { deleteRole, deleteRoles, roleSheet, textOf as formWords, yamlOf } from "./role-form.js";
 import { shellWord, textOf as teamWords } from "./teams.js";
 
 const ORGANIZATIONS = "/v1/tenancy/organizations";
@@ -32,21 +31,26 @@ const USERS = "/v1/core/users";
 const EVERY = 30;
 // The Bindings of an opened role drawn before "Show all".
 const MOST = 20;
-// The width of the pane from which the Fields card stands beside the others, as kit.css draws it.
+// The width of the pane from which its tabs have a desktop's measures, as kit.css draws them.
 const ROOMY = 760;
+// The tabs of an opened role, by their id in its address; the first has none.
+const [RULES, HOLDERS, DETAILS] = ["rules", "bindings", "details"];
 
 const TEXTS = {
   en: {
-    roles: "Roles", list: "The roles", item: "The chosen role", widen: "Hide the list", narrow: "Show the list", close: "Close", allRoles: "All Roles",
+    roles: "Roles", list: "The roles", item: "The chosen role", widen: "Hide the list", narrow: "Show the list", allRoles: "All Roles",
     noMatch: "No role matches the filter.",
     groupOwn: "Created here", groupPlatform: "From the platform", noOwn: "No role of your own yet.", platformHidden: "You may not see the platform's roles.",
     reach: { all: "gives everything", allButConnect: "gives everything but connect" }, ruleCount: (n) => `${n} ${n === 1 ? "rule" : "rules"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "nobody has it", waitShort: (n) => `${n} ${n === 1 ? "waits" : "wait"}`, waitCount: (n) => `${n} ${n === 1 ? "waits" : "wait"} for approval`,
     colName: "Name", colFrom: "From", colGives: "Gives", colBindings: "Bindings", colPlace: "Can be given", fromOwn: "Created here", fromPlatform: "The platform", everything: "Everything", everythingButConnect: "Everything but connect",
     builtIn: "Built in", waits: "Waits for approval", notFound: "Not found",
-    lineOwn: (place) => `Created here · ${place}`, lineLocked: "Built in · it never changes", lineEditable: "Built in · it may be edited",
+    comesWith: "It comes with Nereus", neverChange: "They never change", mayChange: "May be edited", created: "Created",
+    whyNoDelete: "Why it has no Delete", builtInWhy: "A built-in role is part of every Nereus: what is given with it would stop working.", noDelete: "No Delete: it is built in",
     things: (n) => `${n} ${n === 1 ? "role" : "roles"}`, notDeleted: "Not deleted", removeMany: (n) => `Delete ${n} ${n === 1 ? "role" : "roles"}`,
     able: (n, all) => (n ? `${n} of ${all} can be deleted` : all === 1 ? "you cannot delete it here" : "you cannot delete any of them here"),
-    factRules: "Rules", factBindings: "Bindings", factGiven: "Can be given", factState: "State", fields: "Fields", command: "Command", anywhere: "Anywhere",
+    tabRules: "Rules", tabBindings: "Bindings", tabDetails: "Details", anywhere: "Anywhere",
+    acts: "More actions", yaml: "Show YAML", code: { showYaml: "Show YAML", asCode: "{name} as code", view: "What to show", yaml: "The YAML" }, yamlHint: "The role, as the CLI takes it.", commands: "Commands",
+    see: { title: "See it", line: "Its rules, one line each.", comment: "The role and what it allows" }, give: { title: "Give it to a team", line: "What New binding does, from a terminal.", comment: "A Binding gives the role to a team" }, who: { title: "List who has it", line: "What the Bindings tab shows.", comment: "Every Binding of the role" },
     colAllows: "In words", colRule: "Rule", colWho: "Who", colWhere: "Where", oneByOne: "remove access from one at a time", mayNotRemove: "you cannot remove it here",
     allows: "What it allows", noRule: "It allows nothing.", holders: "Who has it", nobody: "Nobody has it yet.", nobodySeen: "Nobody you can see has it.", showAll: "Show all",
     bindingsUnread: "Who has it could not be read.", newRole: "New role", fresh: "new", oneMore: "1 more Binding", openIt: "Open", mayNot: { what: "You cannot create a role here", why: "You may not create roles in this place.", next: "Ask an administrator." }, notKnown: { what: "New role did not open", why: "Whether you may create a role here could not be checked." }, tryAgain: "Try again", more: "More", edit: "Edit", remove: "Delete",
@@ -56,16 +60,19 @@ const TEXTS = {
     unreadTitle: "The roles could not be read", unreadLine: "The platform did not answer.", again: "Try again", endedLine: "Your session ended.", signinAgain: "Sign in again",
   },
   "pt-BR": {
-    roles: "Papéis", list: "Os papéis", item: "O papel escolhido", widen: "Esconder a lista", narrow: "Mostrar a lista", close: "Fechar", allRoles: "Todos os Papéis",
+    roles: "Papéis", list: "Os papéis", item: "O papel escolhido", widen: "Esconder a lista", narrow: "Mostrar a lista", allRoles: "Todos os Papéis",
     noMatch: "Nenhum papel passa pelo filtro.",
     groupOwn: "Criados aqui", groupPlatform: "Da plataforma", noOwn: "Nenhum papel seu ainda.", platformHidden: "Você não pode ver os papéis da plataforma.",
     reach: { all: "dá tudo", allButConnect: "dá tudo, menos conectar" }, ruleCount: (n) => `${n} ${n === 1 ? "regra" : "regras"}`, bindingCount: (n) => `${n} ${n === 1 ? "Binding" : "Bindings"}`, nobodyShort: "ninguém tem", waitShort: (n) => `${n} ${n === 1 ? "espera" : "esperam"}`, waitCount: (n) => `${n} ${n === 1 ? "espera" : "esperam"} aprovação`,
     colName: "Nome", colFrom: "Origem", colGives: "Dá", colBindings: "Bindings", colPlace: "Pode ser dado", fromOwn: "Criado aqui", fromPlatform: "A plataforma", everything: "Tudo", everythingButConnect: "Tudo, menos conectar",
     builtIn: "Da plataforma", waits: "Espera aprovação", notFound: "Não encontrado",
-    lineOwn: (place) => `Criado aqui · ${place}`, lineLocked: "Da plataforma · nunca muda", lineEditable: "Da plataforma · pode ser editado",
+    comesWith: "Vem com o Nereus", neverChange: "Nunca mudam", mayChange: "Podem ser editadas", created: "Criado",
+    whyNoDelete: "Por que não tem Apagar", builtInWhy: "Um papel da plataforma faz parte de todo Nereus: o que é dado com ele deixaria de funcionar.", noDelete: "Sem Apagar: é da plataforma",
     things: (n) => `${n} ${n === 1 ? "papel" : "papéis"}`, notDeleted: "Não apagado", removeMany: (n) => `Apagar ${n} ${n === 1 ? "papel" : "papéis"}`,
     able: (n, all) => (n ? `${n} de ${all} ${n === 1 ? "pode" : "podem"} ser ${n === 1 ? "apagado" : "apagados"}` : all === 1 ? "você não pode apagá-lo aqui" : "você não pode apagar nenhum deles aqui"),
-    factRules: "Regras", factBindings: "Bindings", factGiven: "Pode ser dado", factState: "Estado", fields: "Campos", command: "Comando", anywhere: "Em qualquer lugar",
+    tabRules: "Regras", tabBindings: "Bindings", tabDetails: "Detalhes", anywhere: "Em qualquer lugar",
+    acts: "Mais ações", yaml: "Mostrar o YAML", code: { showYaml: "Mostrar o YAML", asCode: "{name} como código", view: "O que mostrar", yaml: "O YAML" }, yamlHint: "O papel, como a CLI o recebe.", commands: "Comandos",
+    see: { title: "Ver o papel", line: "Suas regras, uma por linha.", comment: "O papel e o que ele permite" }, give: { title: "Dar a um time", line: "O que Novo Binding faz, de um terminal.", comment: "Um Binding dá o papel a um time" }, who: { title: "Listar quem tem", line: "O que a aba Bindings mostra.", comment: "Todos os Bindings do papel" },
     colAllows: "Em palavras", colRule: "Regra", colWho: "Quem", colWhere: "Onde", oneByOne: "tire o acesso de um por vez", mayNotRemove: "você não pode tirá-lo aqui",
     allows: "O que permite", noRule: "Não permite nada.", holders: "Quem tem", nobody: "Ninguém tem ainda.", nobodySeen: "Ninguém que você possa ver o tem.", showAll: "Mostrar todos",
     bindingsUnread: "Não foi possível ler quem o tem.", newRole: "Novo papel", fresh: "novo", oneMore: "1 Binding a mais", openIt: "Abrir", mayNot: { what: "Você não pode criar um papel aqui", why: "Você não pode criar papéis neste lugar.", next: "Peça a um administrador." }, notKnown: { what: "Novo papel não abriu", why: "Não foi possível verificar se você pode criar um papel aqui." }, tryAgain: "Tentar de novo", more: "Mais", edit: "Editar", remove: "Apagar",
@@ -79,11 +86,17 @@ const TEXTS = {
 export const textOf = (lang) => (Object.hasOwn(TEXTS, lang) ? TEXTS[lang] : TEXTS.en);
 
 export function routeOf(hash) {
-  const found = /^#\/roles(?:\/([^/]*?))?\/?(\?new)?$/.exec(typeof hash === "string" ? hash : "");
-  return found && { role: found[1] && NAME.test(found[1]) ? found[1] : null, ...(found[2] && !found[1] ? { making: true } : {}) };
+  const [path, query = ""] = (typeof hash === "string" ? hash : "").split("?");
+  const found = /^#\/roles(?:\/([^/]*))?\/?$/.exec(path);
+  const role = found && found[1] && NAME.test(found[1]) ? found[1] : null;
+  // What the query says that the screen does not know is left out, as in a Reef's address (reef-screen.js's placeOf).
+  const tab = /^[a-z]+$/.exec(new URLSearchParams(query).get("tab") || "");
+  return found && { role, ...(query === "new" && !found[1] ? { making: true } : {}), ...(role && tab ? { tab: tab[0] } : {}) };
 }
-export const hashOf = (role) => (role ? `#/roles/${role}` : "#/roles");
+// tab: one of an opened role's; its first is in no address.
+export const hashOf = (role, tab = "") => (role ? `#/roles/${role}${tab && tab !== RULES ? `?tab=${tab}` : ""}` : "#/roles");
 export const getCommand = (role) => `nereus authorization role get ${shellWord(role)}`;
+export const holdersCommand = (role) => `nereus authorization binding list --role ${shellWord(role)}`;
 
 // Whether the person may list the roles, at the installation or at one of their Organizations: true, false, or null when nobody
 // answered.
@@ -132,7 +145,7 @@ export function rolesScreen(deps) {
     return node;
   };
   const state = {
-    role: null, roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, all: null, kinds: null, asking: false, writing: false, fresh: null, given: null, making: false,
+    role: null, tab: "", roles: null, bindings: null, teams: null, users: null, places: placesOf([], []), refused: false, loaded: false, gen: 0, all: null, kinds: null, asking: false, writing: false, fresh: null, given: null, making: false,
     live: { updated: null, reading: false, failed: false },
   };
   let pick = null;
@@ -153,15 +166,11 @@ export function rolesScreen(deps) {
   list.append(head, rows);
   const one = h("section", "nk-pane-item");
   one.id = "roles-one";
-  const header = itemHeader(doc, {
-    icon: deps.icon, tags: "teams-tags",
-    ids: { head: "roles-head", name: "roles-name", line: "roles-line", facts: "roles-facts", back: "roles-back", close: "roles-close" },
-  });
+  const tabs = itemTabs(doc, { ids: "roles-item", picked: (id) => tabTo(id) });
   const body = h("div", "nk-item-body");
-  const main = h("div", "nk-item-main");
-  main.id = "roles-main";
-  body.append(main);
-  one.append(header.head, header.bar, body);
+  body.id = "roles-main";
+  body.append(...tabs.nodes);
+  one.append(body);
   frameNode.append(list, one);
   // The roles on a desktop: what each column says, and what it sorts by.
   const table = dataTable(doc, {
@@ -217,8 +226,7 @@ export function rolesScreen(deps) {
   // What takes the focus when the row that had it is gone.
   const headOf = () => (frame.table() ? table.rest() : filter);
 
-  // Beside the role's cards or over them, by the pane's own width: the Fields card is written where it is seen.
-  split.measure(one, [ROOMY], () => pick && frame.table() && draw());
+  split.measure(one, [ROOMY]);
 
   // The table as it is stays in the browser's entry (#4689, NDS NV7), for a reload; within the page it is the table's own.
   const keepTable = () => {
@@ -240,6 +248,15 @@ export function rolesScreen(deps) {
       draw();
     } else {
       view.location.hash = hash;
+    }
+  };
+  // A tab of the opened role takes the address's place: a link to it opens it, and Back leaves the role, not the tab.
+  const tabTo = (id) => {
+    state.tab = id;
+    if (pick && !section.hidden) {
+      view.history.replaceState(view.history.state, "", hashOf(pick.name, id));
+      // The + is the open tab's.
+      changed();
     }
   };
   // A role is a screen of its own (#4687): leaving it is the way back to its list, never one more step ahead of it.
@@ -315,8 +332,8 @@ export function rolesScreen(deps) {
     }
     const now = doc.activeElement;
     if (!section.hidden && (!now || now === doc.body)) {
-      const act = from && from.dataset.role;
-      const next = [from, act && one.querySelector(`[data-role="${CSS.escape(act)}"]`), pick && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(pick.name)}"]`), headOf()].find((each) => each && each.isConnected && each.getClientRects().length);
+      const act = from && (from.dataset.role ? `[data-role="${CSS.escape(from.dataset.role)}"]` : from.dataset.act ? `[data-act="${CSS.escape(from.dataset.act)}"]` : "");
+      const next = [from, act && one.querySelector(act), pick && rows.querySelector(`[data-kind="role"][data-id="${CSS.escape(pick.name)}"]`), headOf()].find((each) => each && each.isConnected && each.getClientRects().length);
       if (next) {
         next.focus({ preventScroll: true });
       }
@@ -331,7 +348,7 @@ export function rolesScreen(deps) {
       }
     }
   };
-  const opened = (name) => go(hashOf(name));
+  const opened = (name, tab) => go(hashOf(name, tab));
   const newRole = (from) => writing(from, async () => {
     // Where the person is, when they may there; a wider place is theirs to pick.
     const start = startsFor("roles").at(-1) || null;
@@ -531,7 +548,7 @@ export function rolesScreen(deps) {
     state.fresh = inside ? null : given.role;
     state.given = given.name;
     await landed(anchor(null), {
-      said: words.ends.give(given.role, given.who).saved.join(""), ...(inside === given.role ? {} : { action: t().openIt }), open: () => opened(given.role), read: load(),
+      said: words.ends.give(given.role, given.who).saved.join(""), ...(inside === given.role ? {} : { action: t().openIt }), open: () => opened(given.role, HOLDERS), read: load(),
       stays: () => !section.hidden && view.location.hash === left && Boolean(roleOf(given.role)),
       row: () => (!inside ? listedRow(given.role) : inside === given.role ? holderOf(roleOf(given.role), given.name) : null),
     });
@@ -590,10 +607,29 @@ export function rolesScreen(deps) {
       newBinding(role, from);
     } else if (id === "new") {
       newRole(from);
-    } else if (id === "command") {
-      kit.commandModal(from, getCommand(role.name), cli());
+    } else if (id === "more") {
+      moreOf(role, from);
+    } else if (id === "yaml") {
+      const words = t();
+      kit.commandModal(from, getCommand(role.name), { ...cli(), ...words.code }, { yaml: { name: role.name, file: `${role.name}.yaml`, text: yamlOf("Role", role.name, role.spec), hint: words.yamlHint }, view: "yaml" });
     }
   };
+  // What else may be done to the opened role: a built-in one says why Delete is not there.
+  const moreOf = async (role, from) => {
+    const words = t();
+    const removes = actionsOf(role, words).filter((each) => each.id === "delete");
+    const picked = await kit.menu(from, [[{ id: "yaml", label: words.yaml, icon: "code" }], role.platform ? [{ id: "kept", label: words.noDelete, icon: "lock", note: true }] : removes]);
+    if (picked && pick && pick.name === role.name) {
+      run(picked, pick, from.isConnected ? from : one.querySelector('[data-role="more"]'));
+    }
+  };
+  // The role's commands, for the top bar's Commands. Who gets it is the person's to write, and so is where, but for a role with a place of its own: with
+  // none written it would be given on the whole instance.
+  const commandsOf = (role, words) => [
+    { ...words.see, command: getCommand(role.name) },
+    { ...words.give, command: `${bindCommand("<name>", { role: role.name, owner: role.owner })}${role.owner ? "" : " --project <project>"}` },
+    { ...words.who, command: holdersCommand(role.name) },
+  ];
 
   // ---- Reading. A list that fails keeps the one on screen (#3510, NDS RL3 and RL5).
   async function load({ skeleton = false, person = false } = {}) {
@@ -728,21 +764,15 @@ export function rolesScreen(deps) {
     swipeList(rows).hint("roles");
   }
 
-  const fact = (label, value) => {
-    const box = h("div");
-    box.append(h("dt", "", label), h("dd", "", value));
-    return box;
-  };
-  const card = (id, title, count, ...children) => {
-    const node = h("section", "nk-card role-card");
+  // A panel's own list, by the id its tests and its focus find it by.
+  const partOf = (id, ...children) => {
+    const node = h("div");
     node.id = `roles-${id}`;
-    const titled = h("h3", "nk-card-title", title);
-    titled.append(...(count === null ? [] : [h("small", "", String(count))]));
-    node.append(titled, ...children);
+    node.append(...children);
     return node;
   };
 
-  function rulesCard(role, words) {
+  function rulesPart(role, words) {
     let rules;
     if (frame.table()) {
       const { rules: listed } = ownOf(role);
@@ -754,10 +784,10 @@ export function rolesScreen(deps) {
     }
     const hint = [];
     if (role.locked && startsFor("roles").length) {
-      hint.push(h("p", "role-card-foot", words.lockedHint));
+      hint.push(h("p", "role-foot", words.lockedHint));
       hint[0].append(button("nk-button", words.newRole, { variant: "text", role: "new" }));
     }
-    return card("allows", words.allows, null, role.rules.length ? rules : h("p", "role-none", words.noRule), ...hint);
+    return partOf("allows", role.rules.length ? rules : h("p", "role-none", words.noRule), ...hint);
   }
 
   // What a Binding's name wears: that it waits, and that who has it is gone.
@@ -803,92 +833,95 @@ export function rolesScreen(deps) {
     return item;
   }
 
-  function holdersCard(role, words) {
+  function holdersPart(role, words) {
     if (!state.bindings) {
-      return card("holders", words.holders, null, h("p", "role-none", words.bindingsUnread));
+      return partOf("holders", h("p", "role-none", words.bindingsUnread));
     }
     const held = heldBy(role);
     if (!held.length) {
-      return card("holders", words.holders, null, h("p", "role-none", may("list", "bindings") ? words.nobody : words.nobodySeen));
+      return partOf("holders", h("p", "role-none", may("list", "bindings") ? words.nobody : words.nobodySeen));
     }
-    const waiting = held.length - givenBy(role);
-    const count = [givenBy(role) || "", waiting ? words.waitCount(waiting) : ""].filter(Boolean).join(" · ");
     if (frame.table()) {
       const { holders: listed } = ownOf(role);
       listed.draw({ items: held, fresh: state.given, label: words.holders });
-      return card("holders", words.holders, count, listed.node);
+      return partOf("holders", listed.node);
     }
     const shown = state.all === role.name ? held : held.slice(0, MOST);
     const holders = h("ul", "nk-list role-holders");
     holders.append(...shown.map((binding) => holderRow(binding, words)));
-    return card("holders", words.holders, count, holders, ...(shown.length < held.length ? [button("nk-button", words.showAll, { variant: "text", role: "all" })] : []));
+    return partOf("holders", holders, ...(shown.length < held.length ? [button("nk-button", words.showAll, { variant: "text", role: "all" })] : []));
   }
 
-  const lineOf = (role, words) => (role.locked ? words.lineLocked : role.platform ? words.lineEditable : words.lineOwn(placed(role.owner).title));
+  // What the role is, and of a built-in one why nothing deletes it.
+  function detailsOf(role, words) {
+    const made = new Date(role.created);
+    return [
+      pairsOf(doc, [
+        role.platform ? { label: words.colFrom, value: words.builtIn, line: words.comesWith } : { label: words.colFrom, value: words.fromOwn, line: role.owner ? placed(role.owner).title : "" },
+        { label: words.colPlace, value: role.owner ? cap(placed(role.owner).below) : words.anywhere },
+        ...(role.platform ? [{ label: words.tabRules, value: role.locked ? words.neverChange : words.mayChange }] : []),
+        ...(Number.isNaN(made.getTime()) ? [] : [{ label: words.created, value: made.toLocaleDateString(deps.lang(), { day: "numeric", month: "short", year: "numeric" }) }]),
+      ]),
+      ...(role.platform ? [blockOf(doc, words.whyNoDelete, null, h("p", "", words.builtInWhy))] : []),
+    ];
+  }
+
+  // New binding, in the panel of the Bindings; where there is no room it is the shell's + (declared).
+  const gives = (role) => ({ id: "binding", label: bindWords(deps.lang()).newBinding, icon: "person-add", run: (from) => newBinding(role, from) });
+
+  // The header's name, marks and buttons, drawn again only when one changed: a button may have a menu or a form open, which gives it the focus back.
+  let headed = "";
+  function drawHead(role, words) {
+    const edit = actionsOf(role, words).find((each) => each.id === "edit");
+    const now = JSON.stringify([role.name, role.held, role.platform, Boolean(edit), deps.lang()]);
+    if (now === headed) {
+      return;
+    }
+    headed = now;
+    const named = (node, label, ...inside) => {
+      node.title = label;
+      node.setAttribute("aria-label", label);
+      node.append(...inside);
+      return node;
+    };
+    const more = named(button("nk-icon-action", null, { role: "more" }), words.acts, deps.icon("more"));
+    more.setAttribute("aria-haspopup", "menu");
+    tabs.head({
+      name: role.name, state: role.held ? { key: "waiting", word: words.waits } : null,
+      marks: role.platform ? [h("span", "nk-itab-mark", words.builtIn)] : [],
+      acts: [...(edit ? [named(button("nk-button nk-itab-edit", null, { role: "edit" }), edit.label, deps.icon("edit"), h("span", "", edit.label))] : []), more],
+    });
+    one.querySelector(".nk-itab-mark")?.prepend(deps.icon("lock"));
+  }
 
   function drawItem(words) {
     one.setAttribute("aria-label", words.item);
-    header.say({ close: words.close, back: words.allRoles });
-    // On a phone the top bar has the role's name, its line and the way back: app.css leaves them out of this head there, which
-    // keeps the marks and the facts, and is a title no more.
-    // On a desktop the role is a screen of its own (#4691): the top bar names it, the row under it has its buttons, and what it is
-    // is a card. On a phone its head is all of it.
-    const own = frame.table();
-    header.head.hidden = !pick || own;
+    one.toggleAttribute("data-tabs", Boolean(pick));
     body.hidden = !pick;
     if (!pick) {
-      for (const node of [main, header.tile, header.name, header.tags, header.line, header.facts]) {
-        node.replaceChildren();
-      }
       return;
     }
     const role = pick;
-    header.tile.replaceChildren(roleIcon(role));
-    header.name.textContent = role.name;
-    const facts = [
-      fact(words.factRules, String(role.rules.length)), ...(state.bindings ? [fact(words.factBindings, String(givenBy(role)))] : []), fact(words.factGiven, role.owner ? cap(placed(role.owner).below) : words.anywhere),
-    ];
-    main.className = own ? "nk-subjects" : "nk-item-main";
-    body.classList.toggle("nk-subjects-body", own);
-    header.facts.className = own ? "nk-about" : "nk-facts";
-    header.tags.replaceChildren(...(role.platform ? [h("span", "projects-active", words.builtIn)] : []), ...(role.held ? [heldChip(words)] : []));
-    header.top.toggleAttribute("data-bare", !role.platform && !role.held);
-    header.title.setAttribute("role", "presentation");
-    header.line.textContent = lineOf(role, words);
-    if (own) {
-      const from = fact(words.colFrom, lineOf(role, words));
-      from.className = "nk-about-wide";
-      const waits = role.held ? [fact(words.factState, "")] : [];
-      waits.forEach((each) => each.lastChild.append(heldChip(words)));
-      header.facts.replaceChildren(...waits, from, ...facts);
-    } else {
-      header.facts.replaceChildren(...facts);
-      header.head.append(header.facts);
+    drawHead(role, words);
+    const given = state.bindings ? givenBy(role) : null;
+    const waiting = heldBy(role).length - (given || 0);
+    const all = [{ id: RULES, label: words.tabRules, count: role.rules.length }, { id: HOLDERS, label: words.tabBindings, count: given }, { id: DETAILS, label: words.tabDetails, count: null }];
+    tabs.draw({ tabs: all, tab: state.tab, item: JSON.stringify([role.name, role.made]) });
+    if (state.tab && !all.some((each) => each.id === state.tab)) {
+      tabTo(RULES);
     }
-    const acts = actionsOf(role, words);
-    const barOf = (wanted) => acts.filter(wanted).map((each) => {
-      const node = button("nk-button", each.label, { role: each.id, icon: each.icon, ...(each.id === "bind" ? { variant: "filled" } : {}) });
-      node.toggleAttribute("data-danger", Boolean(each.danger));
-      return node;
-    });
     // Said only once can-i answered everything: a no on its way is no answer.
-    const readOnly = !acts.length && !role.locked && !(role.held && may("apply", "roles", role.owner)) && !startsFor("roles").length && !state.asking;
+    const readOnly = !actionsOf(role, words).length && !role.locked && !(role.held && may("apply", "roles", role.owner)) && !startsFor("roles").length && !state.asking;
     const note = h("p", "nk-notice role-note", words.readOnly);
     note.dataset.tone = "neutral";
-    header.act({ item: role.name, primary: barOf((each) => each.id === "bind"), secondary: barOf((each) => each.id !== "bind"), command: kit.commandButton(doc, getCommand(role.name), { compact: true, words: cli() }) });
+    const give = panelHead(doc, [words.holders, ...(waiting ? [words.waitCount(waiting)] : [])].join(" · "), frame.table() && mayBind(role) ? gives(role) : null);
+    give.querySelector("button")?.setAttribute("data-variant", "filled");
     const at = doc.activeElement;
-    const cards = [...(readOnly ? [note] : []), rulesCard(role, words), holdersCard(role, words)];
-    if (own) {
-      const lead = h("div", "nk-subjects-lead");
-      lead.append(...cards);
-      const side = h("div", "nk-subjects-side");
-      side.append(card("fields", words.fields, null, header.facts));
-      main.replaceChildren(...(one.dataset.width ? [lead, side] : [side, lead]));
-    } else {
-      main.replaceChildren(...cards);
-    }
+    tabs.panel(RULES).replaceChildren(...(readOnly ? [note] : []), panelHead(doc, words.allows, null), rulesPart(role, words));
+    tabs.panel(HOLDERS).replaceChildren(give, holdersPart(role, words));
+    tabs.panel(DETAILS).replaceChildren(...detailsOf(role, words));
     // The tables are the same ones, taken out and put back: what had the focus in one has it again.
-    if (at !== doc.activeElement && main.contains(at)) {
+    if (at !== doc.activeElement && body.contains(at)) {
       at.focus({ preventScroll: true });
     }
   }
@@ -932,9 +965,8 @@ export function rolesScreen(deps) {
       frame.set({ chosen: Boolean(pick) });
       drawList(words);
       drawItem(words);
-      // The item before or after: read from its top.
+      // The item before or after.
       if (left && pick && left.name !== pick.name) {
-        one.scrollTop = 0;
         split.settle(one);
       }
       // The shell draws the role's name, its way back and its buttons, and takes them away.
@@ -1001,6 +1033,7 @@ export function rolesScreen(deps) {
     refresh: () => (state.live.reading ? Promise.resolve() : load({ person: true })),
     open(route) {
       state.role = route.role;
+      state.tab = route.tab || "";
       if (route.role) {
         state.fresh = state.given = null;
       }
@@ -1018,20 +1051,20 @@ export function rolesScreen(deps) {
     redraw: () => !section.hidden && draw(),
     declared() {
       return {
-        title: pick ? pick.name : "", line: pick && !frame.table() ? lineOf(pick, t()) : "", back: pick && frame.table() ? t().allRoles : "", arrow: Boolean(pick), tabs: [], tab: "",
+        title: pick ? pick.name : "", line: "", back: pick ? t().allRoles : "", arrow: Boolean(pick), tabs: [], tab: "",
+        // An opened role has its name and its buttons in its own header; the bar has the list's name, refresh and Commands.
+        item: pick ? { kind: t().roles, commands: true } : null,
         // The shell leaves its + out over a table (#4690), which draws the same actions.
         list: frame.table() ? "table" : "rows",
-        // An opened role has its own bar, and on a phone the + would cover its rows' buttons.
-        actions: pick ? [] : makes(),
+        // In an opened role the + is the Bindings', where the panel has no button for it.
+        actions: !pick ? makes() : tabs.at() === HOLDERS && !frame.table() && mayBind(pick) ? [gives(pick)] : [],
         live: { ...state.live, on: deps.polls(), every: EVERY },
         stepper: pick && frame.table() ? stepperIn(table.ids(), pick.name, hashOf) : null,
-        commands: pick && frame.table() ? [...actionsOf(pick, t()).sort((a, b) => (b.id === "bind") - (a.id === "bind")), { id: "command", label: t().command, icon: "terminal" }] : [],
       };
     },
     act(id, from = null) {
-      if (from && pick) {
-        // One of the opened role's buttons, in the shell's row.
-        run(id, pick, from);
+      if (from && pick && id === "commands") {
+        commandsDialog(from, commandsOf(pick, t()), { name: pick.name, words: { ...cli(), commands: t().commands } });
       } else if (id === "role") {
         newRole(null);
       } else if (id === "binding") {

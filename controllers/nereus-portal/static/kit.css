@@ -80,7 +80,7 @@
      its value (.nk-about-wide on the whole line), .nk-elements a list (.nk-element-name, .nk-element-value), .nk-card-foot a line,
      .nk-card-part the title of a part of the card's list.
    - .nk-itab-* (#4867, item-tabs.js): an opened item in tabs joined to their panel, in a .nk-pane-item[data-tabs]: .nk-itab-head (the name, its
-     state, .nk-itab-acts), .nk-itab-row with the .nk-itab of each tab, and .nk-itab-panels, whose .nk-itab-panel alone scrolls; in a panel, .nk-itab-hub,
+     state, a .nk-itab-mark, .nk-itab-acts), .nk-itab-row with the .nk-itab of each tab, and .nk-itab-panels, whose .nk-itab-panel alone scrolls; in a panel, .nk-itab-hub,
      -notice, -pairs, -block and -table. .nk-commands is its Commands (form-dialog.js, commandsDialog).
    - .nk-card as the NDS card (#3631, nds/components/card, card.js's cardBoard): in a .nk-card-column, a section with data-card
      and data-card-name, its .nk-card-title of .nk-card-name (an optional .nk-card-more), .nk-card-figure hidden and the state
@@ -915,6 +915,12 @@ button.nk-row {
 .nk-menu-item[aria-disabled="true"] {
   opacity: .38;
   cursor: default;
+}
+
+/* A reason in an action's place (#4868): read, never faint, and nothing to press. */
+.nk-menu-item[data-note] {
+  opacity: 1;
+  color: var(--nk-on-surface-variant);
 }
 
 .nk-menu-item[aria-checked="true"] {
@@ -9614,6 +9620,27 @@ mark.nk-message-hit {
   flex: none;
 }
 
+/* What the item is, beside its state: a Role that is built in (#4868). */
+.nk-itab-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--nk-mono-container);
+  color: var(--nk-mono-muted);
+  font: 500 13px/20px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.nk-itab-mark svg {
+  width: 14px;
+  height: 14px;
+  margin-left: -2px;
+  fill: currentColor;
+}
+
 .nk-itab-acts {
   display: flex;
   gap: 4px;
@@ -10142,7 +10169,7 @@ mark.nk-message-hit {
 }
 
 .nk-pane-item[data-width~="760"] .nk-itab-panel {
-  padding: 24px 28px 28px;
+  padding: 24px 28px calc(28px + var(--nereus-fab-room, 0px));
 }
 
 .nk-pane-item[data-width~="760"] .nk-itab-overview {

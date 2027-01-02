@@ -89,7 +89,7 @@ Next steps:
 
 You give only what you have: a role with a rule you do not hold at that node is [refused](../../specs/cli/reefs/authorization.html#binding-wider), and so is a new member of a team that has more than you. The [last administrator](../../specs/cli/reefs/authorization.html#binding-last-administrator) of the platform or of an Organization stays.
 
-In the portal, **Roles** lists each role and who has it. **New role** makes one of only the rules needed, and **Edit** reaches everyone who has it at once. **New binding** gives one; it suggests people only if you may list Users. **Remove access**, there or on a team's **Access**, ends it.
+In the portal, **Roles** opens each role in tabs: **Rules**, **Bindings**, **Details**. **New role** makes one of only the rules needed, and **Edit** reaches everyone who has it at once. **New binding** gives one; it suggests people only if you may list Users. **Remove access**, there or on a team's **Access**, ends it.
 
 ### 4. Give one position a role
 

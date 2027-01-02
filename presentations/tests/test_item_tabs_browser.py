@@ -60,11 +60,14 @@ def at_rest(page, expect, name):
 
 
 def becomes(page, script, expected, arg=None):
-  """What the page answers to the script is this, at once or after the next frames; what it was instead is in the failure."""
-  try:
-    page.wait_for_function(f"async ([arg, expected]) => JSON.stringify(await ({script})(arg)) === JSON.stringify(expected)", arg=[arg, expected], timeout=5000)
-  except Exception as late:
-    raise AssertionError(f"{page.evaluate(script, arg)}, not {expected}") from late
+  """What the page answers to the script is this, at once or within five seconds; what it was instead is in the failure. Asked again from
+  here: wait_for_function takes the promise of an async script for a yes, whatever it resolves to."""
+  for _ in range(100):
+    found = page.evaluate(script, arg)
+    if found == expected:
+      return
+    page.wait_for_timeout(50)
+  raise AssertionError(f"{found}, not {expected}")
 
 
 def sound(page):
@@ -182,6 +185,17 @@ def test_a_tab_has_its_address_and_back_leaves_the_item(lists_page):
   at_rest(page, expect, "peers")
   page.evaluate("() => { location.hash = '#/rooms/rooms?tab=peers'; }")
   expect(page.locator(f"{SCREEN_AT} .nk-pane-item")).to_be_hidden()
+
+
+@pytest.mark.parametrize("size", [SMALL, PHONE])
+def test_a_swipe_that_ends_while_the_panels_are_placed_changes_the_tab(lists_page, size):
+  """A pane that changes its width places its panels again: where a swipe left them within that time is the tab all the same."""
+  page, expect, _, _ = opened_room(lists_page, size=size, messages=MANY, touch=True)
+  at_rest(page, expect, "overview")
+  page.locator(PANELS).evaluate("""(box) => { box.style.width = `${box.clientWidth - 10}px`;
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      box.scrollTo({ left: box.clientWidth, behavior: "instant" }); done(); }))); }""")
+  at_rest(page, expect, "messages")
 
 
 @pytest.mark.parametrize("size", [SMALL, PHONE])
