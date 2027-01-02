@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>The window of Show YAML and Show CLI command</title>
-<!-- The window that shows a form or an item as code (#4991), option A of the first round, chosen by the owner on 2027-01-02: the code takes the window. The terminal's buttons are behind three dots, as the decks' (#2361). It stands alone, with
-     invented data, and works opened from disk. ?&case=form|gaps|item|long &view=yaml|cli &open=0|1 &theme=light|dark
-     &frame=fit|phone|side|desktop &motion=reduced &clipboard=refuses &wrap=on|off &size=11..19 &full=1 &bar=off . The owner chose one call, in the form's header, and the code in a card (2027-01-02). The pieces it continues: kit.css's .nk-form-dialog, .nk-commands, .nk-segmented and
-     .nk-term, and actions.js's codeButtons. -->
+<title>The call that opens a form as YAML or as a CLI command</title>
+<!-- The window that shows a form, or an item, as YAML or as its CLI command (#4991), as the owner approved it on 2027-01-02. It stands alone, with invented data, and works opened from disk.
+     ?case=form|gaps|item|long &view=yaml|cli &open=0|1 &reveal=1 &theme=light|dark &frame=fit|phone|side|desktop &motion=reduced &letters=wide &clipboard=refuses &wrap=on|off &size=11..19 &full=1 &bar=off .
+     One icon slides yaml and cli out sideways; the window comes out of the one pressed and goes back to it. The terminal is the decks' one (#2361): its lights and its toolbar behind three dots. -->
 <style>
 :root {
   --page: #fafafa; --low: #fff; --high: #f3f3f3; --line: #e5e5e5; --outline: #777; --text: #0a0a0a; --muted: #525252;
@@ -42,7 +41,6 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .pagebar .sep { width: 1px; height: 18px; margin: 0 4px; background: #6c6cb4; }
 .pagebar .lab { opacity: .75; }
 .pagebar-name { display: none; }
-.pagebar[data-at="form"] [data-option] { display: none; }
 .pagebar-more { display: none; }
 .pagebar-rest { display: contents; }
 .pagebar-note { padding: 0 12px 7px; font: 13px/18px var(--sans); color: #d9d9f5; }
@@ -51,7 +49,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 @media (max-width: 599px), (max-height: 480px) {
   .pagebar-row { flex-wrap: nowrap; height: 48px; padding: 0 6px; gap: 4px; }
   .pagebar-row > .lab, .pagebar-row > .sep { display: none; }
-  .pagebar [data-option] { min-width: 40px; min-height: 40px; padding: 0 8px; }
+  .pagebar-row > button:not(.pagebar-more) { flex: none; min-width: 36px; min-height: 40px; padding: 0 6px; } .pagebar-row > .here { order: 1; } .pagebar-more { order: 2; }
   .pagebar-name { display: block; flex: 1; min-width: 0; padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/18px var(--sans); }
   .pagebar-more { display: grid; place-items: center; flex: none; width: 44px; min-height: 40px !important; padding: 0 !important; }
   .pagebar-rest { display: none; position: absolute; top: 48px; left: 0; right: 0; max-height: calc(100dvh - 48px); overflow: auto; padding: 10px 12px 14px; background: #1b1b3a; border-top: 1px solid #6c6cb4; box-shadow: 0 12px 24px rgb(0 0 0 / 50%); }
@@ -92,18 +90,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .icon:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .icon svg { width: 24px; height: 24px; }
 .icon[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
-.show { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--low); font: 500 14px/20px var(--sans); }
-.show:hover { background: var(--high); }
-.show svg { width: 18px; height: 18px; color: var(--muted); }
 
-.seg { position: relative; isolation: isolate; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); flex: none; padding: 2px; border: 1px solid var(--outline); border-radius: 999px; }
-.seg button { min-width: 60px; min-height: 44px; padding: 0 14px; border-radius: 999px; color: var(--muted); font: 500 14px/20px var(--sans); }
-.seg button:active { color: var(--on-pick); }
-.seg button[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
-@media (pointer: fine) { @container dev (min-width: 600px) and (min-height: 480px) { .seg button { min-height: 36px; } } }
-.seg button[data-slide][aria-pressed="true"] { position: relative; background: none; }
-.seg button[data-slide][aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 999px; background: var(--pick); animation: seg-slide 200ms cubic-bezier(0.2, 0, 0, 1); }
-@keyframes seg-slide { from { transform: translateX(var(--from)); } }
 
 /* The terminal: a fixed palette, dark in either theme. */
 .term { background: var(--term-bg); color: var(--term-text); font: 13px/20px var(--mono); }
@@ -165,11 +152,28 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   .fd-body { padding: 16px; } .fd-foot { padding: 8px 16px; } .fd-scope { display: none; }
 }
 
-/* What opens the window from a form: one call in place of two, since the window itself has YAML and CLI. */
-.call-head { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; margin-right: -4px; padding: 0 10px; border-radius: 999px; color: var(--primary); font: 500 14px/20px var(--sans); white-space: nowrap; }
-.call-head:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
-.fd-scope + .call-head { margin-left: 12px; }
-@container dev (max-width: 339px) { .call-head { padding: 0 12px; } .call-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* The call: what opens the window, in the form's header and in an item's row. One icon, which slides out yaml and cli. */
+.fd { isolation: isolate; } .fd-head { position: relative; z-index: 2; }
+.call { position: relative; display: inline-flex; flex: none; align-items: center; margin-right: -4px; color: var(--primary); font: 500 14px/20px var(--sans); white-space: nowrap; }
+.fd-scope + .call { margin-left: 12px; }
+.call.at-start { margin: 0 0 0 -8px; --from: -14px; }
+.call button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 999px; }
+.call button:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.call svg { width: 22px; height: 22px; }
+/* Two words, with a hair between them so they never read as one. */
+/* One icon that opens: the two slide out sideways, as the terminal's buttons do, and the icon turns into the way back. */
+.call-opts { display: none; align-items: center; }
+.call-opts button { padding: 0 12px 0 10px; }
+.call-opts svg { width: 18px; height: 18px; }
+.call[data-open] { border-radius: 999px; background: var(--low); box-shadow: inset 0 0 0 1px var(--line); }
+.call[data-open] .call-t { color: var(--muted); }
+.call.at-start[data-open] .call-t svg { transform: scaleX(-1); }
+.call[data-open] .call-opts { display: inline-flex; }
+.call[data-open] .call-opts button { animation: call-in 200ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+.call:not(.at-start)[data-open] .call-opts button:first-child, .call.at-start[data-open] .call-opts button:last-child { animation-delay: 50ms; }
+@keyframes call-in { from { opacity: 0; transform: translateX(var(--from, 14px)); } }
+@container dev (max-width: 599px) { .fd-head:has(.call[data-open]) .fd-title { visibility: hidden; } }
+@container dev (max-width: 339px) { .fd-title, .cw-title { font-size: 16px; } }
 
 /* The code window. Shared: it is a column, and only the code scrolls. */
 .cw { position: absolute; display: flex; flex-direction: column; overflow: hidden; background: var(--low); color: var(--text); animation: cw-rise 200ms cubic-bezier(0.2, 0, 0, 1); }
@@ -185,20 +189,22 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   .cw { margin: auto; width: clamp(480px, 860px + var(--term-extra, 0px), 100cqw - 64px); height: fit-content; max-height: min(720px, 100cqh - 64px); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); animation-name: cw-pop; }
 }
 
-/* The terminal and its title bar, one line for every code: what it shows, its buttons, Copy. */
-.cw-body { display: flex; flex: 0 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 20px 20px; }
-.cw-say { flex: none; color: var(--muted); font: 400 14px/20px var(--sans); }
-.cw-say b { color: var(--text); font-weight: 600; }
+/* A window on its way back to its button cannot be touched. */
+.cw.leaving, .scrim.leaving { pointer-events: none; animation: none; }
+
+/* The window says which of the two it shows in its title and in the terminal's bar; one quiet button in its header swaps to the other. */
+.cw-body { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; padding: 20px; }
+.cw-other { display: inline-flex; flex: none; align-items: center; gap: 4px; min-width: 44px; height: 44px; margin-right: -8px; padding: 0 10px; border-radius: 999px; color: var(--primary); font: 500 14px/20px var(--sans); white-space: nowrap; }
+.cw-other:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.cw-other svg { width: 18px; height: 18px; }
+@container dev (max-width: 339px) { .cw-other svg { display: none; } }
+.lights { display: flex; flex: none; gap: 5px; } .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.cw-code[data-slide] { animation: code-in 240ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes code-in { from { opacity: 0; transform: translateX(var(--dx, 28px)); } }
 .cw-term { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; overflow: clip; border: 1px solid var(--term-line); border-radius: 12px; background: var(--term-bg); }
-.cw-term .term-where { margin-left: 12px; }
-.cw-term .seg { border-color: var(--term-dot); padding: 1px; }
-.cw-term .seg button { position: relative; min-width: 44px; min-height: 28px; padding: 0 8px; color: var(--term-text); font: 500 12px/16px var(--sans); }
-.cw-term .seg button::after { content: ""; position: absolute; inset: -8px 0; }
-.cw-term .seg button[aria-pressed="true"] { background: #24324a; color: var(--term-bright); }
-.cw-term .seg button[data-slide][aria-pressed="true"] { background: none; }
-.cw-term .seg button[data-slide][aria-pressed="true"]::before { background: #24324a; }
+.cw-term .term-where { margin-left: 8px; }
 .cw-term .term-bar { flex: none; gap: 0; min-height: 46px; border-bottom: 1px solid var(--term-line); }
-.cw-term .term-bar { padding: 0 10px 0 8px; }
+.cw-term .term-bar { padding: 0 10px 0 14px; }
 
 /* The toolbar of the decks' terminal (#2361), the same look and the same rules: a discreet three dots in the corner, and every
    button, Copy too, slides out beside it. Each is small, with 44 px to the touch around it. */
@@ -218,11 +224,9 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .tt > button[data-done] { border-color: var(--term-done); color: var(--term-done); }
 @keyframes tt-in { from { opacity: 0; transform: translateX(6px); } }
 
-/* Little room: no file name, no explanation, no width to choose; the choice YAML or CLI gives its place while the bar is open. */
+/* Little room: no width to choose, and what the bar says gives its place while its buttons are out. */
 @container dev (max-width: 599px) or (max-height: 479px) {
-  .cw-body { padding: 12px 16px 16px; }
-  .cw-say { display: none; }
-  .cw-term .term-where { visibility: hidden; margin: 0; }
+  .cw-body { padding: 16px; }
   .tt > button[data-width-step] { display: none !important; }
 }
 @container dev (max-width: 599px) {
@@ -235,19 +239,22 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
 /* Full screen: the terminal alone, over the window and its header; never the browser's own (#4484). Leaving it stays at sight, and Esc and the way back do it too. */
 .cw[data-full] { inset: 0; width: auto; height: auto; max-height: none; border: 0; border-radius: 0; animation: none; }
-.cw[data-full] .cw-head, .cw[data-full] .cw-say { display: none; }
+.cw[data-full] .cw-head { display: none; }
 .cw[data-full] .cw-body { flex: 1; padding: 0; }
 .cw[data-full] .cw-term { flex: 1; border: 0; border-radius: 0; }
 .cw[data-full] .tt > [data-full-toggle] { display: inline-flex; }
 .cw[data-full] .tt > [data-width-step] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+.calm *, .calm *::before { animation: none !important; transition: none !important; }
+/* About 10% wider letters, as some phones draw them: to see that nothing is cut. */
+.wide-letters .device { letter-spacing: .05em; }
 </style>
 </head>
 <body>
 <div class="pagebar" id="pagebar">
   <div class="pagebar-row">
-        
+    <button data-toggle="theme" class="here">Dark</button>
     <span class="pagebar-name" id="pagebar-name"></span>
     <button class="pagebar-more" id="pagebar-more" aria-expanded="false" aria-label="More choices of this page"><svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 100 4 2 2 0 000-4zm12 0a2 2 0 100 4 2 2 0 000-4zm-6 0a2 2 0 100 4 2 2 0 000-4z"/></svg></button>
     <div class="pagebar-rest" id="pagebar-rest">
@@ -256,7 +263,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
       <span class="sep"></span><span class="lab lab-frame">Frame</span>
       <button data-frame="fit">This screen</button><button data-frame="desktop">Desktop</button><button data-frame="phone">Phone</button><button data-frame="side">On its side</button>
       <span class="sep"></span><span class="lab">Page</span>
-      <button data-toggle="theme">Dark</button><button data-toggle="motion">Less motion</button><button data-toggle="clipboard">No clipboard</button><button data-hide-bar>Hide this bar until the page is loaded again</button>
+      <button data-toggle="motion">Less motion</button><button data-toggle="letters">Wider letters</button><button data-toggle="clipboard">No clipboard</button><button data-hide-bar>Hide this bar until the page is loaded again</button>
       <p class="pagebar-note" data-note></p>
     </div>
   </div>
@@ -269,7 +276,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 (() => {
   const $ = (id) => document.getElementById(id);
   const device = $("device");
-  const KNOWN = { option: ["dots"], full: ["0", "1"], case: ["form", "gaps", "item", "long"], view: ["yaml", "cli"], open: ["0", "1"], theme: ["light", "dark"], frame: ["fit", "phone", "side", "desktop"], motion: ["full", "reduced"], clipboard: ["works", "refuses"], wrap: ["off", "on"], bar: ["on", "off"] };
+  const KNOWN = { reveal: ["0", "1"], letters: ["plain", "wide"], full: ["0", "1"], case: ["form", "gaps", "item", "long"], view: ["yaml", "cli"], open: ["0", "1"], theme: ["light", "dark"], frame: ["fit", "phone", "side", "desktop"], motion: ["full", "reduced"], clipboard: ["works", "refuses"], wrap: ["off", "on"], bar: ["on", "off"] };
   const query = new URLSearchParams(location.search);
   const state = {};
   for (const [key, values] of Object.entries(KNOWN)) state[key] = values.includes(query.get(key)) ? query.get(key) : values[0];
@@ -283,10 +290,8 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   state.wide = (() => { try { return Math.min(6, Math.max(-4, Math.round(Number(localStorage.getItem(`${KEPT}.wide`))) || 0)); } catch { return 0; } })();
   const keep = () => { try { localStorage.setItem(`${KEPT}.wide`, String(state.wide)); localStorage.setItem(KEPT, `${state.size}:${state.wrap === "on" ? 1 : 0}`); } catch { /* It holds while this page is open. */ } };
 
-  const NOTES = {
-    dots: ["The terminal", "The decks' toolbar: the three dots slide out Copy, the text's size, Wrap lines, the width on a computer, and Full screen; they fold on a press outside, Esc, or 4 s with no use."],
-  };
-  const CALL = ["The form", "Press Automate in the header: one button, always in the same place, that opens the form as either."];
+  const NOTE = ["Approved", "One icon slides yaml and cli out sideways. The window comes out of the one pressed, and goes back to it."];
+  const AUTOMATE = "Automate: show as YAML or CLI";
   const ICON = {
     next: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
     close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
@@ -300,9 +305,11 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     wide: "M6.5 7.5 2 12l4.5 4.5 1.4-1.4L5.8 13h12.4l-2.1 2.1 1.4 1.4L22 12l-4.5-4.5-1.4 1.4 2.1 2.1H5.8l2.1-2.1z",
     wrap: "M4 19h6v-2H4v2zM20 5H4v2h16V5zm-3 6H4v2h13.25c1.1 0 2 .9 2 2s-.9 2-2 2H15v-2l-3 3 3 3v-2h2c2.21 0 4-1.79 4-4s-1.79-4-4-4z",
     term: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z",
-    code: "M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
+    swap: "M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z",
+    yaml: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zM6 10h3v2H6zM10.5 10H18v2h-7.5zM6 14h3v2H6zM10.5 14H16v2h-5.5z",
+    both: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5.5 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3h10a1.5 1.5 0 0 1 1.5 1.5V8"/><rect x="8.5" y="11" width="13" height="10" rx="1.5"/><path d="m11.8 14.4 2.2 1.6-2.2 1.6M16 18h2.2" stroke-width="1.7"/></g>',
   };
-  const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+  const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name][0] === "<" ? ICON[name] : `<path d="${ICON[name]}"/>`}</svg>`;
   const esc = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // The form's values stay while the window is open and after it closes.
@@ -360,16 +367,10 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   const hidden = () => (inForm() ? Boolean(form.token) : true);
 
   const WORDS = {
-    yaml: { seg: "YAML", name: "The YAML", file: () => `${inForm() ? form.name || "environment" : "checkout-staging"}.yaml`, copied: "YAML" },
-    cli: { seg: "CLI", name: "The CLI command", file: () => "a terminal", copied: "Command" },
+    yaml: { seg: "yaml", icon: "yaml", name: "The YAML", show: "Show as a YAML file", instead: "Show the YAML instead", file: () => `${inForm() ? form.name || "environment" : "checkout-staging"}.yaml`, copied: "YAML" },
+    cli: { seg: "cli", icon: "term", name: "The CLI command", show: "Show as a CLI command", instead: "Show the CLI command instead", file: () => "~", copied: "Command" },
   };
-  function caption(view) {
-    const what = view === "yaml"
-      ? (inForm() ? "<b>YAML</b> is this form as a file: Create applies exactly this." : "<b>YAML</b> is this Environment as a file, the way the platform keeps it.")
-      : (inForm() ? "<b>CLI</b> is this form as a command: typed in a terminal, it does the same as Create." : "<b>CLI</b> is the command that shows this Environment in a terminal.");
-    const secret = !hidden() ? "" : view === "yaml" ? " The registry token is never shown or copied: <registry-token> stands in its place.".replace(/[<>]/g, (c) => esc(c)) : inForm() ? " The registry token is read from REGISTRY_TOKEN, never written in the command." : "";
-    return what + secret;
-  }
+  const otherOf = (view) => (view === "yaml" ? "cli" : "yaml");
   function codeHtml(view) {
     const gaps = gapsNow();
     const lines = linesOf(view).map((line) => `<div class="ln${line.quiet ? " quiet" : ""}" style="--in:${line.indent}">${line.html || " "}</div>`).join("");
@@ -378,18 +379,18 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   }
   const codeBox = (view) => `<div class="cw-code term" tabindex="0" role="region" aria-label="${WORDS[view].name}" data-code="${view}">${codeHtml(view)}</div>`;
   const tool = (attributes, name, face, state = "") => `<button ${attributes} ${state} aria-label="${name}" title="${name}">${face}</button>`;
-  const termBar = () => `<div class="term-bar">${segment()}<span class="term-where" data-where></span><div class="tt" id="tt" role="group" aria-label="The terminal's buttons">`
+  const termBar = () => `<div class="term-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-where" data-where></span><div class="tt" id="tt" role="group" aria-label="The terminal's buttons">`
     + tool(`data-copy="${state.view}"`, "Copy", svg("copy"))
     + tool('data-size-step="-1"', "Smaller text", "A\u2212") + tool('data-size-step="1"', "Larger text", "A+")
     + tool("data-wrap-toggle", "Wrap lines", svg("wrap"), `aria-pressed="${state.wrap === "on"}"`) + '<i class="sep"></i>'
     + tool('data-width-step="-1"', "Narrower", svg("narrow")) + tool('data-width-step="1"', "Wider", svg("wide"))
     + tool("data-full-toggle", "Full screen", svg("full"))
     + tool('class="tt-dots" data-dots', "More buttons", svg("dots"), 'aria-expanded="false"') + "</div></div>";
-  const segment = () => `<div class="seg" role="group" aria-label="What to show">${["yaml", "cli"].map((view) => `<button data-view="${view}" aria-pressed="${view === state.view}">${WORDS[view].seg}</button>`).join("")}</div>`;
-  const titleHtml = () => (inForm() ? `<b>New Environment</b> ${esc(form.name)}` : "<b>Environment</b> checkout-staging");
+  // The window's title leads with the view, so it is never the part a narrow screen cuts.
+  const titleHtml = () => `<b>${WORDS[state.view].seg}</b> ${esc(inForm() ? form.name || "New Environment" : "checkout-staging")}`;
   const closeButton = () => (inForm() ? `<button class="icon" data-close aria-label="Back to the form" title="Back to the form">${svg("back")}</button>` : `<button class="icon" data-close aria-label="Close" title="Close">${svg("close")}</button>`);
-
-  const windowHtml = () => `<header class="cw-head">${closeButton()}<h2 class="cw-title" id="cw-title">${titleHtml()}</h2></header><div class="cw-body"><p class="cw-say" data-say></p><div class="cw-term term">${termBar()}${codeBox(state.view)}</div></div>`;
+  const otherButton = () => `<button class="cw-other" data-view="">${svg("swap")}<span></span></button>`;
+  const windowHtml = () => `<header class="cw-head">${closeButton()}<h2 class="cw-title" id="cw-title"></h2>${otherButton()}</header><div class="cw-body"><div class="cw-term term">${termBar()}${codeBox(state.view)}</div></div>`;
   function paintSize() {
     device.style.setProperty("--term-size", `${state.size}px`);
     device.querySelectorAll("[data-size-step]").forEach((button) => button.setAttribute("aria-disabled", String(state.size === (button.dataset.sizeStep === "1" ? SIZES.most : SIZES.least))));
@@ -440,16 +441,56 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   }
 
   // What is behind the window.
-  const callButton = () => `<button class="call-head" data-show="last" aria-haspopup="dialog" title="This form as a YAML file or a CLI command, to run again without the portal">${svg("code")}<span>Automate</span></button>`;
-  const opener = () => device.querySelector(`[data-show="${state.view}"], [data-show="last"]`);
-  const showButtons = () => `<button class="show" data-show="yaml">${svg("code")}Show YAML</button><button class="show" data-show="cli">${svg("term")}Show CLI command</button>`;
+  // The call. Each press of a view opens the window straight on it.
+  const pick = (view, face, more = "") => `<button data-show="${view}" aria-haspopup="dialog" aria-label="${WORDS[view].show}" title="${WORDS[view].show}" ${more}>${face}</button>`;
+  function callHtml(side) {
+    const trigger = `<button class="call-t" data-call-toggle aria-expanded="false" aria-label="${AUTOMATE}" title="${AUTOMATE}">${svg("both")}</button>`;
+    const two = `<div class="call-opts">${["yaml", "cli"].map((view) => pick(view, `${svg(WORDS[view].icon)}<span>${WORDS[view].seg}</span>`)).join("")}</div>`;
+    return `<div class="call${side === "start" ? " at-start" : ""}" role="group" aria-label="Automate: this as a YAML file or a CLI command">${side === "start" ? trigger + two : two + trigger}</div>`;
+  }
+  const opener = () => device.querySelector("[data-call-toggle]") || device.querySelector(`[data-show="${state.view}"]`);
+  // One call open at a time; it folds on Esc, on a press outside and when the focus leaves it.
+  let callTimer = 0;
+  const openCall = () => device.querySelector(".call[data-open]");
+  function paintCall(call, open) {
+    const trigger = call.querySelector("[data-call-toggle]");
+    call.toggleAttribute("data-open", open);
+    trigger.setAttribute("aria-expanded", String(open));
+    const name = open ? "Fold YAML and CLI" : AUTOMATE;
+    trigger.innerHTML = svg(open ? "next" : "both");
+    trigger.title = name;
+    trigger.setAttribute("aria-label", name);
+  }
+  function foldCall(giveBack = true) {
+    clearTimeout(callTimer);
+    const call = openCall();
+    if (!call) return false;
+    const had = call.contains(document.activeElement);
+    paintCall(call, false);
+    if (had && giveBack) call.querySelector("[data-call-toggle]").focus();
+    return true;
+  }
+  // As the terminal's dots: the sideways two fold by themselves after 4 s, never under a pointer or the keyboard's focus.
+  function foldCallLater() {
+    clearTimeout(callTimer);
+    callTimer = setTimeout(() => {
+      const call = openCall();
+      if (call && (call.matches(":hover") && matchMedia("(hover: hover)").matches || call.querySelector(":focus-visible"))) foldCallLater();
+      else foldCall();
+    }, 4000);
+  }
+  function unfoldCall(call, focus = true) {
+    paintCall(call, true);
+    if (focus) call.querySelector("[data-show]").focus();
+    foldCallLater();
+  }
   function drawBase() {
     if (state.case === "gaps") Object.assign(form, { name: "", project: "", token: "" });
     else if (!form.name || !form.project) Object.assign(form, { name: "checkout-staging", project: "checkout", token: "example-token" });
     const app = inForm()
       ? `<div class="app" id="app"><div class="app-bar"><h1><b>Environments</b></h1></div><div class="app-body" style="padding-top:16px"><div class="rows"><div>checkout-production<span>Ready</span></div><div>checkout-preview<span>Ready</span></div><div>catalog-staging<span>Ready</span></div></div></div></div>
          <div class="scrim"></div>
-         <section class="fd" id="fd" role="dialog" aria-modal="true" aria-labelledby="fd-title"><header class="fd-head"><button class="icon" aria-label="Close" data-idle>${svg("close")}</button><h2 class="fd-title" id="fd-title">New <b>Environment</b></h2><span class="fd-scope">in the platform of example.com</span>${callButton()}</header>
+         <section class="fd" id="fd" role="dialog" aria-modal="true" aria-labelledby="fd-title"><header class="fd-head"><button class="icon" aria-label="Close" data-idle>${svg("close")}</button><h2 class="fd-title" id="fd-title">New <b>Environment</b></h2><span class="fd-scope">in the platform of example.com</span>${callHtml("end")}</header>
          <div class="fd-body"><div class="fd-fields">
            <div class="field"><label for="f-name">Name</label><input id="f-name" data-bind="name" autocomplete="off" spellcheck="false" value="${esc(form.name)}"></div>
            <div class="field"><label for="f-project">Project</label><select id="f-project" data-bind="project"><option value="">Choose one</option>${["checkout", "catalog", "billing"].map((p) => `<option${p === form.project ? " selected" : ""}>${p}</option>`).join("")}</select></div>
@@ -457,7 +498,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
            <div class="field"><label for="f-token">Registry token</label><input id="f-token" data-bind="token" type="password" autocomplete="off" value="${esc(form.token)}"><small>Kept as a secret. It is never shown again, here or as code.</small></div>
          </div></div>
          <footer class="fd-foot"><p class="fd-status" id="fd-status"></p><button class="btn" data-idle>Cancel</button><button class="btn fill" data-idle>Create</button></footer></section>`
-      : `<div class="app" id="app"><div class="app-bar"><h1><b>Environment</b> checkout-staging</h1></div><div class="app-tabs"><span class="on">Overview</span><span>Workloads</span><span>Events</span></div><div class="app-actions">${showButtons()}</div>
+      : `<div class="app" id="app"><div class="app-bar"><h1><b>Environment</b> checkout-staging</h1></div><div class="app-tabs"><span class="on">Overview</span><span>Workloads</span><span>Events</span></div><div class="app-actions">${callHtml("start")}</div>
          <div class="app-body"><dl class="pairs"><dt>Project</dt><dd>checkout</dd><dt>Size</dt><dd>${state.case === "long" ? "medium" : "small"}</dd><dt>Region</dt><dd>sa-east-1</dd><dt>Registry</dt><dd>registry.example.com</dd><dt>State</dt><dd>Ready</dd></dl></div></div>`;
     device.innerHTML = app + '<p class="said" id="said" aria-live="polite"></p>';
     current = null;
@@ -466,13 +507,52 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   // The window: open, switch, copy, close. One at a time; what is behind is inert, and the focus goes back to what opened it.
   let current = null;
   let copiedTimer = 0;
-  function openWindow(view, opener, focus = true) {
+  // The window grows out of the button that was pressed, and goes back to it; with reduced motion it does neither.
+  const OUT = "cubic-bezier(0.3, 0, 0.1, 1)", BACK = "cubic-bezier(0.3, 0, 0.8, 0.15)";
+  const still = () => state.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function placeOf(element) {
+    const all = device.getBoundingClientRect(), one = element.getBoundingClientRect(), by = all.width / device.offsetWidth || 1;
+    return { x: (one.left - all.left) / by, y: (one.top - all.top) / by, w: one.width / by, h: one.height / by };
+  }
+  function stepsOf(from, to) {
+    const x = from.x + from.w / 2 - to.x - to.w / 2, y = from.y + from.h / 2 - to.y - to.h / 2;
+    return [{ opacity: 0, transform: `translate(${x}px, ${y}px) scale(${Math.max(0.08, from.w / to.w)})` }, { opacity: 1, offset: 0.2 }, { opacity: 1, transform: "none" }];
+  }
+  function comeIn(from) {
+    if (!from || !from.w || still()) return;
+    const { box, scrim } = current;
+    box.style.animation = "none"; // Before the measure: the plain entrance moves the box.
+    scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    box.animate(stepsOf(from, placeOf(box)), { duration: 380, easing: OUT });
+  }
+  // What leaves is a picture of the window: the real one is gone at once, so the focus and the keys never wait for it.
+  function goOut(box, scrim, opener) {
+    if (still() || !opener || !opener.isConnected || box.hasAttribute("data-full")) return;
+    const to = placeOf(box), from = placeOf(opener);
+    if (!from.w) return;
+    const picture = box.cloneNode(true), shade = scrim.cloneNode(false);
+    for (const each of [picture, shade]) {
+      each.classList.add("leaving");
+      each.inert = true;
+      each.setAttribute("aria-hidden", "true");
+      each.removeAttribute("role");
+      delete each.dataset.close;
+    }
+    for (const each of [picture, ...picture.querySelectorAll("[id]")]) each.removeAttribute("id");
+    const top = box.querySelector("[data-code]").scrollTop;
+    device.append(shade, picture);
+    picture.querySelector("[data-code]").scrollTop = top;
+    const away = { duration: 200, easing: BACK, fill: "both" };
+    shade.animate([{ opacity: 1 }, { opacity: 0 }], away).onfinish = () => shade.remove();
+    picture.animate(stepsOf(from, to).reverse().map(({ offset, ...step }) => (offset ? { ...step, offset: 1 - offset } : step)), away).onfinish = () => picture.remove();
+  }
+  function openWindow(view, opener, focus = true, from = null) {
+    device.querySelectorAll(".leaving").forEach((each) => each.remove());
     closeWindow(false);
     state.view = view;
     const under = [...device.children].filter((each) => each.id !== "said");
     const box = document.createElement("section");
     box.className = "cw";
-    box.dataset.opt = state.option;
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-labelledby", "cw-title");
@@ -488,12 +568,14 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     refreshView(false);
     paintSize();
     paintWidth();
+    comeIn(from);
     if (focus) box.querySelector("[data-dots]").focus({ preventScroll: true });
   }
   function closeWindow(giveBack = true, field = null) {
     if (!current) return;
     clearTimeout(copiedTimer);
     const { box, scrim, opener, under } = current;
+    if (giveBack) goOut(box, scrim, opener);
     box.remove();
     if (scrim) scrim.remove();
     under.forEach((each) => { each.inert = each.id === "app" && Boolean($("fd")); });
@@ -505,6 +587,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   // After a switch or a wrap: the code, its words and Copy, never the head, so the choice can slide.
   function refreshView(redraw = true) {
     const { box } = current;
+    const other = otherOf(state.view);
     const view = state.view;
     const code = box.querySelector("[data-code]");
     if (redraw) {
@@ -518,9 +601,13 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     copy.dataset.copy = view;
     copy.setAttribute("aria-label", `Copy ${WORDS[view].name.replace("The", "the")}`);
     resetCopy(copy);
-    const where = box.querySelector("[data-where]");
-    if (where) where.textContent = WORDS[view].file();
-    box.querySelector("[data-say]").innerHTML = caption(view);
+    box.querySelector("[data-where]").textContent = WORDS[view].file();
+    box.querySelector(".cw-title").innerHTML = titleHtml();
+    const swap = box.querySelector("[data-view]");
+    swap.dataset.view = other;
+    swap.title = WORDS[other].instead;
+    swap.setAttribute("aria-label", WORDS[other].instead);
+    swap.querySelector("span").textContent = WORDS[other].seg;
   }
   function resetCopy(button) {
     clearTimeout(copiedTimer);
@@ -555,18 +642,31 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     if (state.clipboard === "refuses" || !board) return refused();
     board.writeText(text).then(done, refused);
   }
-  function slide(group, from, to) {
-    if (state.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches || !group.classList.contains("seg")) return;
-    to.style.setProperty("--from", `${from.offsetLeft - to.offsetLeft}px`);
-    to.dataset.slide = "";
-    to.addEventListener("animationend", () => { to.removeAttribute("data-slide"); to.style.removeProperty("--from"); }, { once: true });
+  // The other view comes in from its side: the CLI from the right, the YAML from the left.
+  function slideCode(view) {
+    if (still()) return;
+    const code = current.box.querySelector("[data-code]");
+    code.style.setProperty("--dx", view === "cli" ? "28px" : "-28px");
+    code.removeAttribute("data-slide");
+    void code.offsetWidth;
+    code.dataset.slide = "";
   }
 
   device.addEventListener("click", (event) => {
-    const at = event.target.closest("[data-show],[data-close],[data-view],[data-copy],[data-wrap-toggle],[data-size-step],[data-dots],[data-full-toggle],[data-width-step],[data-field],[data-idle]");
+    const at = event.target.closest("[data-call-toggle],[data-show],[data-close],[data-view],[data-copy],[data-wrap-toggle],[data-size-step],[data-dots],[data-full-toggle],[data-width-step],[data-field],[data-idle]");
     if (!event.target.closest(".term-bar")) openTools(false);
+    if (!event.target.closest(".call")) foldCall(false);
     if (!at) return;
-    if (at.dataset.show) openWindow(at.dataset.show === "last" ? state.view : at.dataset.show, at);
+    if ("callToggle" in at.dataset) {
+      const call = at.closest(".call");
+      if (call.hasAttribute("data-open")) foldCall(); else unfoldCall(call);
+    } else if (at.dataset.show) {
+      const call = at.closest(".call");
+      const from = call && call.querySelector("[data-call-toggle]") || at;
+      const place = placeOf(at);
+      foldCall(false);
+      openWindow(at.dataset.show, from, true, place);
+    }
     else if ("close" in at.dataset) closeWindow();
     else if (at.dataset.field) closeWindow(true, at.dataset.field);
     else if (at.dataset.copy) { openTools(true); copy(at); }
@@ -593,20 +693,31 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
       keep();
       at.setAttribute("aria-pressed", String(state.wrap === "on"));
       current.box.querySelectorAll(".lines").forEach((lines) => { lines.dataset.wrap = state.wrap; });
-    } else if (at.dataset.view && at.dataset.view !== state.view) {
-      const from = at.parentElement.querySelector('[aria-pressed="true"]');
-      from.setAttribute("aria-pressed", "false");
-      at.setAttribute("aria-pressed", "true");
-      slide(at.parentElement, from, at);
+    } else if (at.dataset.view) {
       state.view = at.dataset.view;
       refreshView();
+      slideCode(state.view);
+      $("said").textContent = `Showing ${WORDS[state.view].name.replace("The", "the")}.`;
     }
   });
   device.addEventListener("input", (event) => {
     const field = event.target.dataset.bind;
     if (field) form[field] = event.target.value.trim();
   });
+  document.addEventListener("click", (event) => { if (!event.composedPath().includes(device)) foldCall(false); });
+  device.addEventListener("focusout", (event) => {
+    const call = openCall();
+    if (call && event.relatedTarget && !call.contains(event.relatedTarget)) foldCall(false);
+  });
   document.addEventListener("keydown", (event) => {
+    const call = openCall();
+    if (call && event.key === "Escape") { event.preventDefault(); return foldCall(); }
+    const step = call && { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (step) {
+      const items = [...call.querySelectorAll("[data-show]")];
+      event.preventDefault();
+      return items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+    }
     if (event.key === "Escape" && $("pagebar").hasAttribute("data-more")) return more(false);
     if (!current) return;
     if (event.key === "Escape") { event.preventDefault(); if (!openTools(false) && !full(false)) closeWindow(); }
@@ -622,12 +733,12 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   function paintBar() {
     document.documentElement.dataset.theme = state.theme;
     document.documentElement.classList.toggle("calm", state.motion === "reduced");
+    document.documentElement.classList.toggle("wide-letters", state.letters === "wide");
     $("stage").dataset.frame = state.frame;
-    for (const key of ["option", "case", "frame"]) document.querySelectorAll(`[data-${key}]`).forEach((button) => button.setAttribute("aria-pressed", String(button.dataset[key] === state[key])));
-    const on = { theme: state.theme === "dark", motion: state.motion === "reduced", clipboard: state.clipboard === "refuses" };
+    for (const key of ["case", "frame"]) document.querySelectorAll(`[data-${key}]`).forEach((button) => button.setAttribute("aria-pressed", String(button.dataset[key] === state[key])));
+    const on = { theme: state.theme === "dark", motion: state.motion === "reduced", letters: state.letters === "wide", clipboard: state.clipboard === "refuses" };
     document.querySelectorAll("[data-toggle]").forEach((button) => button.setAttribute("aria-pressed", String(on[button.dataset.toggle])));
-    $("pagebar").dataset.at = current || !inForm() ? "window" : "form";
-    const [name, note] = current || !inForm() ? NOTES[state.option] : CALL;
+    const [name, note] = NOTE;
     $("pagebar-name").textContent = name;
     document.querySelectorAll("[data-note]").forEach((p) => { p.innerHTML = `<b>${name}.</b> ${note}`; });
   }
@@ -638,16 +749,16 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
     if ("hideBar" in at.dataset) { $("pagebar").hidden = true; return more(false); }
     const wasOpen = Boolean(current);
     const view = state.view;
-    if (at.dataset.option) state.option = at.dataset.option;
-    else if (at.dataset.case) state.case = at.dataset.case;
+    if (at.dataset.case) state.case = at.dataset.case;
     else if (at.dataset.frame) state.frame = at.dataset.frame;
     else if (at.dataset.toggle === "theme") state.theme = state.theme === "dark" ? "light" : "dark";
+    else if (at.dataset.toggle === "letters") state.letters = state.letters === "wide" ? "plain" : "wide";
     else if (at.dataset.toggle === "motion") state.motion = state.motion === "reduced" ? "full" : "reduced";
     else if (at.dataset.toggle === "clipboard") state.clipboard = state.clipboard === "refuses" ? "works" : "refuses";
     paintBar();
-    if (at.dataset.option || at.dataset.case) {
+    if (at.dataset.case) {
       closeWindow(false);
-      if (at.dataset.case) drawBase();
+      drawBase();
       if (wasOpen) openWindow(view, opener(), false);
     }
     if (!at.dataset.toggle) more(false);
@@ -657,6 +768,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
   drawBase();
   paintBar();
   if (state.open === "1") openWindow(state.view, opener(), false);
+  else if (state.reveal === "1" && device.querySelector("[data-call-toggle]")) { unfoldCall(device.querySelector(".call"), false); clearTimeout(callTimer); }
   if (state.open === "1" && state.full === "1") full(true);
 })();
 </script>
