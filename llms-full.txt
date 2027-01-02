@@ -8943,7 +8943,7 @@ The **+** creates one; a Domain and a Route never change.
 
 ### route-hostname
 
-Carry Triton's hostname through the tunnel.
+Carry Triton's hostname to the instance's entrance.
 
 ```bash
 nereus edge route create triton \
@@ -9012,14 +9012,14 @@ Next steps:
 
 ### route-delete
 
-Delete the Route: it waits until the hostname left the tunnel.
+Delete the Route: it waits until its Nereid stopped carrying the hostname.
 
 ```bash
 nereus edge route delete triton
 ```
 
 ``` { .text .output title="output" }
-✓ edge/routes/triton deleted (its Nereid took the hostname out of the tunnel)
+✓ edge/routes/triton deleted (its Nereid no longer carries the hostname)
 
 Next steps:
 

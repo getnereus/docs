@@ -9102,7 +9102,7 @@ Next steps:
 <p>The portal lists the Domains and the Routes under <strong>Edge</strong>. An opened one says its facts, why it is not Ready and its Nereid, with <strong>Delete</strong> for who may.</p>
 <p>The <strong>+</strong> creates one; a Domain and a Route never change.</p>
 <h3 id="route-hostname">route-hostname<a class="headerlink" href="#route-hostname" title="Permanent link">&para;</a></h3>
-<p>Carry Triton's hostname through the tunnel.</p>
+<p>Carry Triton's hostname to the instance's entrance.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>create<span class="w"> </span>triton<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--hostname<span class="w"> </span>triton.getnereus.dev
 </code></pre></div>
@@ -9147,10 +9147,10 @@ Next steps:
   nereus edge domain list
 </code></pre></div>
 <h3 id="route-delete">route-delete<a class="headerlink" href="#route-delete" title="Permanent link">&para;</a></h3>
-<p>Delete the Route: it waits until the hostname left the tunnel.</p>
+<p>Delete the Route: it waits until its Nereid stopped carrying the hostname.</p>
 <div class="language-bash highlight"><pre><span></span><code>nereus<span class="w"> </span>edge<span class="w"> </span>route<span class="w"> </span>delete<span class="w"> </span>triton
 </code></pre></div>
-<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ edge/routes/triton deleted (its Nereid took the hostname out of the tunnel)
+<div class="language-text output highlight"><span class="filename">output</span><pre><span></span><code>✓ edge/routes/triton deleted (its Nereid no longer carries the hostname)
 
 Next steps:
 

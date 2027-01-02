@@ -158,7 +158,7 @@ slides:
     accent: "reach the platform"
     terminal:
       steps:
-        - comment: "Carry Triton's hostname through the tunnel"
+        - comment: "Carry Triton's hostname to the instance's entrance"
           run: "nereus edge route create triton"
           options: ["--hostname triton.getnereus.dev"]
           output: |-
@@ -296,10 +296,10 @@ slides:
     accent: "unless told not to"
     terminal:
       steps:
-        - comment: "Delete the Route: it waits until the hostname left the tunnel"
+        - comment: "Delete the Route: it waits until its Nereid stopped carrying the hostname"
           run: "nereus edge route delete triton"
           output: |-
-            ✓ edge/routes/triton deleted (its Nereid took the hostname out of the tunnel)
+            ✓ edge/routes/triton deleted (its Nereid no longer carries the hostname)
 
             Next steps:
 
@@ -324,10 +324,10 @@ slides:
               nereus edge domain get example.com
     dependsOn: [route-create, domain-create]
     notes: |-
-      **`delete` waits as `kubectl delete` does** (#2006): its Nereid takes the hostname out of the tunnel, and its DNS record when the Mandate names an API token, then drops its finalizer; `--timeout` bounds the wait. `--wait false` returns at once and says the object is `Terminating`; `list` shows it so until it is gone. A Domain's delete takes the same flags.
+      **`delete` waits as `kubectl delete` does** (#2006): its Nereid stops carrying the hostname, deletes its DNS record when the Mandate names an API token, then drops its finalizer; `--timeout` bounds the wait. `--wait false` returns at once and says the object is `Terminating`; `list` shows it so until it is gone. A Domain's delete takes the same flags.
     pt:
       topic: "delete"
       message: "Um delete espera a sua Nereid tirar o que fez, a menos que se diga para não esperar"
       accent: "a menos que se diga para não esperar"
       notes: |-
-        **`delete` espera como o `kubectl delete`** (#2006): a sua Nereid tira o hostname do túnel, e o seu registro DNS quando o Mandate nomeia um token de API, depois solta o finalizer; `--timeout` limita a espera. `--wait false` volta na hora e diz que o objeto está `Terminating`; o `list` o mostra assim até ele sumir. O delete de um Domain aceita as mesmas flags.
+        **`delete` espera como o `kubectl delete`** (#2006): a sua Nereid deixa de levar o hostname, apaga o seu registro DNS quando o Mandate nomeia um token de API, depois solta o finalizer; `--timeout` limita a espera. `--wait false` volta na hora e diz que o objeto está `Terminating`; o `list` o mostra assim até ele sumir. O delete de um Domain aceita as mesmas flags.
